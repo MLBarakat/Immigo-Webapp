@@ -18,6 +18,10 @@ export interface UserSettingsRow {
   progress_report_frequency: string;
   font_size: string | null;
   has_seen_welcome: boolean;
+  onboarding_status: string | null;
+  onboarding_completed_at: string | null;
+  onboarding_skipped_at: string | null;
+  preferred_mode: string | null;
   mic_consent_version: string | null;
   notifications_enabled: boolean;
   reminder_time: string;
@@ -44,6 +48,12 @@ export function userSettingsRowToSettings(row: UserSettingsRow): Partial<UserSet
     progress_report_frequency: row.progress_report_frequency as UserSettings['progress_report_frequency'],
     font_size: (row.font_size ?? undefined) as UserSettings['font_size'],
     has_seen_welcome: row.has_seen_welcome,
+    // Legacy rows predate onboarding_status: derive from has_seen_welcome so
+    // existing accounts are never re-prompted after migration.
+    onboarding_status: (row.onboarding_status ?? (row.has_seen_welcome ? 'completed' : 'skipped')) as UserSettings['onboarding_status'],
+    onboarding_completed_at: row.onboarding_completed_at ?? null,
+    onboarding_skipped_at: row.onboarding_skipped_at ?? null,
+    preferred_mode: (row.preferred_mode ?? null) as UserSettings['preferred_mode'],
     mic_consent_version: row.mic_consent_version ?? null,
     notifications_enabled: row.notifications_enabled ?? false,
     reminder_time: row.reminder_time ?? DEFAULT_USER_SETTINGS.reminder_time,
@@ -71,6 +81,10 @@ function settingsToRow(userId: string, settings: UserSettings): Omit<UserSetting
     progress_report_frequency: settings.progress_report_frequency,
     font_size: settings.font_size ?? null,
     has_seen_welcome: settings.has_seen_welcome ?? false,
+    onboarding_status: settings.onboarding_status ?? (settings.has_seen_welcome ? 'completed' : 'not_started'),
+    onboarding_completed_at: settings.onboarding_completed_at ?? null,
+    onboarding_skipped_at: settings.onboarding_skipped_at ?? null,
+    preferred_mode: settings.preferred_mode ?? null,
     mic_consent_version: settings.mic_consent_version ?? null,
     notifications_enabled: settings.notifications_enabled ?? false,
     reminder_time: settings.reminder_time ?? '19:00',

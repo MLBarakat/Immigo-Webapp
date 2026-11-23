@@ -36,9 +36,8 @@ import type {
 import type { MessageAction, SimulationMode, TestVersion } from './context/conversationContextTypes';
 import { serializeLearningGoal } from './constants/focusCategories';
 import type { FocusAreaSelection } from './components/FocusAreaCombobox';
-
 import { DisplayUser } from './types/user';
-import { UserSettings, FontSize } from './types/settings';
+import { UserSettings, FontSize, OnboardingStatus } from './types/settings';
 import { applyFontSize } from './utils/fontSize';
 import { applyTheme } from './utils/theme';
 import { MIC_CONSENT_VERSION } from './utils/micConsent';
@@ -99,6 +98,11 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // prompt backgrounds the tab and triggers visibilitychange churn.
 
   const activeVoiceId = normalizeVoiceId(userSettings.ai_voice_id, currentLanguageCode);
+  // onboarding_status is the single source of truth for showing the welcome
+  // modal. Declared before useConversation so the hook can suppress the legacy
+  // chat banner while onboarding is still pending.
+  const onboardingStatus: OnboardingStatus = userSettings.onboarding_status ?? 'not_started';
+  const showWelcomeModal = onboardingStatus === 'not_started' || onboardingStatus === 'in_progress';
   const manager = useConversation({
     apiClient: apiClientInstance,
     userId: user?.id ?? null,
@@ -110,6 +114,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     accountTimezone: userSettings.account_timezone || 'UTC',
     bargeIn: userSettings.barge_in,
     isChatVisible: !isDesktop ? mobileWorkspace === 'interview' : true,
+    onboardingStatus,
+    welcomeBannerSuppressed: showWelcomeModal,
   });
   const [activeExamReviewId, setActiveExamReviewId] = useState<string | null>(null);
   const [examReviewCache, setExamReviewCache] = useState<Record<string, MockExamReview>>({});
@@ -136,10 +142,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
 
       const resolvedVersion = userSettings.question_bank_test_version
         ?? (storedVersion === '2008' ? '2008' : '2020');
+      // English simulation is a Question Bank preference, not a welcome flag.
+      // Brand-new accounts (not_started) opt in by default; legacy
+      // has_seen_welcome is intentionally not consulted here.
       const resolvedEnglish = userSettings.include_english_simulation
         ?? (storedEnglish !== null
           ? storedEnglish === 'true'
-          : userSettings.has_seen_welcome === false);
+          : userSettings.onboarding_status === 'not_started');
       setTestVersion(resolvedVersion);
       setIncludeEnglishSimulation(resolvedEnglish);
       setQuestionBankPreferenceOwnerId(user.id);
@@ -163,7 +172,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     authLoading,
     questionBankPreferenceOwnerId,
     user,
-    userSettings.has_seen_welcome,
+    userSettings.onboarding_status,
     userSettings.include_english_simulation,
     userSettings.question_bank_test_version,
     updateUserSettings,
@@ -412,6 +421,21 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       await manager.confirmReady(action.label);
       return;
     }
+    if (action.kind === 'mode') {
+      // Onboarding handoff: start the chosen mode directly. The welcome modal
+      // already persisted preferred_mode, so a new daily session seeds it.
+      if (action.mode === 'standard') {
+        void startStandardInterview('new');
+      } else {
+        setSimulationMode(action.mode);
+        if (manager.sessionId && user?.id) {
+          void manager.changeMode(action.mode);
+        } else {
+          void manager.startRecommendedPath(action.mode, [], true);
+        }
+      }
+      return;
+    }
     if (action.kind !== 'exam') return;
     try {
       const started = await manager.chooseWelcomeAction(action.examAction, messageId);
@@ -450,40 +474,137 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     if (mode === simulationMode) return;
     setSimulationMode(mode);
     setActiveExamReviewId(null);
+    // Controls is the persistent way to change modes: keep preferred_mode in
+    // sync so the next daily session seeds from the learner's latest choice.
+    void updateUserSettings({ preferred_mode: mode }).catch(error => {
+      logger.error('Could not save the preferred Learning Mode.', undefined, {
+        userId: user?.id,
+        mode,
+        error: String(error),
+      });
+    });
     if (manager.sessionId && user?.id) {
       void manager.changeMode(mode);
     }
   };
 
-  // ── UI State ──
-  const hasSeenWelcome = Boolean(
-    userSettings.has_seen_welcome ||
-    (user?.id && (() => {
-      try { return localStorage.getItem(`immigo_welcome_seen_${user.id}`) === 'true'; }
-      catch { return false; }
-    })())
-  );
-  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
-  const showWelcomeModal = !hasSeenWelcome && !welcomeDismissed;
+  // ── First-run welcome state ──
+  // onboarding_status is the single source of truth. The legacy localStorage
+  // key is no longer authoritative and is ignored after migration.
+  const [welcomeModalStep, setWelcomeModalStep] = useState<'welcome' | 'mode'>('welcome');
+  const [welcomeSaving, setWelcomeSaving] = useState(false);
+  const [welcomeSaveError, setWelcomeSaveError] = useState<string | null>(null);
+  const [welcomePending, setWelcomePending] = useState<{ status: OnboardingStatus; mode: SimulationMode | null } | null>(null);
+  // If persistence fails and the learner chooses "Continue anyway", dismiss
+  // only for this mount so the app is usable without a database round-trip.
+  // A later visit can still finish the interrupted onboarding.
+  const [welcomeDismissedLocal, setWelcomeDismissedLocal] = useState(false);
+  const shouldRenderWelcomeModal = showWelcomeModal && !welcomeDismissedLocal;
 
-  const handleCloseWelcome = () => {
-    setWelcomeDismissed(true);
-    if (user?.id) {
-      try { localStorage.setItem(`immigo_welcome_seen_${user.id}`, 'true'); }
-      catch { /* ignore */ }
+  const persistOnboarding = async (
+    status: OnboardingStatus,
+    mode: SimulationMode | null,
+  ): Promise<boolean> => {
+    if (!user?.id) return false;
+    setWelcomePending({ status, mode });
+    setWelcomeSaving(true);
+    setWelcomeSaveError(null);
+    try {
+      const now = new Date().toISOString();
+      await updateUserSettings({
+        onboarding_status: status,
+        ...(status === 'completed' ? { onboarding_completed_at: now } : {}),
+        ...(status === 'skipped' ? { onboarding_skipped_at: now } : {}),
+        ...(mode ? { preferred_mode: mode } : {}),
+        has_seen_welcome: status !== 'not_started',
+      }, { requireDatabase: true });
+      setWelcomePending(null);
+      setWelcomeSaving(false);
+      return true;
+    } catch (error) {
+      setWelcomeSaveError(error instanceof Error ? error.message : 'Could not save your choice.');
+      setWelcomeSaving(false);
+      return false;
     }
-    void updateUserSettings({ has_seen_welcome: true });
+  };
+
+  const persistOnboardingRetry = async () => {
+    if (!welcomePending) return;
+    const ok = await persistOnboarding(welcomePending.status, welcomePending.mode);
+    if (ok && welcomePending.status === 'skipped') {
+      await manager.beginOnboardingHandoff('standard', true);
+      setWelcomeModalStep('welcome');
+    } else if (ok && welcomePending.status === 'completed' && welcomePending.mode) {
+      setWelcomeSaving(false);
+      void manager.beginOnboardingHandoff(welcomePending.mode, false);
+      setWelcomeModalStep('welcome');
+      if (welcomePending.mode === 'standard') {
+        void startStandardInterview('new');
+      } else {
+        setSimulationMode(welcomePending.mode);
+        void manager.startRecommendedPath(welcomePending.mode, [], true);
+      }
+    }
+  };
+
+  const handleWelcomeClose = async () => {
+    // X / Escape on either step counts as a skip → Standard, never re-prompt.
+    await handleWelcomeSkip();
+  };
+
+  const handleWelcomeSkip = async () => {
+    setWelcomeSaveError(null);
+    const ok = await persistOnboarding('skipped', null);
+    if (!ok) return; // stays open with error panel + continue anyway
+    await manager.beginOnboardingHandoff('standard', true);
+    setWelcomeModalStep('welcome');
+  };
+
+  const handleWelcomeStart = () => {
+    setWelcomeSaveError(null);
+    setWelcomeModalStep('mode');
+  };
+
+  const handleWelcomeBack = () => {
+    setWelcomeSaveError(null);
+    setWelcomeModalStep('welcome');
+  };
+
+  const handleWelcomeContinueAnyway = () => {
+    const pending = welcomePending;
+    setWelcomeDismissedLocal(true);
+    setWelcomePending(null);
+    setWelcomeSaveError(null);
+    setWelcomeSaving(false);
+    // Finish the handoff locally without claiming it was persisted.
+    if (pending?.status === 'skipped') {
+      void manager.beginOnboardingHandoff('standard', true);
+      return;
+    }
+    if (pending?.status === 'completed' && pending.mode) {
+      void manager.beginOnboardingHandoff(pending.mode, false);
+      if (pending.mode === 'standard') {
+        void startStandardInterview('new');
+      } else {
+        setSimulationMode(pending.mode);
+        void manager.startRecommendedPath(pending.mode, [], true);
+      }
+    }
   };
 
   const handleWelcomeModeSelect = async (mode: SimulationMode) => {
-    handleCloseWelcome();
-    // Standard Interview is the default mode, so `handleSimulationModeChange`
-    // would return early without doing anything. Explicitly start a new
-    // Standard Interview so the first-run choice is never a no-op.
+    setWelcomeSaveError(null);
+    const ok = await persistOnboarding('completed', mode);
+    if (!ok) return; // stays open with error panel; choice not silently changed
+    setWelcomeSaving(false);
+    // Queue the deterministic continuation before starting the mode.
+    void manager.beginOnboardingHandoff(mode, false);
+    setWelcomeModalStep('welcome');
     if (mode === 'standard') {
       void startStandardInterview('new');
     } else {
-      void handleSimulationModeChange(mode);
+      setSimulationMode(mode);
+      void manager.startRecommendedPath(mode, [], true);
     }
   };
 
@@ -565,7 +686,21 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   if (!isDesktop) {
     return (
       <div className="flex flex-col h-dvh w-full bg-immigo-gray-50 dark:bg-gray-900 text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
-        {showWelcomeModal && <WelcomeModal userName={displayUser.name} onClose={handleCloseWelcome} onSelectMode={handleWelcomeModeSelect} />}
+        {shouldRenderWelcomeModal && (
+          <WelcomeModal
+            userName={displayUser.name}
+            initialStep={welcomeModalStep}
+            onStart={handleWelcomeStart}
+            onBack={handleWelcomeBack}
+            onClose={handleWelcomeClose}
+            onSelectMode={handleWelcomeModeSelect}
+            onSkip={handleWelcomeSkip}
+            saving={welcomeSaving}
+            saveError={welcomeSaveError}
+            onRetry={persistOnboardingRetry}
+            onContinueAnyway={handleWelcomeContinueAnyway}
+          />
+        )}
         {showAppSettings && (
           <ApplicationSettingsModal
             isOpen={showAppSettings}
@@ -791,7 +926,21 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     <div className="flex flex-col h-dvh w-full bg-immigo-gray-50 dark:bg-gray-900 text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
 
       {/* Modals / Overlays */}
-      {showWelcomeModal && <WelcomeModal userName={displayUser.name} onClose={handleCloseWelcome} onSelectMode={handleWelcomeModeSelect} />}
+      {shouldRenderWelcomeModal && (
+        <WelcomeModal
+          userName={displayUser.name}
+          initialStep={welcomeModalStep}
+          onStart={handleWelcomeStart}
+          onBack={handleWelcomeBack}
+          onClose={handleWelcomeClose}
+          onSelectMode={handleWelcomeModeSelect}
+          onSkip={handleWelcomeSkip}
+          saving={welcomeSaving}
+          saveError={welcomeSaveError}
+          onRetry={persistOnboardingRetry}
+          onContinueAnyway={handleWelcomeContinueAnyway}
+        />
+      )}
 
       {showAppSettings && (
         <ApplicationSettingsModal

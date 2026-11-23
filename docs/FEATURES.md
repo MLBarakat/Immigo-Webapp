@@ -103,10 +103,18 @@ This registry is the contract between the product, the tests, and every AI codin
 ## F-04 — Conversation modes and Standard Interviews
 
 **Status:** protected  
-**Entry points:** `src/hooks/useConversation.ts`, `src/context/ConversationContext.tsx`, `src/services/mockExamService.ts`, `src/components/FeedbackModal.tsx`, `src/components/FocusOnboardingCard.tsx`, `src/components/FocusAreaCombobox.tsx`, `src/constants/focusCategories.ts`, `amplify/functions/transcript/handler.ts`, `amplify/functions/transcript/turn/mock-exam-selector.ts`, `amplify/functions/transcript/turn/focus.ts`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/seeded-random.ts`, `amplify/functions/transcript/turn/topic-diversity.ts`, `amplify/functions/transcript/english-exercises.ts`
+**Entry points:** `src/hooks/useConversation.ts`, `src/App.tsx`, `src/components/WelcomeModal.tsx`, `src/utils/onboardingHandoff.ts`, `src/services/userSettingsService.ts`, `src/context/ConversationContext.tsx`, `src/services/mockExamService.ts`, `src/components/FeedbackModal.tsx`, `src/components/FocusOnboardingCard.tsx`, `src/components/FocusAreaCombobox.tsx`, `src/constants/focusCategories.ts`, `amplify/functions/transcript/handler.ts`, `amplify/functions/transcript/turn/mock-exam-selector.ts`, `amplify/functions/transcript/turn/focus.ts`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/seeded-random.ts`, `amplify/functions/transcript/turn/topic-diversity.ts`, `amplify/functions/transcript/english-exercises.ts`
 
 **Invariants**
 
+- First-run onboarding is exactly two steps — Welcome and Learning Mode — with no learning-motivation, confidence, or confirmation step.
+- Onboarding status lives only in `user_settings` (`not_started`, `in_progress`, `skipped`, `completed`); legacy `has_seen_welcome=true` maps to `completed` and `false/null` maps to `skipped` so existing learners are never re-prompted.
+- The welcome modal shows only for `not_started`/`in_progress` and is never offered again from Settings; there is no persistent onboarding card.
+- Choosing a mode persists `completed`, `onboarding_completed_at`, and `preferred_mode`, then starts that mode with a short deterministic localized continuation before its opening bubble.
+- Skipping or closing persists `skipped`, `onboarding_skipped_at`, and the Standard default, posts a deterministic continuation with an explicit Start a Standard Interview action, and never auto-starts a session.
+- If the settings save fails, the modal offers Retry and Continue anyway; Continue anyway dismisses the modal for the current mount and completes the chosen handoff locally without claiming persistence.
+- The returning-user AI welcome banner is suppressed until onboarding is terminal; after a handoff, a same-day refresh replays the deterministic continuation instead of the AI banner.
+- Any Controls mode change persists `preferred_mode`; a new daily session seeds `current_mode` from `preferred_mode` (standard fallback) and never overwrites an existing session.
 - Standard Interview is the user-facing name for the existing scored interview flow; internal identifiers and scoring behavior remain unchanged.
 - Standard Interview, Practice, and Study workflows preserve their turn semantics.
 - In text mode, consecutive assistant bubbles from one turn appear sequentially with a short readable delay; voice mode continues to reveal them in step with Polly playback.

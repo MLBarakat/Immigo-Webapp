@@ -259,32 +259,51 @@
     "privacyNote": "Solo usaremos los datos de contacto de tu amigo para enviar esta invitación."
   },
   "welcome": {
-    "title": "¡Bienvenido/a, {{name}}!",
-    "close": "Cerrar mensaje de bienvenida",
-    "goToStep": "Ir al paso {{step}}",
-    "next": "Siguiente",
-    "start": "Comenzar",
-    "modes": {
-      "title": "Elige un modo de aprendizaje",
-      "description": "Elige cómo quieres empezar. Puedes cambiar de modo cuando quieras.",
-      "standard": {
-        "label": "Iniciar entrevista simulada",
-        "description": "Una entrevista completa de cívica de USCIS con tiempo, igual que el examen real. Responde en voz alta y recibe una calificación."
+    "title": "Bienvenido a ImmiGO",
+    "subtitle": "Prepárate para tu entrevista de ciudadanía estadounidense con un entrenador de IA.",
+    "personalGreeting": "Bienvenido/a, {{name}}",
+    "aboutTime": "Alrededor de 30 segundos. Puedes cambiar esto más tarde.",
+    "start": "Empecemos",
+    "skip": "Saltar por ahora",
+    "stepLabel": "Paso {{current}} de {{total}}",
+    "back": "Volver",
+    "close": "Cerrar",
+    "chooseModeLabel": "Elige tu modo de aprendizaje",
+    "benefits": {
+      "speak": {
+        "title": "Practica en voz alta o por escrito",
+        "description": "Responde preguntas de cívica por voz o texto, como te resulte más fácil."
       },
-      "practice": {
-        "label": "Practicar preguntas de entrevista",
-        "description": "Practica preguntas de cívica con pistas, segundos intentos y retroalimentación instantánea para ganar confianza."
+      "feedback": {
+        "title": "Retroalimentación instantánea",
+        "description": "Obtén respuestas puntuadas y orientación clara en cada respuesta."
       },
-      "study": {
-        "label": "Estudiar temas de entrevista",
-        "description": "Aprende cada tema de cívica con explicaciones y contexto antes de evaluarte."
+      "progress": {
+        "title": "Rastrea lo que has dominado",
+        "description": "Consulta tus fortalezas y áreas de enfoque entre sesiones."
       }
     },
-    "steps": {
-      "start": { "title": "Inicia tu sesión", "description": "Presiona el botón animado grande para comenzar una sesión de práctica. La IA te saludará y esperará a que hables." },
-      "speak": { "title": "Habla con naturalidad", "description": "Cuando la IA esté escuchando, habla como lo harías en una conversación normal. Tus palabras se transcribirán en tiempo real." },
-      "interrupt": { "title": "Consejo: interrumpe cuando quieras", "description": "Es como una conversación real. Puedes interrumpir a la IA en cualquier momento simplemente empezando a hablar." }
-    }
+    "modes": {
+      "title": "Elige tu modo de aprendizaje",
+      "description": "Todos los modos usan las mismas preguntas de cívica. Elige cómo empezar: puedes cambiar en cualquier momento.",
+      "standard": {
+        "label": "Entrevista Estándar",
+        "badge": "Predeterminado",
+        "description": "Una entrevista cronometrada y puntuada como el examen de cívica real."
+      },
+      "practice": {
+        "label": "Modo Práctica",
+        "description": "Pistas, segundos intentos y retroalimentación instantánea para ganar confianza."
+      },
+      "study": {
+        "label": "Modo Estudio",
+        "description": "Explicaciones y contexto antes de evaluarte."
+      }
+    },
+    "saving": "Guardando tu elección…",
+    "saveError": "No pudimos guardar tu elección ahora.",
+    "retry": "Reintentar",
+    "continueAnyway": "Continuar de todas formas"
   },
   "errorBoundary": {
     "title": "Algo salió mal.",

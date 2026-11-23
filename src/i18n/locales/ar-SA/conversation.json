@@ -274,7 +274,12 @@
       "startNewExam": "بدء مقابلة جديدة",
       "startMockExam": "بدء مقابلة قياسية",
       "startLearningPath": "بدء {{mode}}: {{focus}}",
-      "startLearningPathAll": "بدء {{mode}} (جميع مجالات التركيز)"
+      "startLearningPathAll": "بدء {{mode}} (جميع مجالات التركيز)",
+      "onboarding": {
+        "continuing": "أنت جاهز. لنبدأ وضع {{mode}} الخاص بك.",
+        "skipped": "لا مشكلة: لقد أعددناك لوضع {{mode}}. ابدأ عندما تكون مستعدًا. يمكنك تغيير الأوضاع في أي وقت من عناصر التحكم.",
+        "startMode": "بدء {{mode}}"
+      }
     },
     "right": {
       "title": "الإعدادات وعناصر التحكم",

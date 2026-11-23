@@ -35,6 +35,13 @@ export type MessageAction =
     allFocusAreas: boolean;
     label: string;
     variant?: 'primary' | 'secondary';
+  }
+  | {
+    kind: 'mode';
+    /** The Learning Mode the onboarding handed off into. */
+    mode: SimulationMode;
+    label: string;
+    variant?: 'primary' | 'secondary';
   };
 
 export interface Message {

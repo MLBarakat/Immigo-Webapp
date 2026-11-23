@@ -274,7 +274,12 @@
       "startNewExam": "Commencer un nouvel entretien",
       "startMockExam": "Commencer un entretien standard",
       "startLearningPath": "Commencer {{mode}} : {{focus}}",
-      "startLearningPathAll": "Commencer {{mode}} (Tous les axes de travail)"
+      "startLearningPathAll": "Commencer {{mode}} (Tous les axes de travail)",
+      "onboarding": {
+        "continuing": "Tout est prêt. Commençons votre {{mode}}.",
+        "skipped": "Pas de problème : vous êtes configuré avec le {{mode}}. Commencez quand vous êtes prêt. Vous pouvez changer de mode à tout moment dans Commandes.",
+        "startMode": "Commencer {{mode}}"
+      }
     },
     "right": {
       "title": "Configuration et commandes",

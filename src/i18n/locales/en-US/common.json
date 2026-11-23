@@ -309,41 +309,51 @@
     "privacyNote": "We'll only use your friend's contact details to send this invitation."
   },
   "welcome": {
-    "title": "Welcome, {{name}}!",
-    "close": "Close welcome message",
-    "goToStep": "Go to step {{step}}",
-    "next": "Next",
-    "start": "Let's Get Started",
-    "modes": {
-      "title": "Choose a Learning Mode",
-      "description": "Pick how you want to begin. You can switch modes anytime.",
-      "standard": {
-        "label": "Start a Mock Interview",
-        "description": "A timed, full USCIS civics interview just like the real test. Answer out loud and get scored."
+    "title": "Welcome to ImmiGO",
+    "subtitle": "Practice for your U.S. citizenship interview with an AI coach.",
+    "personalGreeting": "Welcome, {{name}}",
+    "aboutTime": "About 30 seconds. You can change this later.",
+    "start": "Let's get started",
+    "skip": "Skip for now",
+    "stepLabel": "Step {{current}} of {{total}}",
+    "back": "Back",
+    "close": "Close",
+    "chooseModeLabel": "Choose your Learning Mode",
+    "benefits": {
+      "speak": {
+        "title": "Practice out loud or by typing",
+        "description": "Answer civics questions by voice or text — whichever feels easier."
       },
-      "practice": {
-        "label": "Practice Interview Questions",
-        "description": "Practice civics questions with hints, retries, and instant feedback to build confidence."
+      "feedback": {
+        "title": "Instant feedback",
+        "description": "Get scored answers and clear guidance on every response."
       },
-      "study": {
-        "label": "Study Interview Topics",
-        "description": "Learn each civics topic with explanations and background before you test yourself."
+      "progress": {
+        "title": "Track what you've mastered",
+        "description": "See your strengths and focus areas across sessions."
       }
     },
-    "steps": {
-      "start": {
-        "title": "Start Your Session",
-        "description": "Press the large animated button to start a practice session. The AI will greet you and wait for you to speak."
+    "modes": {
+      "title": "Choose your Learning Mode",
+      "description": "All modes use the same civics questions. Pick how you want to start — you can switch anytime.",
+      "standard": {
+        "label": "Standard Interview",
+        "badge": "Default",
+        "description": "A timed, scored interview that feels like the real civics test."
       },
-      "speak": {
-        "title": "Speak Naturally",
-        "description": "When the AI is listening, just speak as you would in a normal conversation. Your words will be transcribed in real-time."
+      "practice": {
+        "label": "Practice Mode",
+        "description": "Hints, retries, and instant feedback to build confidence."
       },
-      "interrupt": {
-        "title": "Pro Tip: Interrupt Anytime!",
-        "description": "This is just like a real conversation. You can interrupt the AI at any point by simply starting to speak."
+      "study": {
+        "label": "Study Mode",
+        "description": "Explanations and background before you test yourself."
       }
-    }
+    },
+    "saving": "Saving your choice…",
+    "saveError": "We couldn't save your choice right now.",
+    "retry": "Retry",
+    "continueAnyway": "Continue anyway"
   },
   "errorBoundary": {
     "title": "Something went wrong.",

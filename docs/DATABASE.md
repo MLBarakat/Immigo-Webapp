@@ -17,6 +17,7 @@
 | 20261115000000 | messages_speaker |
 | 20261116000000 | messages_client_id |
 | 20261116010000 | sessions_mode_ready |
+| 20261123000000 | onboarding_preferences |
 
 ## Tables
 
@@ -423,6 +424,10 @@ Row level security: **enabled**
 | `weekly_graded_answer_target` | `integer` | yes |  |
 | `question_bank_test_version` | `text` | yes |  |
 | `include_english_simulation` | `boolean` | yes |  |
+| `onboarding_status` | `text` | no | `'not_started'::text` |
+| `onboarding_completed_at` | `timestamp with time zone` | yes |  |
+| `onboarding_skipped_at` | `timestamp with time zone` | yes |  |
+| `preferred_mode` | `text` | yes |  |
 
 Policies:
 

@@ -274,7 +274,12 @@
       "startNewExam": "Empezar una entrevista nueva",
       "startMockExam": "Empezar una entrevista estándar",
       "startLearningPath": "Iniciar {{mode}}: {{focus}}",
-      "startLearningPathAll": "Iniciar {{mode}} (Todas las áreas de enfoque)"
+      "startLearningPathAll": "Iniciar {{mode}} (Todas las áreas de enfoque)",
+      "onboarding": {
+        "continuing": "Ya está todo listo. Comencemos tu {{mode}}.",
+        "skipped": "No hay problema: ya estás configurado con el {{mode}}. Empieza cuando estés listo. Puedes cambiar de modo en cualquier momento desde Controles.",
+        "startMode": "Iniciar {{mode}}"
+      }
     },
     "right": {
       "title": "Configuración y controles",

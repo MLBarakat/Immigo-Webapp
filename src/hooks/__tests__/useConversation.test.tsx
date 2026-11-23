@@ -1244,6 +1244,222 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     }));
   });
 
+  it('does not fetch the returning-user banner while onboarding is not_started', async () => {
+    localStorage.removeItem('welcome-banner-shown:user-onboard-new:2026-10-26');
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
+      message: 'Welcome back!', isNewUser: false,
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId: 'user-onboard-new',
+      accountTimezone: 'UTC',
+      onboardingStatus: 'not_started',
+      welcomeBannerSuppressed: true,
+    }), { wrapper });
+
+    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled());
+  });
+
+  it('does not fetch the returning-user banner while onboarding is in_progress', async () => {
+    localStorage.removeItem('welcome-banner-shown:user-onboard-progress:2026-10-26');
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
+      message: 'Welcome back!', isNewUser: false,
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId: 'user-onboard-progress',
+      accountTimezone: 'UTC',
+      onboardingStatus: 'in_progress',
+    }), { wrapper });
+
+    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled());
+  });
+
+  it('replays a persisted skipped handoff instead of fetching the returning-user banner', async () => {
+    const storageKey = 'welcome-banner-shown:user-onboard-refresh:2026-10-26';
+    localStorage.removeItem(storageKey);
+    localStorage.setItem('immigo-onboarding-handoff:user-onboard-refresh', JSON.stringify({
+      mode: 'standard', skipped: true, date: '2026-10-26',
+    }));
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
+      message: 'Welcome back!', isNewUser: false,
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId: 'user-onboard-refresh',
+      accountTimezone: 'UTC',
+      onboardingStatus: 'skipped',
+    }), { wrapper });
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({
+        content: expect.stringContaining("I've set you up"),
+        actions: [expect.objectContaining({ kind: 'exam', examAction: 'new' })],
+      }),
+    })));
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
+    expect(localStorage.getItem('immigo-onboarding-handoff:user-onboard-refresh')).toBeNull();
+    expect(localStorage.getItem(storageKey)).toBe('done');
+  });
+
+  it('posts the skipped continuation with an explicit Standard start action', async () => {
+    localStorage.removeItem('immigo-onboarding-handoff:user-onboard-skip');
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    const { result } = renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId: 'user-onboard-skip',
+      accountTimezone: 'UTC',
+      onboardingStatus: 'skipped',
+      welcomeBannerSuppressed: true,
+    }), { wrapper });
+
+    await act(async () => {
+      result.current.beginOnboardingHandoff('standard', true);
+    });
+
+    expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({
+        content: expect.stringContaining("I've set you up"),
+        actions: [expect.objectContaining({ kind: 'exam', examAction: 'new' })],
+      }),
+    }));
+    expect(JSON.parse(localStorage.getItem('immigo-onboarding-handoff:user-onboard-skip') ?? '{}')).toMatchObject({
+      mode: 'standard', skipped: true, date: '2026-10-26',
+    });
+  });
+
+  it('queues the completion continuation for session start without posting it early', async () => {
+    localStorage.removeItem('immigo-onboarding-handoff:user-onboard-done');
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    const { result } = renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId: 'user-onboard-done',
+      accountTimezone: 'UTC',
+      onboardingStatus: 'completed',
+      welcomeBannerSuppressed: true,
+    }), { wrapper });
+
+    await act(async () => {
+      result.current.beginOnboardingHandoff('practice', false);
+    });
+
+    expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({ content: expect.stringContaining('You\'re all set') }),
+    }));
+    expect(JSON.parse(localStorage.getItem('immigo-onboarding-handoff:user-onboard-done') ?? '{}')).toMatchObject({
+      mode: 'practice', skipped: false, date: '2026-10-26',
+    });
+  });
+
+  it('keeps the queued completion continuation when onboarding becomes terminal', async () => {
+    const userId = 'user-onboard-transition';
+    localStorage.removeItem(`immigo-onboarding-handoff:${userId}`);
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
+      message: 'Welcome back!', isNewUser: false,
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result, rerender } = renderHook(
+      ({ status, suppressed }: { status: 'not_started' | 'completed'; suppressed: boolean }) => useConversation({
+        apiClient: mockApiClient,
+        userId,
+        accountTimezone: 'UTC',
+        onboardingStatus: status,
+        welcomeBannerSuppressed: suppressed,
+      }),
+      {
+        wrapper,
+        initialProps: { status: 'not_started' as 'not_started' | 'completed', suppressed: true },
+      },
+    );
+
+    await act(async () => {
+      result.current.beginOnboardingHandoff('practice', false);
+    });
+    const continuation = expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({ content: expect.stringContaining('You\'re all set') }),
+    });
+    expect(mockDispatch).not.toHaveBeenCalledWith(continuation);
+
+    // App writes onboarding_status after the handoff is queued; the banner
+    // effect must not mistake that transition for a user change and reset it.
+    rerender({ status: 'completed', suppressed: false });
+    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled());
+    expect(mockDispatch).not.toHaveBeenCalledWith(continuation);
+
+    vi.mocked(mockApiClient.postSessionStart).mockResolvedValue(transcriptResponse({
+      responseText: "Let's practice.",
+      nextItemId: 'q-1',
+      nextQuestion: 'Question one?',
+    }));
+    await act(async () => {
+      await result.current.startRecommendedPath('practice', [], true);
+    });
+    expect(mockDispatch).toHaveBeenCalledWith(continuation);
+  });
+
+  it('treats an empty focus selection as all focus areas when starting a mode', async () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId: 'user-onboard-focus',
+      accountTimezone: 'UTC',
+    }), { wrapper });
+
+    vi.mocked(mockApiClient.postSessionStart).mockResolvedValue(transcriptResponse({
+      responseText: "Let's practice.",
+      nextItemId: 'q-1',
+      nextQuestion: 'Question one?',
+    }));
+    await act(async () => {
+      await result.current.startRecommendedPath('practice', [], false);
+    });
+
+    const focusCall = vi.mocked(mockApiClient.postTranscript).mock.calls.find(
+      ([, , , , options]) => typeof options === 'object' && options?.modeGoalResponse === true,
+    );
+    expect(focusCall?.[4]).toMatchObject({ allFocusAreas: true, focusAreaIds: [] });
+  });
+
   it('offers continue/new exam choices in the welcome banner instead of a pop-up', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-1',

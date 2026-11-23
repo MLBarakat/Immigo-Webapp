@@ -257,32 +257,51 @@
     "privacyNote": "Nous utiliserons uniquement les coordonnées de votre ami pour envoyer cette invitation."
   },
   "welcome": {
-    "title": "Bienvenue, {{name}} !",
-    "close": "Fermer le message de bienvenue",
-    "goToStep": "Aller à l'étape {{step}}",
-    "next": "Suivant",
-    "start": "Commencer",
-    "modes": {
-      "title": "Choisissez un mode d'apprentissage",
-      "description": "Choisissez comment commencer. Vous pouvez changer de mode à tout moment.",
-      "standard": {
-        "label": "Commencer un entretien simulé",
-        "description": "Un entretien complet d'éducation civique de l'USCIS chronométré, comme le véritable examen. Répondez à l'oral et obtenez une note."
+    "title": "Bienvenue sur ImmiGO",
+    "subtitle": "Préparez votre entretien de citoyenneté américaine avec un coach IA.",
+    "personalGreeting": "Bienvenue, {{name}}",
+    "aboutTime": "Environ 30 secondes. Vous pouvez changer cela plus tard.",
+    "start": "C'est parti",
+    "skip": "Passer pour l'instant",
+    "stepLabel": "Étape {{current}} sur {{total}}",
+    "back": "Retour",
+    "close": "Fermer",
+    "chooseModeLabel": "Choisissez votre mode d'apprentissage",
+    "benefits": {
+      "speak": {
+        "title": "Entraînez-vous à l'oral ou par écrit",
+        "description": "Répondez aux questions d'éducation civique par voix ou texte, comme vous préférez."
       },
-      "practice": {
-        "label": "S'entraîner aux questions d'entretien",
-        "description": "Entraînez-vous aux questions d'éducation civique avec des indices, des essais répétés et un retour immédiat pour gagner en confiance."
+      "feedback": {
+        "title": "Retour immédiat",
+        "description": "Obtenez des réponses notées et des conseils clairs à chaque réponse."
       },
-      "study": {
-        "label": "Étudier les sujets d'entretien",
-        "description": "Apprenez chaque sujet d'éducation civique avec des explications et du contexte avant de vous tester."
+      "progress": {
+        "title": "Suivez ce que vous avez maîtrisé",
+        "description": "Consultez vos points forts et vos domaines d'entraînement d'une session à l'autre."
       }
     },
-    "steps": {
-      "start": { "title": "Démarrez votre session", "description": "Appuyez sur le grand bouton animé pour commencer une session d'entraînement. L'IA vous saluera et attendra que vous parliez." },
-      "speak": { "title": "Parlez naturellement", "description": "Lorsque l'IA écoute, parlez comme dans une conversation normale. Vos mots seront transcrits en temps réel." },
-      "interrupt": { "title": "Astuce : interrompez à tout moment", "description": "C'est comme une vraie conversation. Vous pouvez interrompre l'IA à tout moment en commençant simplement à parler." }
-    }
+    "modes": {
+      "title": "Choisissez votre mode d'apprentissage",
+      "description": "Tous les modes utilisent les mêmes questions d'éducation civique. Choisissez comment commencer : vous pouvez changer à tout moment.",
+      "standard": {
+        "label": "Entretien Standard",
+        "badge": "Par défaut",
+        "description": "Un entretien chronométré et noté, comme le véritable test de civisme."
+      },
+      "practice": {
+        "label": "Mode Pratique",
+        "description": "Indices, tentatives répétées et retour immédiat pour gagner en confiance."
+      },
+      "study": {
+        "label": "Mode Étude",
+        "description": "Explications et contexte avant de vous tester."
+      }
+    },
+    "saving": "Enregistrement de votre choix…",
+    "saveError": "Nous n'avons pas pu enregistrer votre choix pour l'instant.",
+    "retry": "Réessayer",
+    "continueAnyway": "Continuer quand même"
   },
   "errorBoundary": {
     "title": "Une erreur s’est produite.",

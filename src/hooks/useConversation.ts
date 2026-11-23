@@ -12,7 +12,12 @@ import type { InProgressMockExam } from '../services/mockExamService';
 import { useWhisper } from './useWhisper';
 import { analytics } from '../analytics';
 import { logger } from '../logger';
-import type { BargeIn } from '../types/settings';
+import type { BargeIn, OnboardingStatus } from '../types/settings';
+import {
+  clearOnboardingHandoff,
+  readOnboardingHandoff,
+  writeOnboardingHandoff,
+} from '../utils/onboardingHandoff';
 import {
   getBargeInHoldDurationMs,
   hasEnoughBargeInSpeech,
@@ -40,6 +45,10 @@ interface UseConversationManagerProps {
   accountTimezone?: string;
   bargeIn?: BargeIn;
   isChatVisible?: boolean;
+  /** First-run onboarding state. Defaults to completed so legacy callers keep the daily AI banner. */
+  onboardingStatus?: OnboardingStatus;
+  /** Suppresses the daily AI banner while the welcome modal or its save is active. */
+  welcomeBannerSuppressed?: boolean;
 }
 
 interface AssistantReveal {
@@ -105,7 +114,7 @@ function findLatestMockExamReviewId(messages: readonly Message[]): string | null
   return null;
 }
 
-export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true }: UseConversationManagerProps) {
+export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false }: UseConversationManagerProps) {
   const { t, i18n } = useTranslation('conversation');
   const context = useContext(ConversationContext);
   if (!context) {
@@ -356,6 +365,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   // resetting the guard on incidental re-runs (timezone sync, StrictMode's
   // mount -> cleanup -> mount cycle), which previously fired duplicate POSTs.
   const welcomeBannerUserIdRef = useRef<string | null>(null);
+  // First-run handoff: the deterministic continuation is dispatched once per
+  // page load. The localStorage marker survives a refresh so a failed or
+  // abandoned mode start can recover the same continuation.
+  const onboardingContinuationShownRef = useRef(false);
+  const pendingOnboardingContinuationRef = useRef<{ content: string; actions?: MessageAction[] } | null>(null);
   // True while Polly audio is actively playing; paired with the playback node
   // to constrain interruption handling to audible assistant speech.
   const isPollyPlayingRef = useRef<boolean>(false);
@@ -1993,6 +2007,28 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     voiceSessionRef.current = activateVoice;
     setIsVoiceSessionActive(activateVoice);
     dispatch({ type: 'START_SESSION' });
+    // The first-run handoff belongs before the mode's opening bubble. Queue it
+    // here (after any day-boundary CLEAR_CONVERSATION, before the session-start
+    // response) so the learner sees the continuation first.
+    const pendingOnboardingContinuation = pendingOnboardingContinuationRef.current;
+    if (pendingOnboardingContinuation) {
+      pendingOnboardingContinuationRef.current = null;
+      historyChangedBeforeHydrationRef.current = true;
+      dispatch({
+        type: 'ADD_ASSISTANT_MESSAGE',
+        payload: {
+          assistantMessageId: `onboarding-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+          content: pendingOnboardingContinuation.content,
+          ...(pendingOnboardingContinuation.actions?.length
+            ? { actions: pendingOnboardingContinuation.actions }
+            : {}),
+          speaker: 'system',
+        },
+      });
+      // The continuation was shown: clear the marker so it does not resurface
+      // after a later refresh while no session is active.
+      if (userId) clearOnboardingHandoff(userId);
+    }
     if (!continuingTextSession) analytics.track('session_started', { mode: activateVoice ? 'voice' : 'text' });
     processedTranscriptRef.current = '';
     pendingTranscriptClearRef.current = false;
@@ -2530,6 +2566,67 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     };
   }, [pauseStandardInterviewTimer, startStandardInterviewTimer]);
 
+  const buildOnboardingHandoffMessage = useCallback((
+    mode: SimulationMode,
+    skipped: boolean,
+    actionable: boolean,
+  ): { content: string; actions?: MessageAction[] } => {
+    const modeLabel = t(`workspace.right.${mode}.label`);
+    const content = skipped
+      ? t('workspace.welcome.onboarding.skipped', { mode: modeLabel })
+      : t('workspace.welcome.onboarding.continuing', { mode: modeLabel });
+    if (!actionable) return { content };
+    const actions: MessageAction[] = skipped
+      ? [{
+          kind: 'exam',
+          examAction: 'new',
+          label: t('workspace.welcome.startMockExam'),
+          variant: 'primary',
+        }]
+      : [{
+          kind: 'mode',
+          mode,
+          label: t('workspace.welcome.onboarding.startMode', { mode: modeLabel }),
+          variant: 'primary',
+        }];
+    return { content, actions };
+  }, [t]);
+
+  /**
+   * Called by the app once the learner finishes or skips the welcome. A mode
+   * choice queues one short continuation that `initiateSession` places before
+   * the mode's opening bubble; a skip posts the continuation immediately with
+   * an explicit Standard Interview start action. The same marker powers the
+   * refresh fallback in the banner effect below.
+   */
+  const beginOnboardingHandoff = useCallback((mode: SimulationMode, skipped: boolean) => {
+    if (!userId) return;
+    // Claim the banner owner here. App persists onboarding_status after this
+    // call; without this, the first terminal render looks like a user change
+    // and clears the queued continuation before the session starts.
+    welcomeBannerUserIdRef.current = userId;
+    const localDate = localSessionDateRef.current
+      || ChatPersistenceService.getSessionDate(accountTimezoneRef.current);
+    writeOnboardingHandoff(userId, { mode, skipped, date: localDate });
+    onboardingContinuationShownRef.current = true;
+
+    const message = buildOnboardingHandoffMessage(mode, skipped, skipped);
+    if (skipped) {
+      historyChangedBeforeHydrationRef.current = true;
+      dispatch({
+        type: 'ADD_ASSISTANT_MESSAGE',
+        payload: {
+          assistantMessageId: `onboarding-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+          content: message.content,
+          ...(message.actions?.length ? { actions: message.actions } : {}),
+          speaker: 'system',
+        },
+      });
+      return;
+    }
+    pendingOnboardingContinuationRef.current = message;
+  }, [userId, buildOnboardingHandoffMessage, dispatch]);
+
   // On-screen welcome banner (TEXT ONLY, never spoken): fetched once when the
   // app loads, independent of tapping the microphone. Displayed as a plain
   // chat message — no audio, no mute-gate, no recording side effects at all.
@@ -2538,6 +2635,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   // historyChangedBeforeHydrationRef; one fetch per load; no retry after failure.
   useEffect(() => {
     if (!apiClient || !userId || isCheckingStandardInterview) return;
+
+    // First-run onboarding owns the chat until it is finished or skipped; the
+    // daily AI banner must never compete with the welcome flow.
+    if (welcomeBannerSuppressed) return;
+    if (onboardingStatus === 'not_started' || onboardingStatus === 'in_progress') return;
 
     // F1: drop the banner if a session has already started or any turn has
     // been exchanged — it belongs only before the day's first turn.
@@ -2550,14 +2652,46 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     if (welcomeBannerUserIdRef.current !== userId) {
       welcomeBannerUserIdRef.current = userId;
       hasFetchedWelcomeBannerRef.current = false;
+      onboardingContinuationShownRef.current = false;
+      pendingOnboardingContinuationRef.current = null;
     }
 
-    if (hasFetchedWelcomeBannerRef.current) return;
     // Key by user + calendar date (in the account timezone) so the banner
     // shows at most once per day, even across tabs and page refreshes.
     // On logout, AuthContext clears this key so the next login gets a fresh banner.
     const localDate = localSessionDateRef.current || ChatPersistenceService.getSessionDate(accountTimezoneRef.current);
     const storageKey = `welcome-banner-shown:${userId}:${localDate}`;
+
+    // A completed/skipped handoff from earlier in this account-local day gets
+    // the same deterministic continuation instead of the returning-user AI
+    // banner. This is the refresh and failed-start recovery path.
+    const handoff = readOnboardingHandoff(userId, localDate);
+    if (handoff) {
+      if (!onboardingContinuationShownRef.current) {
+        onboardingContinuationShownRef.current = true;
+        const message = buildOnboardingHandoffMessage(handoff.mode, handoff.skipped, true);
+        historyChangedBeforeHydrationRef.current = true;
+        dispatch({
+          type: 'ADD_ASSISTANT_MESSAGE',
+          payload: {
+            assistantMessageId: `onboarding-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+            content: message.content,
+            ...(message.actions?.length ? { actions: message.actions } : {}),
+            speaker: 'system',
+          },
+        });
+        clearOnboardingHandoff(userId);
+        try {
+          localStorage.setItem(storageKey, 'done');
+        } catch {
+          // Best-effort only.
+        }
+      }
+      hasFetchedWelcomeBannerRef.current = true;
+      return;
+    }
+
+    if (hasFetchedWelcomeBannerRef.current) return;
     let shouldFetchBanner = true;
     try {
       if (localStorage.getItem(storageKey) === 'done') shouldFetchBanner = false;
@@ -2697,6 +2831,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     standardInterviewLookupMatches,
     standardInterviewLookup,
     standardInterviewLookupFailed,
+    onboardingStatus,
+    welcomeBannerSuppressed,
+    buildOnboardingHandoffMessage,
   ]);
 
   const stopRecordingRef = useRef(stopRecording);
@@ -3152,11 +3289,16 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         simulationModeRef.current = previousMode;
         return false;
       }
-      // Practice/Study need a focus applied before the first question.
+      // Practice/Study need a focus applied before the first question. An
+      // empty selection is never a deliberate "no focus" choice — onboarding
+      // and the handoff action both use it to mean all focus areas.
       if (mode !== 'standard') {
         modeGoalPendingRef.current = true;
         updateFocusOnboarding({ mode, submitting: false, error: null });
-        await submitFocusOnboarding({ selectedIds: focusIds, allFocusAreas });
+        await submitFocusOnboarding({
+          selectedIds: focusIds,
+          allFocusAreas: allFocusAreas || focusIds.length === 0,
+        });
       }
       return true;
     } catch {
@@ -3227,5 +3369,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     flushPendingTransition,
     setRecommendedPath,
     startRecommendedPath,
+    beginOnboardingHandoff,
   };
 }

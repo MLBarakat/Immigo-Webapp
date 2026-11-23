@@ -13,6 +13,20 @@ export async function createE2EStorageStateIfNeeded(): Promise<string> {
   return statePath;
 }
 
+/**
+ * E2E scenarios assume an established learner. A freshly seeded user sees the
+ * first-run welcome modal, so dismiss it deterministically before the scenario
+ * interacts with the workspace. Once skipped, onboarding_status is terminal in
+ * user_settings and the modal never reappears.
+ */
+export async function completeOnboardingIfNeeded(page: Page): Promise<void> {
+  const skip = page.getByRole('button', { name: /skip for now/i });
+  if (await skip.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await skip.click();
+    await skip.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+  }
+}
+
 export async function ensureAuthenticated(context: BrowserContext, page: Page, baseURL?: string) {
   const statePath = await createE2EStorageStateIfNeeded();
   if (fs.existsSync(statePath)) {
@@ -22,6 +36,7 @@ export async function ensureAuthenticated(context: BrowserContext, page: Page, b
         await context.addCookies(state.cookies);
         await page.goto(baseURL ?? '/');
         await page.waitForLoadState('domcontentloaded', { timeout: 5000 }).catch(() => {});
+        await completeOnboardingIfNeeded(page);
         return;
       }
     } catch {}
@@ -37,6 +52,8 @@ export async function ensureAuthenticated(context: BrowserContext, page: Page, b
     await page.getByTestId('auth-submit').click();
     await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
   }
+
+  await completeOnboardingIfNeeded(page);
 
   try {
     await context.storageState({ path: statePath });

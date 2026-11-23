@@ -274,7 +274,12 @@
       "startNewExam": "Start a new interview",
       "startMockExam": "Start a Standard Interview",
       "startLearningPath": "Start {{mode}}: {{focus}}",
-      "startLearningPathAll": "Start {{mode}} (All focus areas)"
+      "startLearningPathAll": "Start {{mode}} (All focus areas)",
+      "onboarding": {
+        "continuing": "You're all set. Let's begin your {{mode}}.",
+        "skipped": "No problem — I've set you up with the {{mode}}. Start whenever you're ready. You can switch modes anytime in Controls.",
+        "startMode": "Start {{mode}}"
+      }
     },
     "right": {
       "title": "Configuration & Control",

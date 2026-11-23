@@ -14,6 +14,9 @@ export type FontSize =
   | 'lg'
   | 'xl';
 
+export type OnboardingStatus = 'not_started' | 'in_progress' | 'skipped' | 'completed';
+export type PreferredLearningMode = 'standard' | 'practice' | 'study';
+
 export interface UserSettings {
   language: string;
   theme: ThemeOption;
@@ -24,6 +27,10 @@ export interface UserSettings {
   progress_report_frequency: ProgressReportFrequency;
   font_size?: FontSize;
   has_seen_welcome?: boolean;
+  onboarding_status?: OnboardingStatus;
+  onboarding_completed_at?: string | null;
+  onboarding_skipped_at?: string | null;
+  preferred_mode?: PreferredLearningMode | null;
   mic_consent_version?: string | null;
   /** Daily practice reminder preferences. */
   notifications_enabled?: boolean;
@@ -54,6 +61,10 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   progress_report_frequency: 'after_session',
   font_size: 'default',
   has_seen_welcome: false,
+  onboarding_status: 'not_started',
+  onboarding_completed_at: null,
+  onboarding_skipped_at: null,
+  preferred_mode: null,
   mic_consent_version: null,
   notifications_enabled: false,
   reminder_time: '19:00',
