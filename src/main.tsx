@@ -8,6 +8,7 @@ import { logger } from './logger';
 import { ErrorBoundary } from './ErrorBoundary';
 import { constrainOrtWasmThreadsForMobile } from './utils/ortWasmConfig';
 import { readDocTombstone, writeDocTombstone, markDocTombstone } from './utils/docTombstone';
+import { registerServiceWorker } from './pwa/registerServiceWorker';
 
 // --- Mobile memory guard (ORT WASM thread cap) ---
 // Runs before any InferenceSession is created (the VAD's session is created
@@ -164,6 +165,8 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 // --- End Global Error Handling ---
+
+registerServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,7 +1,7 @@
 # ImmiGO Feature Registry
 
 **Version:** 1.0.0  
-**Updated:** 2026-10-31  
+**Updated:** 2026-11-28  
 **Machine-readable source:** `docs/features.json`  
 **Policy:** `docs/CONSTITUTION.md`
 
@@ -44,6 +44,7 @@ This registry is the contract between the product, the tests, and every AI codin
 | F-14 | Database schema and RLS | protected | `supabase/migrations/` |
 | F-15 | Security and privacy boundaries | protected | `src/supabaseClient.ts` |
 | F-16 | Observability and error handling | active | `src/logger.ts` |
+| F-17 | Installable home-screen app (PWA) | active | `public/manifest.webmanifest` |
 
 ---
 
@@ -442,6 +443,24 @@ This registry is the contract between the product, the tests, and every AI codin
 - Loading, empty, error, and retry states remain distinct.
 
 **Tests:** `src/__tests__/logger.test.ts`, `src/__tests__/ErrorBoundary.test.tsx`, `src/services/__tests__/apiClient.test.ts`, `tests/e2e/voice-errors.spec.ts`
+
+---
+
+## F-17 — Installable home-screen app (PWA)
+
+**Status:** active  
+**Entry points:** `index.html`, `public/manifest.webmanifest`, `public/sw.js`, `src/pwa/registerServiceWorker.ts`, `src/main.tsx`
+
+**Invariants**
+
+- The installed app is named ImmiGO and uses the existing brand logo; the app name and description are brand-only, not localized.
+- The app declares `standalone` display and ships 192px, 512px, and maskable PNG icons plus an Apple touch icon.
+- The service worker is registered only in production builds and only when the browser supports it; registration failures are logged and never break startup.
+- Navigations are network-first with a cached-shell fallback; static assets under `/assets/`, `/icons/`, and the manifest are cache-first.
+- The service worker never caches cross-origin requests, Supabase auth or API traffic, audio, ONNX models, or WASM/ORT runtime files.
+- Existing content-security, cross-origin isolation, viewport, title, and description metadata remain intact.
+
+**Tests:** `tests/unit/pwa_installability.test.ts`, `tests/unit/pwa_service_worker.test.ts`, `src/pwa/__tests__/registerServiceWorker.test.ts`
 
 ---
 

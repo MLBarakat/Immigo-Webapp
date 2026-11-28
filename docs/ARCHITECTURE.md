@@ -66,6 +66,7 @@ The turn modules are the safest place to change grading behavior. The handler is
 | Conversation state | `src/hooks/useConversation.ts`, `src/context/ConversationContext.tsx` | Preserve message ordering, persistence, and mode changes |
 | Voice/transcription | `src/hooks/useVAD.ts`, `src/hooks/useWhisper.ts`, `src/context/transcriptionReducer.ts`, `src/workers/whisper.worker.ts`, `src/utils/AudioRingBuffer.ts` | Clean up workers/streams; preserve FSM guards and reconciliation |
 | UI | `src/components/` | i18n/RTL, accessibility, responsive behavior |
+| Installability | `index.html`, `public/manifest.webmanifest`, `public/sw.js`, `src/pwa/registerServiceWorker.ts` | Production-only root-scoped service worker; no auth, API, audio, model, or WASM caching |
 | Services | `src/services/` | Typed API calls, error propagation, no silent failures |
 | Observability | `src/logger.ts`, `src/ErrorBoundary.tsx` | Structured context, no PII/secrets |
 
