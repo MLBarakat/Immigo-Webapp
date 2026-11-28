@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEvent } from 'aws-lambda';
+import { DAILY_REPORT_PROMPT_VERSION, DAILY_REPORT_SYSTEM_PROMPT } from '../reportFormat';
 
 const mocks = vi.hoisted(() => {
   const getUser = vi.fn();
@@ -245,6 +246,42 @@ describe('aggregateSession handler contract', () => {
       }),
       { onConflict: 'user_id,date' },
     );
+  });
+
+  it('PLAN-REC-01 PR-02 L-16 pins the report prompt version and the LLM-authored next-steps section', async () => {
+    expect(DAILY_REPORT_PROMPT_VERSION).toBe('daily-report-qualitative-v1');
+    expect(DAILY_REPORT_SYSTEM_PROMPT).toContain('What to Practice Next');
+    expect(DAILY_REPORT_SYSTEM_PROMPT).toContain('practical next steps');
+
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    installTables({
+      sessions: makeBuilder({ data: { local_date: '2026-10-31' }, error: null }),
+      messages: makeBuilder({
+        data: [{ role: 'user', content: 'The President is elected for four years.', created_at: '2026-10-31T10:00:00Z' }],
+        error: null,
+      }),
+      daily_progress_reports: makeBuilder({ data: null, error: null }),
+      graded_answers: makeBuilder({
+        data: [{ item_id: 'q-1', verdict: 'correct', simulation_mode: 'standard', test_version: '2020' }],
+        error: null,
+      }),
+    });
+    mocks.send
+      .mockResolvedValueOnce({
+        body: Buffer.from(JSON.stringify({
+          content: [{ type: 'text', text: '# Daily Report\n\n## What to Practice Next\nReview the branches of government.' }],
+        })),
+      })
+      .mockResolvedValueOnce({ body: Buffer.from(JSON.stringify({ embedding: [0.1, 0.2, 0.3] })) });
+
+    const handler = await loadHandler();
+    const result = await handler(
+      makeEvent(JSON.stringify({ sessionId: 'session-1' }), { authorization: 'Bearer good-token' }),
+    );
+
+    expect(result.statusCode).toBe(200);
+    expect(bedrockSystemPrompt(0)).toContain(DAILY_REPORT_SYSTEM_PROMPT);
+    expect(bodyOf(result).reportMarkdown).toContain('## What to Practice Next');
   });
 
   it('rejects model-generated category scores without storing them', async () => {

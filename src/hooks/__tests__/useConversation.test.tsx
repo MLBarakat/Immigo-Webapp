@@ -1573,6 +1573,52 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(mockApiClient.postTranscript).toHaveBeenCalled(); // focus onboarding submitted
   });
 
+  it('PLAN-REC-01 PR-02 L-18 pins the client-held path becoming a welcome learn action', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
+    const storageKey = 'welcome-banner-shown:user-path-action:2026-10-26';
+    localStorage.removeItem(storageKey);
+    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
+    mockApiClient.fetchWelcomeBanner = vi.fn(() => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
+      resolveBanner = resolve;
+    }));
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-path-action', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
+    act(() => {
+      result.current.setRecommendedPath({
+        mode: 'study',
+        focusIds: ['rights-and-responsibilities'],
+        allFocusAreas: false,
+      });
+    });
+    await act(async () => {
+      resolveBanner({ message: 'Welcome back!', isNewUser: false });
+    });
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({
+        actions: expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'learn',
+            mode: 'study',
+            focusIds: ['rights-and-responsibilities'],
+            allFocusAreas: false,
+          }),
+        ]),
+      }),
+    })));
+  });
+
   it('surfaces and retries unfinished Standard Interview lookup failures', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockRejectedValueOnce(new Error('Database unavailable'));
     const wrapper = ({ children }: { children: React.ReactNode }) => (

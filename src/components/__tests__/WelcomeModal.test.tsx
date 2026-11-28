@@ -146,6 +146,26 @@ describe('WelcomeModal Component', () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
+  it('PLAN-REC-01 PR-02 L-19 pins Standard as the only Default-badged mode and skip as a non-selection', () => {
+    const props = makeProps();
+    const { unmount } = render(<Harness {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
+    const standard = screen.getByRole('radio', { name: /standard interview/i });
+    const practice = screen.getByRole('radio', { name: /practice mode/i });
+    const study = screen.getByRole('radio', { name: /study mode/i });
+    expect(standard.textContent).toContain('Default');
+    expect(practice.textContent).not.toContain('Default');
+    expect(study.textContent).not.toContain('Default');
+    expect(props.onSelectMode).not.toHaveBeenCalled();
+
+    unmount();
+    render(<Harness {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /skip for now/i }));
+    expect(props.onSkip).toHaveBeenCalledTimes(1);
+    expect(props.onSelectMode).not.toHaveBeenCalled();
+  });
+
   it('Skip falls back to onClose when onSkip is not provided', () => {
     const props = makeProps();
     render(<Harness {...props} onSkip={undefined} />);

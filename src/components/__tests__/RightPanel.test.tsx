@@ -121,6 +121,15 @@ describe('RightPanel learning goals', () => {
     );
   });
 
+  it('PLAN-REC-01 PR-02 L-20 pins the fixed weekly-target suggestion and the unset default', () => {
+    const { onUpdateLearningGoals } = renderPanel();
+    const input = screen.getByRole('spinbutton', { name: 'Weekly graded-answer target' }) as HTMLInputElement;
+
+    expect(input.placeholder).toBe('For example, 20');
+    expect(input.value).toBe('');
+    expect(onUpdateLearningGoals).not.toHaveBeenCalled();
+  });
+
   it('hides the whole Learning Goals section for the Standard Interview', () => {
     renderPanel({ simulationMode: 'standard' });
 
