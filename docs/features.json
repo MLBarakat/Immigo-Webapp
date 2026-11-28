@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated": "2026-11-18",
+  "updated": "2026-11-28",
   "policy": {
     "canonicalContract": "AGENTS.md",
     "constitution": "docs/CONSTITUTION.md",
@@ -650,6 +650,34 @@
         "The error boundary renders a recovery path instead of a blank screen.",
         "API failures surface a typed error and a user-visible message.",
         "Loading, empty, error, and retry states remain distinct."
+      ]
+    },
+    {
+      "id": "F-17",
+      "title": "Learner profile and unified recommendation engine",
+      "status": "active",
+      "summary": "One deterministic, server-authoritative engine producing mode, focus, next-question, next-action, pacing and readiness recommendations from a persisted learner profile and graded-answer evidence. Registered in PR-01; behavior lands in later PLAN-REC-01 PRs.",
+      "entryPoints": [
+        "docs/plans/PLAN-REC-01.md",
+        "amplify/functions/transcript/turn/mode-onboarding.ts",
+        "amplify/functions/transcript/turn/mock-exam-selector.ts",
+        "amplify/functions/aggregateSession/reportFormat.ts"
+      ],
+      "tests": [
+        "amplify/functions/transcript/__tests__/mode-onboarding.test.ts",
+        "amplify/functions/transcript/turn/__tests__/mock-exam-selector.test.ts",
+        "amplify/functions/aggregateSession/__tests__/handler.test.ts"
+      ],
+      "invariants": [
+        "One engine module is the only producer of recommendations; legacy paths are retired only after parity, the shadow exit criteria and explicit approval.",
+        "Recommendations are deterministic: the same profile, evidence, injected now and engine version produce the same plan.",
+        "The engine reads graded answers but never produces a verdict; civics grading stays with F-05.",
+        "Every plan field is plain data and every user-facing string is an i18n key plus params.",
+        "Learner data is read through the owner-scoped user client, never the service role; protected routes validate the bearer token first.",
+        "The client may render a plan and send action events but may not compute, modify or override a recommendation.",
+        "Profile answers are stored as bands only; no exact age, birth date or green-card date is persisted.",
+        "Readiness and other numeric facts are computed by the engine, not by a model or by the client.",
+        "i18n, RTL, accessibility, font-size scaling and artwork rules are preserved across all recommendation surfaces."
       ]
     }
   ]

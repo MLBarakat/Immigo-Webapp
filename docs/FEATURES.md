@@ -1,7 +1,7 @@
 # ImmiGO Feature Registry
 
 **Version:** 1.0.0  
-**Updated:** 2026-10-31  
+**Updated:** 2026-11-28  
 **Machine-readable source:** `docs/features.json`  
 **Policy:** `docs/CONSTITUTION.md`
 
@@ -44,6 +44,7 @@ This registry is the contract between the product, the tests, and every AI codin
 | F-14 | Database schema and RLS | protected | `supabase/migrations/` |
 | F-15 | Security and privacy boundaries | protected | `src/supabaseClient.ts` |
 | F-16 | Observability and error handling | active | `src/logger.ts` |
+| F-17 | Learner profile and unified recommendation engine | active | `docs/plans/PLAN-REC-01.md` (engine module planned for PR-08) |
 
 ---
 
@@ -442,6 +443,29 @@ This registry is the contract between the product, the tests, and every AI codin
 - Loading, empty, error, and retry states remain distinct.
 
 **Tests:** `src/__tests__/logger.test.ts`, `src/__tests__/ErrorBoundary.test.tsx`, `src/services/__tests__/apiClient.test.ts`, `tests/e2e/voice-errors.spec.ts`
+
+---
+
+## F-17 — Learner profile and unified recommendation engine
+
+**Status:** active  
+**Entry points:** `docs/plans/PLAN-REC-01.md`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/mock-exam-selector.ts`, `amplify/functions/aggregateSession/reportFormat.ts`
+
+This feature is registered in PR-01. The engine module (`amplify/functions/shared/recommendation/`) and the new route are built in later PRs of PLAN-REC-01; the test map below pins the legacy behavior the engine must preserve until then. ADR 0006 records the architecture. The new-Lambda-versus-transcript-flag decision (D-01) is still open.
+
+**Invariants**
+
+- One engine module is the only producer of recommendations; legacy paths are retired only after parity, the shadow exit criteria and explicit approval.
+- Recommendations are deterministic: the same profile, evidence, injected `now` and engine version produce the same plan.
+- The engine reads graded answers but never produces a verdict; civics grading stays with F-05.
+- Every plan field is plain data and every user-facing string is an i18n key plus params.
+- Learner data is read through the owner-scoped user client, never the service role; protected routes validate the bearer token first.
+- The client may render a plan and send action events but may not compute, modify or override a recommendation.
+- Profile answers are stored as bands only; no exact age, birth date or green-card date is persisted.
+- Readiness and other numeric facts are computed by the engine, not by a model or by the client.
+- i18n, RTL, accessibility, font-size scaling and artwork rules are preserved across all recommendation surfaces.
+
+**Tests:** `amplify/functions/transcript/__tests__/mode-onboarding.test.ts`, `amplify/functions/transcript/turn/__tests__/mock-exam-selector.test.ts`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`
 
 ---
 
