@@ -37,11 +37,11 @@ describe('FocusOnboardingCard', () => {
         .getAttribute('aria-selected'),
     ).toBe('true');
 
-    chooseFocus('Geography');
+    chooseFocus('Symbols');
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(onSubmit).toHaveBeenCalledWith({
-      selectedIds: ['rights-and-responsibilities', 'geography'],
+      selectedIds: ['rights-and-responsibilities', 'symbols'],
       allFocusAreas: false,
     });
   });

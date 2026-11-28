@@ -209,7 +209,7 @@
         "The Interview Report suggests two or three weakest categories from structured grading signals, never by reading qualitative report prose. The suggestion pre-fills the decision form only when the learner chooses Use this focus, and nothing persists until Save.",
         "The decision form replaces Cancel with Back, which returns to the choice cards and discards unsaved edits, and Save my choice with Save. The focus combobox appears in the report only for Practice and Study decisions and offers official USCIS categories only.",
         "The shared recommendLearningMode rule recommends study below 60% accuracy and practice at or above, applied identically across all modes; mode labels are localized via modeLabel, with French practice canonicalized as Mode entraînement.",
-        "Topic diversity layers on top of the 20/80 rule: 2020 Standard and Practice use at least 7 of the 9 USCIS categories, no category more than 3 times, never more than 2 consecutive; 2008 Standard uses at least 5 categories with the same caps. topicCluster metadata suppresses the same cluster within the last 3 questions. Selection is seeded by exam/session id. Cross-bucket fall-back is preferred over constraint relaxation; relaxations are logged and never silently dropped. Study is sequential and does not use topic diversity."
+        "Topic diversity layers on top of the 20/80 rule: 2020 Standard and Practice use at least 6 of the 8 official USCIS categories (M-1778 09/25), no category more than 3 times, never more than 2 consecutive; 2008 Standard uses at least 5 categories with the same caps. topicCluster metadata suppresses the same cluster within the last 3 questions. Selection is seeded by exam/session id. Cross-bucket fall-back is preferred over constraint relaxation; relaxations are logged and never silently dropped. Study is sequential and does not use topic diversity."
       ]
     },
     {
@@ -253,10 +253,12 @@
         "amplify/functions/transcript/turn/__tests__/server-copy.test.ts",
         "eval/civics/__tests__/civics-eval.test.ts",
         "amplify/functions/transcript/turn/__tests__/feedback-copy.test.ts",
-        "eval/feedback/__tests__/feedback-eval.test.ts"
+        "eval/feedback/__tests__/feedback-eval.test.ts",
+        "amplify/functions/transcript/__tests__/bank-conformance.test.ts"
       ],
       "invariants": [
         "Civics answers are graded server-side.",
+        "The 128-question bank matches the checked-in USCIS M-1778 (09/25) official-list fixture: official question wording, the 65/20 star list, the eight official categories and ranges, and an official answer for every static item that the grader accepts. Lenient grading synonyms are kept in acceptableAnswers only; Study mode presents official wording only.",
         "Partial answers, confirmations, hints, repeats, progress questions, and dynamic questions without verifiable current answers remain distinct.",
         "Dynamic current answers are checked against the maintained JSON data; state-specific answers use the authenticated user's persisted registration/account state.",
         "For the representative question, any current House member from the selected state is accepted because registration does not collect a congressional district; clarifications use the approved wording \"a U.S. representative from your state\" and never a district-specific answer.",
@@ -402,13 +404,13 @@
         "Exactly two Polly voices exist per supported language: Ruth (default) and Matthew for English, Mía (default) and Andrés for Spanish, Léa (default) and Rémi for French, and Hala (default) and Zayd for Arabic.",
         "Legacy voice IDs (Joanna, Lupe, Pedro, Stephen, and accented variants) normalize to their supported replacement, and a voice from another language falls back to the selected language's default.",
         "Changing the selected voice previews one localized introduction in the newly chosen voice; consecutive previews for the same language never repeat the same sentence.",
-        "Up to three official USCIS focus categories persist as the account learning goal with an optional weekly graded-answer target; the selector does not accept free-text Other.",
+        "Up to three official USCIS focus categories persist as the account learning goal with an optional weekly graded-answer target; the selector does not accept free-text Other. Focus options follow the resolved question-bank version's official categories: nine for the 2008 bank, eight for the 128-question list (USCIS M-1778 09/25), with no Geography in the 128-question list.",
         "Learning Goals are edited only in the right panel under Question bank and auto-save without a Save button; Application Settings does not edit or persist them.",
         "The suggested weekly target is 20, but remains unset until the user chooses one.",
         "The target week is Monday through Sunday in the account time zone and counts answers from every mode.",
         "Invalid or missing settings fall back to documented defaults.",
         "The mode selector is labeled Learning Modes; internal identifiers and API/database values stay unchanged.",
-        "Focus selection is a searchable, accessible multi-select combobox with selected chips inside the input and All focus areas as the default. Choosing an individual category turns All off, removing the last category returns to All, and at most three official categories are allowed.",
+        "Focus selection is a searchable, accessible multi-select combobox with selected chips inside the input and All focus areas as the default. Choosing an individual category turns All off, removing the last category returns to All, and at most three official categories are allowed. The offered categories are version-specific (nine with Geography for 2008; eight without Geography for the 128-question list). A saved 2008 Geography goal resolves to Symbols and Recent American History under the 128-question list, and the old Principles id/title resolves to the new Principles of American Government category.",
         "The exact string All focus areas is stored in learning_goal as the All sentinel. Existing free-text goals are preserved as Other and are never discarded.",
         "Standard Interview hides the entire Learning Goals section, including the weekly target; focus settings apply only to Practice and Study.",
         "The English reading and writing preference defaults on only for new accounts; an existing saved value, including off, is respected in both test versions."

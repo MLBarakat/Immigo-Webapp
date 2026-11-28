@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-05",
+  "asOf": "2026-11-28",
   "verificationStatus": "initial-draft",
   "maintenanceNote": "Answer values are arrays to allow common spoken forms. Update the relevant federal or state entry, refresh asOf, and verify against the cited source before release. State-only registration means any current U.S. representative from the selected state is accepted; the exact district is not known.",
   "sources": {
@@ -25,6 +25,10 @@
     "2008-047": "federal.speaker",
     "q-023": "state.senators",
     "q-029": "state.representatives",
+    "q-030": "federal.speaker",
+    "q-038": "federal.president",
+    "q-039": "federal.vicePresident",
+    "q-057": "federal.chiefJustice",
     "q-061": "state.governor",
     "q-062": "state.capital"
   },

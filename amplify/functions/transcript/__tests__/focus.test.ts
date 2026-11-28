@@ -16,10 +16,30 @@ import {
 
 describe('Practice/Study focus areas', () => {
   it('normalises the 2008 bank category slugs to the app focus ids', () => {
-    expect(normalizeFocusCategoryId('the-1800s')).toBe('1800s');
-    expect(normalizeFocusCategoryId('recent-american-history')).toBe('recent-history');
-    expect(normalizeFocusCategoryId('The 1800s')).toBe('1800s');
-    expect(normalizeFocusCategoryId('not-a-category')).toBeNull();
+    expect(normalizeFocusCategoryId('the-1800s', '2008')).toBe('1800s');
+    expect(normalizeFocusCategoryId('recent-american-history', '2008')).toBe('recent-history');
+    expect(normalizeFocusCategoryId('The 1800s', '2008')).toBe('1800s');
+    expect(normalizeFocusCategoryId('not-a-category', '2008')).toBeNull();
+  });
+
+  it('maps the 2008 Principles category and Geography to the 2020 official list', () => {
+    expect(normalizeFocusCategoryId('principles-of-american-democracy', '2020')).toBe(
+      'principles-of-american-government',
+    );
+    expect(normalizeFocusCategoryId('Principles of American Democracy', '2020')).toBe(
+      'principles-of-american-government',
+    );
+
+    const parsed = parseFocusGoal('Geography', '2020');
+    expect(parsed.all).toBe(false);
+    expect(parsed.categoryIds).toEqual(['symbols', 'recent-history']);
+    expect(parsed.labels).toEqual([
+      'Symbols',
+      'Recent American History and Other Important Historical Information',
+    ]);
+
+    // The 2008 bank still has Geography as its own official category.
+    expect(parseFocusGoal('Geography', '2008').categoryIds).toEqual(['geography']);
   });
 
   it('parses a saved 2008 goal into selector ids and labels', () => {
@@ -48,18 +68,18 @@ describe('Practice/Study focus areas', () => {
   });
 
   it('filters the bank to the selected focus and falls back to the whole bank', () => {
-    const filtered = filterItemsByFocus(allItems('2020'), ['geography']);
+    const filtered = filterItemsByFocus(allItems('2020'), ['symbols']);
     expect(filtered.length).toBeGreaterThan(0);
     for (const item of filtered) {
-      expect(normalizeFocusCategoryId(item.studyCategoryId)).toBe('geography');
+      expect(normalizeFocusCategoryId(item.studyCategoryId, '2020')).toBe('symbols');
     }
     expect(focusedItems('2020', ['not-a-category'])).toHaveLength(allItems('2020').length);
   });
 
   it('requires a full pass before repeating a Practice question', () => {
-    const pool = focusedItems('2020', ['geography']);
+    const pool = focusedItems('2020', ['symbols']);
     const asked = pool[0].id;
-    const selected = selectFocusedPracticeQuestion('2020', ['geography'], [asked], asked);
+    const selected = selectFocusedPracticeQuestion('2020', ['symbols'], [asked], asked);
 
     expect(pool.map(item => item.id)).toContain(selected.item.id);
     expect(selected.item.id).not.toBe(asked);
@@ -67,29 +87,29 @@ describe('Practice/Study focus areas', () => {
   });
 
   it('restarts the focus cycle only after every item in the pool was asked', () => {
-    const pool = focusedItems('2020', ['geography']);
+    const pool = focusedItems('2020', ['symbols']);
     const ordered = pool.map(item => item.id);
     const state = focusCycleState(ordered, ordered);
 
     expect(state.remaining.size).toBe(0);
     expect(state.cycleRestarted).toBe(true);
-    const selected = selectFocusedPracticeQuestion('2020', ['geography'], ordered);
+    const selected = selectFocusedPracticeQuestion('2020', ['symbols'], ordered);
     expect(selected.cycleRestarted).toBe(true);
   });
 
   it('walks Study in bank order and signals the pass notice on the first repeat', () => {
-    const pool = focusedItems('2020', ['geography'])
+    const pool = focusedItems('2020', ['symbols'])
       .slice()
       .sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
 
-    expect(selectFocusedStudyQuestion('2020', ['geography']).item.id).toBe(pool[0].id);
-    const next = selectFocusedStudyQuestion('2020', ['geography'], [pool[0].id]);
+    expect(selectFocusedStudyQuestion('2020', ['symbols']).item.id).toBe(pool[0].id);
+    const next = selectFocusedStudyQuestion('2020', ['symbols'], [pool[0].id]);
     expect(next.item.id).toBe(pool[1].id);
     expect(next.cycleRestarted).toBe(false);
 
     const restarted = selectFocusedStudyQuestion(
       '2020',
-      ['geography'],
+      ['symbols'],
       pool.map(item => item.id),
       pool[pool.length - 1].id,
     );
@@ -98,19 +118,19 @@ describe('Practice/Study focus areas', () => {
   });
 
   it('covers every Study question across sessions before repeating', () => {
-    const pool = focusedItems('2020', ['geography'])
+    const pool = focusedItems('2020', ['symbols'])
       .slice()
       .sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
 
     // The first two questions were answered in an earlier session. The next
     // session must continue at the first unanswered bank item, not restart.
-    const selected = selectFocusedStudyQuestion('2020', ['geography'], [pool[0].id, pool[1].id]);
+    const selected = selectFocusedStudyQuestion('2020', ['symbols'], [pool[0].id, pool[1].id]);
     expect(selected.item.id).toBe(pool[2].id);
     expect(selected.cycleRestarted).toBe(false);
 
     const completePass = selectFocusedStudyQuestion(
       '2020',
-      ['geography'],
+      ['symbols'],
       pool.map(item => item.id),
       pool[pool.length - 1].id,
     );
@@ -121,7 +141,7 @@ describe('Practice/Study focus areas', () => {
 
 function categoryOf(id: string): string {
   const item = allItems('2020').find(entry => entry.id === id)!;
-  return normalizeFocusCategoryId(item.studyCategoryId) ?? '';
+  return normalizeFocusCategoryId(item.studyCategoryId, '2020') ?? '';
 }
 
 function clusterOf(id: string): string {
@@ -138,13 +158,13 @@ function practiceSequence(seed: string, count: number): string[] {
 }
 
 describe('Practice topic diversity', () => {
-  it('keeps every nine-question practice block at seven categories and three per category', () => {
-    const asked = practiceSequence('practice-diversity', 36);
+  it('keeps every eight-question practice block at six categories and three per category', () => {
+    const asked = practiceSequence('practice-diversity', 32);
 
-    for (let start = 0; start + 9 <= asked.length; start += 1) {
-      const window = asked.slice(start, start + 9);
+    for (let start = 0; start + 8 <= asked.length; start += 1) {
+      const window = asked.slice(start, start + 8);
       const categories = window.map(categoryOf);
-      expect(new Set(categories).size).toBeGreaterThanOrEqual(7);
+      expect(new Set(categories).size).toBeGreaterThanOrEqual(6);
       const counts = new Map<string, number>();
       for (const category of categories) counts.set(category, (counts.get(category) ?? 0) + 1);
       expect(Math.max(...counts.values())).toBeLessThanOrEqual(3);

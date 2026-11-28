@@ -38,12 +38,20 @@ describe('civics bank — coverage & integrity', () => {
       }
     });
     expect(missing).toEqual([]);
-    expect(getStudyCategoryTitle(getItem('q-001')!)).toBe('Principles of American Democracy');
+    expect(getStudyCategoryTitle(getItem('q-001')!)).toBe('Principles of American Government');
     expect(getStudyCategoryTitle(getItem('q-128')!)).toBe('Holidays');
   });
   it('accepts the official federal-budget answer variant on the Congress-power question', () => {
     const power = getItem('q-020')!;
     expect(answerInBank('Congress approves the federal budget', power.acceptableAnswers)).toBe(true);
+    expect(power.officialAnswers).not.toContain('Approves the federal budget');
+  });
+
+  it('accepts the 2025 official answers added by the bank audit', () => {
+    expect(answerInBank('Appoints federal judges', getItem('q-041')!.acceptableAnswers)).toBe(true);
+    expect(answerInBank('Secretary of War (Defense)', getItem('q-048')!.acceptableAnswers)).toBe(true);
+    expect(answerInBank('Juneteenth', getItem('q-126')!.acceptableAnswers)).toBe(true);
+    expect(getItem('q-039')!.asterisk).toBe(true);
   });
 });
 

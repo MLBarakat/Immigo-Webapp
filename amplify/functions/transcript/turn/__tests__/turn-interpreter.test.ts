@@ -87,7 +87,7 @@ describe('buildTurnPrompt', () => {
 describe('Study knowledge prompting and bilingual question guide', () => {
   it('grounds the lesson in the official question and answers, without asking the model to replace them', () => {
     const { system, user } = buildStudyQuestionPrompt(q21, 'Spanish');
-    expect(system).toContain('ONLY in the official question and acceptable answers');
+    expect(system).toContain('ONLY in the official question and official answers');
     expect(system).toContain('Explain the tested concept in Spanish');
     expect(user).toContain('Official question in English: How many U.S. senators are there?');
     expect(user).toContain('One hundred (100)');

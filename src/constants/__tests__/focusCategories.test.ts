@@ -23,7 +23,9 @@ describe('focus categories', () => {
   it('uses every official USCIS study category and no invented ones', () => {
     for (const version of ['2008', '2020'] as const) {
       const categories = getFocusCategories(version);
-      expect(categories.map(category => category.id)).toEqual(FOCUS_CATEGORY_IDS);
+      expect(categories.map(category => category.id)).toEqual(
+        FOCUS_CATEGORY_IDS[version],
+      );
       expect(categories.map(category => category.label)).toEqual(
         banks[version].map(category => category.title),
       );
@@ -32,10 +34,10 @@ describe('focus categories', () => {
 
   it('round-trips up to three saved categories and free-text Other', () => {
     const categories = getFocusCategories('2020');
-    const selected = [categories[0].id, categories[4].id, categories[8].id];
+    const selected = [categories[0].id, categories[4].id, categories[7].id];
     const saved = serializeLearningGoal(selected, 'Local government', '2020');
     expect(saved).toBe(
-      `${categories[0].label}; ${categories[4].label}; ${categories[8].label}; Local government`,
+      `${categories[0].label}; ${categories[4].label}; ${categories[7].label}; Local government`,
     );
 
     const parsed = parseLearningGoal(saved, '2020');

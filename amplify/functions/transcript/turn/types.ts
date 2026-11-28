@@ -7,7 +7,10 @@ export interface CivicsItem {
   edition?: string;
   question: string;
   kind: 'static' | 'dynamic';
+  /** Lenient answers used by grading; may include variants the official list omits. */
   acceptableAnswers: string[];
+  /** Official USCIS wording shown in Study mode. Empty for dynamic items. */
+  officialAnswers?: string[];
   asterisk?: boolean;
   studyCategoryId?: string;
   /** Fine-grained topic cluster for diversity suppression. Populated in the bank JSON. */

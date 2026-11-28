@@ -30,7 +30,7 @@ const review: MockExamReview = {
   ],
   suggestedFocus: [
     { id: 'rights-and-responsibilities', label: 'Rights and Responsibilities' },
-    { id: 'geography', label: 'Geography' },
+    { id: 'symbols', label: 'Symbols' },
   ],
 };
 
@@ -158,7 +158,7 @@ describe('FeedbackModal', () => {
     return waitFor(() => {
       expect(props.onSaveDecision).toHaveBeenCalledWith(
         'practice',
-        'Rights and Responsibilities; Geography',
+        'Rights and Responsibilities; Symbols',
       );
     });
   });
@@ -182,7 +182,7 @@ describe('FeedbackModal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Study a focus/ }));
     const categories = [
-      'Principles of American Democracy',
+      'Principles of American Government',
       'System of Government',
       'Rights and Responsibilities',
       'Colonial Period and Independence',

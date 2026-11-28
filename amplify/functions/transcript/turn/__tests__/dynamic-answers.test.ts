@@ -46,6 +46,13 @@ describe('dynamic civics answers', () => {
     expect(getDynamicAnswers('unknown-question', 'AL')).toEqual([]);
   });
 
+  it('resolves the newly dynamic federal officials (Q30/Q38/Q39/Q57) without a state', () => {
+    expect(getDynamicAnswers('q-030')).toContain('Mike Johnson');
+    expect(getDynamicAnswers('q-038')).toContain('Donald Trump');
+    expect(getDynamicAnswers('q-039')).toContain('JD Vance');
+    expect(getDynamicAnswers('q-057')).toContain('John Roberts');
+  });
+
   it('attaches state answers to the bank item without mutating the source bank', () => {
     const bankItem = getItem('q-023');
     expect(bankItem).not.toBeNull();

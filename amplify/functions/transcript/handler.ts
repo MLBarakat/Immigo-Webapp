@@ -6,8 +6,8 @@ import type { WebSocketLikeConstructor } from '@supabase/realtime-js';
 import { allItems, getFirstQuestion, getItem, getStudyCategoryTitle, selectNextQuestion } from './turn/bank';
 import {
   ALL_FOCUS_AREAS,
+  expandFocusCategoryIds,
   filterItemsByFocus,
-  normalizeFocusCategoryId,
   parseFocusGoal,
   selectFocusedPracticeQuestion,
   selectFocusedStudyQuestion,
@@ -2115,8 +2115,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       if (sessionGoal?.mode_goal_pending) {
         const language = preferredLanguageCode as OnboardingLanguage;
         const selectedIds = (parsedBody.focusAreaIds ?? [])
-          .map(id => normalizeFocusCategoryId(id))
-          .filter((id): id is string => id !== null);
+          .flatMap(id => expandFocusCategoryIds(id, testVersion));
         const confirmStoredFocus = parsedBody.confirmFocus === true && simulationMode !== 'standard';
         const storedFocus = confirmStoredFocus
           ? parseFocusGoal(sessionGoal.current_goal ?? '', testVersion)

@@ -256,25 +256,31 @@ export function buildGreetingPrompt(ctx: SessionStartContext): { system: string;
   return { system, user };
 }
 
+/** Study shows the official USCIS wording; grading keeps the lenient bank list. */
+function officialStudyAnswers(item: CivicsItem): string[] {
+  return item.officialAnswers?.length ? item.officialAnswers : item.acceptableAnswers;
+}
+
 export function buildStudyQuestionPrompt(item: CivicsItem, preferredLanguage?: string): { system: string; user: string } {
   const topic = getStudyCategoryTitle(item);
-  const answers = item.acceptableAnswers.length
-    ? item.acceptableAnswers.map((answer) => `- ${answer}`).join('\n')
+  const studyAnswers = officialStudyAnswers(item);
+  const answers = studyAnswers.length
+    ? studyAnswers.map((answer) => `- ${answer}`).join('\n')
     : 'No fixed answer is stored because this question depends on current information.';
   return {
     system: [
       'You are the applicant’s private USCIS civics tutor in STUDY mode. Keep this role throughout the session.',
       `Explain the tested concept in ${preferredLanguage ?? 'the user’s preferred language'}.`,
-      'Ground every factual statement ONLY in the official question and acceptable answers supplied by the USCIS M-1778TXT (02/21) bank.',
+      'Ground every factual statement ONLY in the official question and official answers supplied by the USCIS M-1778 (09/25) bank.',
       'Do not make up context or add outside facts. For a dynamic question with no fixed accepted answer, say that the answer changes and must be checked against a current official source.',
-      'Do not translate or alter the English question or its accepted answer wording; the app presents those separately in English.',
+      'Do not translate or alter the English question or its official answer wording; the app presents those separately in English.',
       'Return only a concise explanation in the preferred language, no more than two short sentences; do not repeat the question or give an answer in your explanation.',
       TTS_HYGIENE,
     ].join('\n'),
     user: [
       `Official USCIS study category: ${topic}`,
       `Official question in English: ${item.question}`,
-      `Official acceptable answers in English:\n${answers}`,
+      `Official answers in English:\n${answers}`,
     ].join('\n'),
   };
 }
@@ -305,8 +311,9 @@ export function formatStudyQuestion(item: CivicsItem, explanation: string, prefe
 
 export function formatStudyFeedback(item: CivicsItem, feedback: string, preferredLanguage?: string): string {
   const language = studyLanguage(preferredLanguage);
-  const answers = item.acceptableAnswers.length
-    ? `${serverCopy('studyFeedbackAnswersLeadIn', language)} ${item.acceptableAnswers.join('; ')}`
+  const studyAnswers = officialStudyAnswers(item);
+  const answers = studyAnswers.length
+    ? `${serverCopy('studyFeedbackAnswersLeadIn', language)} ${studyAnswers.join('; ')}`
     : serverCopy('studyFeedbackDynamic', language);
   return `${feedback}\n${answers}`;
 }

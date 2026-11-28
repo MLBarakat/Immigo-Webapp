@@ -36,7 +36,7 @@ describe('topicCluster metadata', () => {
 describe('diversity targets', () => {
   it('encodes the approved 2020 and 2008 targets', () => {
     expect(TOPIC_DIVERSITY_TARGETS['2020']).toEqual({
-      minCategories: 7,
+      minCategories: 6,
       maxPerCategory: 3,
       maxConsecutive: 2,
     });
@@ -45,7 +45,7 @@ describe('diversity targets', () => {
       maxPerCategory: 3,
       maxConsecutive: 2,
     });
-    expect(PRACTICE_DIVERSITY_WINDOW['2020']).toBe(9);
+    expect(PRACTICE_DIVERSITY_WINDOW['2020']).toBe(8);
     expect(PRACTICE_DIVERSITY_WINDOW['2008']).toBe(10);
     expect(CLUSTER_QUIET_WINDOW).toBe(3);
   });
@@ -73,7 +73,7 @@ describe('chooseDiverseCandidate', () => {
 
   it('rejects a third consecutive item from one category while an alternative exists', () => {
     const system = items2020.filter((item) => topicCategory(item) === 'system-of-government');
-    const alternative = items2020.find((item) => topicCategory(item) === 'geography')!;
+    const alternative = items2020.find((item) => topicCategory(item) === 'symbols')!;
     const history = system.slice(0, 2);
 
     const choice = chooseDiverseCandidate([system[5], alternative], {
@@ -89,11 +89,11 @@ describe('chooseDiverseCandidate', () => {
   it('caps a category at three questions inside the exam scope', () => {
     const system = items2020.filter((item) => topicCategory(item) === 'system-of-government');
     const otherCategories = items2020.filter((item) =>
-      topicCategory(item) !== 'system-of-government' && topicCategory(item) !== 'geography');
+      topicCategory(item) !== 'system-of-government' && topicCategory(item) !== 'symbols');
     // Three system questions already asked; other categories keep the coverage
     // requirement reachable.
     const history = [...system.slice(0, 3), ...otherCategories.slice(0, 5)];
-    const alternative = items2020.find((item) => topicCategory(item) === 'geography')!;
+    const alternative = items2020.find((item) => topicCategory(item) === 'symbols')!;
 
     const choice = chooseDiverseCandidate([system[7], alternative], {
       version: '2020',
@@ -130,16 +130,16 @@ describe('chooseDiverseCandidate', () => {
   });
 
   it('applies the practice window instead of the whole lifetime history', () => {
-    // Eight items across only SIX distinct categories; one slot remains in a
-    // nine-question block, so picking a seen category again makes seven
+    // Seven items across only FIVE distinct categories; one slot remains in an
+    // eight-question block, so picking a seen category again makes six
     // unreachable — the pick must introduce a new category.
     const history = pickWhere([
-      'q-001', 'q-002', 'q-021', 'q-065', 'q-078', 'q-100', 'q-103', 'q-118',
+      'q-001', 'q-021', 'q-065', 'q-078', 'q-100', 'q-103', 'q-118',
     ]);
     const unseenCategory = getItem('q-125', '2020')!; // holidays
     const repeatedCategory = getItem('q-002', '2020')!; // principles (already seen)
 
-    expect(new Set(history.map(topicCategory)).size).toBe(6);
+    expect(new Set(history.map(topicCategory)).size).toBe(5);
 
     const choice = chooseDiverseCandidate([repeatedCategory, unseenCategory], {
       version: '2020',

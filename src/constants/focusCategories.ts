@@ -5,19 +5,19 @@ export interface FocusCategory {
   label: string;
 }
 
-interface CategoryTitles {
-  '2008': string;
-  '2020': string;
-}
+type CategoryTitles = Partial<Record<FocusTestVersion, string>>;
 
 /**
- * Official USCIS study categories, in bank order. Titles follow each bank
- * edition exactly; the two editions differ only in a few labels.
+ * Official USCIS study categories. The two bank editions have different
+ * official lists: the 2008 bank has nine categories (including Geography);
+ * the 128-question bank has the eight categories of USCIS M-1778 (09/25).
  */
 const CATEGORY_TITLES: Record<string, CategoryTitles> = {
+  'principles-of-american-government': {
+    '2020': 'Principles of American Government',
+  },
   'principles-of-american-democracy': {
     '2008': 'Principles of American Democracy',
-    '2020': 'Principles of American Democracy',
   },
   'system-of-government': {
     '2008': 'System of Government',
@@ -41,7 +41,6 @@ const CATEGORY_TITLES: Record<string, CategoryTitles> = {
   },
   geography: {
     '2008': 'Geography',
-    '2020': 'Geography',
   },
   symbols: {
     '2008': 'Symbols',
@@ -53,7 +52,30 @@ const CATEGORY_TITLES: Record<string, CategoryTitles> = {
   },
 };
 
-export const FOCUS_CATEGORY_IDS = Object.keys(CATEGORY_TITLES);
+/** Official focus IDs, in bank order, for each test version. */
+export const FOCUS_CATEGORY_IDS: Record<FocusTestVersion, readonly string[]> = {
+  '2008': [
+    'principles-of-american-democracy',
+    'system-of-government',
+    'rights-and-responsibilities',
+    'colonial-period-and-independence',
+    '1800s',
+    'recent-history',
+    'geography',
+    'symbols',
+    'holidays',
+  ],
+  '2020': [
+    'principles-of-american-government',
+    'system-of-government',
+    'rights-and-responsibilities',
+    'colonial-period-and-independence',
+    '1800s',
+    'recent-history',
+    'symbols',
+    'holidays',
+  ],
+};
 
 /**
  * Stored verbatim in `user_settings.learning_goal` when the learner chooses
@@ -68,9 +90,9 @@ export function isAllFocusAreas(value: string | null | undefined): boolean {
 }
 
 export function getFocusCategories(version: FocusTestVersion): FocusCategory[] {
-  return FOCUS_CATEGORY_IDS.map(id => ({
+  return FOCUS_CATEGORY_IDS[version].map(id => ({
     id,
-    label: CATEGORY_TITLES[id][version],
+    label: CATEGORY_TITLES[id][version]!,
   }));
 }
 
@@ -78,15 +100,31 @@ function normalize(value: string): string {
   return value.trim().toLowerCase();
 }
 
-function findCategoryId(chunk: string): string | null {
-  const normalized = normalize(chunk);
-  for (const id of FOCUS_CATEGORY_IDS) {
-    const titles = CATEGORY_TITLES[id];
-    if (normalize(titles['2008']) === normalized || normalize(titles['2020']) === normalized) {
-      return id;
-    }
+/** Maps a category name across editions and renames (D-15). */
+function canonicalIdForVersion(id: string, version: FocusTestVersion): string {
+  if (version === '2020' && id === 'principles-of-american-democracy') {
+    return 'principles-of-american-government';
   }
-  return null;
+  if (version === '2008' && id === 'principles-of-american-government') {
+    return 'principles-of-american-democracy';
+  }
+  return id;
+}
+
+function findCategoryIds(chunk: string, version: FocusTestVersion): string[] {
+  const normalized = normalize(chunk);
+  if (version === '2020' && normalized === normalize('Geography')) {
+    return ['symbols', 'recent-history'];
+  }
+  for (const [id, titles] of Object.entries(CATEGORY_TITLES)) {
+    const matches = normalize(id) === normalized
+      || (titles['2008'] !== undefined && normalize(titles['2008']) === normalized)
+      || (titles['2020'] !== undefined && normalize(titles['2020']) === normalized);
+    if (!matches) continue;
+    const canonical = canonicalIdForVersion(id, version);
+    if (FOCUS_CATEGORY_IDS[version].includes(canonical)) return [canonical];
+  }
+  return [];
 }
 
 export interface ParsedLearningGoal {
@@ -102,7 +140,7 @@ export interface ParsedLearningGoal {
  */
 export function parseLearningGoal(
   value: string | null | undefined,
-  _version: FocusTestVersion,
+  version: FocusTestVersion,
 ): ParsedLearningGoal {
   if (isAllFocusAreas(value)) return { selectedIds: [], other: '', allFocusAreas: true };
   const chunks = (value ?? '')
@@ -112,13 +150,22 @@ export function parseLearningGoal(
   const selectedIds: string[] = [];
   const other: string[] = [];
   for (const chunk of chunks) {
-    const id = findCategoryId(chunk);
-    if (id && !selectedIds.includes(id)) selectedIds.push(id);
-    else if (!id) other.push(chunk);
+    const ids = findCategoryIds(chunk, version);
+    if (ids.length > 0) {
+      for (const id of ids) {
+        if (!selectedIds.includes(id)) selectedIds.push(id);
+      }
+    } else {
+      other.push(chunk);
+    }
   }
   // An empty goal means the learner has not narrowed anything yet, so the
   // selector opens on the same "All focus areas" option that gets stored.
-  return { selectedIds, other: other.join('; '), allFocusAreas: chunks.length === 0 };
+  return {
+    selectedIds: selectedIds.slice(0, MAX_FOCUS_CATEGORIES),
+    other: other.join('; '),
+    allFocusAreas: chunks.length === 0,
+  };
 }
 
 /** Saves selected categories using the active bank edition's labels. */

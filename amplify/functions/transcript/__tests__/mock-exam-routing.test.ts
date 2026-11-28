@@ -1111,7 +1111,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
       suggestedFocus: Array<{ id: string; label: string }>;
     };
     expect(body.suggestedFocus.map(entry => entry.id).slice(0, 2)).toEqual([
-      'principles-of-american-democracy',
+      'principles-of-american-government',
       'rights-and-responsibilities',
     ]);
   });
@@ -1347,7 +1347,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
       modeGoalPending: boolean;
       modeReadyPending: boolean;
     };
-    expect(body.responseText).toContain('Great. We will use Geography in Practice Mode.');
+    expect(body.responseText).toContain('Great. We will use Symbols, Recent American History and Other Important Historical Information in Practice Mode.');
     expect(body.responseText).toContain('choose Ready');
     expect(body.nextItemId).toBeNull();
     expect(body.modeGoalPending).toBe(false);
@@ -1355,7 +1355,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(mocks.state.updates).toContainEqual(expect.objectContaining({
       table: 'sessions',
       payload: expect.objectContaining({
-        current_goal: 'Geography',
+        current_goal: 'Symbols; Recent American History and Other Important Historical Information',
         mode_goal_pending: false,
         mode_ready_pending: true,
       }),
@@ -1383,7 +1383,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
       modeGoalPending: boolean;
       modeReadyPending: boolean;
     };
-    expect(body.responseText).toContain('Great. We will use Geography in Practice Mode.');
+    expect(body.responseText).toContain('Great. We will use Symbols, Recent American History and Other Important Historical Information in Practice Mode.');
     expect(body.responseText).toContain('choose Ready');
     expect(body.nextItemId).toBeNull();
     expect(body.modeGoalPending).toBe(false);
@@ -1391,7 +1391,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(mocks.state.updates).toContainEqual(expect.objectContaining({
       table: 'sessions',
       payload: expect.objectContaining({
-        current_goal: 'Geography',
+        current_goal: 'Symbols; Recent American History and Other Important Historical Information',
         mode_goal_pending: false,
         mode_ready_pending: true,
       }),

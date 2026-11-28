@@ -7,11 +7,11 @@
 // fixed, logged order when the available pool cannot satisfy them (for example
 // a one-category focus area).
 //
-// Targets (approved): 2020 Standard uses at least 7 of the 9 USCIS categories,
-// no category more than 3 times, and never more than 2 in a row. 2008 Standard
-// uses at least 5 categories with the same caps. Practice applies the same mix
-// to every rolling, test-sized block of answers. Study is sequential by design
-// and does not use this module.
+// Targets (approved): 2020 Standard uses at least 6 of the 8 official USCIS
+// categories (M-1778 09/25), no category more than 3 times, and never more
+// than 2 in a row. 2008 Standard uses at least 5 categories with the same
+// caps. Practice applies the same mix to every rolling, test-sized block of
+// answers. Study is sequential by design and does not use this module.
 
 import type { CivicsItem, TestVersion } from './types';
 
@@ -31,13 +31,13 @@ export interface TopicDiversityTargets {
 }
 
 export const TOPIC_DIVERSITY_TARGETS: Record<TestVersion, TopicDiversityTargets> = {
-  '2020': { minCategories: 7, maxPerCategory: 3, maxConsecutive: 2 },
+  '2020': { minCategories: 6, maxPerCategory: 3, maxConsecutive: 2 },
   '2008': { minCategories: 5, maxPerCategory: 3, maxConsecutive: 2 },
 };
 
-/** One test-sized practice block; 2020 has 9 categories, 2008 has 9 as well. */
+/** One test-sized practice block; 2020 has 8 categories, 2008 has 9. */
 export const PRACTICE_DIVERSITY_WINDOW: Record<TestVersion, number> = {
-  '2020': 9,
+  '2020': 8,
   '2008': 10,
 };
 

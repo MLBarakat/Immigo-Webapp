@@ -277,7 +277,7 @@ describe('CenterPanel text interview flow', () => {
     const onFocusOnboardingSubmit = vi.fn();
     renderCenterPanel({
       focusOnboarding: { mode: 'practice', submitting: false, error: null },
-      learningGoal: 'Geography',
+      learningGoal: 'Symbols',
       onFocusOnboardingSubmit,
     });
 
@@ -288,7 +288,7 @@ describe('CenterPanel text interview flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onFocusOnboardingSubmit).toHaveBeenCalledWith({
-      selectedIds: ['geography'],
+      selectedIds: ['symbols'],
       allFocusAreas: false,
     });
   });

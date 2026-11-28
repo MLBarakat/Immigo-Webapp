@@ -75,7 +75,7 @@ describe('FocusAreaCombobox', () => {
 
   it('prevents a fourth category and says the limit is three', () => {
     renderCombobox({
-      selectedIds: ['symbols', 'geography', 'holidays'],
+      selectedIds: ['symbols', 'rights-and-responsibilities', 'holidays'],
       allFocusAreas: false,
     });
     fireEvent.focus(screen.getByRole('combobox'));
@@ -89,9 +89,9 @@ describe('FocusAreaCombobox', () => {
     renderCombobox();
     const input = screen.getByRole('combobox');
     fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: 'geo' } });
+    fireEvent.change(input, { target: { value: 'holi' } });
 
-    expect(option('Geography')).toBeTruthy();
+    expect(option('Holidays')).toBeTruthy();
     expect(screen.queryByRole('option', { name: 'Symbols' })).toBeNull();
     expect(option('All focus areas')).toBeTruthy();
   });
