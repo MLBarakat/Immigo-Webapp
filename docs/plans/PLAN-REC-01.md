@@ -1181,6 +1181,31 @@ When a decision is unanswered, the agent **stops** at the first PR that depends 
 | D-15 | How to map stored focus selections that include "Geography" for the 128-question version | Map to both Symbols and Recent History (the two official homes of Q117–120), and show a one-time notice | PR-00 |
 | D-16 | Keep lenient answers the 2025 list no longer prints (Q20 "Approves the federal budget"; shorter Q68 variants)? | Keep for grading; study screens show only official wording | PR-00 |
 
+### 13.1 Owner answers (2026-11-28)
+
+The owner answered all decisions and approved A-02 through A-10 (A-03 explicitly, for the migrations). A-01 remains scoped to PR-01; PR-18 needs its own approval. Recorded choices, including deviations from the recommendation above:
+
+| ID | Owner answer |
+|---|---|
+| D-01 | New `recommendation` Lambda and `POST /recommendations`; engine core shared in-process. A-04 and A-05 approved. |
+| D-02 | **No readiness display at all.** The right panel shows no readiness label, probability or band. The engine may still compute readiness internally for recommendations. |
+| D-03 | Yes — user-facing "2025 civics test · 128 questions"; internal id stays `2020`. |
+| D-04 | **Always Standard** when onboarding is skipped or the plan cannot load. Overrides the engine-mode/Practice fallback above. |
+| D-05 | **Keep the strict lifetime pass**; no interleaved Practice review slots. F-04 #50 stays unchanged. |
+| D-06 | Keep the adaptive 20% mastered-review / 80% new-and-weak Standard mix with topic diversity and exam-id seeding. |
+| D-07 | Already resolved by AUDIT-BANK-01 (Q39); AUD-12 human verification remains open. |
+| D-08 | Keep the 21 / 60 / 120 / 90 day bands; consider an exact interview-date question in a later questionnaire version. |
+| D-09 | Keep all snapshots, bounded by the dedupe rule; account deletion removes them. |
+| D-10 | **Defer legal review until after PR-10 merges.** Overrides the "required before PR-10" gate; the human review (A-08) is still outstanding. |
+| D-11 | Keep bank order for Study (exact parity). |
+| D-12 | Yes — 65/20 Standard Interview asks 10 questions and passes at 6. |
+| D-13 | Yes — switch "mastered" to the engine definition, with release-note copy explaining the stricter definition. |
+| D-14 | Done (at least 6 of 8; caps unchanged). |
+| D-15 | Done (Geography maps to Symbols and Recent History with a one-time notice). |
+| D-16 | Done (keep lenient answers for grading; official wording only on study screens). |
+
+Deviations that change protected behavior or prompts must be applied in the PR that owns them: D-02 in PR-12b, D-04 in PR-11, D-05 in PR-13, D-10 before PR-10 merges. The registry/spec deltas in §3 must be amended in those PRs to match these answers.
+
 ---
 
 ## 14. Risks and mitigations
