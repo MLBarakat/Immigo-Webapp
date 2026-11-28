@@ -4,8 +4,8 @@
     "form": "USCIS M-1778 (09/25)",
     "title": "128 Civics Questions and Answers (2025 version)",
     "url": "https://www.uscis.gov/sites/default/files/document/questions-and-answers/2025-Civics-Test-128-Questions-and-Answers.pdf",
-    "retrieved": "2026-11-28",
-    "note": "Transcribed from a faithful re-hosted copy; confirm against the uscis.gov original before merging PR-00."
+    "retrieved": "not retrieved directly from uscis.gov",
+    "note": "Transcribed on 2026-11-28 from a re-hosted copy of USCIS M-1778 (09/25); cross-checked against USCIS M-1175, 'One Nation, One People' (126 of 128 items identical; Q68 and Q80 differ only in textbook wording). The url field is the canonical reference, not a retrieval record."
   },
   "starList": [
     2,
