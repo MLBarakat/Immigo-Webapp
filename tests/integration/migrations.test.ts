@@ -264,6 +264,18 @@ describe('supabase schema and RLS', () => {
     expect(rows[0]?.reloptions).toContain('security_invoker=true');
   });
 
+  it('PLAN-REC-01 PR-02 L-07 pins the SQL mastery rule: >=3 attempts and >0.85 accuracy', async () => {
+    const rows = await query<{ definition: string }>(`
+      select pg_get_viewdef('public.question_mastery'::regclass, true) as definition
+    `);
+    const definition = rows[0]?.definition ?? '';
+    expect(definition).toContain('count(*) >= 3');
+    expect(definition).toContain('> 0.85');
+    expect(definition).toContain('AS mastery_pct');
+    expect(definition).toContain('FROM graded_answers');
+    expect(definition).toContain('GROUP BY user_id, test_version, item_id');
+  });
+
   it('creates a profile for every new auth user with a safe search_path', async () => {
     const triggers = await query<{ tgname: string }>(`
       select t.tgname

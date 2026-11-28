@@ -176,6 +176,22 @@ function standardInterviewStartEvent(examAction: 'new' | 'resume'): Parameters<t
   } as unknown as Parameters<typeof handler>[0];
 }
 
+function standardOpeningEvent(examAction: 'new' | 'resume' = 'resume'): Parameters<typeof handler>[0] {
+  const event = transcribeEvent();
+  return {
+    ...event,
+    body: JSON.stringify({
+      transcript: 'I am ready to begin.',
+      openingResponse: true,
+      sessionId: 'session-1',
+      simulationMode: 'standard',
+      testVersion: '2020',
+      examAction,
+      preferredLanguage: 'en-US',
+    }),
+  } as unknown as Parameters<typeof handler>[0];
+}
+
 function speechSynthesisEvent(overrides: Record<string, unknown> = {}): Parameters<typeof handler>[0] {
   const event = transcribeEvent();
   return {
@@ -344,6 +360,38 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(mocks.state.updates).toContainEqual(expect.objectContaining({
       table: 'graded_answers',
       payload: expect.objectContaining({ item_id: 'q-023', verdict: 'correct' }),
+    }));
+  });
+
+  it('PLAN-REC-01 PR-02 hard stop: writes Standard answers to graded_answers with mode and version', async () => {
+    mocks.state.exam = examRow({
+      question_ids: ['q-023', 'q-024'],
+      current_index: 0,
+    });
+    mocks.state.settings = { location_state: 'AL' };
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: 'q-023',
+      grade: { verdict: 'incorrect', matchedAnswer: null },
+      reply: 'Thanks for your answer.',
+    })));
+
+    const event = transcribeEvent();
+    const request = JSON.parse(event.body ?? '{}') as Record<string, unknown>;
+    request.currentItemId = 'q-023';
+    request.transcript = 'Katie Britt';
+    await handler({ ...event, body: JSON.stringify(request) });
+
+    expect(mocks.state.updates).toContainEqual(expect.objectContaining({
+      table: 'graded_answers',
+      payload: expect.objectContaining({
+        user_id: 'user-1',
+        session_id: 'session-1',
+        item_id: 'q-023',
+        verdict: 'correct',
+        simulation_mode: 'standard',
+        test_version: '2020',
+      }),
     }));
   });
 
@@ -740,6 +788,27 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.nextItemId).toBeNull();
   });
 
+  it('PLAN-REC-01 PR-02 L-06 pins the exam-history mastery boundary at attempts>=3 and accuracy>0.85', async () => {
+    const boundaryItem = allItems('2020')[0];
+    mocks.state.exam = examRow({ question_ids: [], current_index: 0 });
+    mocks.state.gradedAnswers = allItems('2020').flatMap(item => [
+      { item_id: item.id, verdict: 'correct' },
+      { item_id: item.id, verdict: 'correct' },
+      { item_id: item.id, verdict: 'correct' },
+    ]);
+    // 17/20 is exactly 0.85. It stays weak only because the loader uses > 0.85;
+    // changing that to >= would move it into the review pool.
+    mocks.state.gradedAnswers.push(
+      ...Array.from({ length: 3 }, () => ({ item_id: boundaryItem.id, verdict: 'incorrect' })),
+    );
+
+    const response = await handler(standardOpeningEvent('resume'));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { nextItemId: string | null };
+    expect(body.nextItemId).toBe(boundaryItem.id);
+  });
+
   it('says the previous interview did not reach the passing threshold without calling it a failure', async () => {
     mocks.state.previousExam = examRow({
       id: '33333333-3333-4333-8333-333333333333',
@@ -1088,6 +1157,49 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.suggestedFocus).toEqual([]);
   });
 
+  it('PLAN-REC-01 PR-02 L-02 pins mock feedback: the model writes reason/suggestions but not the recommended mode', async () => {
+    const items = allItems('2020').slice(0, 12);
+    mocks.state.exam = examRow({
+      status: 'completed',
+      correct_count: 4,
+      incorrect_count: 8,
+      report_markdown: 'Twelve civics answers were graded.',
+    });
+    mocks.state.answers = items.map((item, index) => ({
+      item_id: item.id,
+      verdict: index < 4 ? 'correct' : 'incorrect',
+    }));
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      summary: 'Model-authored summary.',
+      strengths: ['Model-authored strength.'],
+      suggestions: ['Model-authored suggestion one.', 'Model-authored suggestion two.'],
+      recommendedMode: 'practice',
+      recommendationReason: 'Model-authored reason.',
+    })));
+
+    const response = await handler(examReviewEvent());
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as {
+      feedback: {
+        summary: string;
+        strengths: string[];
+        suggestions: string[];
+        recommendedMode: string;
+        recommendationReason: string;
+      };
+    };
+    expect(body.feedback.summary).toBe('Model-authored summary.');
+    expect(body.feedback.strengths).toEqual(['Model-authored strength.']);
+    expect(body.feedback.suggestions).toEqual([
+      'Model-authored suggestion one.',
+      'Model-authored suggestion two.',
+    ]);
+    // L-01 still decides the mode; the model's recommendedMode is ignored.
+    expect(body.feedback.recommendedMode).toBe('study');
+    expect(body.feedback.recommendationReason).toBe('Model-authored reason.');
+  });
+
   it('suggests the weakest civics categories in the interview review', async () => {
     mocks.state.exam = examRow({
       status: 'completed',
@@ -1114,6 +1226,28 @@ describe('transcript handler — mock exam civics phase routing', () => {
       'principles-of-american-government',
       'rights-and-responsibilities',
     ]);
+  });
+
+  it('PLAN-REC-01 PR-02 L-03 pins the 2008 suggested-focus slug aliases from one exam', async () => {
+    const aliasedItems = allItems('2008').filter(item => item.studyCategoryId === 'the-1800s').slice(0, 2);
+    expect(aliasedItems).toHaveLength(2);
+    mocks.state.exam = examRow({
+      test_version: '2008',
+      status: 'completed',
+      correct_count: 0,
+      incorrect_count: aliasedItems.length,
+      report_markdown: 'Two 2008 civics answers were graded.',
+    });
+    mocks.state.answers = aliasedItems.map(item => ({ item_id: item.id, verdict: 'incorrect' }));
+
+    const response = await handler(examReviewEvent());
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as {
+      suggestedFocus: Array<{ id: string; label: string }>;
+    };
+    expect(body.suggestedFocus.map(entry => entry.id)).toEqual(['1800s']);
+    expect(body.suggestedFocus[0].id).not.toBe('the-1800s');
   });
 
   it('reports English as not administered when civics ends at the fail threshold', async () => {
@@ -1326,6 +1460,34 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.modeReadyPending).toBe(true);
   });
 
+  it('PLAN-REC-01 PR-02 L-05 pins the mode-onboarding mastery rule at >=3 attempts and >0.85 accuracy', async () => {
+    const [masteredItem, practicedItem] = allItems('2020');
+    mocks.state.sessionRow = {
+      id: 'session-1',
+      current_goal: 'All focus areas',
+      mode_goal_pending: false,
+      mode_ready_pending: false,
+      current_item_id: null,
+    };
+    mocks.state.gradedAnswers = [
+      { item_id: masteredItem.id, verdict: 'correct' },
+      { item_id: masteredItem.id, verdict: 'correct' },
+      { item_id: masteredItem.id, verdict: 'correct' },
+      { item_id: practicedItem.id, verdict: 'correct' },
+      { item_id: practicedItem.id, verdict: 'correct' },
+      { item_id: practicedItem.id, verdict: 'correct' },
+      { item_id: practicedItem.id, verdict: 'incorrect' },
+    ];
+
+    const response = await handler(modeTransitionEvent('practice'));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string };
+    expect(body.responseText).toContain(
+      '1 questions are mastered, 1 are practiced but not yet mastered, and 126 have not been practiced.',
+    );
+  });
+
   it('confirms the stored focus and then waits for Ready instead of asking a question', async () => {
     mocks.state.sessionRow = {
       id: 'session-1',
@@ -1394,6 +1556,41 @@ describe('transcript handler — mock exam civics phase routing', () => {
         current_goal: 'Symbols; Recent American History and Other Important Historical Information',
         mode_goal_pending: false,
         mode_ready_pending: true,
+      }),
+    }));
+  });
+
+  it('PLAN-REC-01 PR-02 L-15 pins the legacy free-text mode-goal path for old clients', async () => {
+    mocks.state.sessionRow = {
+      id: 'session-1',
+      current_goal: 'All focus areas',
+      mode_goal_pending: true,
+      mode_ready_pending: false,
+      current_item_id: null,
+    };
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      accepted: true,
+      goal: 'Geography',
+      reply: 'Great. We’ll use that goal for this practice block.',
+    })));
+
+    const response = await handler(modeGoalResponseEvent({ transcript: 'Geography' }));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as {
+      responseText: string;
+      nextItemId: string | null;
+      modeGoalPending: boolean;
+    };
+    expect(body.responseText).toContain('Great. We’ll use that goal for this practice block.');
+    expect(body.responseText).toContain("Let's begin with this question:");
+    expect(body.nextItemId).toBeTruthy();
+    expect(body.modeGoalPending).toBe(false);
+    expect(mocks.state.updates).toContainEqual(expect.objectContaining({
+      table: 'sessions',
+      payload: expect.objectContaining({
+        current_goal: 'Geography',
+        mode_goal_pending: false,
       }),
     }));
   });
