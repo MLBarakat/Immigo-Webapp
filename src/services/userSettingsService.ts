@@ -1,5 +1,14 @@
 import { SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_USER_SETTINGS, UserSettings } from '../types/settings';
+import {
+  DEFAULT_USER_SETTINGS,
+  type AgeResidencyException,
+  type InterviewTimeframe,
+  type LearningMotivation,
+  type N400FilingWindow,
+  type SelfRatedCivics,
+  type SpokenEnglishLevel,
+  UserSettings,
+} from '../types/settings';
 import { logger } from '../logger';
 import { normalizeTheme } from '../utils/theme';
 
@@ -33,6 +42,14 @@ export interface UserSettingsRow {
   weekly_graded_answer_target: number | null;
   question_bank_test_version: '2008' | '2020' | null;
   include_english_simulation: boolean | null;
+  learning_motivation?: LearningMotivation | null;
+  interview_timeframe?: InterviewTimeframe | null;
+  self_rated_civics?: SelfRatedCivics | null;
+  spoken_english_level?: SpokenEnglishLevel | null;
+  n400_filing_window?: N400FilingWindow | null;
+  age_residency_exception?: AgeResidencyException | null;
+  learning_profile_updated_at?: string | null;
+  learning_profile_version?: number | null;
   updated_at: string;
 }
 
@@ -65,6 +82,14 @@ export function userSettingsRowToSettings(row: UserSettingsRow): Partial<UserSet
     weekly_graded_answer_target: row.weekly_graded_answer_target ?? null,
     question_bank_test_version: row.question_bank_test_version ?? null,
     include_english_simulation: row.include_english_simulation ?? null,
+    learning_motivation: row.learning_motivation ?? null,
+    interview_timeframe: row.interview_timeframe ?? null,
+    self_rated_civics: row.self_rated_civics ?? null,
+    spoken_english_level: row.spoken_english_level ?? null,
+    n400_filing_window: row.n400_filing_window ?? null,
+    age_residency_exception: row.age_residency_exception ?? null,
+    learning_profile_updated_at: row.learning_profile_updated_at ?? null,
+    learning_profile_version: row.learning_profile_version ?? null,
   };
 }
 
@@ -96,6 +121,14 @@ function settingsToRow(userId: string, settings: UserSettings): Omit<UserSetting
     weekly_graded_answer_target: settings.weekly_graded_answer_target ?? null,
     question_bank_test_version: settings.question_bank_test_version ?? null,
     include_english_simulation: settings.include_english_simulation ?? null,
+    learning_motivation: settings.learning_motivation ?? null,
+    interview_timeframe: settings.interview_timeframe ?? null,
+    self_rated_civics: settings.self_rated_civics ?? null,
+    spoken_english_level: settings.spoken_english_level ?? null,
+    n400_filing_window: settings.n400_filing_window ?? null,
+    age_residency_exception: settings.age_residency_exception ?? null,
+    learning_profile_updated_at: settings.learning_profile_updated_at ?? null,
+    learning_profile_version: settings.learning_profile_version ?? null,
   };
 }
 

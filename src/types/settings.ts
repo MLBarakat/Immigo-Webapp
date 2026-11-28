@@ -16,6 +16,32 @@ export type FontSize =
 
 export type OnboardingStatus = 'not_started' | 'in_progress' | 'skipped' | 'completed';
 export type PreferredLearningMode = 'standard' | 'practice' | 'study';
+export type LearningMotivation =
+  | 'pass_interview'
+  | 'learn_civics'
+  | 'practice_english'
+  | 'build_confidence';
+export type InterviewTimeframe =
+  | 'within_1_month'
+  | 'one_to_three_months'
+  | 'over_3_months'
+  | 'awaiting_notice';
+export type SelfRatedCivics = 'almost_none' | 'some' | 'most' | 'nearly_all';
+export type SpokenEnglishLevel =
+  | 'just_starting'
+  | 'slow_simple'
+  | 'conversational'
+  | 'fluent';
+export type N400FilingWindow =
+  | 'before_2025_10_20'
+  | 'on_or_after_2025_10_20'
+  | 'not_filed'
+  | 'unsure';
+export type AgeResidencyException =
+  | 'none'
+  | 'exception_50_20'
+  | 'exception_55_15'
+  | 'special_65_20';
 
 export interface UserSettings {
   language: string;
@@ -49,6 +75,16 @@ export interface UserSettings {
   /** Account-wide Question Bank selection; null lets legacy browser preferences migrate once. */
   question_bank_test_version?: '2008' | '2020' | null;
   include_english_simulation?: boolean | null;
+  /** Learner-profile questionnaire answers. Bands only; no exact dates or ages. */
+  learning_motivation?: LearningMotivation | null;
+  interview_timeframe?: InterviewTimeframe | null;
+  self_rated_civics?: SelfRatedCivics | null;
+  spoken_english_level?: SpokenEnglishLevel | null;
+  n400_filing_window?: N400FilingWindow | null;
+  age_residency_exception?: AgeResidencyException | null;
+  /** Time of the most recent learner-profile write; anchors the timeframe countdown. */
+  learning_profile_updated_at?: string | null;
+  learning_profile_version?: number | null;
 }
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
@@ -76,4 +112,12 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   weekly_graded_answer_target: null,
   question_bank_test_version: null,
   include_english_simulation: null,
+  learning_motivation: null,
+  interview_timeframe: null,
+  self_rated_civics: null,
+  spoken_english_level: null,
+  n400_filing_window: null,
+  age_residency_exception: null,
+  learning_profile_updated_at: null,
+  learning_profile_version: null,
 };

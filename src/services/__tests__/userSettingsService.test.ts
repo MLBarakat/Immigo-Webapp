@@ -117,6 +117,109 @@ describe('UserSettingsService durable learning goals', () => {
   });
 });
 
+describe('UserSettingsService learner profile mapping', () => {
+  const profileRow = {
+    user_id: 'user-1',
+    language: 'en-US',
+    theme: 'light',
+    ai_voice_id: 'Joanna',
+    live_feedback_enabled: true,
+    mic_mode: 'voice_activity',
+    barge_in: 'balanced',
+    progress_report_frequency: 'weekly',
+    font_size: 'default',
+    has_seen_welcome: false,
+    onboarding_status: null,
+    onboarding_completed_at: null,
+    onboarding_skipped_at: null,
+    preferred_mode: null,
+    mic_consent_version: null,
+    notifications_enabled: false,
+    reminder_time: '19:00',
+    input_device_id: null,
+    output_device_id: null,
+    question_bank_test_version: null,
+    include_english_simulation: null,
+    learning_goal: null,
+    weekly_graded_answer_target: null,
+    updated_at: '2026-11-28T00:00:00.000Z',
+  };
+
+  it('maps learner profile answers and the questionnaire version from the database row', () => {
+    const settings = userSettingsRowToSettings({
+      ...profileRow,
+      learning_motivation: 'pass_interview',
+      interview_timeframe: 'one_to_three_months',
+      self_rated_civics: 'some',
+      spoken_english_level: 'conversational',
+      n400_filing_window: 'not_filed',
+      age_residency_exception: 'none',
+      learning_profile_updated_at: '2026-11-28T10:00:00.000Z',
+      learning_profile_version: 1,
+    });
+
+    expect(settings).toMatchObject({
+      learning_motivation: 'pass_interview',
+      interview_timeframe: 'one_to_three_months',
+      self_rated_civics: 'some',
+      spoken_english_level: 'conversational',
+      n400_filing_window: 'not_filed',
+      age_residency_exception: 'none',
+      learning_profile_updated_at: '2026-11-28T10:00:00.000Z',
+      learning_profile_version: 1,
+    });
+  });
+
+  it('maps legacy rows without learner profile answers to null', () => {
+    const settings = userSettingsRowToSettings(profileRow);
+
+    expect(settings).toMatchObject({
+      learning_motivation: null,
+      interview_timeframe: null,
+      self_rated_civics: null,
+      spoken_english_level: null,
+      n400_filing_window: null,
+      age_residency_exception: null,
+      learning_profile_updated_at: null,
+      learning_profile_version: null,
+    });
+  });
+
+  it('persists learner profile answers and the questionnaire version in the settings upsert', async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    const supabase = {
+      from: vi.fn(() => ({ upsert })),
+    } as unknown as SupabaseClient;
+
+    await expect(UserSettingsService.upsertSettings(supabase, 'user-1', {
+      ...DEFAULT_USER_SETTINGS,
+      learning_motivation: 'learn_civics',
+      interview_timeframe: 'awaiting_notice',
+      self_rated_civics: 'most',
+      spoken_english_level: 'slow_simple',
+      n400_filing_window: 'unsure',
+      age_residency_exception: 'special_65_20',
+      learning_profile_updated_at: '2026-11-28T11:00:00.000Z',
+      learning_profile_version: 1,
+    })).resolves.toBe(true);
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user_id: 'user-1',
+        learning_motivation: 'learn_civics',
+        interview_timeframe: 'awaiting_notice',
+        self_rated_civics: 'most',
+        spoken_english_level: 'slow_simple',
+        n400_filing_window: 'unsure',
+        age_residency_exception: 'special_65_20',
+        learning_profile_updated_at: '2026-11-28T11:00:00.000Z',
+        learning_profile_version: 1,
+      }),
+      { onConflict: 'user_id' },
+    );
+  });
+});
+
 describe('UserSettingsService onboarding mapping', () => {
   const baseRow = {
     user_id: 'user-1',

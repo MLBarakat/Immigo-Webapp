@@ -18,6 +18,7 @@
 | 20261116000000 | messages_client_id |
 | 20261116010000 | sessions_mode_ready |
 | 20261123000000 | onboarding_preferences |
+| 20261128232930 | learner_profile |
 
 ## Tables
 
@@ -428,6 +429,14 @@ Row level security: **enabled**
 | `onboarding_completed_at` | `timestamp with time zone` | yes |  |
 | `onboarding_skipped_at` | `timestamp with time zone` | yes |  |
 | `preferred_mode` | `text` | yes |  |
+| `learning_motivation` | `text` | yes |  |
+| `interview_timeframe` | `text` | yes |  |
+| `self_rated_civics` | `text` | yes |  |
+| `spoken_english_level` | `text` | yes |  |
+| `n400_filing_window` | `text` | yes |  |
+| `age_residency_exception` | `text` | yes |  |
+| `learning_profile_updated_at` | `timestamp with time zone` | yes |  |
+| `learning_profile_version` | `smallint` | yes |  |
 
 Policies:
 

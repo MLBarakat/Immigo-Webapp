@@ -102,6 +102,104 @@ describe('supabase schema and RLS', () => {
     ]));
   });
 
+  it('PLAN-REC-01 PR-03 M1 adds nullable learner-profile columns with server-side validation', async () => {
+    const columns = await query<{
+      column_name: string;
+      data_type: string;
+      is_nullable: string;
+    }>(`
+      select column_name, data_type, is_nullable
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'user_settings'
+        and column_name in (
+          'learning_motivation',
+          'interview_timeframe',
+          'self_rated_civics',
+          'spoken_english_level',
+          'n400_filing_window',
+          'age_residency_exception',
+          'learning_profile_updated_at',
+          'learning_profile_version'
+        )
+      order by column_name
+    `);
+
+    expect(columns).toEqual([
+      { column_name: 'age_residency_exception', data_type: 'text', is_nullable: 'YES' },
+      { column_name: 'interview_timeframe', data_type: 'text', is_nullable: 'YES' },
+      { column_name: 'learning_motivation', data_type: 'text', is_nullable: 'YES' },
+      {
+        column_name: 'learning_profile_updated_at',
+        data_type: 'timestamp with time zone',
+        is_nullable: 'YES',
+      },
+      { column_name: 'learning_profile_version', data_type: 'smallint', is_nullable: 'YES' },
+      { column_name: 'n400_filing_window', data_type: 'text', is_nullable: 'YES' },
+      { column_name: 'self_rated_civics', data_type: 'text', is_nullable: 'YES' },
+      { column_name: 'spoken_english_level', data_type: 'text', is_nullable: 'YES' },
+    ]);
+
+    const constraints = await query<{ conname: string; definition: string }>(`
+      select conname, pg_get_constraintdef(oid) as definition
+      from pg_constraint
+      where conrelid = 'public.user_settings'::regclass
+        and conname in (
+          'user_settings_learning_motivation_check',
+          'user_settings_interview_timeframe_check',
+          'user_settings_self_rated_civics_check',
+          'user_settings_spoken_english_level_check',
+          'user_settings_n400_filing_window_check',
+          'user_settings_age_residency_exception_check',
+          'user_settings_learning_profile_version_check'
+        )
+      order by conname
+    `);
+
+    expect(constraints.map((constraint) => constraint.conname)).toEqual([
+      'user_settings_age_residency_exception_check',
+      'user_settings_interview_timeframe_check',
+      'user_settings_learning_motivation_check',
+      'user_settings_learning_profile_version_check',
+      'user_settings_n400_filing_window_check',
+      'user_settings_self_rated_civics_check',
+      'user_settings_spoken_english_level_check',
+    ]);
+
+    const definitions = Object.fromEntries(
+      constraints.map((constraint) => [constraint.conname, constraint.definition]),
+    ) as Record<string, string>;
+    expect(definitions.user_settings_learning_motivation_check).toContain('pass_interview');
+    expect(definitions.user_settings_learning_motivation_check).toContain('build_confidence');
+    expect(definitions.user_settings_interview_timeframe_check).toContain('within_1_month');
+    expect(definitions.user_settings_interview_timeframe_check).toContain('awaiting_notice');
+    expect(definitions.user_settings_self_rated_civics_check).toContain('almost_none');
+    expect(definitions.user_settings_self_rated_civics_check).toContain('nearly_all');
+    expect(definitions.user_settings_spoken_english_level_check).toContain('just_starting');
+    expect(definitions.user_settings_spoken_english_level_check).toContain('fluent');
+    expect(definitions.user_settings_n400_filing_window_check).toContain('before_2025_10_20');
+    expect(definitions.user_settings_n400_filing_window_check).toContain('unsure');
+    expect(definitions.user_settings_age_residency_exception_check).toContain('exception_50_20');
+    expect(definitions.user_settings_age_residency_exception_check).toContain('special_65_20');
+    expect(definitions.user_settings_learning_profile_version_check).toContain('>= 1');
+
+    const policies = await query<{ qual: string | null; with_check: string | null }>(`
+      select qual, with_check
+      from pg_policies
+      where schemaname = 'public' and tablename = 'user_settings' and cmd = 'ALL'
+    `);
+    expect(policies.some(
+      (policy) => policy.qual?.includes('auth.uid()') && policy.with_check?.includes('auth.uid()'),
+    )).toBe(true);
+
+    const rls = await query<{ relrowsecurity: boolean }>(`
+      select relrowsecurity
+      from pg_class
+      where oid = 'public.user_settings'::regclass
+    `);
+    expect(rls[0]?.relrowsecurity).toBe(true);
+  });
+
   it('stores account-wide Question Bank preferences in user settings', async () => {
     const columns = await query<{ column_name: string; is_nullable: string }>(`
       select column_name, is_nullable
