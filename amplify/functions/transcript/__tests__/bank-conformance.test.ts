@@ -6,8 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../__fixtures__/uscis-m1778-09-25.json';
 import dynamicAnswers from '../civics-dynamic-answers.json';
+import matcherProbe from '../../../../docs/plans/matcher-probe-results.json';
 import { allItems, getStudyCategories } from '../turn/bank';
-import { answerInBank } from '../turn/matching';
+import { answerInBank, findBankMatch } from '../turn/matching';
 
 interface FixtureQuestion {
   number: number;
@@ -110,6 +111,25 @@ describe('civics bank conforms to USCIS M-1778 (09/25)', () => {
       expect(item.acceptableAnswers, `Q${number}`).toEqual([]);
       expect(item.officialAnswers ?? [], `Q${number}`).toEqual([]);
       expect(dynamicQuestionKeys[item.id], `Q${number}`).toBeTruthy();
+    }
+  });
+
+  // Characterization only: this pins the 24 optional-word variants that the
+  // matcher still rejects after PR-00. No grading behavior changes here.
+  it('records the known-gap optional-word variants from matcher-probe-results.json', () => {
+    const knownGaps: ReadonlyArray<readonly [number, string, string]> =
+      matcherProbe.iteration31Misses.map(([number, officialAnswer, variant]) => [
+        Number(number),
+        String(officialAnswer),
+        String(variant),
+      ]);
+    expect(knownGaps).toHaveLength(24);
+
+    for (const [number, officialAnswer, variant] of knownGaps) {
+      const item = items.find(entry => entry.number === number)!;
+      expect(item.kind, `Q${number}`).not.toBe('dynamic');
+      expect(officialAnswer, `Q${number}`).toContain('(');
+      expect(findBankMatch(variant, item.acceptableAnswers), `Q${number}: ${variant ?? ''}`).toBeNull();
     }
   });
 });
