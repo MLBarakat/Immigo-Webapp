@@ -42,6 +42,8 @@ import { applyVerdictPrefix, feedbackFallback, practiceFirstQuestion, questionTr
 import { serverCopy, serverCopyTemplate } from './turn/server-copy';
 import type { CivicsItem, ConversationTurn, SimulationMode, TestVersion } from './turn/types';
 import { getEnglishExercise, gradeEnglishReading, parseEnglishWritingGrade, pickEnglishExercisePrompts, resolveEnglishSectionProgress, type EnglishExerciseSection } from './english-exercises';
+import { logLegacyGoalPath, logShadowDiff } from '../shared/recommendation/io/shadow';
+import type { RecommendationDb } from '../shared/recommendation/io/supabase';
 
 const region = process.env.AWS_DEFAULT_REGION || 'us-east-2';
 const pollyRegion = process.env.POLLY_REGION || 'us-east-1';
@@ -1137,6 +1139,14 @@ async function createMockExamFeedback(
     `Score: ${exam.correct_count} correct and ${exam.incorrect_count} incorrect (${accuracy}% accuracy).`,
   ].join('\n');
   const recommendedMode = recommendLearningMode(accuracy);
+  // PR-F: compare the legacy exam-review choice with the engine in-process.
+  // Shadow mode only logs codes; it never changes this response.
+  await logShadowDiff({
+    db: db as unknown as RecommendationDb,
+    userId,
+    surface: 'exam_review',
+    legacyChoice: recommendedMode,
+  });
   const fallback: MockExamFeedback = {
     summary: `You answered ${scored} civics questions and got ${accuracy}% correct. ${exam.include_english_simulation ? 'Your report also includes the English practice portions.' : ''}`.trim(),
     strengths: exam.correct_count > 0 ? [`You answered ${exam.correct_count} civics question${exam.correct_count === 1 ? '' : 's'} correctly.`] : ['You completed a full mock exam attempt.'],
@@ -2221,6 +2231,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         } else {
           // Legacy clients still send free text for the goal. Keep the old
           // interpreter path so an in-flight session never gets stuck.
+          logLegacyGoalPath(userId);
           const resolution = await turnInterpreter.resolveModeGoalResponse(
             simulationMode, sessionGoal.current_goal ?? '', cleanedTranscript, preferredLanguage
           );
@@ -2284,6 +2295,14 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           : simulationMode === 'study'
             ? await selectStudyQuestion(token, userId, testVersion, focus, null, traceId)
             : await selectPracticeQuestion(token, userId, sessionId, testVersion, focus, null, traceId);
+
+        // PR-F: shadow comparison happens beside the legacy selection only.
+        await logShadowDiff({
+          db: db as unknown as RecommendationDb,
+          userId,
+          surface: 'item_selection',
+          legacyChoice: simulationMode,
+        });
 
         const segments: string[] = [];
         if (selected.cycleRestarted) segments.push(buildCycleNotice(language));

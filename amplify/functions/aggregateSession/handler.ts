@@ -13,6 +13,8 @@ import {
   DAILY_REPORT_PROMPT_VERSION,
   getQualitativeReportContext,
 } from './reportFormat';
+import { logShadowDiff } from '../shared/recommendation/io/shadow';
+import type { RecommendationDb } from '../shared/recommendation/io/supabase';
 
 const region = process.env.AWS_DEFAULT_REGION || 'us-east-2';
 const modelId = process.env.DEFAULT_MODEL_ID || 'us.anthropic.claude-haiku-4-5-20251001-v1:0';
@@ -280,6 +282,18 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     });
 
     console.log(`[Aggregator-Grade] [${traceId}] answered=${answered} correct=${correct} partial=${partial} incorrect=${incorrect} accuracy=${accuracyPct}%`);
+
+    // PR-F: shadow comparison beside the legacy report's mode context. It
+    // logs codes only and never changes the report that is persisted.
+    const legacyDailyChoice = modeBreakdown.length > 0
+      ? modeBreakdown[modeBreakdown.length - 1].replace(/^- /, '').split(':')[0]
+      : 'standard';
+    await logShadowDiff({
+      db: db as unknown as RecommendationDb,
+      userId,
+      surface: 'daily_report',
+      legacyChoice: legacyDailyChoice,
+    });
 
     // 3. Build Bedrock Evaluation Prompt
     const previousQualitativeContext = getQualitativeReportContext(previousReportMarkdown);

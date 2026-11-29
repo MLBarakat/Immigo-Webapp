@@ -327,3 +327,66 @@ describe('ApiClient active route contracts', () => {
       .rejects.toBeInstanceOf(ApiError);
   });
 });
+
+describe('ApiClient recommendation route contracts', () => {
+  const planResponse = {
+    plan: {
+      engineVersion: 'reco-1.0.0',
+      generatedAt: '2026-11-29T00:00:00.000Z',
+      degraded: false,
+      degradedReasons: [],
+      primary: { id: 'start_mode:practice', type: 'start_mode', params: { mode: 'practice' } },
+      secondary: [],
+    },
+    snapshotId: 'snapshot-1',
+    engineMode: 'shadow',
+  };
+
+  it('validates and returns a recommendation plan response', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(planResponse), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await new ApiClient('token', 'https://api.example.test')
+      .postRecommendationPlan({ trigger: 'daily_first_open' });
+
+    expect(result).toEqual(planResponse);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example.test/recommendations');
+    expect(JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body)))
+      .toEqual({ action: 'plan', trigger: 'daily_first_open' });
+  });
+
+  it('validates event and history responses and rejects malformed shapes', async () => {
+    const eventFetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ recorded: true }), { status: 200 }));
+    vi.stubGlobal('fetch', eventFetch);
+    await expect(new ApiClient('token', 'https://api.example.test').postRecommendationEvent({
+      snapshotId: 'snapshot-1',
+      actionId: 'start_mode:practice',
+      event: 'shown',
+      surface: 'next_step_card',
+    })).resolves.toEqual({ recorded: true });
+    expect(JSON.parse(String((eventFetch.mock.calls[0]?.[1] as RequestInit).body))).toMatchObject({
+      action: 'event', snapshotId: 'snapshot-1', actionId: 'start_mode:practice',
+    });
+
+    const point = {
+      createdAt: '2026-11-29T00:00:00.000Z',
+      stage: 'foundation',
+      readiness: 0.5,
+      readinessLow: null,
+      readinessHigh: null,
+      coverage: 0.1,
+      masteredItems: 1,
+      poolSize: 128,
+      testVersion: '2020',
+      trigger: 'daily_first_open',
+    };
+    const historyFetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ points: [point] }), { status: 200 }));
+    vi.stubGlobal('fetch', historyFetch);
+    await expect(new ApiClient('token', 'https://api.example.test').postRecommendationHistory(30))
+      .resolves.toEqual({ points: [point] });
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ plan: {} }), { status: 200 })));
+    await expect(new ApiClient('token', 'https://api.example.test').postRecommendationPlan())
+      .rejects.toMatchObject({ name: 'ApiError', status: 500 });
+  });
+});

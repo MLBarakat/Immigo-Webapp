@@ -1,0 +1,153 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { buildLearnerSnapshot } from '../snapshotBuilder';
+import type {
+  RecommendationDb,
+  RecommendationQuery,
+  RecommendationQueryError,
+  RecommendationRow,
+} from '../supabase';
+
+interface FakeState {
+  rows: Record<string, RecommendationRow[]>;
+  errors: Record<string, RecommendationQueryError>;
+}
+
+function makeDb(state: FakeState): RecommendationDb {
+  const queryFor = (table: string): RecommendationQuery => {
+    const response = {
+      data: state.rows[table] ?? [],
+      error: state.errors[table] ?? null,
+    };
+    const query: Record<string, unknown> = {
+      select: () => query,
+      eq: () => query,
+      gte: () => query,
+      order: () => query,
+      limit: () => query,
+      insert: () => query,
+      maybeSingle: async () => ({ data: response.data[0] ?? null, error: response.error }),
+      then: (
+        onFulfilled?: (value: typeof response) => unknown,
+        onRejected?: (reason: unknown) => unknown,
+      ) => Promise.resolve(response).then(onFulfilled, onRejected),
+    };
+    return query as unknown as RecommendationQuery;
+  };
+  return { from: queryFor };
+}
+
+const NOW = '2026-11-29T12:00:00.000Z';
+
+describe('recommendation snapshot builder', () => {
+  it('builds a typed, user-scoped snapshot without throwing on valid rows', async () => {
+    const state: FakeState = {
+      rows: {
+        user_settings: [{
+          account_timezone: 'America/New_York',
+          question_bank_test_version: '2008',
+          self_rated_civics: 'some',
+          onboarding_status: 'completed',
+          preferred_mode: 'study',
+          learning_goal: 'focus:us_history',
+          weekly_graded_answer_target: 10,
+          updated_at: '2026-11-01T00:00:00.000Z',
+        }],
+        graded_answers: [{
+          item_id: 'L-01',
+          verdict: 'partial',
+          simulation_mode: 'practice',
+          test_version: '2008',
+          used_hint: true,
+          attempt_number: 2,
+          input_method: 'voice',
+          reasked: true,
+          session_id: 'session-1',
+          created_at: '2026-11-20T12:00:00.000Z',
+        }],
+        mock_exams: [{
+          id: 'exam-1',
+          status: 'completed',
+          correct_count: 8,
+          incorrect_count: 2,
+          question_ids: ['L-01', 'L-02'],
+          include_english_simulation: true,
+          created_at: '2026-11-21T12:00:00.000Z',
+        }],
+        mock_exam_english_answers: [{
+          section: 'reading',
+          verdict: 'correct',
+          created_at: '2026-11-22T12:00:00.000Z',
+        }],
+        sessions: [
+          { id: 'session-2', local_date: '2026-11-28', current_mode: 'study', started_at: '2026-11-28T12:00:00.000Z' },
+          { id: 'session-1', local_date: '2026-11-20', current_mode: 'standard', started_at: '2026-11-20T12:00:00.000Z' },
+        ],
+        learner_progress_snapshots: [{
+          stage: 'building',
+          created_at: '2026-11-25T12:00:00.000Z',
+          plan: { primary: { params: { mode: 'practice' } } },
+          readiness: 0.45,
+        }],
+        recommendation_events: [{
+          action_id: 'start_mode:practice',
+          action_type: 'start_mode',
+          event: 'shown',
+          surface: 'next_step_card',
+          created_at: '2026-11-27T12:00:00.000Z',
+          snapshot_id: 'snap-1',
+        }],
+      },
+      errors: {},
+    };
+
+    const snapshot = await buildLearnerSnapshot(makeDb(state), 'user-1', NOW);
+
+    expect(snapshot.userId).toBe('user-1');
+    expect(snapshot.accountTimezone).toBe('America/New_York');
+    expect(snapshot.profile.selfRatedCivics).toBe('some');
+    expect(snapshot.profile.onboardingStatus).toBe('completed');
+    expect(snapshot.settings.questionBankTestVersion).toBe('2008');
+    expect(snapshot.settings.weeklyTarget).toBe(10);
+    expect(snapshot.gradedAnswers[0]).toMatchObject({
+      itemId: 'L-01',
+      verdict: 'partial',
+      usedHint: true,
+      attemptNumber: 2,
+      reasked: true,
+    });
+    expect(snapshot.mockExams[0]).toMatchObject({ id: 'exam-1', correctCount: 8 });
+    expect(snapshot.englishAnswers[0]).toMatchObject({ section: 'reading', verdict: 'correct' });
+    expect(snapshot.sessions.map((session) => session.id)).toEqual(['session-1', 'session-2']);
+    expect(snapshot.previousSnapshot).toMatchObject({ stage: 'building', primaryMode: 'practice' });
+    expect(snapshot.recentEvents[0]).toMatchObject({ actionId: 'start_mode:practice', event: 'shown' });
+    expect(snapshot.degradedReasons).toEqual([]);
+  });
+
+  it('records a degraded reason instead of throwing when a source fails', async () => {
+    const state: FakeState = {
+      rows: {},
+      errors: { graded_answers: { message: 'RLS denied' } },
+    };
+
+    const snapshot = await buildLearnerSnapshot(makeDb(state), 'user-1', NOW, {
+      testVersionOverride: '2020',
+    });
+
+    expect(snapshot.gradedAnswers).toEqual([]);
+    expect(snapshot.degradedReasons).toEqual(['graded_answers_read_failed']);
+    expect(snapshot.profile.learningMotivation).toBeNull();
+  });
+
+  it('falls back to UTC for an invalid stored timezone', async () => {
+    const state: FakeState = {
+      rows: { user_settings: [{ account_timezone: 'Mars/Olympus' }] },
+      errors: {},
+    };
+
+    const snapshot = await buildLearnerSnapshot(makeDb(state), 'user-1', NOW);
+
+    expect(snapshot.accountTimezone).toBe('UTC');
+    expect(snapshot.localDate).toBe('2026-11-29');
+  });
+});

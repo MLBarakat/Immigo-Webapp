@@ -16,7 +16,8 @@ Browser
 API Gateway (REST)
   ├─ POST /transcript        -> transcript Lambda
   ├─ POST /complete-session  -> aggregateSession Lambda
-  └─ POST /delete-account    -> deleteAccount Lambda
+  ├─ POST /delete-account    -> deleteAccount Lambda
+  └─ POST /recommendations   -> recommendation Lambda
         │
         ├─ Supabase Postgres (RLS)
         ├─ Amazon Bedrock (generation + embeddings)
@@ -38,10 +39,13 @@ API Gateway (REST)
 | `transcript` | `POST /transcript` | Auth, turn interpretation, civics grading, feedback, Polly audio | 60s |
 | `aggregateSession` | `POST /complete-session` | Aggregate messages/graded answers into a daily report via Bedrock | 120s |
 | `deleteAccount` | `POST /delete-account` | Authenticate caller and delete their Supabase user (cascade) | default |
+| `recommendation` | `POST /recommendations` | Owner-scoped plan snapshots, action events and progress history from the shared engine | 30s |
 
-All three use raw `APIGatewayProxyEvent` handlers. There is no Express router, `serverless-http`, or shared route layer. Do not introduce one without an ADR.
+All four use raw `APIGatewayProxyEvent` handlers. There is no Express router, `serverless-http`, or shared route layer. Do not introduce one without an ADR.
 
-`amplify/backend.ts` wires the routes, IAM policies, environment variables, and API Gateway output. `amplify/functions/*/resource.ts` defines each function's runtime.
+`amplify/backend.ts` wires the routes, IAM policies, environment variables, and API Gateway output. `amplify/functions/*/resource.ts` defines each function's runtime. `RECOMMENDATION_ENGINE_MODE` (`off` / `shadow` / `on`) is set on `transcript`, `aggregateSession` and `recommendation`; PR-F deploys in `shadow`.
+
+The shared engine lives in `amplify/functions/shared/recommendation/`. Its `io/` helpers build an owner-scoped `LearnerSnapshot`, persist snapshots/events, render i18n keys and emit privacy-safe shadow diffs. In `shadow` the legacy decision remains user-visible and the engine computes alongside it; the diff log contains only codes plus a hashed user id.
 
 ## 4. Transcript domain
 
@@ -79,6 +83,7 @@ The frontend `ApiClient` and backend handlers share these contracts:
 - A completed exam's explicit next-step decision is persisted once through an authenticated, owner-scoped database function. Practice/Study decisions require a learning focus and update `user_settings.learning_goal` atomically; dismissing a report saves no decision.
 - `POST /complete-session` — `{ sessionId }`, response report markdown.
 - `POST /delete-account` — authenticated deletion, `{ deleted: true }`.
+- `POST /recommendations` — authenticated `{ action: 'plan' | 'event' | 'history', ... }`; returns a server-owned plan with `engineMode`, an event acknowledgement, or bounded history points. The client sends events but never computes or overrides a recommendation.
 
 Contract changes require:
 

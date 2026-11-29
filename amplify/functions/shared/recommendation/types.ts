@@ -107,6 +107,8 @@ export interface LearnerSnapshot {
   userId: string;
   now: string;
   accountTimezone: string;
+  /** Account-local calendar date; optional while older callers catch up. */
+  localDate?: string;
   profile: LearnerProfile;
   settings: LearnerSettings;
   gradedAnswers: GradedAnswer[];

@@ -13,6 +13,7 @@ export const transcriptFunction = defineFunction({
     SLIDING_WINDOW_TURNS: '6',
     POLLY_REGION: process.env.POLLY_REGION || 'us-east-1',
     SUPABASE_URL: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',
-    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || ''
+    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
+    RECOMMENDATION_ENGINE_MODE: process.env.RECOMMENDATION_ENGINE_MODE || 'shadow'
   }
 });

@@ -1,6 +1,6 @@
 # ADR 0006 — Unified Recommendation Engine
 
-- **Status:** Accepted for the engine boundary; deployment shape deferred to D-01
+- **Status:** Accepted; D-01 deployment shape resolved in PR-F
 - **Date:** 2026-11-28
 - **Deciders:** ImmiGO product owner (A-01), implementation agent
 - **Spec:** `docs/plans/PLAN-REC-01.md` (revision 1.1), feature F-17
@@ -41,12 +41,15 @@ persisted as a versioned snapshot so progress history exists from day one
 alongside the engine in `shadow` mode, then is retired only after parity, the
 §8 exit criteria, and explicit approval (G-3).
 
-The deployment shape is **deferred to decision D-01**: the recommended option
-is a new `recommendation` Lambda and `POST /recommendations`, following the
-one-Lambda-per-domain rule (ADR 0001); the fallback is a `recommendation`
-flag on `POST /transcript`, mirroring the existing `welcomeBanner` pattern.
-`RECOMMENDATION_ENGINE_MODE` (`off` / `shadow` / `on`) gates user-visible
-behavior in both cases. This ADR does not decide D-01.
+D-01 is **resolved in PR-F**: the deployment shape is a dedicated
+`recommendation` Lambda and `POST /recommendations`, following the
+one-Lambda-per-domain rule (ADR 0001). The engine core remains a shared,
+in-process module invoked by that Lambda and by the privacy-safe shadow hooks
+in `transcript` and `aggregateSession`; no service-role client is used for
+learner data. `RECOMMENDATION_ENGINE_MODE` (`off` / `shadow` / `on`) gates
+user-visible behavior. PR-F deploys in `shadow`: the legacy choice is still
+what the learner sees, and the diff log carries only codes plus a hashed user
+id. Switching to `on` needs the §8 exit review.
 
 ## Consequences
 
@@ -67,9 +70,10 @@ behavior in both cases. This ADR does not decide D-01.
 
 ## Alternatives considered
 
-- **A flag on `POST /transcript` only.** Rejected as the default for now: it
+- **A flag on `POST /transcript` only.** Rejected when D-01 was resolved: it
   keeps two domains in one Lambda and makes the engine read path depend on a
-  turn request. Kept as the D-01 fallback if a new route is not approved.
+  turn request. The existing `welcomeBanner` flag remains a precedent for
+  additive request flags, not for the engine deployment shape.
 - **A client-side engine.** Rejected. It would need learner data in the
   browser, could be manipulated, and could not produce an auditable snapshot
   shared across devices. It also conflicts with ADR 0003 (server-authoritative

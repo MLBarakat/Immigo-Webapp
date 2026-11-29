@@ -365,11 +365,12 @@ This registry is the contract between the product, the tests, and every AI codin
 ## F-13 — API contracts and backend functions
 
 **Status:** protected  
-**Entry points:** `src/services/apiClient.ts`, `amplify/functions/transcript/handler.ts`, `amplify/functions/aggregateSession/handler.ts`, `amplify/functions/deleteAccount/handler.ts`, `amplify/backend.ts`
+**Entry points:** `src/services/apiClient.ts`, `amplify/functions/transcript/handler.ts`, `amplify/functions/aggregateSession/handler.ts`, `amplify/functions/deleteAccount/handler.ts`, `amplify/functions/recommendation/handler.ts`, `amplify/functions/recommendation/resource.ts`, `amplify/backend.ts`
 
 **Invariants**
 
-- Routes remain `POST /transcript`, `POST /complete-session`, and `POST /delete-account`.
+- Routes remain `POST /transcript`, `POST /complete-session`, `POST /delete-account`, and `POST /recommendations` (D-01, F-17).
+- `POST /recommendations` validates the bearer token before any work and uses only the owner-scoped Supabase client.
 - Request/response shapes and status codes are contracts.
 - Every protected route validates the bearer token before work.
 - Invalid input returns `400`; missing/invalid auth returns `401`; downstream failure returns `500`.
@@ -382,8 +383,9 @@ This registry is the contract between the product, the tests, and every AI codin
 - Completed-exam scorecards carry additive civics fields `passAt` and `thresholdReached`; the client rejects a scorecard that omits them or whose `thresholdReached` contradicts the recorded correct count.
 - `POST /transcript` accepts an optional `clientMessageId` for idempotent message persistence and returns the additive `verdictSegmentIndex`, which identifies the assistant segment carrying committed-answer feedback and is null when nothing was graded.
 - Practice/Study entry and confirmation requests use `focusAreaIds`, `allFocusAreas`, `confirmFocus`, and `modeReady` without changing the existing transcript message contract.
+- Existing transcript and complete-session request/response shapes are unchanged by recommendation shadow instrumentation (A-05).
 
-**Tests:** `src/services/__tests__/apiClient.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `amplify/functions/transcript/__tests__/ssml.test.ts`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/deleteAccount/__tests__/handler.test.ts`, `tests/integration/websocket_api.test.ts`
+**Tests:** `src/services/__tests__/apiClient.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `amplify/functions/transcript/__tests__/ssml.test.ts`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/deleteAccount/__tests__/handler.test.ts`, `amplify/functions/recommendation/__tests__/handler.test.ts`, `tests/integration/websocket_api.test.ts`
 
 ---
 
@@ -449,9 +451,9 @@ This registry is the contract between the product, the tests, and every AI codin
 ## F-17 — Learner profile and unified recommendation engine
 
 **Status:** active  
-**Entry points:** `docs/plans/PLAN-REC-01.md`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/mock-exam-selector.ts`, `amplify/functions/aggregateSession/reportFormat.ts`
+**Entry points:** `docs/plans/PLAN-REC-01.md`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/mock-exam-selector.ts`, `amplify/functions/aggregateSession/reportFormat.ts`, `amplify/functions/shared/recommendation/index.ts`, `amplify/functions/shared/recommendation/io/`, `amplify/functions/recommendation/handler.ts`
 
-This feature is registered in PR-01. The engine module (`amplify/functions/shared/recommendation/`) and the new route are built in later PRs of PLAN-REC-01; the test map below pins the legacy behavior the engine must preserve until then. ADR 0006 records the architecture. The new-Lambda-versus-transcript-flag decision (D-01) is still open.
+This feature is registered in PR-01. D-01 was resolved in PR-F: the deployment shape is a dedicated `recommendation` Lambda with `POST /recommendations`, while the engine core stays shared in-process for the shadow hooks in the legacy Lambdas. The first PR-F deployment uses `RECOMMENDATION_ENGINE_MODE=shadow`; legacy decisions stay user-visible until the documented shadow exit review approves switching to `on`. ADR 0006 records the architecture.
 
 **Invariants**
 
@@ -464,8 +466,11 @@ This feature is registered in PR-01. The engine module (`amplify/functions/share
 - Profile answers are stored as bands only; no exact age, birth date or green-card date is persisted.
 - Readiness and other numeric facts are computed by the engine, not by a model or by the client.
 - i18n, RTL, accessibility, font-size scaling and artwork rules are preserved across all recommendation surfaces.
+- D-01 deployment shape is a dedicated recommendation Lambda and `POST /recommendations` route; the engine core is shared in-process with the shadow hooks.
+- In shadow mode the legacy decision remains user-visible; diff logs contain only codes and a hashed user id, never profile values, plan JSON, item text or transcripts.
+- PR-F first deployment uses `RECOMMENDATION_ENGINE_MODE=shadow`; switching to `on` requires the documented seven-day shadow exit review.
 
-**Tests:** `amplify/functions/transcript/__tests__/mode-onboarding.test.ts`, `amplify/functions/transcript/turn/__tests__/mock-exam-selector.test.ts`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`
+**Tests:** `amplify/functions/transcript/__tests__/mode-onboarding.test.ts`, `amplify/functions/transcript/turn/__tests__/mock-exam-selector.test.ts`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/snapshotBuilder.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/persistence.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/render.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/shadow.test.ts`, `amplify/functions/recommendation/__tests__/handler.test.ts`
 
 ---
 

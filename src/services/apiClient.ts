@@ -92,6 +92,56 @@ export interface ExamIntro {
   readyPrompt: string;
 }
 
+/** F-17: narrow, validated views of the server-owned recommendation contract. */
+export type RecommendationEngineMode = 'off' | 'shadow' | 'on';
+
+export interface RecommendationActionView {
+  id: string;
+  type: string;
+  params: Record<string, unknown>;
+}
+
+export interface RecommendationPlanView {
+  engineVersion: string;
+  generatedAt: string;
+  degraded: boolean;
+  degradedReasons: string[];
+  primary: RecommendationActionView;
+  secondary: RecommendationActionView[];
+}
+
+export interface RecommendationPlanResponse {
+  plan: RecommendationPlanView;
+  snapshotId: string | null;
+  engineMode: RecommendationEngineMode;
+}
+
+export interface RecommendationHistoryPoint {
+  createdAt: string;
+  stage: string;
+  readiness: number | null;
+  readinessLow: number | null;
+  readinessHigh: number | null;
+  coverage: number;
+  masteredItems: number;
+  poolSize: number;
+  testVersion: string;
+  trigger: string;
+}
+
+export interface RecommendationPlanRequest {
+  trigger?: string;
+  testVersion?: '2008' | '2020';
+  persist?: boolean;
+}
+
+export interface RecommendationEventRequest {
+  snapshotId: string;
+  actionId: string;
+  event: 'shown' | 'accepted' | 'dismissed' | 'overridden' | 'completed';
+  surface: string;
+}
+
 /**
  * Reduces unknown server payloads to shape metadata for logs. Full bodies
  * can echo user transcripts or PII and must never reach the console.
@@ -216,6 +266,69 @@ export class ApiClient {
     if (!isRecord(data) || data.deleted !== true) {
       throw new ApiError('Structural Exception: Invalid account deletion response.', 500, data);
     }
+  }
+
+  /** F-17: request a server-computed plan. The client never decides correctness. */
+  async postRecommendationPlan(
+    request: RecommendationPlanRequest = {},
+    signal?: AbortSignal,
+  ): Promise<RecommendationPlanResponse> {
+    const response = await this.fetchWithAuth('/recommendations', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'plan', ...request }),
+      signal,
+    });
+    const data: unknown = await response.json();
+    if (!this.isRecommendationPlanResponse(data)) {
+      throw new ApiError('Structural Exception: Invalid recommendation plan response.', 500, data);
+    }
+    return data;
+  }
+
+  /** F-17: record a server-validated recommendation event. */
+  async postRecommendationEvent(
+    request: RecommendationEventRequest,
+    signal?: AbortSignal,
+  ): Promise<{ recorded: true }> {
+    const response = await this.fetchWithAuth('/recommendations', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'event', ...request }),
+      signal,
+    });
+    const data: unknown = await response.json();
+    if (!isRecord(data) || data.recorded !== true) {
+      throw new ApiError('Structural Exception: Invalid recommendation event response.', 500, data);
+    }
+    return { recorded: true };
+  }
+
+  /** F-17: read the bounded, server-owned progress history. */
+  async postRecommendationHistory(
+    limit = 365,
+    signal?: AbortSignal,
+  ): Promise<{ points: RecommendationHistoryPoint[] }> {
+    const response = await this.fetchWithAuth('/recommendations', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'history', limit }),
+      signal,
+    });
+    const data: unknown = await response.json();
+    if (!isRecord(data) || !Array.isArray(data.points) || !data.points.every(isRecommendationHistoryPoint)) {
+      throw new ApiError('Structural Exception: Invalid recommendation history response.', 500, data);
+    }
+    return { points: data.points };
+  }
+
+  private isRecommendationPlanResponse(value: unknown): value is RecommendationPlanResponse {
+    if (!isRecord(value)) return false;
+    if (value.engineMode !== 'off' && value.engineMode !== 'shadow' && value.engineMode !== 'on') return false;
+    if (value.snapshotId !== null && typeof value.snapshotId !== 'string') return false;
+    if (!isRecord(value.plan)) return false;
+    const plan = value.plan;
+    if (typeof plan.engineVersion !== 'string' || typeof plan.generatedAt !== 'string') return false;
+    if (typeof plan.degraded !== 'boolean' || !Array.isArray(plan.degradedReasons)) return false;
+    if (!isRecommendationActionView(plan.primary) || !Array.isArray(plan.secondary)) return false;
+    return plan.secondary.every(isRecommendationActionView);
   }
 
   /** Shared request/response handling for /transcript calls. */
@@ -657,6 +770,31 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry): entry is string => typeof entry === 'string');
+}
+
+function isRecommendationActionView(value: unknown): value is RecommendationActionView {
+  return isRecord(value)
+    && typeof value.id === 'string'
+    && typeof value.type === 'string'
+    && isRecord(value.params);
+}
+
+function isNullableNumber(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function isRecommendationHistoryPoint(value: unknown): value is RecommendationHistoryPoint {
+  return isRecord(value)
+    && typeof value.createdAt === 'string'
+    && typeof value.stage === 'string'
+    && isNullableNumber(value.readiness)
+    && isNullableNumber(value.readinessLow)
+    && isNullableNumber(value.readinessHigh)
+    && typeof value.coverage === 'number'
+    && typeof value.masteredItems === 'number'
+    && typeof value.poolSize === 'number'
+    && typeof value.testVersion === 'string'
+    && typeof value.trigger === 'string';
 }
 
 function parseExamIntro(value: unknown): ExamIntro | null {
