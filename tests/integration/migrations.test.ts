@@ -3,6 +3,7 @@
 // Behavioral schema guard. It reads the live local database after migrations
 // have been applied, so it checks what PostgreSQL actually enforces instead of
 // matching the text of a particular migration file.
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type QueryResultRow } from 'pg';
 
@@ -636,5 +637,367 @@ describe('supabase schema and RLS', () => {
       ) as allowed
     `);
     expect(rows[0]?.allowed).toBe(true);
+  });
+
+  it('PLAN-REC-01 PR-05 M3/M4 defines validated, immutable recommendation history', async () => {
+    const snapshotColumns = await query<{
+      column_name: string;
+      data_type: string;
+      is_nullable: string;
+    }>(`
+      select column_name, data_type, is_nullable
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'learner_progress_snapshots'
+        and column_name in (
+          'id', 'user_id', 'engine_version', 'trigger', 'test_version', 'pool_kind', 'stage',
+          'readiness', 'readiness_low', 'readiness_high', 'coverage', 'mastered_items',
+          'pool_size', 'primary_action_type', 'plan', 'created_at', 'updated_at'
+        )
+      order by column_name
+    `);
+    expect(snapshotColumns).toEqual([
+      { column_name: 'coverage', data_type: 'numeric', is_nullable: 'NO' },
+      { column_name: 'created_at', data_type: 'timestamp with time zone', is_nullable: 'NO' },
+      { column_name: 'engine_version', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'id', data_type: 'uuid', is_nullable: 'NO' },
+      { column_name: 'mastered_items', data_type: 'integer', is_nullable: 'NO' },
+      { column_name: 'plan', data_type: 'jsonb', is_nullable: 'NO' },
+      { column_name: 'pool_kind', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'pool_size', data_type: 'integer', is_nullable: 'NO' },
+      { column_name: 'primary_action_type', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'readiness', data_type: 'numeric', is_nullable: 'YES' },
+      { column_name: 'readiness_high', data_type: 'numeric', is_nullable: 'YES' },
+      { column_name: 'readiness_low', data_type: 'numeric', is_nullable: 'YES' },
+      { column_name: 'stage', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'test_version', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'trigger', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'updated_at', data_type: 'timestamp with time zone', is_nullable: 'NO' },
+      { column_name: 'user_id', data_type: 'uuid', is_nullable: 'NO' },
+    ]);
+
+    const snapshotConstraints = await query<{ conname: string; definition: string }>(`
+      select conname, pg_get_constraintdef(oid) as definition
+      from pg_constraint
+      where conrelid = 'public.learner_progress_snapshots'::regclass and contype = 'c'
+      order by conname
+    `);
+    const snapshotChecks = Object.fromEntries(
+      snapshotConstraints.map((constraint) => [constraint.conname, constraint.definition]),
+    ) as Record<string, string>;
+    expect(Object.keys(snapshotChecks).sort()).toEqual([
+      'learner_progress_snapshots_counts_check',
+      'learner_progress_snapshots_coverage_check',
+      'learner_progress_snapshots_plan_check',
+      'learner_progress_snapshots_pool_kind_check',
+      'learner_progress_snapshots_primary_action_type_check',
+      'learner_progress_snapshots_readiness_band_check',
+      'learner_progress_snapshots_readiness_check',
+      'learner_progress_snapshots_stage_check',
+      'learner_progress_snapshots_test_version_check',
+      'learner_progress_snapshots_trigger_check',
+    ]);
+    expect(snapshotChecks.learner_progress_snapshots_trigger_check).toContain('backfill_replay');
+    expect(snapshotChecks.learner_progress_snapshots_test_version_check).toContain('2020');
+    expect(snapshotChecks.learner_progress_snapshots_pool_kind_check).toContain('special_65_20');
+    expect(snapshotChecks.learner_progress_snapshots_stage_check).toContain('rehearsing');
+    expect(snapshotChecks.learner_progress_snapshots_primary_action_type_check).toContain('start_mode');
+    expect(snapshotChecks.learner_progress_snapshots_readiness_check).toContain('<= (1)::numeric');
+    expect(snapshotChecks.learner_progress_snapshots_readiness_band_check).toContain('readiness_low');
+    expect(snapshotChecks.learner_progress_snapshots_coverage_check).toContain('<= (1)::numeric');
+    expect(snapshotChecks.learner_progress_snapshots_counts_check).toContain('mastered_items <= pool_size');
+    expect(snapshotChecks.learner_progress_snapshots_plan_check).toContain("jsonb_typeof(plan) = 'object'");
+
+    const eventColumns = await query<{ column_name: string; data_type: string; is_nullable: string }>(`
+      select column_name, data_type, is_nullable
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'recommendation_events'
+        and column_name in (
+          'id', 'user_id', 'snapshot_id', 'action_id', 'action_type', 'event', 'surface',
+          'created_at', 'updated_at'
+        )
+      order by column_name
+    `);
+    expect(eventColumns).toEqual([
+      { column_name: 'action_id', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'action_type', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'created_at', data_type: 'timestamp with time zone', is_nullable: 'NO' },
+      { column_name: 'event', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'id', data_type: 'uuid', is_nullable: 'NO' },
+      { column_name: 'snapshot_id', data_type: 'uuid', is_nullable: 'YES' },
+      { column_name: 'surface', data_type: 'text', is_nullable: 'NO' },
+      { column_name: 'updated_at', data_type: 'timestamp with time zone', is_nullable: 'NO' },
+      { column_name: 'user_id', data_type: 'uuid', is_nullable: 'NO' },
+    ]);
+
+    const eventConstraints = await query<{ conname: string; definition: string }>(`
+      select conname, pg_get_constraintdef(oid) as definition
+      from pg_constraint
+      where conrelid = 'public.recommendation_events'::regclass and contype = 'c'
+      order by conname
+    `);
+    const eventChecks = Object.fromEntries(
+      eventConstraints.map((constraint) => [constraint.conname, constraint.definition]),
+    ) as Record<string, string>;
+    expect(Object.keys(eventChecks).sort()).toEqual([
+      'recommendation_events_action_id_check',
+      'recommendation_events_action_type_check',
+      'recommendation_events_event_check',
+      'recommendation_events_surface_check',
+    ]);
+    expect(eventChecks.recommendation_events_event_check).toContain('overridden');
+    expect(eventChecks.recommendation_events_surface_check).toContain('welcome_banner');
+    expect(eventChecks.recommendation_events_action_type_check).toContain('special_list_unavailable');
+
+    const indexes = await query<{ indexname: string; indexdef: string }>(`
+      select indexname, indexdef
+      from pg_indexes
+      where schemaname = 'public' and tablename in ('learner_progress_snapshots', 'recommendation_events')
+    `);
+    const indexByName = Object.fromEntries(
+      indexes.map((index) => [index.indexname, index.indexdef]),
+    ) as Record<string, string>;
+    expect(Object.keys(indexByName).sort()).toEqual(expect.arrayContaining([
+      'idx_learner_progress_snapshots_user_created',
+      'recommendation_events_pkey',
+      'recommendation_events_user_snapshot_action_event_key',
+      'learner_progress_snapshots_pkey',
+      'idx_recommendation_events_user_created',
+    ]));
+    expect(indexByName.idx_learner_progress_snapshots_user_created).toContain('created_at DESC');
+    expect(indexByName.recommendation_events_user_snapshot_action_event_key).toContain('UNIQUE');
+
+    const foreignKeys = await query<{ table_name: string; conname: string; confdeltype: string }>(`
+      select c.relname as table_name, conname, confdeltype
+      from pg_constraint fk
+      join pg_class c on c.oid = fk.conrelid
+      where conrelid in (
+        'public.learner_progress_snapshots'::regclass,
+        'public.recommendation_events'::regclass
+      ) and contype = 'f'
+      order by 1, 2
+    `);
+    expect(foreignKeys).toEqual([
+      { table_name: 'learner_progress_snapshots', conname: 'learner_progress_snapshots_user_id_fkey', confdeltype: 'c' },
+      { table_name: 'recommendation_events', conname: 'recommendation_events_snapshot_id_fkey', confdeltype: 'n' },
+      { table_name: 'recommendation_events', conname: 'recommendation_events_user_id_fkey', confdeltype: 'c' },
+    ]);
+
+    const triggers = await query<{ relname: string; tgname: string }>(`
+      select c.relname, t.tgname
+      from pg_trigger t
+      join pg_class c on c.oid = t.tgrelid
+      where not t.tgisinternal
+        and c.relname in ('learner_progress_snapshots', 'recommendation_events')
+        and t.tgname like 'set_%_updated_at'
+      order by 1, 2
+    `);
+    expect(triggers).toEqual([
+      { relname: 'learner_progress_snapshots', tgname: 'set_learner_progress_snapshots_updated_at' },
+      { relname: 'recommendation_events', tgname: 'set_recommendation_events_updated_at' },
+    ]);
+
+    for (const table of ['learner_progress_snapshots', 'recommendation_events']) {
+      const policies = await query<{ cmd: string; roles: string[]; qual: string | null; with_check: string | null }>(`
+        select cmd, roles::text[] as roles, qual, with_check
+        from pg_policies
+        where schemaname = 'public' and tablename = $1
+        order by cmd
+      `, [table]);
+      expect(policies.map((policy) => policy.cmd)).toEqual(['INSERT', 'SELECT']);
+      for (const policy of policies) {
+        expect(policy.roles).toEqual(['authenticated']);
+        expect((policy.qual ?? policy.with_check ?? '')).toContain('auth.uid()');
+      }
+    }
+
+    const anonAccess = await query<{ snapshots: boolean; events: boolean }>(`
+      select has_table_privilege('anon', 'public.learner_progress_snapshots', 'SELECT') as snapshots,
+             has_table_privilege('anon', 'public.recommendation_events', 'SELECT') as events
+    `);
+    expect(anonAccess[0]).toEqual({ snapshots: false, events: false });
+  });
+
+  it('PLAN-REC-01 PR-05 M3/M4 keeps history owner-scoped and deduplicates events', async () => {
+    const ownerId = randomUUID();
+    const otherUserId = randomUUID();
+
+    await client.query('BEGIN');
+    try {
+      for (const userId of [ownerId, otherUserId]) {
+        await client.query(
+          `insert into auth.users (id, aud, role, email, encrypted_password)
+           values ($1, 'authenticated', 'authenticated', $2, '')`,
+          [userId, `${userId}@recommendation.test`],
+        );
+      }
+
+      await client.query('set local role authenticated');
+      await client.query(
+        `select pg_catalog.set_config('request.jwt.claim.sub', $1, true)`,
+        [ownerId],
+      );
+
+      const inserted = await client.query<{ id: string }>(`
+        insert into public.learner_progress_snapshots (
+          user_id, engine_version, trigger, test_version, pool_kind, stage,
+          readiness, readiness_low, readiness_high, coverage, mastered_items,
+          pool_size, primary_action_type, plan
+        )
+        values ($1, 'reco-1.0.0', 'onboarding', '2020', 'full', 'foundation',
+                0.5000, 0.4000, 0.6000, 0.2500, 8, 32, 'start_mode', $2::jsonb)
+        returning id
+      `, [ownerId, JSON.stringify({ engineVersion: 'reco-1.0.0', plan: true })]);
+      const snapshotId = inserted.rows[0]?.id;
+      if (!snapshotId) throw new Error('Snapshot insert did not return an id.');
+
+      const readable = await client.query<{ id: string }>(
+        'select id from public.learner_progress_snapshots where id = $1',
+        [snapshotId],
+      );
+      expect(readable.rows).toEqual([{ id: snapshotId }]);
+
+      async function expectRejected(label: string, sql: string, params: unknown[] = []): Promise<void> {
+        await client.query('savepoint rejection');
+        let rejected = false;
+        try {
+          await client.query(sql, params);
+        } catch {
+          rejected = true;
+        }
+        await client.query('rollback to savepoint rejection');
+        expect(rejected, `${label} must be rejected`).toBe(true);
+      }
+
+      await expectRejected('another user\'s snapshot', `
+        insert into public.learner_progress_snapshots (
+          user_id, engine_version, trigger, test_version, pool_kind, stage,
+          coverage, mastered_items, pool_size, primary_action_type, plan
+        )
+        values ($1, 'reco-1.0.0', 'onboarding', '2020', 'full', 'foundation',
+                0.0000, 0, 32, 'start_mode', '{}'::jsonb)
+      `, [otherUserId]);
+
+      await expectRejected('invalid readiness band', `
+        insert into public.learner_progress_snapshots (
+          user_id, engine_version, trigger, test_version, pool_kind, stage,
+          readiness, readiness_low, readiness_high, coverage, mastered_items,
+          pool_size, primary_action_type, plan
+        )
+        values ($1, 'reco-1.0.0', 'onboarding', '2020', 'full', 'foundation',
+                0.5000, 0.6000, 0.7000, 0.2500, 8, 32, 'start_mode', '{}'::jsonb)
+      `, [ownerId]);
+
+      const eventSql = `
+        insert into public.recommendation_events (
+          user_id, snapshot_id, action_id, action_type, event, surface
+        )
+        values ($1, $2, 'start_mode:practice:all', 'start_mode', 'shown', 'next_step_card')
+      `;
+      await client.query(eventSql, [ownerId, snapshotId]);
+      await expectRejected('duplicate event', eventSql, [ownerId, snapshotId]);
+      await expectRejected('another user\'s event', `
+        insert into public.recommendation_events (
+          user_id, snapshot_id, action_id, action_type, event, surface
+        )
+        values ($1, $2, 'start_mode:practice:all', 'start_mode', 'accepted', 'next_step_card')
+      `, [otherUserId, snapshotId]);
+
+      const snapshotUpdate = await client.query(
+        `update public.learner_progress_snapshots set engine_version = 'tampered' where id = $1`,
+        [snapshotId],
+      );
+      expect(snapshotUpdate.rowCount).toBe(0);
+      const snapshotDelete = await client.query(
+        'delete from public.learner_progress_snapshots where id = $1',
+        [snapshotId],
+      );
+      expect(snapshotDelete.rowCount).toBe(0);
+
+      await client.query(
+        `select pg_catalog.set_config('request.jwt.claim.sub', $1, true)`,
+        [otherUserId],
+      );
+      const hiddenSnapshot = await client.query<{ id: string }>(
+        'select id from public.learner_progress_snapshots where id = $1',
+        [snapshotId],
+      );
+      expect(hiddenSnapshot.rows).toEqual([]);
+      const hiddenEvents = await client.query<{ id: string }>(
+        'select id from public.recommendation_events where user_id = $1',
+        [ownerId],
+      );
+      expect(hiddenEvents.rows).toEqual([]);
+    } finally {
+      await client.query('rollback');
+    }
+  });
+
+  it('PLAN-REC-01 PR-05 cascades history on account deletion and nulls events on snapshot deletion', async () => {
+    const ownerId = randomUUID();
+    const otherUserId = randomUUID();
+
+    await client.query('BEGIN');
+    try {
+      for (const userId of [ownerId, otherUserId]) {
+        await client.query(
+          `insert into auth.users (id, aud, role, email, encrypted_password)
+           values ($1, 'authenticated', 'authenticated', $2, '')`,
+          [userId, `${userId}@cascade.test`],
+        );
+      }
+
+      const ownerSnapshot = await client.query<{ id: string }>(`
+        insert into public.learner_progress_snapshots (
+          user_id, engine_version, trigger, test_version, pool_kind, stage,
+          coverage, mastered_items, pool_size, primary_action_type, plan
+        )
+        values ($1, 'reco-1.0.0', 'session_end', '2020', 'full', 'building',
+                0.5000, 16, 32, 'review_due', '{}'::jsonb)
+        returning id
+      `, [ownerId]);
+      const ownerSnapshotId = ownerSnapshot.rows[0]?.id;
+      if (!ownerSnapshotId) throw new Error('Owner snapshot insert did not return an id.');
+
+      const otherSnapshot = await client.query<{ id: string }>(`
+        insert into public.learner_progress_snapshots (
+          user_id, engine_version, trigger, test_version, pool_kind, stage,
+          coverage, mastered_items, pool_size, primary_action_type, plan
+        )
+        values ($1, 'reco-1.0.0', 'session_end', '2020', 'full', 'building',
+                0.2500, 8, 32, 'start_mode', '{}'::jsonb)
+        returning id
+      `, [otherUserId]);
+      const otherSnapshotId = otherSnapshot.rows[0]?.id;
+      if (!otherSnapshotId) throw new Error('Other snapshot insert did not return an id.');
+
+      await client.query(`
+        insert into public.recommendation_events (
+          user_id, snapshot_id, action_id, action_type, event, surface
+        ) values
+          ($1, $2, 'start_mode:practice:all', 'start_mode', 'shown', 'next_step_card'),
+          ($3, $4, 'review_due:practice:10', 'review_due', 'shown', 'right_panel')
+      `, [ownerId, ownerSnapshotId, otherUserId, otherSnapshotId]);
+
+      await client.query('delete from public.learner_progress_snapshots where id = $1', [ownerSnapshotId]);
+      const detached = await client.query<{ snapshot_id: string | null; count: number }>(`
+        select snapshot_id, count(*)::int as count
+        from public.recommendation_events
+        where user_id = $1
+        group by snapshot_id
+      `, [ownerId]);
+      expect(detached.rows).toEqual([{ snapshot_id: null, count: 1 }]);
+
+      await client.query('delete from auth.users where id = $1', [otherUserId]);
+      const remaining = await client.query<{ snapshots: number; events: number }>(`
+        select
+          (select count(*)::int from public.learner_progress_snapshots where user_id = $1) as snapshots,
+          (select count(*)::int from public.recommendation_events where user_id = $1) as events
+      `, [otherUserId]);
+      expect(remaining.rows[0]).toEqual({ snapshots: 0, events: 0 });
+    } finally {
+      await client.query('rollback');
+    }
   });
 });

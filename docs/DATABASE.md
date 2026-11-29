@@ -20,6 +20,7 @@
 | 20261123000000 | onboarding_preferences |
 | 20261128232930 | learner_profile |
 | 20261129002717 | evidence_capture |
+| 20261129012051 | recommendation_history |
 
 ## Tables
 
@@ -155,6 +156,46 @@ Indexes:
 - `CREATE INDEX idx_graded_answers_item ON public.graded_answers USING btree (user_id, item_id)`
 - `CREATE INDEX idx_graded_answers_session ON public.graded_answers USING btree (session_id)`
 - `CREATE INDEX idx_graded_answers_user ON public.graded_answers USING btree (user_id, created_at DESC)`
+
+### `public.learner_progress_snapshots`
+
+Row level security: **enabled**
+
+| Column | Type | Nullable | Default |
+| --- | --- | --- | --- |
+| `id` | `uuid` | no | `gen_random_uuid()` |
+| `user_id` | `uuid` | no |  |
+| `engine_version` | `text` | no |  |
+| `trigger` | `text` | no |  |
+| `test_version` | `text` | no |  |
+| `pool_kind` | `text` | no |  |
+| `stage` | `text` | no |  |
+| `readiness` | `numeric(5,4)` | yes |  |
+| `readiness_low` | `numeric(5,4)` | yes |  |
+| `readiness_high` | `numeric(5,4)` | yes |  |
+| `coverage` | `numeric(5,4)` | no |  |
+| `mastered_items` | `integer` | no |  |
+| `pool_size` | `integer` | no |  |
+| `primary_action_type` | `text` | no |  |
+| `plan` | `jsonb` | no |  |
+| `created_at` | `timestamp with time zone` | no | `now()` |
+| `updated_at` | `timestamp with time zone` | no | `now()` |
+
+Policies:
+
+| Policy | Command | Roles | USING | WITH CHECK |
+| --- | --- | --- | --- | --- |
+| Users can insert their own progress snapshots | INSERT | authenticated |  | `(auth.uid() = user_id)` |
+| Users can read their own progress snapshots | SELECT | authenticated | `(auth.uid() = user_id)` |  |
+
+Foreign keys:
+
+- `learner_progress_snapshots_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE`
+
+Indexes:
+
+- `CREATE INDEX idx_learner_progress_snapshots_user_created ON public.learner_progress_snapshots USING btree (user_id, created_at DESC)`
+- `CREATE UNIQUE INDEX learner_progress_snapshots_pkey ON public.learner_progress_snapshots USING btree (id)`
 
 ### `public.messages`
 
@@ -331,6 +372,40 @@ Foreign keys:
 Indexes:
 
 - `CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)`
+
+### `public.recommendation_events`
+
+Row level security: **enabled**
+
+| Column | Type | Nullable | Default |
+| --- | --- | --- | --- |
+| `id` | `uuid` | no | `gen_random_uuid()` |
+| `user_id` | `uuid` | no |  |
+| `snapshot_id` | `uuid` | yes |  |
+| `action_id` | `text` | no |  |
+| `action_type` | `text` | no |  |
+| `event` | `text` | no |  |
+| `surface` | `text` | no |  |
+| `created_at` | `timestamp with time zone` | no | `now()` |
+| `updated_at` | `timestamp with time zone` | no | `now()` |
+
+Policies:
+
+| Policy | Command | Roles | USING | WITH CHECK |
+| --- | --- | --- | --- | --- |
+| Users can insert their own recommendation events | INSERT | authenticated |  | `(auth.uid() = user_id)` |
+| Users can read their own recommendation events | SELECT | authenticated | `(auth.uid() = user_id)` |  |
+
+Foreign keys:
+
+- `recommendation_events_snapshot_id_fkey`: `FOREIGN KEY (snapshot_id) REFERENCES learner_progress_snapshots(id) ON DELETE SET NULL`
+- `recommendation_events_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE`
+
+Indexes:
+
+- `CREATE INDEX idx_recommendation_events_user_created ON public.recommendation_events USING btree (user_id, created_at DESC)`
+- `CREATE UNIQUE INDEX recommendation_events_pkey ON public.recommendation_events USING btree (id)`
+- `CREATE UNIQUE INDEX recommendation_events_user_snapshot_action_event_key ON public.recommendation_events USING btree (user_id, snapshot_id, action_id, event)`
 
 ### `public.session_reports`
 
