@@ -1,0 +1,51 @@
+{
+  "id": "PX-07",
+  "engineVersion": "reco-1.0.0",
+  "snapshot": {
+    "userId": "persona-user",
+    "now": "2026-11-28T12:00:00.000Z",
+    "accountTimezone": "UTC",
+    "profile": {
+      "learningMotivation": null,
+      "interviewTimeframe": null,
+      "selfRatedCivics": null,
+      "spokenEnglishLevel": null,
+      "n400FilingWindow": null,
+      "ageResidencyException": null,
+      "learningProfileUpdatedAt": "2026-11-26T12:00:00.000Z",
+      "onboardingStatus": "skipped",
+      "preferredMode": null
+    },
+    "settings": {
+      "questionBankTestVersion": null,
+      "settingsUpdatedAt": null,
+      "includeEnglishSimulation": true,
+      "locationState": null,
+      "learningGoal": null,
+      "weeklyTarget": null
+    },
+    "gradedAnswers": [],
+    "mockExams": [],
+    "englishAnswers": [],
+    "sessions": [],
+    "previousSnapshot": null,
+    "recentEvents": [],
+    "degradedReasons": []
+  },
+  "expected": {
+    "stage": "profile_only",
+    "primary": {
+      "type": "start_mode",
+      "params": {
+        "mode": "practice"
+      }
+    },
+    "focus": {
+      "categoryIds": [],
+      "all": true
+    },
+    "topReasonCodes": [
+      "PROFILE_INCOMPLETE"
+    ]
+  }
+}

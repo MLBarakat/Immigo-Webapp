@@ -53,8 +53,13 @@ export const READY_MIN_SHARE = 0.25;
 export const SPECIAL_READY_MIN_ITEMS = 10;
 export const GAIN_TARGET = 0.9;
 export const GAIN_UNSEEN_CANDIDATES = 40;
+export const READY_ON_TRACK_P = 0.7;
+export const READY_BUILDING_P = 0.4;
 
 export const ENGLISH_WINDOW = 6;
+export const ENGLISH_READY_RECENT = 2;
+export const ENGLISH_READY_RATE = 0.75;
+export const ENGLISH_ON_TRACK_RATE = 0.5;
 export const VOICE_FRICTION_WINDOW = 50;
 export const VOICE_FRICTION_MIN = 30;
 export const VOICE_FRICTION_RATE = 0.1;
@@ -82,6 +87,13 @@ export const READY_STAY = 0.82;
 export const MOCK_RECENCY_DAYS = 14;
 export const BREAK_DAYS = 7;
 export const FINAL_WEEK_DAYS = 7;
+export const CATEGORY_NEW_COVERAGE = 0.2;
+export const CATEGORY_WEAK_KNOW = 0.55;
+export const CATEGORY_STRONG_KNOW = 0.8;
+export const FOCUS_MAX_CATEGORIES = 3;
+export const MOCK_RECENT_HOURS = 24;
+export const MAX_REASONS = 3;
+export const MAX_SECONDARY = 2;
 
 export const P10_STALENESS_DAYS = 14;
 export const P60_ACTIVE_DAYS = 3;

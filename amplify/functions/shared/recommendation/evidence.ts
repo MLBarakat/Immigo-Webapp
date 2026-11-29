@@ -24,37 +24,69 @@ function isUnassisted(answer: GradedAnswer, legacy: boolean): boolean {
 }
 
 export function normalizeEvidence(snapshot: LearnerSnapshot): Evidence[] {
-  const sorted = [...snapshot.gradedAnswers].sort((left, right) =>
-    toMillis(left.createdAt) - toMillis(right.createdAt)
-      || left.itemId.localeCompare(right.itemId));
-  const lastBySession = new Map<string, string>();
+  const answers = snapshot.gradedAnswers;
+  const count = answers.length;
 
-  return sorted.map((answer) => {
-    const legacy = answer.attemptNumber === null;
-    const unassisted = isUnassisted(answer, legacy);
-    const y = answer.verdict === 'correct' ? 1 : answer.verdict === 'partial' ? 0.5 : 0;
-    const timestamp = toMillis(answer.createdAt);
-    let w = baseWeight(answer.simulationMode, legacy, unassisted);
+  // Group by ISO timestamp first: canonical UTC strings sort chronologically,
+  // and this avoids a full N log N comparator over 5,000 rows on every call.
+  const byTimestamp = new Map<string, number[]>();
+  for (let index = 0; index < count; index += 1) {
+    const createdAt = answers[index].createdAt;
+    const group = byTimestamp.get(createdAt);
+    if (group) group.push(index);
+    else byTimestamp.set(createdAt, [index]);
+  }
+  const timestamps = [...byTimestamp.keys()].sort();
+  const lastBySession = new Map<string, number>();
+  const datesByTimestamp = new Map<string, string>();
 
-    if (answer.sessionId) {
-      const key = `${answer.itemId}\u0000${answer.sessionId}`;
-      const previous = lastBySession.get(key);
-      if (previous && timestamp - toMillis(previous) < CRAM_WINDOW_MIN * 60 * 1000) {
-        w *= CRAM_FACTOR;
-      }
-      lastBySession.set(key, answer.createdAt);
+  const result = new Array<Evidence>(count);
+  let position = 0;
+  for (const createdAt of timestamps) {
+    const indices = byTimestamp.get(createdAt) ?? [];
+    let localDay = datesByTimestamp.get(createdAt);
+    if (localDay === undefined) {
+      localDay = localDate(createdAt, snapshot.accountTimezone);
+      datesByTimestamp.set(createdAt, localDay);
     }
+    if (indices.length > 1) {
+      indices.sort((left, right) => {
+        const leftId = answers[left].itemId;
+        const rightId = answers[right].itemId;
+        return leftId < rightId ? -1 : leftId > rightId ? 1 : 0;
+      });
+    }
+    const timestamp = toMillis(createdAt);
 
-    return {
-      itemId: answer.itemId,
-      t: answer.createdAt,
-      localDate: localDate(answer.createdAt, snapshot.accountTimezone),
-      y,
-      w,
-      mode: answer.simulationMode,
-      unassisted,
-      sessionId: answer.sessionId,
-      legacy,
-    };
-  });
+    for (const index of indices) {
+      const answer = answers[index];
+      const legacy = answer.attemptNumber === null;
+      const unassisted = isUnassisted(answer, legacy);
+      const y = answer.verdict === 'correct' ? 1 : answer.verdict === 'partial' ? 0.5 : 0;
+      let w = baseWeight(answer.simulationMode, legacy, unassisted);
+
+      if (answer.sessionId) {
+        const key = `${answer.itemId}\u0000${answer.sessionId}`;
+        const previous = lastBySession.get(key);
+        if (previous !== undefined && timestamp - previous < CRAM_WINDOW_MIN * 60 * 1000) {
+          w *= CRAM_FACTOR;
+        }
+        lastBySession.set(key, timestamp);
+      }
+
+      result[position] = {
+        itemId: answer.itemId,
+        t: answer.createdAt,
+        localDate: localDay,
+        y,
+        w,
+        mode: answer.simulationMode,
+        unassisted,
+        sessionId: answer.sessionId,
+        legacy,
+      };
+      position += 1;
+    }
+  }
+  return result;
 }

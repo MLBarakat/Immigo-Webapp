@@ -108,17 +108,34 @@ const CATEGORY_ALIASES: Record<string, string> = {
   'principles-of-american-government': 'principles-of-american-democracy',
 };
 
+interface CategoryIndex {
+  ids: Set<string>;
+  titleTokens: string[];
+}
+
+const CATEGORY_INDEXES = new Map<TestVersion, CategoryIndex>();
+
+function categoryIndex(version: TestVersion): CategoryIndex {
+  const cached = CATEGORY_INDEXES.get(version);
+  if (cached) return cached;
+  const categories = getBank(version).categories;
+  const index: CategoryIndex = {
+    ids: new Set(categories.map((category) => normalizeToken(category.id))),
+    titleTokens: categories.map((category) => normalizeToken(category.title)),
+  };
+  CATEGORY_INDEXES.set(version, index);
+  return index;
+}
+
 function resolveAliases(token: string, version: TestVersion): string[] {
-  const categoryIds = getBank(version).categories.map((category) => normalizeToken(category.id));
+  const index = categoryIndex(version);
   const candidates = [token];
   const alias = CATEGORY_ALIASES[token];
   if (alias) candidates.push(alias);
-  for (const category of getBank(version).categories) {
-    candidates.push(normalizeToken(category.title));
-  }
+  candidates.push(...index.titleTokens);
   const resolved = candidates
     .map((candidate) => (CATEGORY_ALIASES[candidate] ?? candidate))
-    .find((candidate) => categoryIds.includes(candidate));
+    .find((candidate) => index.ids.has(candidate));
   return resolved ? [resolved] : [];
 }
 

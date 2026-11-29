@@ -3,6 +3,7 @@
 import { computeActivitySignals } from './activity';
 import { getBank, normalizeCategoryId } from './bankAdapter';
 import { getExamFormat } from './examFormats';
+import { CATEGORY_NEW_COVERAGE, CATEGORY_STRONG_KNOW, CATEGORY_WEAK_KNOW, FOCUS_MAX_CATEGORIES } from './params';
 import { resolvePool } from './pool';
 import type {
   AggregateResult,
@@ -29,6 +30,7 @@ export function computeAggregate(
   snapshot: LearnerSnapshot,
   model: ItemModelResult,
   poolItems: readonly BankItem[],
+  marginalGains: Readonly<Record<string, number>> = {},
 ): AggregateResult {
   const activity = computeActivitySignals(snapshot);
   const pool = resolvePool(snapshot, 'standard');
@@ -40,9 +42,18 @@ export function computeAggregate(
       (right.completedAt ?? '').localeCompare(left.completedAt ?? ''))
     .slice(0, 2);
 
+  const itemsByCategory = new Map<string, BankItem[]>();
+  for (const item of poolItems) {
+    const categoryId = normalizeCategoryId(item.studyCategoryId, bank.version);
+    if (categoryId === null) continue;
+    const group = itemsByCategory.get(categoryId);
+    if (group) group.push(item);
+    else itemsByCategory.set(categoryId, [item]);
+  }
+
   const categories: CategoryAggregate[] = bank.categories.map((category) => {
     const categoryId = normalizeCategoryId(category.id, bank.version) ?? category.id;
-    const categoryItems = poolItems.filter((item) => normalizeCategoryId(item.studyCategoryId, bank.version) === categoryId);
+    const categoryItems = itemsByCategory.get(categoryId) ?? [];
     const states = categoryItems
       .map((item) => model.items[item.id])
       .filter((state) => state !== undefined);
@@ -54,9 +65,16 @@ export function computeAggregate(
     const statusCounts = emptyCounts();
     for (const state of states) statusCounts[state.status] += 1;
 
-    const status = coverage < 0.2
+    const status = coverage < CATEGORY_NEW_COVERAGE
       ? 'new'
-      : meanKnow < 0.55 ? 'weak' : meanKnow >= 0.8 ? 'strong' : 'developing';
+      : meanKnow < CATEGORY_WEAK_KNOW
+        ? 'weak'
+        : meanKnow >= CATEGORY_STRONG_KNOW ? 'strong' : 'developing';
+    const categoryGain = categoryItems
+      .map((item) => marginalGains[item.id] ?? 0)
+      .sort((left, right) => right - left)
+      .slice(0, FOCUS_MAX_CATEGORIES)
+      .reduce((sum, gain) => sum + gain, 0);
 
     return {
       categoryId,
@@ -67,7 +85,7 @@ export function computeAggregate(
       meanKnow,
       dueCount: states.filter((state) => state.overdueRatio > 0).length,
       statusCounts,
-      marginalGain: null,
+      marginalGain: categoryGain,
       status,
     };
   });

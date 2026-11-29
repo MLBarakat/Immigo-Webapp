@@ -167,8 +167,8 @@
       "thinking": "Thinking...",
       "speaking": "Speaking",
       "audioRetryPending": "Tap anywhere to hear the answer",
-    "consentSaveFailed": "Unable to save microphone consent. Please try again.",
-    "initFailed": "Voice setup failed. Tap the mic to try again."
+      "consentSaveFailed": "Unable to save microphone consent. Please try again.",
+      "initFailed": "Voice setup failed. Tap the mic to try again."
     },
     "examReview": {
       "cardTitle": "Your Interview Report is ready",
@@ -265,7 +265,11 @@
       "finishCardDescription": "Start {{mode}} to keep practicing what you reviewed.",
       "startRecommendedPath": "Start recommended path",
       "maybeLater": "Maybe later",
-      "modes": { "standard": "Standard Interview", "practice": "Practice Mode", "study": "Study Mode" }
+      "modes": {
+        "standard": "Standard Interview",
+        "practice": "Practice Mode",
+        "study": "Study Mode"
+      }
     },
     "welcome": {
       "resumeCivics": "You have an unfinished {{version}} Standard Interview. {{remaining}} civics questions are left. How would you like to continue?",
@@ -352,17 +356,17 @@
       "exported": "Exported",
       "officer": "USCIS Officer",
       "user": "User",
-    "titleStandard": "ImmiGO Naturalization Interview Transcript",
-    "titlePractice": "ImmiGO Practice Coach Transcript",
-    "titleStudy": "ImmiGO Study Coach Transcript",
-    "titleNeutral": "ImmiGO Conversation Transcript",
-    "practiceCoach": "Practice Coach",
-    "studyCoach": "Study Coach",
-    "system": "ImmiGO",
-    "report": "Interview Report",
-    "reportAvailable": "Interview report available in ImmiGO.",
-    "dateRange": "Date range",
-    "partialHistory": "Note: Only the most recent portion of the conversation is included."
+      "titleStandard": "ImmiGO Naturalization Interview Transcript",
+      "titlePractice": "ImmiGO Practice Coach Transcript",
+      "titleStudy": "ImmiGO Study Coach Transcript",
+      "titleNeutral": "ImmiGO Conversation Transcript",
+      "practiceCoach": "Practice Coach",
+      "studyCoach": "Study Coach",
+      "system": "ImmiGO",
+      "report": "Interview Report",
+      "reportAvailable": "Interview report available in ImmiGO.",
+      "dateRange": "Date range",
+      "partialHistory": "Note: Only the most recent portion of the conversation is included."
     }
   },
   "server": {
@@ -499,5 +503,106 @@
     "runtimeInitializing": "System core is initializing capability runtimes. Please wait a moment and retry.",
     "playbackRestricted": "Playback restriction handled. Browser container requests initial user interaction gesture anchors.",
     "syncFailed": "Failed to synchronize conversation transactions."
+  },
+  "recommendation": {
+    "reason": {
+      "PROFILE_NEW_TO_CIVICS": "You told us civics is new for you.",
+      "PROFILE_KNOWS_SOME": "You already know some civics answers.",
+      "PROFILE_KNOWS_MOST": "You already know most civics answers.",
+      "PROFILE_KNOWS_NEARLY_ALL": "You already know nearly all civics answers.",
+      "PROFILE_INCOMPLETE": "Finish your learning profile to get a sharper plan.",
+      "GOAL_LEARN": "Your goal is to learn the civics questions.",
+      "GOAL_CALM": "Your goal is to feel calm and confident.",
+      "GOAL_ENGLISH": "Your goal is to practice English.",
+      "GOAL_INTERVIEW": "Your goal is to pass your interview.",
+      "TIMEFRAME_URGENT": "Your interview is within a month.",
+      "TIMEFRAME_STEADY": "Your interview is in one to three months.",
+      "TIMEFRAME_RELAXED": "Your interview is more than three months away.",
+      "TIMEFRAME_AWAITING_NOTICE": "You are waiting for your interview notice.",
+      "TIMEFRAME_PASSED": "Your saved interview date has passed.",
+      "COVERAGE_LOW": "You have seen {{seen}} of {{poolSize}} questions.",
+      "CATEGORY_NEW": "These topics are new: {{categoryIds}}.",
+      "CATEGORY_WEAK": "These topics need the most work: {{categoryIds}}.",
+      "ITEMS_DUE": "{{count}} questions are due for review.",
+      "ITEMS_LAPSED": "{{count}} questions have lapsed.",
+      "READINESS_BUILDING": "Your practice readiness is building.",
+      "READINESS_ON_TRACK": "Your practice readiness is on track.",
+      "READINESS_READY": "Your practice readiness is high.",
+      "MOCK_DUE": "It is a good time for a mock interview.",
+      "MOCK_IN_PROGRESS": "You have a mock interview in progress.",
+      "MOCK_PASSED_RECENTLY": "You passed a mock interview recently.",
+      "MOCK_BELOW_THRESHOLD_RECENTLY": "Your last mock interview was below the pass mark.",
+      "BREAK_RETURN": "You are returning after a break.",
+      "FINAL_WEEK": "Your interview is in the final week.",
+      "BEHIND_SCHEDULE": "You are behind your study schedule.",
+      "PACE_SUGGESTION": "A weekly target of {{suggestedWeeklyTarget}} answers would keep you on pace.",
+      "ENGLISH_EXEMPT": "Your profile exempts you from the English test.",
+      "ENGLISH_NOT_ASSESSED": "Your {{section}} English has not been assessed yet.",
+      "ENGLISH_NEEDS_WORK": "Your {{section}} English needs practice.",
+      "ENGLISH_SPEAKING_PRACTICE": "You want to practice speaking English.",
+      "ENGLISH_SUPPORT": "Practice mode adds English support.",
+      "SPECIAL_CONSIDERATION_65_20": "You qualify for the 65/20 special consideration.",
+      "SPECIAL_LIST_UNAVAILABLE": "The 65/20 question list is not available right now.",
+      "STATE_MISSING": "Add your state to practice {{dependentItems}} state-specific questions.",
+      "TEST_VERSION_UNSURE": "Confirm which civics test applies to you.",
+      "SELF_RATING_HIGHER": "Your self-rating is higher than your practice results.",
+      "SELF_RATING_LOWER": "Your self-rating is lower than your practice results.",
+      "USER_CHOICE_RESPECTED": "We kept the mode you chose.",
+      "USER_FOCUS_RESPECTED": "We kept the focus you chose."
+    },
+    "action": {
+      "start_mode": {
+        "standard": {
+          "title": "Standard Interview"
+        },
+        "practice": {
+          "title": "Practice"
+        },
+        "study": {
+          "title": "Study"
+        },
+        "cta": "Start"
+      },
+      "review_due": {
+        "title": "Review what is due",
+        "cta": "Start review"
+      },
+      "take_mock_interview": {
+        "title": "Take a mock interview",
+        "cta": "Start mock interview"
+      },
+      "resume_mock_interview": {
+        "title": "Resume your mock interview",
+        "cta": "Resume"
+      },
+      "practice_english": {
+        "title": "Practice English",
+        "cta": "Start English practice"
+      },
+      "set_location_state": {
+        "title": "Set your state",
+        "cta": "Choose state"
+      },
+      "confirm_test_version": {
+        "title": "Confirm your civics test",
+        "cta": "Confirm test"
+      },
+      "set_weekly_target": {
+        "title": "Set a weekly target",
+        "cta": "Set target"
+      },
+      "update_interview_timeframe": {
+        "title": "Update your interview date",
+        "cta": "Update date"
+      },
+      "complete_learning_profile": {
+        "title": "Complete your learning profile",
+        "cta": "Complete profile"
+      },
+      "special_list_unavailable": {
+        "title": "65/20 list unavailable",
+        "cta": "Close"
+      }
+    }
   }
 }

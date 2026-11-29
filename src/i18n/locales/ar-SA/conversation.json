@@ -167,8 +167,8 @@
       "thinking": "يفكّر...",
       "speaking": "يتحدث",
       "audioRetryPending": "اضغط في أي مكان لسماع الإجابة",
-    "consentSaveFailed": "تعذّر حفظ موافقة الميكروفون. حاول مرة أخرى.",
-    "initFailed": "تعذّرت تهيئة الصوت. اضغط على الميكروفون لإعادة المحاولة."
+      "consentSaveFailed": "تعذّر حفظ موافقة الميكروفون. حاول مرة أخرى.",
+      "initFailed": "تعذّرت تهيئة الصوت. اضغط على الميكروفون لإعادة المحاولة."
     },
     "examReview": {
       "cardTitle": "تقرير المقابلة جاهز",
@@ -265,7 +265,11 @@
       "finishCardDescription": "ابدأ {{mode}} لممارسة ما راجعته.",
       "startRecommendedPath": "ابدأ المسار الموصى به",
       "maybeLater": "في وقت لاحق",
-      "modes": { "standard": "المقابلة القياسية", "practice": "وضع التدريب", "study": "وضع الدراسة" }
+      "modes": {
+        "standard": "المقابلة القياسية",
+        "practice": "وضع التدريب",
+        "study": "وضع الدراسة"
+      }
     },
     "welcome": {
       "resumeCivics": "لديك مقابلة قياسية {{version}} غير مكتملة. بقيت {{remaining}} أسئلة مدنية. كيف تود المتابعة؟",
@@ -352,17 +356,17 @@
       "exported": "تاريخ التصدير",
       "officer": "موظف USCIS",
       "user": "المستخدم",
-    "titleStandard": "نسخة مقابلة التجنّس من ImmiGO",
-    "titlePractice": "نسخة مدرب التدريب من ImmiGO",
-    "titleStudy": "نسخة مدرب الدراسة من ImmiGO",
-    "titleNeutral": "نسخة المحادثة من ImmiGO",
-    "practiceCoach": "مدرب التدريب",
-    "studyCoach": "مدرب الدراسة",
-    "system": "ImmiGO",
-    "report": "تقرير المقابلة",
-    "reportAvailable": "تقرير المقابلة متاح في ImmiGO.",
-    "dateRange": "نطاق التاريخ",
-    "partialHistory": "ملاحظة: تم تضمين أحدث جزء من المحادثة فقط."
+      "titleStandard": "نسخة مقابلة التجنّس من ImmiGO",
+      "titlePractice": "نسخة مدرب التدريب من ImmiGO",
+      "titleStudy": "نسخة مدرب الدراسة من ImmiGO",
+      "titleNeutral": "نسخة المحادثة من ImmiGO",
+      "practiceCoach": "مدرب التدريب",
+      "studyCoach": "مدرب الدراسة",
+      "system": "ImmiGO",
+      "report": "تقرير المقابلة",
+      "reportAvailable": "تقرير المقابلة متاح في ImmiGO.",
+      "dateRange": "نطاق التاريخ",
+      "partialHistory": "ملاحظة: تم تضمين أحدث جزء من المحادثة فقط."
     }
   },
   "server": {
@@ -499,5 +503,106 @@
     "runtimeInitializing": "نواة النظام تهيّئ محركات القدرات الآن. يرجى الانتظار لحظة ثم المحاولة مرة أخرى.",
     "playbackRestricted": "تم التعامل مع قيود التشغيل. يتطلب المتصفح إيماءة تفاعل أولية من المستخدم.",
     "syncFailed": "تعذّرت مزامنة معاملات المحادثة."
+  },
+  "recommendation": {
+    "reason": {
+      "PROFILE_NEW_TO_CIVICS": "أخبرتنا أن المعلومات المدنية جديدة بالنسبة لك.",
+      "PROFILE_KNOWS_SOME": "أنت تعرف بعض إجابات المعلومات المدنية بالفعل.",
+      "PROFILE_KNOWS_MOST": "أنت تعرف معظم إجابات المعلومات المدنية بالفعل.",
+      "PROFILE_KNOWS_NEARLY_ALL": "أنت تعرف تقريبًا كل إجابات المعلومات المدنية.",
+      "PROFILE_INCOMPLETE": "أكمل ملف التعلم الخاص بك للحصول على خطة أدق.",
+      "GOAL_LEARN": "هدفك هو تعلم أسئلة المعلومات المدنية.",
+      "GOAL_CALM": "هدفك هو الشعور بالهدوء والثقة.",
+      "GOAL_ENGLISH": "هدفك هو التدرب على اللغة الإنجليزية.",
+      "GOAL_INTERVIEW": "هدفك هو اجتياز مقابلتك.",
+      "TIMEFRAME_URGENT": "مقابلتك خلال شهر واحد.",
+      "TIMEFRAME_STEADY": "مقابلتك خلال شهر إلى ثلاثة أشهر.",
+      "TIMEFRAME_RELAXED": "مقابلتك بعد أكثر من ثلاثة أشهر.",
+      "TIMEFRAME_AWAITING_NOTICE": "أنت تنتظر إشعار المقابلة.",
+      "TIMEFRAME_PASSED": "تاريخ المقابلة المحفوظ قد مضى.",
+      "COVERAGE_LOW": "لقد رأيت {{seen}} من أصل {{poolSize}} سؤالًا.",
+      "CATEGORY_NEW": "هذه الموضوعات جديدة: {{categoryIds}}.",
+      "CATEGORY_WEAK": "هذه الموضوعات تحتاج إلى أكبر جهد: {{categoryIds}}.",
+      "ITEMS_DUE": "{{count}} سؤالًا حان وقت مراجعتها.",
+      "ITEMS_LAPSED": "{{count}} سؤالًا تم نسيانها.",
+      "READINESS_BUILDING": "استعدادك للتدريب في تزايد.",
+      "READINESS_ON_TRACK": "استعدادك للتدريب يسير على المسار الصحيح.",
+      "READINESS_READY": "استعدادك للتدريب مرتفع.",
+      "MOCK_DUE": "هذا وقت مناسب لمقابلة تجريبية.",
+      "MOCK_IN_PROGRESS": "لديك مقابلة تجريبية قيد التقدم.",
+      "MOCK_PASSED_RECENTLY": "لقد اجتزت مقابلة تجريبية مؤخرًا.",
+      "MOCK_BELOW_THRESHOLD_RECENTLY": "كانت مقابلتك التجريبية الأخيرة دون علامة النجاح.",
+      "BREAK_RETURN": "أنت تعود بعد فترة انقطاع.",
+      "FINAL_WEEK": "مقابلتك في الأسبوع الأخير.",
+      "BEHIND_SCHEDULE": "أنت متأخر عن جدول دراستك.",
+      "PACE_SUGGESTION": "هدف أسبوعي قدره {{suggestedWeeklyTarget}} إجابة سيبقيك على المسار.",
+      "ENGLISH_EXEMPT": "ملفك يعفيك من اختبار اللغة الإنجليزية.",
+      "ENGLISH_NOT_ASSESSED": "لم يتم تقييم لغتك الإنجليزية في {{section}} بعد.",
+      "ENGLISH_NEEDS_WORK": "لغتك الإنجليزية في {{section}} تحتاج إلى تدريب.",
+      "ENGLISH_SPEAKING_PRACTICE": "أنت تريد التدرب على التحدث بالإنجليزية.",
+      "ENGLISH_SUPPORT": "وضع التدريب يضيف دعمًا للغة الإنجليزية.",
+      "SPECIAL_CONSIDERATION_65_20": "أنت مؤهل للاعتبار الخاص 65/20.",
+      "SPECIAL_LIST_UNAVAILABLE": "قائمة أسئلة 65/20 غير متاحة الآن.",
+      "STATE_MISSING": "أضف ولايتك للتدرب على {{dependentItems}} سؤالًا خاصًا بالولاية.",
+      "TEST_VERSION_UNSURE": "أكد أي اختبار معلومات مدنية ينطبق عليك.",
+      "SELF_RATING_HIGHER": "تقييمك الذاتي أعلى من نتائج تدريبك.",
+      "SELF_RATING_LOWER": "تقييمك الذاتي أقل من نتائج تدريبك.",
+      "USER_CHOICE_RESPECTED": "احتفظنا بالوضع الذي اخترته.",
+      "USER_FOCUS_RESPECTED": "احتفظنا بالتركيز الذي اخترته."
+    },
+    "action": {
+      "start_mode": {
+        "standard": {
+          "title": "مقابلة قياسية"
+        },
+        "practice": {
+          "title": "تدريب"
+        },
+        "study": {
+          "title": "دراسة"
+        },
+        "cta": "ابدأ"
+      },
+      "review_due": {
+        "title": "راجع ما هو مستحق",
+        "cta": "ابدأ المراجعة"
+      },
+      "take_mock_interview": {
+        "title": "خذ مقابلة تجريبية",
+        "cta": "ابدأ المقابلة التجريبية"
+      },
+      "resume_mock_interview": {
+        "title": "استأنف مقابلتك التجريبية",
+        "cta": "استأنف"
+      },
+      "practice_english": {
+        "title": "تدرب على الإنجليزية",
+        "cta": "ابدأ تدريب الإنجليزية"
+      },
+      "set_location_state": {
+        "title": "حدد ولايتك",
+        "cta": "اختر الولاية"
+      },
+      "confirm_test_version": {
+        "title": "أكد اختبار المعلومات المدنية",
+        "cta": "أكد الاختبار"
+      },
+      "set_weekly_target": {
+        "title": "حدد هدفًا أسبوعيًا",
+        "cta": "حدد الهدف"
+      },
+      "update_interview_timeframe": {
+        "title": "حدّث تاريخ مقابلتك",
+        "cta": "حدّث التاريخ"
+      },
+      "complete_learning_profile": {
+        "title": "أكمل ملف التعلم",
+        "cta": "أكمل الملف"
+      },
+      "special_list_unavailable": {
+        "title": "قائمة 65/20 غير متاحة",
+        "cta": "إغلاق"
+      }
+    }
   }
 }

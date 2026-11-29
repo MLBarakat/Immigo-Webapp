@@ -167,8 +167,8 @@
       "thinking": "Pensando...",
       "speaking": "Hablando",
       "audioRetryPending": "Toca en cualquier lugar para escuchar la respuesta",
-    "consentSaveFailed": "No se pudo guardar el consentimiento del micrófono. Inténtalo de nuevo.",
-    "initFailed": "No se pudo configurar la voz. Toca el micrófono para reintentar."
+      "consentSaveFailed": "No se pudo guardar el consentimiento del micrófono. Inténtalo de nuevo.",
+      "initFailed": "No se pudo configurar la voz. Toca el micrófono para reintentar."
     },
     "examReview": {
       "cardTitle": "Tu informe de entrevista está listo",
@@ -265,7 +265,11 @@
       "finishCardDescription": "Inicia {{mode}} para seguir practicando lo que revisaste.",
       "startRecommendedPath": "Iniciar ruta recomendada",
       "maybeLater": "Quizás después",
-      "modes": { "standard": "Entrevista estándar", "practice": "Modo práctica", "study": "Modo estudio" }
+      "modes": {
+        "standard": "Entrevista estándar",
+        "practice": "Modo práctica",
+        "study": "Modo estudio"
+      }
     },
     "welcome": {
       "resumeCivics": "Tienes una entrevista estándar {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
@@ -352,17 +356,17 @@
       "exported": "Exportado",
       "officer": "Oficial de USCIS",
       "user": "Usuario",
-    "titleStandard": "Transcripción de la entrevista de naturalización de ImmiGO",
-    "titlePractice": "Transcripción del entrenador de práctica de ImmiGO",
-    "titleStudy": "Transcripción del entrenador de estudio de ImmiGO",
-    "titleNeutral": "Transcripción de la conversación de ImmiGO",
-    "practiceCoach": "Entrenador de práctica",
-    "studyCoach": "Entrenador de estudio",
-    "system": "ImmiGO",
-    "report": "Informe de entrevista",
-    "reportAvailable": "Informe de entrevista disponible en ImmiGO.",
-    "dateRange": "Rango de fechas",
-    "partialHistory": "Nota: Solo se incluye la porción más reciente de la conversación."
+      "titleStandard": "Transcripción de la entrevista de naturalización de ImmiGO",
+      "titlePractice": "Transcripción del entrenador de práctica de ImmiGO",
+      "titleStudy": "Transcripción del entrenador de estudio de ImmiGO",
+      "titleNeutral": "Transcripción de la conversación de ImmiGO",
+      "practiceCoach": "Entrenador de práctica",
+      "studyCoach": "Entrenador de estudio",
+      "system": "ImmiGO",
+      "report": "Informe de entrevista",
+      "reportAvailable": "Informe de entrevista disponible en ImmiGO.",
+      "dateRange": "Rango de fechas",
+      "partialHistory": "Nota: Solo se incluye la porción más reciente de la conversación."
     }
   },
   "server": {
@@ -499,5 +503,106 @@
     "runtimeInitializing": "El núcleo del sistema está inicializando los tiempos de ejecución de capacidades. Espera un momento e inténtalo de nuevo.",
     "playbackRestricted": "Se gestionó la restricción de reproducción. El navegador requiere un gesto inicial del usuario.",
     "syncFailed": "No se pudieron sincronizar las transacciones de la conversación."
+  },
+  "recommendation": {
+    "reason": {
+      "PROFILE_NEW_TO_CIVICS": "Nos dijiste que el civismo es nuevo para ti.",
+      "PROFILE_KNOWS_SOME": "Ya sabes algunas respuestas de civismo.",
+      "PROFILE_KNOWS_MOST": "Ya sabes la mayoría de las respuestas de civismo.",
+      "PROFILE_KNOWS_NEARLY_ALL": "Ya sabes casi todas las respuestas de civismo.",
+      "PROFILE_INCOMPLETE": "Completa tu perfil de aprendizaje para recibir un plan más preciso.",
+      "GOAL_LEARN": "Tu meta es aprender las preguntas de civismo.",
+      "GOAL_CALM": "Tu meta es sentirte tranquilo y seguro.",
+      "GOAL_ENGLISH": "Tu meta es practicar inglés.",
+      "GOAL_INTERVIEW": "Tu meta es aprobar tu entrevista.",
+      "TIMEFRAME_URGENT": "Tu entrevista es dentro de un mes.",
+      "TIMEFRAME_STEADY": "Tu entrevista es en uno a tres meses.",
+      "TIMEFRAME_RELAXED": "Tu entrevista es en más de tres meses.",
+      "TIMEFRAME_AWAITING_NOTICE": "Estás esperando tu aviso de entrevista.",
+      "TIMEFRAME_PASSED": "La fecha de entrevista guardada ya pasó.",
+      "COVERAGE_LOW": "Has visto {{seen}} de {{poolSize}} preguntas.",
+      "CATEGORY_NEW": "Estos temas son nuevos: {{categoryIds}}.",
+      "CATEGORY_WEAK": "Estos temas necesitan más trabajo: {{categoryIds}}.",
+      "ITEMS_DUE": "{{count}} preguntas están pendientes de repaso.",
+      "ITEMS_LAPSED": "{{count}} preguntas se han olvidado.",
+      "READINESS_BUILDING": "Tu preparación está creciendo.",
+      "READINESS_ON_TRACK": "Tu preparación va por buen camino.",
+      "READINESS_READY": "Tu preparación es alta.",
+      "MOCK_DUE": "Es buen momento para una entrevista simulada.",
+      "MOCK_IN_PROGRESS": "Tienes una entrevista simulada en curso.",
+      "MOCK_PASSED_RECENTLY": "Aprobaste una entrevista simulada recientemente.",
+      "MOCK_BELOW_THRESHOLD_RECENTLY": "Tu última entrevista simulada quedó por debajo de la nota.",
+      "BREAK_RETURN": "Estás volviendo después de una pausa.",
+      "FINAL_WEEK": "Tu entrevista es en la última semana.",
+      "BEHIND_SCHEDULE": "Vas atrasado en tu plan de estudio.",
+      "PACE_SUGGESTION": "Una meta semanal de {{suggestedWeeklyTarget}} respuestas te mantendría al día.",
+      "ENGLISH_EXEMPT": "Tu perfil te exime del examen de inglés.",
+      "ENGLISH_NOT_ASSESSED": "Tu inglés de {{section}} aún no se ha evaluado.",
+      "ENGLISH_NEEDS_WORK": "Tu inglés de {{section}} necesita práctica.",
+      "ENGLISH_SPEAKING_PRACTICE": "Quieres practicar inglés hablado.",
+      "ENGLISH_SUPPORT": "El modo Práctica añade apoyo en inglés.",
+      "SPECIAL_CONSIDERATION_65_20": "Cumples los requisitos de la consideración especial 65/20.",
+      "SPECIAL_LIST_UNAVAILABLE": "La lista de preguntas 65/20 no está disponible ahora.",
+      "STATE_MISSING": "Añade tu estado para practicar {{dependentItems}} preguntas estatales.",
+      "TEST_VERSION_UNSURE": "Confirma qué examen de civismo te corresponde.",
+      "SELF_RATING_HIGHER": "Tu autoevaluación es más alta que tus resultados.",
+      "SELF_RATING_LOWER": "Tu autoevaluación es más baja que tus resultados.",
+      "USER_CHOICE_RESPECTED": "Mantuvimos el modo que elegiste.",
+      "USER_FOCUS_RESPECTED": "Mantuvimos el enfoque que elegiste."
+    },
+    "action": {
+      "start_mode": {
+        "standard": {
+          "title": "Entrevista estándar"
+        },
+        "practice": {
+          "title": "Práctica"
+        },
+        "study": {
+          "title": "Estudio"
+        },
+        "cta": "Empezar"
+      },
+      "review_due": {
+        "title": "Repasar lo pendiente",
+        "cta": "Empezar repaso"
+      },
+      "take_mock_interview": {
+        "title": "Hacer una entrevista simulada",
+        "cta": "Empezar simulación"
+      },
+      "resume_mock_interview": {
+        "title": "Continuar tu entrevista simulada",
+        "cta": "Continuar"
+      },
+      "practice_english": {
+        "title": "Practicar inglés",
+        "cta": "Empezar práctica de inglés"
+      },
+      "set_location_state": {
+        "title": "Configurar tu estado",
+        "cta": "Elegir estado"
+      },
+      "confirm_test_version": {
+        "title": "Confirmar tu examen de civismo",
+        "cta": "Confirmar examen"
+      },
+      "set_weekly_target": {
+        "title": "Fijar una meta semanal",
+        "cta": "Fijar meta"
+      },
+      "update_interview_timeframe": {
+        "title": "Actualizar tu fecha de entrevista",
+        "cta": "Actualizar fecha"
+      },
+      "complete_learning_profile": {
+        "title": "Completar tu perfil de aprendizaje",
+        "cta": "Completar perfil"
+      },
+      "special_list_unavailable": {
+        "title": "Lista 65/20 no disponible",
+        "cta": "Cerrar"
+      }
+    }
   }
 }

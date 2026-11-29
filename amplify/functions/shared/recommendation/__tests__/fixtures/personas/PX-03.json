@@ -1,0 +1,52 @@
+{
+  "id": "PX-03",
+  "engineVersion": "reco-1.0.0",
+  "snapshot": {
+    "userId": "persona-user",
+    "now": "2026-11-28T12:00:00.000Z",
+    "accountTimezone": "UTC",
+    "profile": {
+      "learningMotivation": "learn_civics",
+      "interviewTimeframe": "over_3_months",
+      "selfRatedCivics": "some",
+      "spokenEnglishLevel": "fluent",
+      "n400FilingWindow": "not_filed",
+      "ageResidencyException": "none",
+      "learningProfileUpdatedAt": "2026-11-26T12:00:00.000Z",
+      "onboardingStatus": "completed",
+      "preferredMode": null
+    },
+    "settings": {
+      "questionBankTestVersion": null,
+      "settingsUpdatedAt": null,
+      "includeEnglishSimulation": true,
+      "locationState": null,
+      "learningGoal": null,
+      "weeklyTarget": null
+    },
+    "gradedAnswers": [],
+    "mockExams": [],
+    "englishAnswers": [],
+    "sessions": [],
+    "previousSnapshot": null,
+    "recentEvents": [],
+    "degradedReasons": []
+  },
+  "expected": {
+    "stage": "profile_only",
+    "primary": {
+      "type": "start_mode",
+      "params": {
+        "mode": "study"
+      }
+    },
+    "focus": {
+      "categoryIds": [],
+      "all": true
+    },
+    "topReasonCodes": [
+      "PROFILE_KNOWS_SOME",
+      "GOAL_LEARN"
+    ]
+  }
+}

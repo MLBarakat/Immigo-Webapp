@@ -2,11 +2,17 @@
 // instant comes from the caller-injected snapshot.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const DATE_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+const MILLIS_CACHE = new Map<string, number>();
 
 export function toMillis(iso: string): number {
-  const value = Date.parse(iso);
-  if (!Number.isFinite(value)) {
-    throw new Error(`Invalid ISO timestamp: ${iso}`);
+  let value = MILLIS_CACHE.get(iso);
+  if (value === undefined) {
+    value = Date.parse(iso);
+    if (!Number.isFinite(value)) {
+      throw new Error(`Invalid ISO timestamp: ${iso}`);
+    }
+    MILLIS_CACHE.set(iso, value);
   }
   return value;
 }
@@ -41,13 +47,26 @@ export function wholeDaysBetweenDayKeys(from: string, to: string): number {
 }
 
 export function localDate(iso: string, timeZone: string): string {
+  if (timeZone === 'UTC' || timeZone === 'Etc/UTC') {
+    if (iso.length >= 10 && iso.charCodeAt(4) === 45 && iso.charCodeAt(7) === 45) {
+      return iso.slice(0, 10);
+    }
+    const match = /^(\d{4}-\d{2}-\d{2})T/.exec(iso);
+    if (match?.[1]) return match[1];
+    return new Date(toMillis(iso)).toISOString().slice(0, 10);
+  }
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date(toMillis(iso)));
+    let formatter = DATE_FORMATTERS.get(timeZone);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      });
+      DATE_FORMATTERS.set(timeZone, formatter);
+    }
+    const parts = formatter.formatToParts(new Date(toMillis(iso)));
     const part = (type: string): string => parts.find((entry) => entry.type === type)?.value ?? '';
     return `${part('year')}-${part('month')}-${part('day')}`;
   } catch {

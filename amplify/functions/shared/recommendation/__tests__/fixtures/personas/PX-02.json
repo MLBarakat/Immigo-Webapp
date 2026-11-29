@@ -1,0 +1,52 @@
+{
+  "id": "PX-02",
+  "engineVersion": "reco-1.0.0",
+  "snapshot": {
+    "userId": "persona-user",
+    "now": "2026-11-28T12:00:00.000Z",
+    "accountTimezone": "UTC",
+    "profile": {
+      "learningMotivation": "pass_interview",
+      "interviewTimeframe": "within_1_month",
+      "selfRatedCivics": "almost_none",
+      "spokenEnglishLevel": "slow_simple",
+      "n400FilingWindow": "on_or_after_2025_10_20",
+      "ageResidencyException": "none",
+      "learningProfileUpdatedAt": "2026-11-26T12:00:00.000Z",
+      "onboardingStatus": "completed",
+      "preferredMode": null
+    },
+    "settings": {
+      "questionBankTestVersion": null,
+      "settingsUpdatedAt": null,
+      "includeEnglishSimulation": true,
+      "locationState": null,
+      "learningGoal": null,
+      "weeklyTarget": null
+    },
+    "gradedAnswers": [],
+    "mockExams": [],
+    "englishAnswers": [],
+    "sessions": [],
+    "previousSnapshot": null,
+    "recentEvents": [],
+    "degradedReasons": []
+  },
+  "expected": {
+    "stage": "profile_only",
+    "primary": {
+      "type": "start_mode",
+      "params": {
+        "mode": "practice"
+      }
+    },
+    "focus": {
+      "categoryIds": [],
+      "all": true
+    },
+    "topReasonCodes": [
+      "PROFILE_NEW_TO_CIVICS",
+      "TIMEFRAME_URGENT"
+    ]
+  }
+}

@@ -86,12 +86,14 @@ export function computePosterior(
 ): Posterior {
   let correct = 0;
   let incorrect = 0;
+  let recency = RECENCY_DECAY ** Math.max(0, evidence.length - 1);
+  const decayInverse = 1 / RECENCY_DECAY;
   for (let index = 0; index < evidence.length; index += 1) {
     const entry = evidence[index];
     if (!entry) continue;
-    const recency = RECENCY_DECAY ** (evidence.length - 1 - index);
     correct += entry.w * recency * entry.y;
     incorrect += entry.w * recency * (1 - entry.y);
+    recency *= decayInverse;
   }
   const alpha = alpha0 + correct;
   const beta = beta0 + incorrect;
@@ -279,5 +281,6 @@ export function computeItemModel(
     items,
     calibration: computeCalibration(prior),
     distinctItemsSeen: prior.distinctItemsSeen,
+    prior,
   };
 }

@@ -228,6 +228,7 @@ export interface ItemModelResult {
   items: Record<string, ItemState>;
   calibration: Calibration;
   distinctItemsSeen: number;
+  prior: PriorBlend;
 }
 
 export interface ActivitySignals {
@@ -271,4 +272,196 @@ export interface AggregateResult {
   };
   categories: CategoryAggregate[];
   activity: ActivitySignals;
+}
+
+export type ReadinessLabel = 'starting' | 'building' | 'on_track' | 'ready';
+
+export interface ReadinessResult {
+  sufficient: boolean;
+  probability: number | null;
+  low: number | null;
+  high: number | null;
+  label: ReadinessLabel;
+  minimumAnswersToEstimate: number | null;
+}
+
+export type EnglishStatus = 'exempt' | 'not_assessed' | 'needs_work' | 'on_track' | 'ready';
+
+export interface EnglishResult {
+  required: boolean;
+  exemptReason: AgeResidencyException | null;
+  reading: EnglishStatus;
+  writing: EnglishStatus;
+  speaking: EnglishStatus;
+}
+
+export type Urgency = 'relaxed' | 'on_pace' | 'behind' | 'final_week' | 'unknown';
+
+export interface PacingResult {
+  timeframe: InterviewTimeframe | null;
+  assumedDaysLeft: number | null;
+  urgency: Urgency;
+  dailyTarget: number;
+  proposedWeeklyTarget: number;
+  userWeeklyTarget: number | null;
+  projectedReadyInDays: number | null;
+  workload: number;
+  studyDays: number;
+  daysSinceLastActivity: number | null;
+}
+
+export type StageOverlay = 'final_week' | 'returning';
+
+export interface StageResult {
+  id: StageId;
+  enteredAt: string;
+  overlays: StageOverlay[];
+}
+
+export type ReasonCode =
+  | 'PROFILE_NEW_TO_CIVICS'
+  | 'PROFILE_KNOWS_SOME'
+  | 'PROFILE_KNOWS_MOST'
+  | 'PROFILE_KNOWS_NEARLY_ALL'
+  | 'PROFILE_INCOMPLETE'
+  | 'GOAL_LEARN'
+  | 'GOAL_CALM'
+  | 'GOAL_ENGLISH'
+  | 'GOAL_INTERVIEW'
+  | 'TIMEFRAME_URGENT'
+  | 'TIMEFRAME_STEADY'
+  | 'TIMEFRAME_RELAXED'
+  | 'TIMEFRAME_AWAITING_NOTICE'
+  | 'TIMEFRAME_PASSED'
+  | 'COVERAGE_LOW'
+  | 'CATEGORY_NEW'
+  | 'CATEGORY_WEAK'
+  | 'ITEMS_DUE'
+  | 'ITEMS_LAPSED'
+  | 'READINESS_BUILDING'
+  | 'READINESS_ON_TRACK'
+  | 'READINESS_READY'
+  | 'MOCK_DUE'
+  | 'MOCK_IN_PROGRESS'
+  | 'MOCK_PASSED_RECENTLY'
+  | 'MOCK_BELOW_THRESHOLD_RECENTLY'
+  | 'BREAK_RETURN'
+  | 'FINAL_WEEK'
+  | 'BEHIND_SCHEDULE'
+  | 'PACE_SUGGESTION'
+  | 'ENGLISH_EXEMPT'
+  | 'ENGLISH_NOT_ASSESSED'
+  | 'ENGLISH_NEEDS_WORK'
+  | 'ENGLISH_SPEAKING_PRACTICE'
+  | 'ENGLISH_SUPPORT'
+  | 'SPECIAL_CONSIDERATION_65_20'
+  | 'SPECIAL_LIST_UNAVAILABLE'
+  | 'STATE_MISSING'
+  | 'TEST_VERSION_UNSURE'
+  | 'SELF_RATING_HIGHER'
+  | 'SELF_RATING_LOWER'
+  | 'USER_CHOICE_RESPECTED'
+  | 'USER_FOCUS_RESPECTED';
+
+export type ReasonParams = Record<string, string | number | boolean | string[] | null>;
+
+export interface Reason {
+  code: ReasonCode;
+  params: ReasonParams;
+}
+
+export type ActionType =
+  | 'start_mode'
+  | 'review_due'
+  | 'take_mock_interview'
+  | 'resume_mock_interview'
+  | 'practice_english'
+  | 'set_location_state'
+  | 'confirm_test_version'
+  | 'set_weekly_target'
+  | 'update_interview_timeframe'
+  | 'complete_learning_profile'
+  | 'special_list_unavailable';
+
+export interface ActionParams {
+  mode?: SimulationMode;
+  focusCategoryIds?: string[];
+  allFocusAreas?: boolean;
+  questionCount?: number;
+  includeEnglish?: boolean;
+  examId?: string;
+  section?: 'reading' | 'writing' | 'speaking';
+  suggestedWeeklyTarget?: number;
+}
+
+export interface RecommendedAction {
+  id: string;
+  type: ActionType;
+  params: ActionParams;
+  titleKey: string;
+  ctaKey: string;
+  reasons: Reason[];
+  priority: number;
+  dismissible: boolean;
+}
+
+export interface FocusSelection {
+  categoryIds: string[];
+  all: boolean;
+}
+
+export interface SessionPlan {
+  mode: SimulationMode;
+  questionCount: number;
+  mix: { new: number; weak: number; review: number };
+  focus: FocusSelection;
+}
+
+export interface ItemQueueEntry {
+  itemId: string;
+  bucket: 'new' | 'weak' | 'review';
+  priority: number;
+}
+
+export interface RecommendationPlan {
+  engineVersion: string;
+  generatedAt: string;
+  degraded: boolean;
+  degradedReasons: string[];
+  profile: LearnerProfile & { profileComplete: boolean };
+  examFormat: {
+    testVersion: TestVersion;
+    poolKind: PoolKind;
+    poolSize: number;
+    questionsAsked: number;
+    passMark: number;
+    failAtIncorrect: number;
+    englishRequired: boolean;
+  };
+  stage: StageResult;
+  readiness: ReadinessResult;
+  english: EnglishResult;
+  coverage: {
+    seen: number;
+    mastered: number;
+    poolSize: number;
+    byStatus: Record<ItemStatus, number>;
+  };
+  categories: CategoryAggregate[];
+  pacing: PacingResult;
+  primary: RecommendedAction;
+  secondary: RecommendedAction[];
+  sessionPlan: SessionPlan;
+  itemQueue: ItemQueueEntry[];
+  items: Record<string, { status: ItemStatus; pKnow: number; dueAt: string | null }>;
+  reasons: Reason[];
+  calibration: {
+    selfRatedPrior: number;
+    measuredFirstAttemptRate: number | null;
+    gap: CalibrationLabel;
+  };
+}
+
+export interface PlanContext {
+  trigger?: string;
 }

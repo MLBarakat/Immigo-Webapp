@@ -10,30 +10,53 @@ import {
 import type { ActivitySignals, LearnerSnapshot, MockExam } from './types';
 
 function latestCompletedExam(exams: readonly MockExam[]): MockExam | null {
-  const completed = exams
-    .filter((exam) => exam.status === 'completed' && exam.completedAt !== null)
-    .sort((left, right) =>
-      toMillis(right.completedAt ?? right.createdAt) - toMillis(left.completedAt ?? left.createdAt));
-  return completed[0] ?? null;
+  let latest: MockExam | null = null;
+  let latestTime = Number.NEGATIVE_INFINITY;
+  for (const exam of exams) {
+    if (exam.status !== 'completed' || exam.completedAt === null) continue;
+    const time = toMillis(exam.completedAt);
+    if (time > latestTime) {
+      latest = exam;
+      latestTime = time;
+    }
+  }
+  return latest;
 }
 
 export function computeActivitySignals(snapshot: LearnerSnapshot): ActivitySignals {
   const nowDate = localDate(snapshot.now, snapshot.accountTimezone);
   const windowStart = new Date(Date.parse(`${nowDate}T00:00:00.000Z`) - 13 * 24 * 60 * 60 * 1000)
     .toISOString().slice(0, 10);
-  const answerDates = snapshot.gradedAnswers.map((answer) =>
-    localDate(answer.createdAt, snapshot.accountTimezone));
-  const windowedDates = answerDates.filter((date) => date >= windowStart && date <= nowDate);
-  const lastActivityAt = snapshot.gradedAnswers.length > 0
-    ? snapshot.gradedAnswers.reduce((latest, answer) => latest > answer.createdAt ? latest : answer.createdAt, '')
-    : null;
   const exam = latestCompletedExam(snapshot.mockExams);
   const examCompletedAt = exam?.completedAt ?? null;
-  const answersAfterMock = examCompletedAt === null
-    ? snapshot.gradedAnswers.slice()
-    : snapshot.gradedAnswers.filter((answer) => toMillis(answer.createdAt) > toMillis(examCompletedAt));
-  const latestSession = [...snapshot.sessions].sort((left, right) =>
-    toMillis(right.startedAt) - toMillis(left.startedAt))[0];
+  const examCompletedMs = examCompletedAt === null ? null : toMillis(examCompletedAt);
+
+  const datesLast14 = new Set<string>();
+  const datesSinceMock = new Set<string>();
+  let windowedAnswers = 0;
+  let answersSinceMock = 0;
+  let lastActivityAt: string | null = null;
+  for (const answer of snapshot.gradedAnswers) {
+    const date = localDate(answer.createdAt, snapshot.accountTimezone);
+    if (date >= windowStart && date <= nowDate) {
+      datesLast14.add(date);
+      windowedAnswers += 1;
+    }
+    if (lastActivityAt === null || answer.createdAt > lastActivityAt) {
+      lastActivityAt = answer.createdAt;
+    }
+    if (examCompletedMs === null || toMillis(answer.createdAt) > examCompletedMs) {
+      answersSinceMock += 1;
+      datesSinceMock.add(date);
+    }
+  }
+
+  let latestSession: LearnerSnapshot['sessions'][number] | undefined;
+  for (const session of snapshot.sessions) {
+    if (latestSession === undefined || toMillis(session.startedAt) > toMillis(latestSession.startedAt)) {
+      latestSession = session;
+    }
+  }
 
   const daysSinceLastActivity = lastActivityAt === null
     ? null
@@ -45,12 +68,11 @@ export function computeActivitySignals(snapshot: LearnerSnapshot): ActivitySigna
   return {
     lastActivityAt,
     daysSinceLastActivity,
-    activeDaysLast14: new Set(windowedDates).size,
-    trailingPace: Math.max(1, windowedDates.length / 14),
-    answersSinceLastMock: answersAfterMock.length,
+    activeDaysLast14: datesLast14.size,
+    trailingPace: Math.max(1, windowedAnswers / 14),
+    answersSinceLastMock: answersSinceMock,
     daysSinceLastMock,
-    activeDaysSinceLastMock: new Set(answersAfterMock.map((answer) =>
-      localDate(answer.createdAt, snapshot.accountTimezone))).size,
+    activeDaysSinceLastMock: datesSinceMock.size,
     lastModeChosen: latestSession === undefined ? null : {
       mode: latestSession.currentMode,
       startedAt: latestSession.startedAt,
