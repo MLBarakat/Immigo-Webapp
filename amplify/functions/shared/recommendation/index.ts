@@ -47,6 +47,14 @@ function mockCompletedSince(snapshot: LearnerSnapshot, createdAt: string | null)
     && toMillis(exam.completedAt) > toMillis(createdAt));
 }
 
+export { selectNextItem } from './scheduler';
+export type {
+  ExamMasterySnapshot,
+  ExamSelectionState,
+  SelectedItem,
+  SelectNextItemInput,
+} from './types';
+
 export function computePlan(snapshot: LearnerSnapshot): RecommendationPlan {
   const pool = resolvePool(snapshot, 'standard');
   const format = getExamFormat(pool.formatId);

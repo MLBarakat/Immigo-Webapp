@@ -423,6 +423,39 @@ export interface ItemQueueEntry {
   priority: number;
 }
 
+/** Legacy-compatible mastery facts supplied to the Standard scheduler. */
+export interface ExamMasterySnapshot {
+  itemId: string;
+  attempts: number;
+  correctCount: number;
+  lastSeenAt: number;
+  mastered: boolean;
+}
+
+export interface ExamSelectionState {
+  askedItemIds: string[];
+  mastery: ExamMasterySnapshot[];
+  previousMissItemIds: string[];
+}
+
+export interface SelectNextItemInput {
+  plan: RecommendationPlan;
+  mode: SimulationMode;
+  focus?: FocusSelection;
+  askedThisSessionIds: string[];
+  currentItemId?: string | null;
+  /** Exam id for Standard; session id for Practice. */
+  seed?: string;
+  examState?: ExamSelectionState;
+}
+
+export interface SelectedItem {
+  itemId: string;
+  bucket: 'new' | 'weak' | 'review';
+  reasonCode: ReasonCode;
+  cycleRestarted: boolean;
+}
+
 export interface RecommendationPlan {
   engineVersion: string;
   generatedAt: string;
