@@ -161,6 +161,34 @@ function transcribeEvent(): Parameters<typeof handler>[0] {
   } as unknown as Parameters<typeof handler>[0];
 }
 
+function practiceEvidenceEvent(overrides: Record<string, unknown> = {}): Parameters<typeof handler>[0] {
+  const event = transcribeEvent();
+  return {
+    ...event,
+    body: JSON.stringify({
+      transcript: 'Republic',
+      sessionId: 'session-1',
+      currentItemId: FIRST_QUESTION.id,
+      simulationMode: 'practice',
+      testVersion: '2020',
+      inputMethod: 'voice',
+      preferredLanguage: 'en-US',
+      ...overrides,
+    }),
+  } as unknown as Parameters<typeof handler>[0];
+}
+
+function gradedInsertPayload(): Record<string, unknown> | undefined {
+  return mocks.state.updates.find((update) => update.table === 'graded_answers')?.payload;
+}
+
+function applyLatestSessionUpdate(): void {
+  const latest = [...mocks.state.updates].reverse().find((update) => update.table === 'sessions');
+  if (latest) {
+    mocks.state.sessionRow = { ...(mocks.state.sessionRow ?? {}), ...latest.payload };
+  }
+}
+
 function standardInterviewStartEvent(examAction: 'new' | 'resume'): Parameters<typeof handler>[0] {
   const event = transcribeEvent();
   return {
@@ -392,6 +420,123 @@ describe('transcript handler — mock exam civics phase routing', () => {
         simulation_mode: 'standard',
         test_version: '2020',
       }),
+    }));
+  });
+
+  it('PLAN-REC-01 PR-04 M2 writes first-attempt text evidence and resets counters on advance', async () => {
+    mocks.state.sessionRow = {
+      id: 'session-1',
+      current_item_id: FIRST_QUESTION.id,
+      current_item_attempts: 0,
+      current_item_hint_used: false,
+    };
+    mocks.state.gradedAnswers = [{ item_id: FIRST_QUESTION.id, verdict: 'correct' }];
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'incorrect', matchedAnswer: null },
+      reply: 'Thanks for your answer.',
+    })));
+
+    const response = await handler(practiceEvidenceEvent({ inputMethod: 'text' }));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { nextItemId: string | null };
+    expect(gradedInsertPayload()).toEqual(expect.objectContaining({
+      item_id: FIRST_QUESTION.id,
+      attempt_number: 1,
+      input_method: 'text',
+      used_hint: false,
+      reasked: false,
+    }));
+    expect(mocks.state.updates).toContainEqual(expect.objectContaining({
+      table: 'sessions',
+      payload: expect.objectContaining({
+        current_item_id: body.nextItemId,
+        current_item_attempts: 0,
+        current_item_hint_used: false,
+      }),
+    }));
+  });
+
+  it('PLAN-REC-01 PR-04 M2 carries a persisted hint into the later graded answer', async () => {
+    mocks.state.sessionRow = {
+      id: 'session-1',
+      current_item_id: FIRST_QUESTION.id,
+      current_item_attempts: 1,
+      current_item_hint_used: false,
+    };
+    mocks.bedrockSend
+      .mockResolvedValueOnce(bedrockText(JSON.stringify({
+        intent: 'hint',
+        targetItemId: null,
+        grade: null,
+        reply: 'Think about the branch of government that makes laws.',
+      })))
+      .mockResolvedValueOnce(bedrockText(JSON.stringify({
+        intent: 'answer',
+        targetItemId: FIRST_QUESTION.id,
+        grade: { verdict: 'incorrect', matchedAnswer: null },
+        reply: 'That is right.',
+      })));
+
+    const hintResponse = await handler(practiceEvidenceEvent({ transcript: 'Can you give me a hint?' }));
+    expect(hintResponse.statusCode).toBe(200);
+    expect(gradedInsertPayload()).toBeUndefined();
+    expect(mocks.state.updates).toContainEqual(expect.objectContaining({
+      table: 'sessions',
+      payload: expect.objectContaining({
+        current_item_attempts: 1,
+        current_item_hint_used: true,
+      }),
+    }));
+
+    applyLatestSessionUpdate();
+    await handler(practiceEvidenceEvent({ transcript: 'Republic' }));
+
+    expect(gradedInsertPayload()).toEqual(expect.objectContaining({
+      attempt_number: 2,
+      input_method: 'voice',
+      used_hint: true,
+      reasked: false,
+    }));
+  });
+
+  it('PLAN-REC-01 PR-04 M2 increments a practice retry and marks the committed re-ask', async () => {
+    mocks.state.sessionRow = {
+      id: 'session-1',
+      current_item_id: FIRST_QUESTION.id,
+      current_item_attempts: 0,
+      current_item_hint_used: false,
+    };
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'incorrect', matchedAnswer: null },
+      reply: 'Not quite.',
+    })));
+
+    const retryResponse = await handler(practiceEvidenceEvent({ transcript: 'Repubxxx' }));
+    expect(retryResponse.statusCode).toBe(200);
+    const retryBody = JSON.parse(retryResponse.body) as { needsConfirmation: boolean };
+    expect(retryBody.needsConfirmation).toBe(true);
+    expect(gradedInsertPayload()).toBeUndefined();
+    expect(mocks.state.updates).toContainEqual(expect.objectContaining({
+      table: 'sessions',
+      payload: expect.objectContaining({ current_item_attempts: 1 }),
+    }));
+
+    applyLatestSessionUpdate();
+    await handler(practiceEvidenceEvent({
+      transcript: 'Repubxxx',
+      confirmationRetry: true,
+    }));
+
+    expect(gradedInsertPayload()).toEqual(expect.objectContaining({
+      attempt_number: 2,
+      input_method: 'voice',
+      used_hint: false,
+      reasked: true,
     }));
   });
 

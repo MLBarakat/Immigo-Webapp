@@ -19,6 +19,7 @@
 | 20261116010000 | sessions_mode_ready |
 | 20261123000000 | onboarding_preferences |
 | 20261128232930 | learner_profile |
+| 20261129002717 | evidence_capture |
 
 ## Tables
 
@@ -133,6 +134,9 @@ Row level security: **enabled**
 | `confidence` | `smallint` | yes |  |
 | `used_hint` | `boolean` | no | `false` |
 | `updated_at` | `timestamp with time zone` | no | `now()` |
+| `attempt_number` | `smallint` | yes |  |
+| `input_method` | `text` | yes |  |
+| `reasked` | `boolean` | yes |  |
 
 Policies:
 
@@ -378,6 +382,8 @@ Row level security: **enabled**
 | `test_version` | `text` | no | `'2020'::text` |
 | `include_english_simulation` | `boolean` | no | `false` |
 | `mode_ready_pending` | `boolean` | no | `false` |
+| `current_item_attempts` | `smallint` | no | `0` |
+| `current_item_hint_used` | `boolean` | no | `false` |
 
 Policies:
 

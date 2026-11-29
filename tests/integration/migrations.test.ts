@@ -200,6 +200,91 @@ describe('supabase schema and RLS', () => {
     expect(rls[0]?.relrowsecurity).toBe(true);
   });
 
+  it('PLAN-REC-01 PR-04 M2 adds validated evidence fields and per-item counters', async () => {
+    const gradedColumns = await query<{
+      column_name: string;
+      data_type: string;
+      is_nullable: string;
+    }>(`
+      select column_name, data_type, is_nullable
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'graded_answers'
+        and column_name in ('attempt_number', 'input_method', 'reasked', 'used_hint')
+      order by column_name
+    `);
+
+    expect(gradedColumns).toEqual([
+      { column_name: 'attempt_number', data_type: 'smallint', is_nullable: 'YES' },
+      { column_name: 'input_method', data_type: 'text', is_nullable: 'YES' },
+      { column_name: 'reasked', data_type: 'boolean', is_nullable: 'YES' },
+      { column_name: 'used_hint', data_type: 'boolean', is_nullable: 'NO' },
+    ]);
+
+    const sessionColumns = await query<{
+      column_name: string;
+      data_type: string;
+      is_nullable: string;
+      column_default: string | null;
+    }>(`
+      select column_name, data_type, is_nullable, column_default
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'sessions'
+        and column_name in ('current_item_attempts', 'current_item_hint_used')
+      order by column_name
+    `);
+
+    expect(sessionColumns).toEqual([
+      {
+        column_name: 'current_item_attempts',
+        data_type: 'smallint',
+        is_nullable: 'NO',
+        column_default: expect.stringContaining('0'),
+      },
+      {
+        column_name: 'current_item_hint_used',
+        data_type: 'boolean',
+        is_nullable: 'NO',
+        column_default: expect.stringContaining('false'),
+      },
+    ]);
+
+    const constraints = await query<{ conname: string; definition: string }>(`
+      select conname, pg_get_constraintdef(oid) as definition
+      from pg_constraint
+      where conrelid = 'public.graded_answers'::regclass
+        and conname in ('graded_answers_attempt_number_check', 'graded_answers_input_method_check')
+      order by conname
+    `);
+
+    expect(constraints.map((constraint) => constraint.conname)).toEqual([
+      'graded_answers_attempt_number_check',
+      'graded_answers_input_method_check',
+    ]);
+    expect(constraints[0]?.definition).toContain('attempt_number >= 1');
+    expect(constraints[1]?.definition).toContain("'voice'");
+    expect(constraints[1]?.definition).toContain("'text'");
+
+    for (const table of ['graded_answers', 'sessions']) {
+      const rls = await query<{ relrowsecurity: boolean }>(
+        'select relrowsecurity from pg_class where oid = $1::regclass',
+        [`public.${table}`],
+      );
+      expect(rls[0]?.relrowsecurity).toBe(true);
+
+      const policies = await query<{ qual: string | null; with_check: string | null }>(`
+        select qual, with_check
+        from pg_policies
+        where schemaname = 'public' and tablename = $1 and cmd = 'ALL'
+      `, [table]);
+      expect(policies.some((policy) => policy.qual?.includes('auth.uid()'))).toBe(true);
+      if (table === 'graded_answers') {
+        expect(policies.some((policy) => policy.with_check?.includes('auth.uid()'))).toBe(true);
+      }
+    }
+  });
+
   it('stores account-wide Question Bank preferences in user settings', async () => {
     const columns = await query<{ column_name: string; is_nullable: string }>(`
       select column_name, is_nullable

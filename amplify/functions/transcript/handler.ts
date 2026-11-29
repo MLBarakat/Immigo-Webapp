@@ -716,6 +716,18 @@ async function getLocationStateForUser(
     : getLocationStateFromMetadata(userMetadata);
 }
 
+interface AnswerEvidenceState {
+  attempts: number;
+  hintUsed: boolean;
+}
+
+interface AnswerEvidence {
+  attemptNumber: number;
+  inputMethod: 'voice' | 'text' | null;
+  usedHint: boolean;
+  reasked: boolean;
+}
+
 /**
  * Persist a server-graded answer (server-authoritative: the client cannot fake
  * the verdict). RLS scopes the row to the authenticated user. Failures are
@@ -729,7 +741,8 @@ async function persistGradedAnswer(
   verdict: 'correct' | 'incorrect' | 'partial',
   traceId: string,
   simulationMode: SimulationMode = 'standard',
-  testVersion: TestVersion = '2020'
+  testVersion: TestVersion = '2020',
+  evidence?: AnswerEvidence
 ): Promise<void> {
   try {
     const db = getUserScopedSupabase(token);
@@ -740,6 +753,10 @@ async function persistGradedAnswer(
       verdict,
       simulation_mode: simulationMode,
       test_version: testVersion,
+      attempt_number: evidence?.attemptNumber ?? null,
+      input_method: evidence?.inputMethod ?? null,
+      used_hint: evidence?.usedHint ?? false,
+      reasked: evidence?.reasked ?? null,
     });
     if (error) {
       console.warn(`[Lambda-Grade] [${traceId}] persist error: ${error.message}`);
@@ -748,6 +765,54 @@ async function persistGradedAnswer(
     }
   } catch (err) {
     console.error(`[Lambda-Grade] [${traceId}] persist exception:`, err);
+  }
+}
+
+/** Lambdas are stateless, so retry/hint state has to survive in the session row. */
+async function loadAnswerEvidenceState(
+  token: string,
+  userId: string,
+  sessionId: string | null | undefined,
+  traceId: string
+): Promise<AnswerEvidenceState> {
+  if (!sessionId) return { attempts: 0, hintUsed: false };
+  try {
+    const { data, error } = await getUserScopedSupabase(token).from('sessions')
+      .select('current_item_attempts,current_item_hint_used')
+      .eq('id', sessionId).eq('user_id', userId).maybeSingle();
+    if (error) {
+      console.warn(`[Lambda-Grade] [${traceId}] evidence state read error: ${error.message}`);
+      return { attempts: 0, hintUsed: false };
+    }
+    return {
+      attempts: typeof data?.current_item_attempts === 'number' ? data.current_item_attempts : 0,
+      hintUsed: data?.current_item_hint_used === true,
+    };
+  } catch (err) {
+    console.error(`[Lambda-Grade] [${traceId}] evidence state read exception:`, err);
+    return { attempts: 0, hintUsed: false };
+  }
+}
+
+async function updateAnswerEvidenceState(
+  token: string,
+  userId: string,
+  sessionId: string,
+  patch: Partial<{
+    current_item_id: string | null;
+    current_item_attempts: number;
+    current_item_hint_used: boolean;
+  }>,
+  traceId: string
+): Promise<void> {
+  try {
+    const { error } = await getUserScopedSupabase(token).from('sessions')
+      .update(patch).eq('id', sessionId).eq('user_id', userId);
+    if (error) {
+      console.warn(`[Lambda-Grade] [${traceId}] evidence state update error: ${error.message}`);
+    }
+  } catch (err) {
+    console.error(`[Lambda-Grade] [${traceId}] evidence state update exception:`, err);
   }
 }
 
@@ -2234,6 +2299,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           mode_goal_pending: false,
           mode_ready_pending: false,
           current_item_id: selected.item.id,
+          current_item_attempts: 0,
+          current_item_hint_used: false,
         }).eq('id', sessionId).eq('user_id', userId);
 
         modeReadyPending = false;
@@ -2526,6 +2593,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           mode_goal_pending: false,
           mode_ready_pending: false,
           current_item_id: resumedEnglish ? null : first.id,
+          current_item_attempts: 0,
+          current_item_hint_used: false,
         }).eq('id', parsedBody.sessionId).eq('user_id', userId);
       }
     } else if (cleanedTranscript && isRagQuery(cleanedTranscript)) {
@@ -2587,6 +2656,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     } else {
       // ---- GRADING path (grounded: server owns the asked item) ----
+      const evidenceState = await loadAnswerEvidenceState(
+        token, userId, parsedBody.sessionId, traceId
+      );
       const interp = await turnInterpreter.interpret(
         {
           askedItem,
@@ -2654,6 +2726,12 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         }
         nextItemId = askedItem.id;            // stay on the same question
         nextQuestionText = askedItem.question;
+        if (parsedBody.sessionId && (needsConfirmation || outcome.effectiveIntent === 'hint')) {
+          await updateAnswerEvidenceState(token, userId, parsedBody.sessionId, {
+            current_item_attempts: evidenceState.attempts + (needsConfirmation ? 1 : 0),
+            current_item_hint_used: evidenceState.hintUsed || outcome.effectiveIntent === 'hint',
+          }, traceId);
+        }
         console.log(`[Lambda-Grade] [${traceId}] not advancing (intent=${outcome.effectiveIntent}, replyKind=${outcome.replyKind}, needsConfirmation=${needsConfirmation})`);
       } else {
         // Persist the graded turn (server-authoritative, RLS-scoped as the user).
@@ -2666,7 +2744,13 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             outcome.committedVerdict,
             traceId,
             simulationMode,
-            testVersion
+            testVersion,
+            {
+              attemptNumber: evidenceState.attempts + 1,
+              inputMethod: parsedBody.inputMethod ?? null,
+              usedHint: evidenceState.hintUsed,
+              reasked: parsedBody.confirmationRetry === true,
+            }
           );
         }
 
@@ -2805,6 +2889,14 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             ? (cycleRestarted ? 1 : 0)
             : null;
           generatedAssistantText = assistantSegments.join('\n');
+        }
+
+        if (parsedBody.sessionId && nextItemId !== askedItem.id) {
+          await updateAnswerEvidenceState(token, userId, parsedBody.sessionId, {
+            current_item_id: nextItemId,
+            current_item_attempts: 0,
+            current_item_hint_used: false,
+          }, traceId);
         }
       }
     }

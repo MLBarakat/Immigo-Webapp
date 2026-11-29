@@ -67,14 +67,14 @@ export type Database = {
                   ]
                 },"graded_answers": {
                   Row: {
-                    "confidence": number | null,"created_at": string,"id": string,"item_id": string,"session_id": string | null,"simulation_mode": string,"test_version": string,"updated_at": string,"used_hint": boolean,"user_id": string,"verdict": string
+                    "attempt_number": number | null,"confidence": number | null,"created_at": string,"id": string,"input_method": string | null,"item_id": string,"reasked": boolean | null,"session_id": string | null,"simulation_mode": string,"test_version": string,"updated_at": string,"used_hint": boolean,"user_id": string,"verdict": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "confidence"?: number | null,"created_at"?: string,"id"?: string,"item_id": string,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id": string,"verdict": string
+                    "attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id": string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id": string,"verdict": string
                   }
                   Update: {
-                    "confidence"?: number | null,"created_at"?: string,"id"?: string,"item_id"?: string,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id"?: string,"verdict"?: string
+                    "attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id"?: string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id"?: string,"verdict"?: string
                   }
                   Relationships: [
                     {
@@ -195,14 +195,14 @@ isOneToOne: false
                   ]
                 },"sessions": {
                   Row: {
-                    "current_goal": string | null,"current_item_id": string | null,"current_mode": string,"ended_at": string | null,"id": string,"include_english_simulation": boolean,"local_date": string | null,"local_timezone": string | null,"mode_goal_pending": boolean,"mode_ready_pending": boolean,"started_at": string,"status": string,"test_version": string,"user_id": string
+                    "current_goal": string | null,"current_item_attempts": number,"current_item_hint_used": boolean,"current_item_id": string | null,"current_mode": string,"ended_at": string | null,"id": string,"include_english_simulation": boolean,"local_date": string | null,"local_timezone": string | null,"mode_goal_pending": boolean,"mode_ready_pending": boolean,"started_at": string,"status": string,"test_version": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "current_goal"?: string | null,"current_item_id"?: string | null,"current_mode"?: string,"ended_at"?: string | null,"id"?: string,"include_english_simulation"?: boolean,"local_date"?: string | null,"local_timezone"?: string | null,"mode_goal_pending"?: boolean,"mode_ready_pending"?: boolean,"started_at"?: string,"status"?: string,"test_version"?: string,"user_id": string
+                    "current_goal"?: string | null,"current_item_attempts"?: number,"current_item_hint_used"?: boolean,"current_item_id"?: string | null,"current_mode"?: string,"ended_at"?: string | null,"id"?: string,"include_english_simulation"?: boolean,"local_date"?: string | null,"local_timezone"?: string | null,"mode_goal_pending"?: boolean,"mode_ready_pending"?: boolean,"started_at"?: string,"status"?: string,"test_version"?: string,"user_id": string
                   }
                   Update: {
-                    "current_goal"?: string | null,"current_item_id"?: string | null,"current_mode"?: string,"ended_at"?: string | null,"id"?: string,"include_english_simulation"?: boolean,"local_date"?: string | null,"local_timezone"?: string | null,"mode_goal_pending"?: boolean,"mode_ready_pending"?: boolean,"started_at"?: string,"status"?: string,"test_version"?: string,"user_id"?: string
+                    "current_goal"?: string | null,"current_item_attempts"?: number,"current_item_hint_used"?: boolean,"current_item_id"?: string | null,"current_mode"?: string,"ended_at"?: string | null,"id"?: string,"include_english_simulation"?: boolean,"local_date"?: string | null,"local_timezone"?: string | null,"mode_goal_pending"?: boolean,"mode_ready_pending"?: boolean,"started_at"?: string,"status"?: string,"test_version"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -238,6 +238,8 @@ isOneToOne: false
             "get_or_create_daily_learning_session":
 { Args: { "p_timezone": string,"p_user_id": string }; Returns: {
               "current_goal": string | null,
+"current_item_attempts": number,
+"current_item_hint_used": boolean,
 "current_item_id": string | null,
 "current_mode": string,
 "ended_at": string | null,
