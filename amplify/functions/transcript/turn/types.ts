@@ -71,6 +71,25 @@ export interface SessionStartContext {
  * same day or not) gets a summary of their lifetime achievement + a
  * suggested focus for this session + encouragement.
  */
+/** F-17 PLAN-REC-01 PR-14b: rendered plan facts the model may phrase, not choose. */
+export interface EngineNextStep {
+  title: string;
+  reason: string;
+  sentence: string;
+  validatorToken: string;
+  fallback: string;
+}
+
+export interface EngineFocusSuggestion {
+  categoryIds: string[];
+  all: boolean;
+}
+
+export interface EnginePlanFacts {
+  nextStep: EngineNextStep;
+  focus: EngineFocusSuggestion;
+}
+
 export interface WelcomeBannerContext {
   isNewUser: boolean;
   /**
@@ -80,6 +99,8 @@ export interface WelcomeBannerContext {
    * Always true for new users (isNewUser = true).
    */
   isFirstVisitToday: boolean;
+  /** Present only in engine `on` mode; the model phrases these facts, never picks them. */
+  nextStep?: EngineNextStep;
   /** Lifetime totals across all sessions, not just one session. Ignored when isNewUser. */
   lifetimeStats?: {
     answered: number;

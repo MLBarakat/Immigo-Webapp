@@ -316,6 +316,7 @@ export function CenterPanel({
             mode={focusOnboarding.mode}
             testVersion={testVersion}
             initialGoal={learningGoal}
+            suggestedFocus={focusOnboarding.suggestedFocus}
             submitting={focusOnboarding.submitting}
             error={focusOnboarding.error}
             onSubmit={selection => onFocusOnboardingSubmit?.(selection)}

@@ -137,6 +137,7 @@
         "practiceDescription": "Pick the areas you want to strengthen in Practice Mode, or keep All focus areas. There is no skip; choosing here starts your first question.",
         "studyDescription": "Pick the areas you want to study with explanations, or keep All focus areas. There is no skip; choosing here starts your first question.",
         "continue": "Continue",
+        "suggested": "Suggested for you",
         "edit": "Edit focus",
         "submitting": "Starting…",
         "error": "Your focus could not be saved. Please try again."
@@ -514,6 +515,11 @@
     "syncFailed": "Failed to synchronize conversation transactions."
   },
   "recommendation": {
+    "banner": {
+      "defaultReason": "This matches what you have practiced so far.",
+      "fallback": "A good next step for you is {{title}} — {{reason}}",
+      "nextStep": "Next step: {{title}} — {{reason}}"
+    },
     "itemStatus": {
       "unseen": "Not seen yet",
       "lapsed": "Needs a refresh",

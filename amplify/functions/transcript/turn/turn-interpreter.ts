@@ -14,6 +14,10 @@ const INTENTS: readonly Intent[] = [
   'repeat', 'hint', 'legal_advice', 'english_retry',
 ];
 
+/** F-17 PLAN-REC-01 PR-14b prompt versions; included in the system prompt so a Bedrock request is identifiable without logging learner content. */
+export const WELCOME_BANNER_PROMPT_VERSION = 'welcome-banner-engine-v2';
+export const PROGRESS_QUERY_PROMPT_VERSION = 'progress-query-engine-v2';
+
 /** A transport is just: given a system+user prompt, return the model's raw text. */
 export type ModelComplete = (p: { system: string; user: string }) => Promise<string>;
 
@@ -328,37 +332,68 @@ export function formatStudyFeedback(item: CivicsItem, feedback: string, preferre
  */
 export function buildWelcomeBannerPrompt(ctx: WelcomeBannerContext): { system: string; user: string } {
   const lang = ctx.preferredLanguage ? ` Write in the user's preferred language: ${ctx.preferredLanguage}.` : '';
+  const firstVisitInstruction = ctx.nextStep
+    ? [
+        '- RETURNING USER — FIRST VISIT TODAY (has prior activity, but has not yet practiced today):',
+        '  briefly summarize their achievement so far using the stats provided (e.g. total questions answered',
+        '  and accuracy), phrase the single supplied next step in warm prose, and end with an energising',
+        '  welcome back for today\'s session.',
+      ]
+    : [
+        '- RETURNING USER — FIRST VISIT TODAY (has prior activity, but has not yet practiced today):',
+        '  briefly summarize their achievement so far using the stats provided (e.g. total questions answered',
+        '  and accuracy), suggest a focus/goal for this session (if recently-missed questions are provided,',
+        '  reference what they cover), and end with an energising welcome back for today\'s session.',
+      ];
+  const engineInstruction = ctx.nextStep
+    ? [
+        '',
+        'The "Next step" block below is authoritative data from the recommendation engine. Phrase its',
+        'title and reason in your prose, but never choose a different mode, focus, goal or number, and never',
+        'add a readiness label, percentage, band or projection.',
+      ]
+    : [];
   const system = [
     'You write a short welcome message displayed as TEXT on screen (never spoken aloud) when a',
     'US Civics naturalization test study app loads, before the user starts practicing.',
     'Keep it warm, encouraging, and personal — 3-5 sentences, plain prose (no markdown, no bullet points).' + lang,
     '',
+    `Prompt version: ${WELCOME_BANNER_PROMPT_VERSION}.`,
     'Write exactly ONE of these three cases, matching "User type" below:',
     '- NEW USER (no prior activity at all): give a warm welcome, briefly explain the purpose of this',
     '  app — practicing for the US naturalization civics interview by answering real test questions',
     '  out loud — and end with a few words of encouragement to get started.',
-    '- RETURNING USER — FIRST VISIT TODAY (has prior activity, but has not yet practiced today):',
-    '  briefly summarize their achievement so far using the stats provided (e.g. total questions answered',
-    '  and accuracy), suggest a focus/goal for this session (if recently-missed questions are provided,',
-    '  reference what they cover), and end with an energising welcome back for today\'s session.',
+    ...firstVisitInstruction,
     '- RETURNING USER — BACK FOR MORE TODAY (has already practiced today and is returning for another round):',
     '  briefly acknowledge they have already been working hard today, give a short encouraging note on',
     '  their progress so far (using the stats), and invite them to keep going with enthusiasm.',
+    ...engineInstruction,
   ].join('\n');
+
+  const lifetimeLine = `Lifetime: ${ctx.lifetimeStats?.answered ?? 0} questions answered, ${ctx.lifetimeStats?.accuracyPct ?? 0}% accuracy.`;
+  const nextStepLines = ctx.nextStep
+    ? [
+        'Next step (authoritative quoted data; phrase it, do not replace it):',
+        `Title: "${ctx.nextStep.title}"`,
+        `Reason: "${ctx.nextStep.reason}"`,
+      ]
+    : [];
+  const legacyMissedLines = ctx.lifetimeStats?.recentlyMissedQuestions?.length
+    ? [`Recently missed questions (for suggesting today's focus):\n${ctx.lifetimeStats.recentlyMissedQuestions.map((q) => `- ${q}`).join('\n')}`]
+    : ['No specific recently-missed questions on file.'];
 
   const user = ctx.isNewUser
     ? 'User type: NEW USER (no prior activity).'
     : ctx.isFirstVisitToday
       ? [
           'User type: RETURNING USER — FIRST VISIT TODAY.',
-          `Lifetime: ${ctx.lifetimeStats?.answered ?? 0} questions answered, ${ctx.lifetimeStats?.accuracyPct ?? 0}% accuracy.`,
-          ctx.lifetimeStats?.recentlyMissedQuestions?.length
-            ? `Recently missed questions (for suggesting today's focus):\n${ctx.lifetimeStats.recentlyMissedQuestions.map((q) => `- ${q}`).join('\n')}`
-            : 'No specific recently-missed questions on file.',
+          lifetimeLine,
+          ...(ctx.nextStep ? nextStepLines : legacyMissedLines),
         ].join('\n')
       : [
           'User type: RETURNING USER — BACK FOR MORE TODAY.',
-          `Lifetime: ${ctx.lifetimeStats?.answered ?? 0} questions answered, ${ctx.lifetimeStats?.accuracyPct ?? 0}% accuracy.`,
+          lifetimeLine,
+          ...nextStepLines,
         ].join('\n');
 
   return { system, user };
@@ -380,6 +415,7 @@ export function buildProgressQueryPrompt(
         : '';
   const system = [
     'You are a warm, very encouraging, friendly civics tutor.',
+    `Prompt version: ${PROGRESS_QUERY_PROMPT_VERSION}.`,
     'Answer the user\'s question about their own study progress using ONLY the progress facts provided.',
     'State the current progress and the distance from finishing the current work. Be specific with the supplied numbers.',
     'Then invite the learner to continue in a natural, encouraging way.',
@@ -565,12 +601,18 @@ export class TurnInterpreterAdapter {
   async generateWelcomeBanner(ctx: WelcomeBannerContext): Promise<string> {
     try {
       const raw = await this.complete(buildWelcomeBannerPrompt(ctx));
-      if (raw && raw.trim()) {
-        return raw.trim();
+      const text = raw && raw.trim();
+      if (text) {
+        if (!ctx.nextStep) return text;
+        const token = ctx.nextStep.validatorToken.toLocaleLowerCase();
+        if (text.toLocaleLowerCase().includes(token)) return text;
+        return ctx.nextStep.fallback;
       }
     } catch {
       // fallback below
     }
+
+    if (ctx.nextStep) return ctx.nextStep.fallback;
 
     if (ctx.isNewUser) {
       return "Welcome! This app helps you practice for your US naturalization civics interview by answering real test questions out loud. Let's get started whenever you're ready — you've got this!";
@@ -610,20 +652,28 @@ export class TurnInterpreterAdapter {
     preferredLanguage?: string,
     mode?: 'standard' | 'practice' | 'study',
     fallback?: string,
+    nextStep?: string,
   ): Promise<string> {
+    const withNextStep = (answer: string): string => {
+      const clean = answer.trim();
+      if (!nextStep || clean.includes(nextStep)) return clean;
+      return `${clean} ${nextStep}`.trim();
+    };
     try {
       const text = await this.complete(buildProgressQueryPrompt(ragContext, question, preferredLanguage, mode));
-      if (text && text.trim()) return text.trim();
+      if (text && text.trim()) return withNextStep(text);
     } catch {
       // fallback below
     }
-    if (fallback) return fallback;
+    if (fallback) return withNextStep(fallback);
     const localizedFallbacks: Record<string, string> = {
       Spanish: 'Sigamos practicando las preguntas de educación cívica. ¿Continuamos?',
       French: 'Continuons à réviser les questions d’éducation civique. On continue ?',
       Arabic: 'لنتابع التدريب على أسئلة التربية المدنية. هل نكمل؟',
     };
-    return localizedFallbacks[preferredLanguage ?? ''] ?? "Let's keep practicing your civics questions. Ready for the next one?";
+    return withNextStep(
+      localizedFallbacks[preferredLanguage ?? ''] ?? "Let's keep practicing your civics questions. Ready for the next one?",
+    );
   }
 
   async generateCompletionSummary(

@@ -47,12 +47,36 @@ import {
 import { unlockAudioPlayback, describeAudioEnvironment, acquirePollyPlaybackElement } from '../utils/audioUtils';
 import { tokenizeAssistantReveal } from '../utils/revealTokens';
 import {
+  FOCUS_CATEGORY_IDS,
   getFocusCategories,
   serializeLearningGoal,
   type FocusTestVersion,
 } from '../constants/focusCategories';
 import type { FocusAreaSelection } from '../components/FocusAreaCombobox';
 import type { FocusOnboardingState } from '../types/focus';
+
+/** Engine and app use the same official slugs except across the 2008/2020 government rename. */
+const ENGINE_FOCUS_ALIASES: Readonly<Record<string, string>> = {
+  'principles-of-american-democracy': 'principles-of-american-government',
+  'principles-of-american-government': 'principles-of-american-democracy',
+};
+
+function suggestedFocusFromPlan(
+  response: RecommendationPlanResponse | null,
+  version: FocusTestVersion,
+): FocusAreaSelection | null {
+  const focus = response?.engineMode === 'on' ? response.plan.sessionPlan?.focus : undefined;
+  if (!focus || focus.all) return { selectedIds: [], allFocusAreas: true };
+  const allowed = FOCUS_CATEGORY_IDS[version];
+  const selectedIds = [...new Set(
+    focus.categoryIds
+      .map(id => ENGINE_FOCUS_ALIASES[id] ?? id)
+      .filter(id => allowed.includes(id)),
+  )].slice(0, 3);
+  return selectedIds.length > 0
+    ? { selectedIds, allFocusAreas: false }
+    : { selectedIds: [], allFocusAreas: true };
+}
 
 interface UseConversationManagerProps {
   apiClient: ApiClient | null;
@@ -359,6 +383,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const modeIntroMessageIdRef = useRef<string | null>(null);
   const [focusOnboarding, setFocusOnboarding] = useState<FocusOnboardingState | null>(null);
   const focusOnboardingRef = useRef<FocusOnboardingState | null>(null);
+  const suggestedFocusRef = useRef<FocusAreaSelection | null>(null);
   const updateFocusOnboarding = useCallback((next: FocusOnboardingState | null) => {
     focusOnboardingRef.current = next;
     setFocusOnboarding(next);
@@ -1160,7 +1185,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       modeReadyPendingRef.current = dailySession.mode_ready_pending === true;
       if (dailySession.mode_goal_pending
         && (dailySession.current_mode === 'practice' || dailySession.current_mode === 'study')) {
-        updateFocusOnboarding({ mode: dailySession.current_mode, submitting: false, error: null });
+        updateFocusOnboarding({
+          mode: dailySession.current_mode,
+          suggestedFocus: suggestedFocusRef.current,
+          submitting: false,
+          error: null,
+        });
       } else {
         updateFocusOnboarding(null);
       }
@@ -1488,7 +1518,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           modeReadyPendingRef.current = dailySession?.mode_ready_pending === true;
           if (dailySession?.mode_goal_pending
             && (dailySession.current_mode === 'practice' || dailySession.current_mode === 'study')) {
-            updateFocusOnboarding({ mode: dailySession.current_mode, submitting: false, error: null });
+            updateFocusOnboarding({
+          mode: dailySession.current_mode,
+          suggestedFocus: suggestedFocusRef.current,
+          submitting: false,
+          error: null,
+        });
           }
           dispatch({ type: 'SET_SESSION_ID', payload: activeSessionId });
         }
@@ -2682,6 +2717,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const applyRecommendationResponse = useCallback((response: RecommendationPlanResponse | null): void => {
     setRecommendationEngineMode(response?.engineMode ?? 'off');
     setRecommendationPanel(buildRecommendationPanel(response, key => t(key)));
+    suggestedFocusRef.current = suggestedFocusFromPlan(
+      response,
+      testVersionRef.current as FocusTestVersion,
+    );
   }, [t]);
 
   const refreshRecommendationPlan = useCallback(async (): Promise<void> => {

@@ -279,3 +279,39 @@ describe('buildGreetingPrompt — content gap fixes are actually present', () =>
     expect(system).not.toMatch(/You are Joanna/);
   });
 });
+
+describe('answerProgressQuery — server-owned next step', () => {
+  const nextStep = 'Next step: Practice — Keep your answers fresh with a short set.';
+
+  it('appends the engine sentence after generated progress prose', async () => {
+    const complete: ModelComplete = vi.fn(async () => 'Here is your progress.');
+    const adapter = new TurnInterpreterAdapter(complete);
+
+    const text = await adapter.answerProgressQuery(
+      'facts',
+      'How am I doing?',
+      undefined,
+      'practice',
+      'fallback',
+      nextStep,
+    );
+
+    expect(text).toBe(`Here is your progress. ${nextStep}`);
+  });
+
+  it('appends the engine sentence after the deterministic fallback', async () => {
+    const complete: ModelComplete = vi.fn(async () => { throw new Error('model unavailable'); });
+    const adapter = new TurnInterpreterAdapter(complete);
+
+    const text = await adapter.answerProgressQuery(
+      'facts',
+      'How am I doing?',
+      undefined,
+      'practice',
+      'fallback',
+      nextStep,
+    );
+
+    expect(text).toBe(`fallback ${nextStep}`);
+  });
+});

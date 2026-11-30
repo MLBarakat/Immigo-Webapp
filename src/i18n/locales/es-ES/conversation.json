@@ -137,6 +137,7 @@
         "practiceDescription": "Elige las áreas que quieres reforzar en el Modo práctica o mantén Todas las áreas de enfoque. No puedes omitir este paso; al elegir aquí comienza tu primera pregunta.",
         "studyDescription": "Elige las áreas que quieres estudiar con explicaciones o mantén Todas las áreas de enfoque. No puedes omitir este paso; al elegir aquí comienza tu primera pregunta.",
         "continue": "Continuar",
+        "suggested": "Sugerido para ti",
         "edit": "Editar enfoque",
         "submitting": "Comenzando…",
         "error": "No se pudo guardar tu enfoque. Inténtalo de nuevo."
@@ -514,6 +515,11 @@
     "syncFailed": "No se pudieron sincronizar las transacciones de la conversación."
   },
   "recommendation": {
+    "banner": {
+      "defaultReason": "Esto coincide con lo que has practicado hasta ahora.",
+      "fallback": "Un buen próximo paso para ti es {{title}}: {{reason}}",
+      "nextStep": "Próximo paso: {{title}} — {{reason}}"
+    },
     "itemStatus": {
       "unseen": "Aún no vista",
       "lapsed": "Necesita repaso",

@@ -97,6 +97,12 @@ export interface ExamIntro {
 /** F-17: narrow, validated views of the server-owned recommendation contract. */
 export type RecommendationEngineMode = 'off' | 'shadow' | 'on';
 
+/** F-17 PR-14b: the server's focus selection, still unapplied until confirmation. */
+export interface RecommendationFocusView {
+  categoryIds: string[];
+  all: boolean;
+}
+
 export interface RecommendationActionView {
   id: string;
   type: string;
@@ -144,6 +150,8 @@ export interface RecommendationPlanView {
   secondary: RecommendationActionView[];
   /** Normalized narrow view; the wire shape is unchanged. */
   progress?: RecommendationProgressView;
+  /** F-17 PR-14b: rendered from the unchanged server plan; only a suggestion. */
+  sessionPlan?: { focus: RecommendationFocusView };
   /** The full server plan already carries these facts at the top level. */
   coverage?: RecommendationProgressView['coverage'];
   categories?: RecommendationProgressView['categories'];
@@ -324,7 +332,19 @@ export class ApiClient {
       throw new ApiError('Structural Exception: Invalid recommendation plan response.', 500, data);
     }
     const progress = recommendationProgressFromPlan(data.plan);
-    return progress ? { ...data, plan: { ...data.plan, progress } } : data;
+    const focus = recommendationFocusFromPlan(data.plan);
+    // Drop the raw field first: callers may read it directly, so an invalid
+    // server value must never survive simply because the optional field parsed.
+    const plan = { ...data.plan } as RecommendationPlanView & { sessionPlan?: unknown };
+    delete plan.sessionPlan;
+    return {
+      ...data,
+      plan: {
+        ...plan,
+        ...(progress ? { progress } : {}),
+        ...(focus ? { sessionPlan: { focus } } : {}),
+      },
+    };
   }
 
   /** F-17: record a server-validated recommendation event. */
@@ -936,6 +956,14 @@ export function recommendationProgressFromPlan(plan: unknown): RecommendationPro
     pacing: factView.pacing,
     items: narrowItems,
   };
+}
+
+/** F-17 PR-14b: accept only a server-owned focus shape; never synthesize one. */
+export function recommendationFocusFromPlan(plan: unknown): RecommendationFocusView | null {
+  if (!isRecord(plan) || !isRecord(plan.sessionPlan) || !isRecord(plan.sessionPlan.focus)) return null;
+  const { all, categoryIds } = plan.sessionPlan.focus;
+  if (typeof all !== 'boolean' || !isStringArray(categoryIds) || categoryIds.length > 3) return null;
+  return { categoryIds: [...categoryIds], all };
 }
 
 function parseExamIntro(value: unknown): ExamIntro | null {

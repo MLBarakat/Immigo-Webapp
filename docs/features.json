@@ -684,11 +684,15 @@
         "src/App.tsx",
         "src/components/RightPanel.tsx",
         "src/components/FeedbackModal.tsx",
+        "src/components/CenterPanel.tsx",
+        "src/components/FocusOnboardingCard.tsx",
         "src/services/mockExamService.ts",
         "src/i18n/locales/en-US/conversation.json",
         "amplify/functions/transcript/turn/mode-onboarding.ts",
         "amplify/functions/transcript/turn/mock-exam-selector.ts",
         "amplify/functions/transcript/turn/review-recommendation.ts",
+        "amplify/functions/transcript/turn/engine-next-step.ts",
+        "amplify/functions/transcript/turn/turn-interpreter.ts",
         "amplify/functions/aggregateSession/reportFormat.ts",
         "amplify/functions/shared/recommendation/index.ts",
         "amplify/functions/shared/recommendation/io/snapshotBuilder.ts",
@@ -705,6 +709,7 @@
         "src/hooks/__tests__/useConversation.test.tsx",
         "src/components/__tests__/ConversationHistory.test.tsx",
         "src/components/__tests__/RightPanel.test.tsx",
+        "src/components/__tests__/FocusOnboardingCard.test.tsx",
         "src/components/__tests__/FeedbackModal.test.tsx",
         "src/services/__tests__/apiClient.test.ts",
         "src/services/__tests__/mockExamService.test.ts",
@@ -713,6 +718,9 @@
         "amplify/functions/transcript/__tests__/mock-exam-routing.test.ts",
         "amplify/functions/transcript/turn/__tests__/mock-exam-selector.test.ts",
         "amplify/functions/transcript/turn/__tests__/review-recommendation.test.ts",
+        "amplify/functions/transcript/turn/__tests__/engine-next-step.test.ts",
+        "amplify/functions/transcript/turn/__tests__/welcomeBanner.test.ts",
+        "amplify/functions/transcript/turn/__tests__/turn-interpreter.prompts.test.ts",
         "amplify/functions/aggregateSession/__tests__/handler.test.ts",
         "amplify/functions/shared/recommendation/io/__tests__/snapshotBuilder.test.ts",
         "amplify/functions/shared/recommendation/io/__tests__/persistence.test.ts",
@@ -738,7 +746,9 @@
         "PR-F first deployment uses RECOMMENDATION_ENGINE_MODE=shadow; switching to on requires the documented seven-day shadow exit review.",
         "In on mode the next-step card consumes only the server plan: one primary action and at most one secondary, with i18n keys from the recommendation namespace. Click events carry the persisted snapshot id; when the server did not persist a snapshot, the card renders but emits no events.",
         "In on mode the right panel consumes only validated server-plan facts for coverage, mastered count, category bars, current-item status and the suggested weekly target; it shows no readiness label, probability, band or projection (D-02). The profile editor reuses LearningGoalStep and saves through the existing user-settings path, then requests a fresh plan with the profile_change trigger. Off and shadow keep the legacy panel and the legacy question_mastery chip.",
-        "In on mode the mock-exam review's mode, reason, suggestions and suggested focus come from the persisted engine plan; the model writes only summary and strengths, the optional recommendedChoice pill highlights without applying focus, and the saved decision records accepted or overridden against that snapshot. Off and shadow keep the legacy review and response shape. The completion-summary prompt receives no recommendation input."
+        "In on mode the mock-exam review's mode, reason, suggestions and suggested focus come from the persisted engine plan; the model writes only summary and strengths, the optional recommendedChoice pill highlights without applying focus, and the saved decision records accepted or overridden against that snapshot. Off and shadow keep the legacy review and response shape. The completion-summary prompt receives no recommendation input.",
+        "In on mode the welcome banner and progress answer receive a rendered next-step sentence from the server plan; the model may only phrase it, a validator rejects prose that drops the action title and falls back to server copy, and numeric/readiness reasons are filtered before the prompt. D-02 still holds: no readiness label, probability, band, percentage text or projection UI.",
+        "In on mode the Practice/Study focus card pre-selects the validated server focus as a local suggestion with a 'Suggested for you' label; the learner still confirms and the suggestion is never persisted before confirmation. Off and shadow keep the saved-goal prefill and legacy copy."
       ]
     }
   ]

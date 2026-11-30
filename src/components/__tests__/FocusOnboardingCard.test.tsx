@@ -101,4 +101,32 @@ describe('FocusOnboardingCard', () => {
       screen.getByRole('option', { name: 'The 1800s' }).getAttribute('aria-selected'),
     ).toBe('true');
   });
+
+  it('pre-selects the engine suggestion with a label and only submits after Continue', () => {
+    const onSubmit = vi.fn();
+    render(
+      <FocusOnboardingCard
+        mode="practice"
+        testVersion="2020"
+        initialGoal={null}
+        suggestedFocus={{ selectedIds: ['symbols'], allFocusAreas: false }}
+        submitting={false}
+        error={null}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    expect(screen.getByText('Suggested for you')).toBeDefined();
+    fireEvent.focus(screen.getByRole('combobox'));
+    expect(
+      screen.getByRole('option', { name: 'Symbols' }).getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      selectedIds: ['symbols'],
+      allFocusAreas: false,
+    });
+  });
 });

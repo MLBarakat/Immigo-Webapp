@@ -422,6 +422,52 @@ describe('ApiClient recommendation route contracts', () => {
     });
   });
 
+  it('normalizes the server focus suggestion without applying it', async () => {
+    const serverPlan = {
+      ...planResponse,
+      plan: {
+        ...planResponse.plan,
+        sessionPlan: {
+          focus: {
+            all: false,
+            categoryIds: ['symbols', 'holidays', 'rights-and-responsibilities'],
+          },
+        },
+      },
+      engineMode: 'on' as const,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(serverPlan), { status: 200 }),
+    ));
+
+    const result = await new ApiClient('token', 'https://api.example.test')
+      .postRecommendationPlan({ trigger: 'daily_first_open' });
+
+    expect(result.plan.sessionPlan).toEqual({
+      focus: {
+        all: false,
+        categoryIds: ['symbols', 'holidays', 'rights-and-responsibilities'],
+      },
+    });
+  });
+
+  it('ignores a malformed server focus suggestion instead of applying it', async () => {
+    const malformed = JSON.parse(JSON.stringify(planResponse)) as typeof planResponse & {
+      plan: { sessionPlan?: unknown };
+    };
+    malformed.plan.sessionPlan = {
+      focus: { all: false, categoryIds: ['symbols', 'holidays', 'rights', 'geography'] },
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(malformed), { status: 200 }),
+    ));
+
+    const result = await new ApiClient('token', 'https://api.example.test')
+      .postRecommendationPlan({ trigger: 'daily_first_open' });
+
+    expect(result.plan.sessionPlan).toBeUndefined();
+  });
+
   it('rejects malformed right-panel progress facts', async () => {
     const malformed = JSON.parse(JSON.stringify(planResponse)) as typeof planResponse & {
       plan: { progress?: unknown };

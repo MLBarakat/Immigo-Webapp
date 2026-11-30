@@ -58,6 +58,8 @@ import {
   engineSuggestedFocus,
   type RecommendedReviewChoice,
 } from './turn/review-recommendation';
+import { buildEnginePlanFacts } from './turn/engine-next-step';
+import type { EnginePlanFacts } from './turn/types';
 
 const region = process.env.AWS_DEFAULT_REGION || 'us-east-2';
 const pollyRegion = process.env.POLLY_REGION || 'us-east-1';
@@ -537,6 +539,27 @@ async function getTitanEmbedding(text: string): Promise<number[] | null> {
   }
 }
 
+/** Engine facts for text surfaces; never called unless the engine is visible. */
+async function loadEnginePlanFacts(
+  token: string,
+  userId: string,
+  testVersion: TestVersion,
+  language: OnboardingLanguage,
+  traceId: string,
+): Promise<EnginePlanFacts | null> {
+  if (getEngineMode() !== 'on') return null;
+  try {
+    const db = getUserScopedSupabase(token) as unknown as RecommendationDb;
+    const plan = await buildEnginePlan(db, userId, testVersion);
+    return buildEnginePlanFacts(plan, language);
+  } catch (error) {
+    console.warn(`[Lambda-Engine] [${traceId}] Next-step facts unavailable; using legacy wording.`, {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
+
 /**
  * Grounded progress answer for "how am I doing?" style questions.
  * Builds mode-specific facts from the learner's own rows, then asks the model
@@ -553,6 +576,7 @@ async function answerProgressQuery(
   currentItemId: string | null,
   examRunId: string | null,
   preferredLanguage?: string,
+  nextStep?: string,
 ): Promise<string> {
   const db = getUserScopedSupabase(token);
   let facts = '';
@@ -682,6 +706,7 @@ async function answerProgressQuery(
     preferredLanguage,
     simulationMode,
     fallback,
+    nextStep,
   );
 }
 
@@ -2255,6 +2280,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       // A new user trivially has no prior session today; returning users may
       // already have practiced earlier in the same calendar day.
       const isFirstVisitToday = isNewUser || !hasTodaySession;
+      const engineFacts = isNewUser
+        ? null
+        : await loadEnginePlanFacts(token, userId, testVersion, language, traceId);
 
       const message = await turnInterpreter.generateWelcomeBanner(
         isNewUser
@@ -2262,6 +2290,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           : {
               isNewUser: false,
               isFirstVisitToday,
+              nextStep: engineFacts?.nextStep,
               lifetimeStats: {
                 answered: lifetime.answered,
                 correct: lifetime.correct,
@@ -2817,6 +2846,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     } else if (cleanedTranscript && isRagQuery(cleanedTranscript)) {
       // ---- ASSIST / progress path (grounded in the user's own reports) ----
       console.log(`[Lambda-RAG] [${traceId}] Progress intent detected.`);
+      const engineFacts = await loadEnginePlanFacts(token, userId, testVersion, language, traceId);
       generatedAssistantText = await answerProgressQuery(
         token,
         userId,
@@ -2827,6 +2857,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         askedItem?.id ?? parsedBody.currentItemId ?? null,
         examRunId,
         simulationMode === 'study' ? preferredLanguage : undefined,
+        engineFacts?.nextStep.sentence,
       );
       // Do NOT advance the civics question; keep the user's place.
       const focus = simulationMode === 'standard'

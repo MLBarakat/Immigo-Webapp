@@ -14,6 +14,7 @@ interface FocusOnboardingCardProps {
   mode: 'practice' | 'study';
   testVersion: FocusTestVersion;
   initialGoal: string | null | undefined;
+  suggestedFocus?: FocusAreaSelection | null;
   submitting: boolean;
   error: string | null;
   onSubmit: (selection: FocusAreaSelection) => void;
@@ -28,6 +29,7 @@ export function FocusOnboardingCard({
   mode,
   testVersion,
   initialGoal,
+  suggestedFocus,
   submitting,
   error,
   onSubmit,
@@ -37,11 +39,13 @@ export function FocusOnboardingCard({
   const parsed = parseLearningGoal(initialGoal, testVersion);
   // A hand-written "Other" goal has no category to select. The safe default
   // is All focus areas; saving the learner's new choice replaces it only
-  // after they press Continue.
-  const [selectedIds, setSelectedIds] = useState<string[]>(parsed.selectedIds);
-  const [allFocusAreas, setAllFocusAreas] = useState(
-    parsed.selectedIds.length === 0 ? true : parsed.allFocusAreas,
-  );
+  // after they press Continue. An engine suggestion is only a local prefill.
+  const initialSelection: FocusAreaSelection = suggestedFocus ?? {
+    selectedIds: parsed.selectedIds,
+    allFocusAreas: parsed.selectedIds.length === 0 ? true : parsed.allFocusAreas,
+  };
+  const [selectedIds, setSelectedIds] = useState<string[]>(initialSelection.selectedIds);
+  const [allFocusAreas, setAllFocusAreas] = useState(initialSelection.allFocusAreas);
   const categories = getFocusCategories(testVersion);
   const description = mode === 'practice'
     ? t('workspace.center.focusOnboarding.practiceDescription')
@@ -68,6 +72,11 @@ export function FocusOnboardingCard({
           <p className="mt-1 text-sm leading-relaxed text-immigo-gray-600 dark:text-gray-300">
             {description}
           </p>
+          {suggestedFocus && (
+            <p className="mt-1 text-xs font-semibold text-art-blue-700 dark:text-blue-200">
+              {t('workspace.center.focusOnboarding.suggested')}
+            </p>
+          )}
         </div>
       </div>
 
