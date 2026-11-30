@@ -1,4 +1,5 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
+import { randomUUID } from 'node:crypto';
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import { PollyClient, SynthesizeSpeechCommand, VoiceId } from '@aws-sdk/client-polly';
 import { SupabaseClient, createClient } from '@supabase/supabase-js';
@@ -42,8 +43,15 @@ import { applyVerdictPrefix, feedbackFallback, practiceFirstQuestion, questionTr
 import { serverCopy, serverCopyTemplate } from './turn/server-copy';
 import type { CivicsItem, ConversationTurn, SimulationMode, TestVersion } from './turn/types';
 import { getEnglishExercise, gradeEnglishReading, parseEnglishWritingGrade, pickEnglishExercisePrompts, resolveEnglishSectionProgress, type EnglishExerciseSection } from './english-exercises';
-import { logLegacyGoalPath, logShadowDiff } from '../shared/recommendation/io/shadow';
+import { getEngineMode, logLegacyGoalPath, logShadowDiff } from '../shared/recommendation/io/shadow';
 import type { RecommendationDb } from '../shared/recommendation/io/supabase';
+import {
+  buildEnginePlan,
+  engineExamLimits,
+  engineModeProgressStats,
+  selectEngineExamQuestion,
+  selectEngineQuestion,
+} from './turn/engine-selection';
 
 const region = process.env.AWS_DEFAULT_REGION || 'us-east-2';
 const pollyRegion = process.env.POLLY_REGION || 'us-east-1';
@@ -554,7 +562,7 @@ async function answerProgressQuery(
       const row = data as { question_ids?: string[]; current_index?: number; test_version?: string } | null;
       if (row) {
         const version: TestVersion = row.test_version === '2008' ? '2008' : '2020';
-        total = MAX_EXAM_QUESTIONS[version];
+        total = (await loadExamLimits(token, userId, version, traceId)).questionsAsked;
         answered = Math.max(0, Number(row.current_index ?? 0));
       }
     }
@@ -686,6 +694,38 @@ function getUserScopedSupabase(token: string): SupabaseClient {
     auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
     realtime: { transport: LambdaUnsupportedRealtimeTransport },
   });
+}
+
+type ExamLimits = ReturnType<typeof engineExamLimits>;
+
+/**
+ * Standard Interview limits stay legacy until the mode gate is `on`. In `on`
+ * mode the plan owns them, which is what makes the 65/20 special list ask ten
+ * questions and pass at six. A plan failure degrades to the legacy limits for
+ * this turn rather than changing the learner-visible contract.
+ */
+async function loadExamLimits(
+  token: string,
+  userId: string,
+  testVersion: TestVersion,
+  traceId?: string,
+): Promise<ExamLimits> {
+  if (getEngineMode() === 'on') {
+    try {
+      return engineExamLimits(await buildEnginePlan(
+        getUserScopedSupabase(token) as unknown as RecommendationDb,
+        userId,
+        testVersion,
+      ));
+    } catch (err) {
+      console.warn(`[Lambda-Exam] [${traceId ?? 'unknown'}] engine exam limits unavailable:`, err);
+    }
+  }
+  return {
+    questionsAsked: MAX_EXAM_QUESTIONS[testVersion],
+    passMark: testVersion === '2008' ? 6 : 12,
+    failAtIncorrect: testVersion === '2008' ? 5 : 9,
+  };
 }
 
 function getLocationStateFromMetadata(userMetadata: unknown): string | null {
@@ -893,6 +933,18 @@ async function loadModeProgressStats(
   focus: ParsedFocusGoal,
   traceId: string,
 ): Promise<ModeOnboardingStats> {
+  if (getEngineMode() === 'on') {
+    try {
+      const plan = await buildEnginePlan(
+        getUserScopedSupabase(token) as unknown as RecommendationDb,
+        userId,
+        testVersion,
+      );
+      return engineModeProgressStats(plan, testVersion, focus);
+    } catch (err) {
+      console.warn(`[Lambda-Focus] [${traceId}] engine progress stats unavailable:`, err);
+    }
+  }
   const db = getUserScopedSupabase(token);
   const { data, error } = await db
     .from('graded_answers')
@@ -1006,6 +1058,26 @@ async function selectPracticeQuestion(
   const ordered = await getLifetimeOrderedModeItemIds(
     token, userId, 'practice', testVersion, traceId,
   );
+  if (getEngineMode() === 'on') {
+    try {
+      const plan = await buildEnginePlan(
+        getUserScopedSupabase(token) as unknown as RecommendationDb,
+        userId,
+        testVersion,
+      );
+      const selected = selectEngineQuestion({
+        plan,
+        mode: 'practice',
+        focus,
+        askedThisSessionIds: ordered,
+        currentItemId,
+        seed: sessionId ?? undefined,
+      });
+      if (selected) return selected;
+    } catch (err) {
+      console.warn(`[Lambda-Focus] [${traceId}] engine Practice selection unavailable:`, err);
+    }
+  }
   return selectFocusedPracticeQuestion(
     testVersion, focus.categoryIds, ordered, currentItemId, { seed: sessionId ?? undefined },
   );
@@ -1023,6 +1095,25 @@ async function selectStudyQuestion(
   const ordered = await getLifetimeOrderedModeItemIds(
     token, userId, 'study', testVersion, traceId,
   );
+  if (getEngineMode() === 'on') {
+    try {
+      const plan = await buildEnginePlan(
+        getUserScopedSupabase(token) as unknown as RecommendationDb,
+        userId,
+        testVersion,
+      );
+      const selected = selectEngineQuestion({
+        plan,
+        mode: 'study',
+        focus,
+        askedThisSessionIds: ordered,
+        currentItemId,
+      });
+      if (selected) return selected;
+    } catch (err) {
+      console.warn(`[Lambda-Focus] [${traceId}] engine Study selection unavailable:`, err);
+    }
+  }
   return selectFocusedStudyQuestion(testVersion, focus.categoryIds, ordered, currentItemId);
 }
 
@@ -1130,7 +1221,7 @@ async function createMockExamFeedback(
     .filter((item): item is CivicsItem => Boolean(item));
   const scored = exam.correct_count + exam.incorrect_count;
   const accuracy = scored ? Math.round(exam.correct_count / scored * 100) : 0;
-  const civicsPassAt = exam.test_version === '2008' ? 6 : 12;
+  const civicsPassAt = (await loadExamLimits(token, userId, exam.test_version, 'exam-review')).passMark;
   const civicsPassed = exam.correct_count >= civicsPassAt;
   const report = exam.report_markdown ?? [
     `${exam.test_version} Civics Mock Exam`,
@@ -1298,11 +1389,11 @@ async function buildStandardInterviewIntro(
   start: MockExamStartResult,
   language: 'en-US' | 'es-ES' | 'fr-FR' | 'ar-SA',
   includeEnglishSimulation: boolean,
+  limits: ExamLimits,
 ): Promise<MockExamIntro> {
-  const version = start.exam.test_version;
-  const maxQuestions = MAX_EXAM_QUESTIONS[version];
-  const passAt = version === '2008' ? 6 : 12;
-  const failAt = version === '2008' ? 5 : 9;
+  const maxQuestions = limits.questionsAsked;
+  const passAt = limits.passMark;
+  const failAt = limits.failAtIncorrect;
 
   if (start.resumed && start.answeredCount > 0) {
     return {
@@ -1456,6 +1547,44 @@ interface PreviousExamRecord {
   misses: string[];
 }
 
+async function selectStandardQuestion(params: {
+  token: string;
+  userId: string;
+  testVersion: TestVersion;
+  askedItemIds: string[];
+  mastery: MockExamMasterySnapshot[];
+  previousMissItemIds: string[];
+  seed?: string;
+  traceId: string;
+}): Promise<CivicsItem | null> {
+  if (getEngineMode() === 'on') {
+    try {
+      const plan = await buildEnginePlan(
+        getUserScopedSupabase(params.token) as unknown as RecommendationDb,
+        params.userId,
+        params.testVersion,
+      );
+      const engineItem = selectEngineExamQuestion({
+        plan,
+        askedThisSessionIds: params.askedItemIds,
+        mastery: params.mastery,
+        previousMissItemIds: params.previousMissItemIds,
+        seed: params.seed,
+      });
+      if (engineItem) return engineItem;
+    } catch (err) {
+      console.warn(`[Lambda-Exam] [${params.traceId}] engine Standard selection unavailable:`, err);
+    }
+  }
+  return selectNextMockExamSelection({
+    version: params.testVersion,
+    askedItemIds: params.askedItemIds,
+    mastery: params.mastery,
+    previousMissItemIds: params.previousMissItemIds,
+    seed: params.seed,
+  })?.item ?? null;
+}
+
 interface MockExamStartResult {
   exam: MockExamRow;
   resumed: boolean;
@@ -1483,20 +1612,23 @@ async function startOrResumeMockExam(
     const existing = inProgress.data as MockExamRow;
     const history = await loadMockExamHistory(token, userId, testVersion, traceId);
     if (existing.question_ids.length === 0) {
-      const first = selectNextMockExamSelection({
-        version: testVersion,
+      const first = await selectStandardQuestion({
+        token,
+        userId,
+        testVersion,
         askedItemIds: [],
         mastery: history.mastery,
         previousMissItemIds: history.previous?.misses ?? [],
         seed: existing.id,
+        traceId,
       });
       if (!first) throw new Error('The question bank has no available questions.');
       const updated = await db.from('mock_exams').update({
-        question_ids: [first.item.id], current_index: 0, updated_at: new Date().toISOString(),
+        question_ids: [first.id], current_index: 0, updated_at: new Date().toISOString(),
       }).eq('id', existing.id).eq('user_id', userId);
       if (updated.error) throw new Error(`Could not restore the mock exam question: ${updated.error.message}`);
       return {
-        exam: { ...existing, question_ids: [first.item.id], current_index: 0 },
+        exam: { ...existing, question_ids: [first.id], current_index: 0 },
         resumed: true,
         answeredCount: existing.correct_count + existing.incorrect_count,
         previous: history.previous,
@@ -1523,15 +1655,23 @@ async function startOrResumeMockExam(
   }
 
   const history = await loadMockExamHistory(token, userId, testVersion, traceId);
-  const first = selectNextMockExamSelection({
-    version: testVersion,
+  // The exam id is the D-06 selection seed. Allocate it before the first pick
+  // so a new exam is seeded exactly like every later question in that exam.
+  const newExamId = randomUUID();
+  const first = await selectStandardQuestion({
+    token,
+    userId,
+    testVersion,
     askedItemIds: [],
     mastery: history.mastery,
     previousMissItemIds: history.previous?.misses ?? [],
+    seed: newExamId,
+    traceId,
   });
   if (!first) throw new Error('The question bank has no available questions.');
 
   const insert = await db.from('mock_exams').insert({
+    id: newExamId,
     user_id: userId,
     session_id: sessionId ?? null,
     test_version: testVersion,
@@ -1540,7 +1680,7 @@ async function startOrResumeMockExam(
     reading_prompt_ids: includeEnglishSimulation ? pickEnglishExercisePrompts('reading') : [],
     writing_prompt_ids: includeEnglishSimulation ? pickEnglishExercisePrompts('writing') : [],
     status: 'in_progress',
-    question_ids: [first.item.id],
+    question_ids: [first.id],
     current_index: 0,
     correct_count: 0,
     incorrect_count: 0,
@@ -1582,9 +1722,10 @@ async function advanceMockExam(
   const correct = exam.correct_count + (verdict === 'correct' ? 1 : 0);
   const incorrect = exam.incorrect_count + (verdict === 'incorrect' || verdict === 'partial' ? 1 : 0);
   const nextIndex = exam.current_index + 1;
-  const passAt = exam.test_version === '2008' ? 6 : 12;
-  const failAt = exam.test_version === '2008' ? 5 : 9;
-  const maxQuestions = MAX_EXAM_QUESTIONS[exam.test_version];
+  const limits = await loadExamLimits(token, userId, exam.test_version, traceId);
+  const passAt = limits.passMark;
+  const failAt = limits.failAtIncorrect;
+  const maxQuestions = limits.questionsAsked;
   const civicsPassed = correct >= passAt;
   const completed = civicsPassed || incorrect >= failAt || nextIndex >= maxQuestions;
   const askedQuestionIds = exam.question_ids.slice(0, nextIndex);
@@ -1639,12 +1780,15 @@ async function advanceMockExam(
   }
 
   const history = await loadMockExamHistory(token, userId, exam.test_version, traceId);
-  const next = selectNextMockExamSelection({
-    version: exam.test_version,
+  const next = await selectStandardQuestion({
+    token,
+    userId,
+    testVersion: exam.test_version,
     askedItemIds: askedQuestionIds,
     mastery: history.mastery,
     previousMissItemIds: history.previous?.misses ?? [],
     seed: exam.id,
+    traceId,
   });
   if (!next) {
     // The bank should always have another unseen item before the cap. If it
@@ -1668,7 +1812,7 @@ async function advanceMockExam(
     return { nextItem: null, completed: true, report, exam: updatedExam, englishStage: 'complete', englishPrompt: null };
   }
 
-  const nextQuestionIds = [...askedQuestionIds, next.item.id];
+  const nextQuestionIds = [...askedQuestionIds, next.id];
   const update = await db.from('mock_exams').update({
     question_ids: nextQuestionIds,
     current_index: nextIndex,
@@ -1678,7 +1822,7 @@ async function advanceMockExam(
   }).eq('id', exam.id).eq('user_id', userId);
   if (update.error) throw new Error(`Could not advance mock exam: ${update.error.message}`);
   return {
-    nextItem: next.item,
+    nextItem: next,
     completed: false,
     report: null,
     exam: { ...updatedExam, question_ids: nextQuestionIds },
@@ -2399,7 +2543,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         const correct = englishResult.correct ?? 0;
         const incorrect = englishResult.incorrect ?? 0;
         const total = correct + incorrect;
-        const passAt = testVersion === '2008' ? 6 : 12;
+        const passAt = (await loadExamLimits(token, userId, testVersion, traceId)).passMark;
         const summary = await turnInterpreter.generateCompletionSummary({
           correct,
           incorrect,
@@ -2425,6 +2569,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         const start = await startOrResumeMockExam(
           token, userId, parsedBody.sessionId, testVersion, includeEnglishSimulation, parsedBody.examAction ?? 'resume', traceId
         );
+        const limits = await loadExamLimits(token, userId, testVersion, traceId);
         const exam = start.exam;
         let responseText: string;
         let nextItemId: string | null;
@@ -2440,13 +2585,13 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           nextItemId = null;
           nextQuestion = prompt;
           examStage = section;
-          const intro = await buildStandardInterviewIntro(start, preferredLanguageCode, includeEnglishSimulation);
+          const intro = await buildStandardInterviewIntro(start, preferredLanguageCode, includeEnglishSimulation, limits);
           assistantSegments = [intro.icebreaker, intro.facts, englishTaskMessage(section, prompt, promptIndex)];
           responseText = assistantSegments.join('\n\n');
         } else {
           const first = getItem(exam.question_ids[exam.current_index], testVersion);
           if (!first) throw new Error('The Standard Interview has no current question.');
-          const intro = await buildStandardInterviewIntro(start, preferredLanguageCode, includeEnglishSimulation);
+          const intro = await buildStandardInterviewIntro(start, preferredLanguageCode, includeEnglishSimulation, limits);
           examIntro = intro;
           examStage = 'none';
           if (intro.kind === 'resume') {
@@ -2807,7 +2952,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             const incorrect = examProgress.exam?.incorrect_count ?? 0;
             const scored = correct + incorrect;
             const accuracy = scored ? Math.round((correct / scored) * 100) : 0;
-            const passAt = examProgress.exam?.test_version === '2008' ? 6 : 12;
+            const passAt = (await loadExamLimits(
+              token, userId, examProgress.exam?.test_version ?? testVersion, traceId,
+            )).passMark;
             const summary = await turnInterpreter.generateCompletionSummary({
               correct,
               incorrect,
