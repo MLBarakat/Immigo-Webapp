@@ -325,5 +325,129 @@
       "strong": "Forte",
       "veryStrong": "Très forte"
     }
+  },
+  "onboarding": {
+    "step": "Étape {{current}} sur {{total}}",
+    "welcome": {
+      "title": "Commençons",
+      "lead": "Répondez à quelques questions pour adapter la pratique à la date de votre entretien, à votre temps et à ce que vous savez déjà.",
+      "benefits": {
+        "pace": "Un rythme adapté à votre entretien",
+        "feedback": "Des retours clairs pour chaque réponse",
+        "progress": "Voyez ce que vous maîtrisez"
+      },
+      "start": "Commençons",
+      "footnote": "Vous pouvez modifier ces réponses à tout moment."
+    },
+    "goal": {
+      "header": "Objectif d’apprentissage",
+      "intro": "Répondez à quatre questions rapides pour démarrer au bon niveau.",
+      "progress": "{{answered}} sur {{total}} répondues",
+      "questions": {
+        "goal": {
+          "text": "Quel est votre objectif principal ?",
+          "short": "Objectif principal",
+          "options": {
+            "pass_interview": "Réussir mon entretien",
+            "learn_civics": "Apprendre les questions de civisme",
+            "practice_english": "Pratiquer l’anglais pour l’entretien",
+            "build_confidence": "Me sentir calme et confiant"
+          }
+        },
+        "timing": {
+          "text": "Quand est votre entretien ?",
+          "short": "Date de l’entretien",
+          "options": {
+            "within_1_month": "Dans un mois",
+            "one_to_three_months": "Dans 1 à 3 mois",
+            "over_3_months": "Plus de 3 mois",
+            "awaiting_notice": "J’attends ma convocation"
+          }
+        },
+        "civics": {
+          "text": "Combien de réponses de civisme connaissez-vous ?",
+          "short": "Réponses de civisme",
+          "options": {
+            "almost_none": "Presque aucune",
+            "some": "Quelques-unes",
+            "most": "La plupart",
+            "nearly_all": "Presque toutes"
+          }
+        },
+        "english": {
+          "text": "À quel point êtes-vous à l’aise en anglais parlé ?",
+          "short": "Anglais parlé",
+          "options": {
+            "just_starting": "Je commence",
+            "slow_simple": "Je comprends l’anglais simple et lent",
+            "conversational": "Je peux tenir une conversation",
+            "fluent": "Je suis courant"
+          }
+        }
+      },
+      "optional": {
+        "badge": "Facultatif",
+        "title": "Assurez-vous d’étudier les bonnes questions",
+        "subtitle": "Ces réponses sont facultatives. Vous pouvez les modifier plus tard."
+      },
+      "filing": {
+        "text": "Quand avez-vous déposé le formulaire N-400 ?",
+        "short": "Dépôt N-400",
+        "options": {
+          "before_2025_10_20": "Avant le 20 octobre 2025",
+          "on_or_after_2025_10_20": "Le 20 octobre 2025 ou après",
+          "not_filed": "Je ne l’ai pas encore déposé",
+          "unsure": "Je ne sais pas"
+        },
+        "insight": {
+          "before_2025_10_20": "Vous préparerez le test de civisme de 2008 : 10 questions sur 100, avec 6 bonnes réponses pour réussir. Check your USCIS notices for your situation.",
+          "before_2025_10_20_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "on_or_after_2025_10_20": "Vous préparerez le test de civisme de 2025 : 20 questions sur 128, avec 12 bonnes réponses pour réussir. Check your USCIS notices for your situation.",
+          "on_or_after_2025_10_20_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "not_filed": "Vous préparerez le test de civisme de 2025 : 20 questions sur 128, avec 12 bonnes réponses pour réussir. Check your USCIS notices for your situation.",
+          "not_filed_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "unsure": "Vérifiez la date de réception sur votre avis I-797C. D’ici là, l’application vous prépare au test de 2025. Check your USCIS notices for your situation.",
+          "unsure_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf"
+        }
+      },
+      "exception": {
+        "text": "Une de ces situations vous concerne-t-elle ?",
+        "hint": "Votre âge et vos années de titulaire de carte verte au moment du dépôt.",
+        "short": "Exceptions",
+        "options": {
+          "exception_50_20": "50 ans ou plus, carte verte depuis 20 ans ou plus",
+          "exception_55_15": "55 ans ou plus, carte verte depuis 15 ans ou plus",
+          "special_65_20": "65 ans ou plus, carte verte depuis 20 ans ou plus",
+          "none": "Aucune de ces situations"
+        },
+        "insight": {
+          "exception_50_20": "L’exception 50/20 supprime l’examen d’anglais ; le civisme peut être passé dans votre langue. Check your USCIS notices for your situation.",
+          "exception_50_20_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations",
+          "exception_55_15": "L’exception 55/15 supprime l’examen d’anglais ; le civisme peut être passé dans votre langue. Check your USCIS notices for your situation.",
+          "exception_55_15_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations",
+          "special_65_20": "L’exception 65/20 limite l’étude à 20 questions de civisme et permet de passer le test dans votre langue. Check your USCIS notices for your situation.",
+          "special_65_20_source": "USCIS 65/20 special consideration: https://uscis.gov/citizenship-resource-center/civics-test-2020-version/civics-questions-and-answers-for-the-6520-special-consideration",
+          "none": "Aucune exception ne modifie les examens d’anglais ou de civisme. Check your USCIS notices for your situation.",
+          "none_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations"
+        }
+      },
+      "change": "Modifier",
+      "continue": "Continuer",
+      "skip": "Passer pour l’instant"
+    },
+    "mode": {
+      "header": "Choisissez votre mode d’apprentissage",
+      "recommendedPill": "Recommandé pour vous",
+      "basedOn": "Selon vos réponses",
+      "chips": {
+        "standard": "Entretien standard",
+        "practice": "Pratique",
+        "study": "Étude"
+      },
+      "englishNote": "Vos réponses peuvent vous exempter de l’examen d’anglais.",
+      "continue": "Continuer",
+      "skip": "Passer pour l’instant",
+      "loadError": "Impossible de charger votre plan. Vous pouvez quand même choisir un mode."
+    }
   }
 }

@@ -325,5 +325,129 @@
       "strong": "قوية",
       "veryStrong": "قوية جدًا"
     }
+  },
+  "onboarding": {
+    "step": "الخطوة {{current}} من {{total}}",
+    "welcome": {
+      "title": "لنبدأ",
+      "lead": "أجب عن بعض الأسئلة ليكون التدريب مناسبًا لموعد مقابلتك ووقتك وما تعرفه بالفعل.",
+      "benefits": {
+        "pace": "وتيرة تناسب موعد مقابلتك",
+        "feedback": "ملاحظات واضحة بعد كل إجابة",
+        "progress": "تابع ما أتقنته"
+      },
+      "start": "لنبدأ",
+      "footnote": "يمكنك تغيير هذه الإجابات في أي وقت."
+    },
+    "goal": {
+      "header": "هدف التعلّم",
+      "intro": "أجب عن أربعة أسئلة سريعة ليبدأ خطتك من النقطة المناسبة.",
+      "progress": "{{answered}} من {{total}} تمت الإجابة عنها",
+      "questions": {
+        "goal": {
+          "text": "ما هدفك الرئيسي؟",
+          "short": "الهدف الرئيسي",
+          "options": {
+            "pass_interview": "اجتياز المقابلة القادمة",
+            "learn_civics": "تعلّم أسئلة الجنسية",
+            "practice_english": "ممارسة الإنجليزية للمقابلة",
+            "build_confidence": "الشعور بالهدوء والثقة"
+          }
+        },
+        "timing": {
+          "text": "متى موعد مقابلتك؟",
+          "short": "موعد المقابلة",
+          "options": {
+            "within_1_month": "خلال شهر",
+            "one_to_three_months": "خلال ١–٣ أشهر",
+            "over_3_months": "أكثر من ثلاثة أشهر",
+            "awaiting_notice": "أنتظر إشعار المقابلة"
+          }
+        },
+        "civics": {
+          "text": "كم عدد إجابات الجنسية التي تعرفها؟",
+          "short": "إجابات الجنسية",
+          "options": {
+            "almost_none": "لا أعرف تقريبًا أيًا منها",
+            "some": "بعضها",
+            "most": "معظمها",
+            "nearly_all": "تقريبًا كلها"
+          }
+        },
+        "english": {
+          "text": "كم تشعر بالراحة في الإنجليزية المحكية؟",
+          "short": "الإنجليزية المحكية",
+          "options": {
+            "just_starting": "أنا فقط بدأت",
+            "slow_simple": "أفهم الإنجليزية البسيطة البطيئة",
+            "conversational": "أستطيع إجراء محادثة",
+            "fluent": "أنا بطلاقة"
+          }
+        }
+      },
+      "optional": {
+        "badge": "اختياري",
+        "title": "تأكد من دراسة الأسئلة الصحيحة",
+        "subtitle": "هذه الإجابات اختيارية ويمكنك تغييرها لاحقًا."
+      },
+      "filing": {
+        "text": "متى قدمت طلب N-400؟",
+        "short": "تقديم N-400",
+        "options": {
+          "before_2025_10_20": "قبل ٢٠ أكتوبر ٢٠٢٥",
+          "on_or_after_2025_10_20": "في ٢٠ أكتوبر ٢٠٢٥ أو بعده",
+          "not_filed": "لم أقدمه بعد",
+          "unsure": "لست متأكدًا"
+        },
+        "insight": {
+          "before_2025_10_20": "ستستعد لاختبار الجنسية لعام ٢٠٠٨: ١٠ أسئلة من ١٠٠، و٦ إجابات صحيحة للنجاح. Check your USCIS notices for your situation.",
+          "before_2025_10_20_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "on_or_after_2025_10_20": "ستستعد لاختبار الجنسية لعام ٢٠٢٥: ٢٠ سؤالًا من ١٢٨، و١٢ إجابة صحيحة للنجاح. Check your USCIS notices for your situation.",
+          "on_or_after_2025_10_20_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "not_filed": "ستستعد لاختبار الجنسية لعام ٢٠٢٥: ٢٠ سؤالًا من ١٢٨، و١٢ إجابة صحيحة للنجاح. Check your USCIS notices for your situation.",
+          "not_filed_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "unsure": "تحقق من تاريخ الاستلام في إشعار الاستلام I-797C. حتى ذلك الحين، يستعد التطبيق لاختبار ٢٠٢٥. Check your USCIS notices for your situation.",
+          "unsure_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf"
+        }
+      },
+      "exception": {
+        "text": "هل تنطبق عليك أي من هذه الحالات؟",
+        "hint": "عمرك وسنوات حملك للبطاقة الخضراء عند التقديم.",
+        "short": "الاستثناءات",
+        "options": {
+          "exception_50_20": "٥٠ عامًا أو أكثر، بطاقة خضراء لأكثر من ٢٠ عامًا",
+          "exception_55_15": "٥٥ عامًا أو أكثر، بطاقة خضراء لأكثر من ١٥ عامًا",
+          "special_65_20": "٦٥ عامًا أو أكثر، بطاقة خضراء لأكثر من ٢٠ عامًا",
+          "none": "لا ينطبق أي منها"
+        },
+        "insight": {
+          "exception_50_20": "استثناء ٥٠/٢٠ يعني عدم وجود اختبار إنجليزية؛ يمكن أداء الجنسية بلغتك. Check your USCIS notices for your situation.",
+          "exception_50_20_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations",
+          "exception_55_15": "استثناء ٥٥/١٥ يعني عدم وجود اختبار إنجليزية؛ يمكن أداء الجنسية بلغتك. Check your USCIS notices for your situation.",
+          "exception_55_15_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations",
+          "special_65_20": "استثناء ٦٥/٢٠ يعني دراسة ٢٠ سؤالًا فقط للجنسية ويمكن أداء الاختبار بلغتك. Check your USCIS notices for your situation.",
+          "special_65_20_source": "USCIS 65/20 special consideration: https://uscis.gov/citizenship-resource-center/civics-test-2020-version/civics-questions-and-answers-for-the-6520-special-consideration",
+          "none": "لا يوجد استثناء يغيّر اختبار الإنجليزية أو الجنسية. Check your USCIS notices for your situation.",
+          "none_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations"
+        }
+      },
+      "change": "تغيير",
+      "continue": "متابعة",
+      "skip": "تخطٍّ الآن"
+    },
+    "mode": {
+      "header": "اختر نمط التعلّم",
+      "recommendedPill": "موصى به لك",
+      "basedOn": "بناءً على إجاباتك",
+      "chips": {
+        "standard": "مقابلة قياسية",
+        "practice": "تدريب",
+        "study": "دراسة"
+      },
+      "englishNote": "قد تعفي إجاباتك من اختبار الإنجليزية.",
+      "continue": "متابعة",
+      "skip": "تخطٍّ الآن",
+      "loadError": "تعذّر تحميل خطتك. لا يزال بإمكانك اختيار نمط."
+    }
   }
 }

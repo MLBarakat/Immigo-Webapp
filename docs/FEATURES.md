@@ -451,9 +451,9 @@ This registry is the contract between the product, the tests, and every AI codin
 ## F-17 — Learner profile and unified recommendation engine
 
 **Status:** active  
-**Entry points:** `docs/plans/PLAN-REC-01.md`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/mock-exam-selector.ts`, `amplify/functions/aggregateSession/reportFormat.ts`, `amplify/functions/shared/recommendation/index.ts`, `amplify/functions/shared/recommendation/io/`, `amplify/functions/recommendation/handler.ts`
+**Entry points:** `docs/plans/PLAN-REC-01.md`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/mock-exam-selector.ts`, `amplify/functions/aggregateSession/reportFormat.ts`, `amplify/functions/shared/recommendation/index.ts`, `amplify/functions/shared/recommendation/io/`, `amplify/functions/recommendation/handler.ts`, `src/components/onboarding/icons/index.ts`, `src/components/onboarding/optionConfig.ts`, `src/components/onboarding/LearningGoalStep.tsx`, `src/components/onboarding/LearningOnboardingShell.tsx`
 
-This feature is registered in PR-01. D-01 was resolved in PR-F: the deployment shape is a dedicated `recommendation` Lambda with `POST /recommendations`, while the engine core stays shared in-process for the shadow hooks in the legacy Lambdas. The first PR-F deployment uses `RECOMMENDATION_ENGINE_MODE=shadow`; legacy decisions stay user-visible until the documented shadow exit review approves switching to `on`. ADR 0006 records the architecture.
+This feature is registered in PR-01. PR-G1 adds the unwired onboarding building blocks: local icon components, shared option config, processed artwork, four-locale copy, and the layout/question components. D-01 was resolved in PR-F: the deployment shape is a dedicated `recommendation` Lambda with `POST /recommendations`, while the engine core stays shared in-process for the shadow hooks in the legacy Lambdas. The first PR-F deployment uses `RECOMMENDATION_ENGINE_MODE=shadow`; legacy decisions stay user-visible until the documented shadow exit review approves switching to `on`. ADR 0006 records the architecture.
 
 **Invariants**
 
@@ -470,7 +470,7 @@ This feature is registered in PR-01. D-01 was resolved in PR-F: the deployment s
 - In shadow mode the legacy decision remains user-visible; diff logs contain only codes and a hashed user id, never profile values, plan JSON, item text or transcripts.
 - PR-F first deployment uses `RECOMMENDATION_ENGINE_MODE=shadow`; switching to `on` requires the documented seven-day shadow exit review.
 
-**Tests:** `amplify/functions/transcript/__tests__/mode-onboarding.test.ts`, `amplify/functions/transcript/turn/__tests__/mock-exam-selector.test.ts`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/snapshotBuilder.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/persistence.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/render.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/shadow.test.ts`, `amplify/functions/recommendation/__tests__/handler.test.ts`
+**Tests:** `amplify/functions/transcript/__tests__/mode-onboarding.test.ts`, `amplify/functions/transcript/turn/__tests__/mock-exam-selector.test.ts`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/snapshotBuilder.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/persistence.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/render.test.ts`, `amplify/functions/shared/recommendation/io/__tests__/shadow.test.ts`, `amplify/functions/recommendation/__tests__/handler.test.ts`, `src/components/onboarding/__tests__/onboardingIcons.test.tsx`, `src/components/onboarding/__tests__/LearningGoalStep.test.tsx`, `src/components/onboarding/__tests__/LearningOnboardingShell.test.tsx`
 
 ---
 

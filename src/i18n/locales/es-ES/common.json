@@ -327,5 +327,129 @@
       "strong": "Fuerte",
       "veryStrong": "Muy fuerte"
     }
+  },
+  "onboarding": {
+    "step": "Paso {{current}} de {{total}}",
+    "welcome": {
+      "title": "Empecemos",
+      "lead": "Responde unas preguntas para que tu práctica se ajuste a la fecha de tu entrevista, tu tiempo y lo que ya sabes.",
+      "benefits": {
+        "pace": "Un ritmo acorde a tu fecha de entrevista",
+        "feedback": "Comentarios claros en cada respuesta",
+        "progress": "Mira lo que ya dominas"
+      },
+      "start": "Empecemos",
+      "footnote": "Puedes cambiar estas respuestas cuando quieras."
+    },
+    "goal": {
+      "header": "Objetivo de aprendizaje",
+      "intro": "Responde cuatro preguntas rápidas para que tu plan comience en el punto adecuado.",
+      "progress": "{{answered}} de {{total}} respondidas",
+      "questions": {
+        "goal": {
+          "text": "¿Cuál es tu objetivo principal?",
+          "short": "Objetivo principal",
+          "options": {
+            "pass_interview": "Aprobar mi próxima entrevista",
+            "learn_civics": "Aprender las preguntas de civismo",
+            "practice_english": "Practicar inglés para la entrevista",
+            "build_confidence": "Sentirme tranquilo y seguro"
+          }
+        },
+        "timing": {
+          "text": "¿Cuándo es tu entrevista?",
+          "short": "Fecha de la entrevista",
+          "options": {
+            "within_1_month": "En un mes",
+            "one_to_three_months": "En 1–3 meses",
+            "over_3_months": "Más de 3 meses",
+            "awaiting_notice": "Espero la notificación"
+          }
+        },
+        "civics": {
+          "text": "¿Cuántas respuestas de civismo conoces?",
+          "short": "Respuestas de civismo",
+          "options": {
+            "almost_none": "Casi ninguna",
+            "some": "Algunas",
+            "most": "La mayoría",
+            "nearly_all": "Casi todas"
+          }
+        },
+        "english": {
+          "text": "¿Qué tan cómodo te sientes hablando inglés?",
+          "short": "Inglés hablado",
+          "options": {
+            "just_starting": "Estoy empezando",
+            "slow_simple": "Entiendo inglés lento y sencillo",
+            "conversational": "Puedo mantener una conversación",
+            "fluent": "Soy fluido"
+          }
+        }
+      },
+      "optional": {
+        "badge": "Opcional",
+        "title": "Asegúrate de estudiar las preguntas correctas",
+        "subtitle": "Estas respuestas son opcionales. Puedes cambiarlas después."
+      },
+      "filing": {
+        "text": "¿Cuándo presentaste el N-400?",
+        "short": "Presentación del N-400",
+        "options": {
+          "before_2025_10_20": "Antes del 20 de octubre de 2025",
+          "on_or_after_2025_10_20": "El 20 de octubre de 2025 o después",
+          "not_filed": "Aún no lo he presentado",
+          "unsure": "No estoy seguro"
+        },
+        "insight": {
+          "before_2025_10_20": "Te prepararás para el examen de civismo de 2008: 10 preguntas de 100, con 6 correctas para aprobar. Check your USCIS notices for your situation.",
+          "before_2025_10_20_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "on_or_after_2025_10_20": "Te prepararás para el examen de civismo de 2025: 20 preguntas de 128, con 12 correctas para aprobar. Check your USCIS notices for your situation.",
+          "on_or_after_2025_10_20_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "not_filed": "Te prepararás para el examen de civismo de 2025: 20 preguntas de 128, con 12 correctas para aprobar. Check your USCIS notices for your situation.",
+          "not_filed_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "unsure": "Revisa la fecha de recepción en tu aviso I-797C. Hasta entonces, la app te prepara para el examen de 2025. Check your USCIS notices for your situation.",
+          "unsure_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf"
+        }
+      },
+      "exception": {
+        "text": "¿Aplica alguna de estas situaciones?",
+        "hint": "Tu edad y los años como residente permanente al presentar la solicitud.",
+        "short": "Excepciones",
+        "options": {
+          "exception_50_20": "50 años o más, tarjeta verde de 20+ años",
+          "exception_55_15": "55 años o más, tarjeta verde de 15+ años",
+          "special_65_20": "65 años o más, tarjeta verde de 20+ años",
+          "none": "Ninguna de estas"
+        },
+        "insight": {
+          "exception_50_20": "La excepción 50/20 elimina el examen de inglés; civismo puede hacerse en tu idioma. Check your USCIS notices for your situation.",
+          "exception_50_20_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations",
+          "exception_55_15": "La excepción 55/15 elimina el examen de inglés; civismo puede hacerse en tu idioma. Check your USCIS notices for your situation.",
+          "exception_55_15_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations",
+          "special_65_20": "La excepción 65/20 reduce el estudio a 20 preguntas de civismo y permite hacer el examen en tu idioma. Check your USCIS notices for your situation.",
+          "special_65_20_source": "USCIS 65/20 special consideration: https://uscis.gov/citizenship-resource-center/civics-test-2020-version/civics-questions-and-answers-for-the-6520-special-consideration",
+          "none": "Ninguna excepción cambia el examen de inglés o civismo. Check your USCIS notices for your situation.",
+          "none_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations"
+        }
+      },
+      "change": "Cambiar",
+      "continue": "Continuar",
+      "skip": "Omitir por ahora"
+    },
+    "mode": {
+      "header": "Elige tu modo de aprendizaje",
+      "recommendedPill": "Recomendado para ti",
+      "basedOn": "Según tus respuestas",
+      "chips": {
+        "standard": "Entrevista estándar",
+        "practice": "Práctica",
+        "study": "Estudio"
+      },
+      "englishNote": "Tus respuestas pueden eximirte del examen de inglés.",
+      "continue": "Continuar",
+      "skip": "Omitir por ahora",
+      "loadError": "No pudimos cargar tu plan. Aún puedes elegir un modo."
+    }
   }
 }

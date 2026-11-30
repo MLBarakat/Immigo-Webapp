@@ -672,7 +672,11 @@
         "amplify/functions/shared/recommendation/io/persistence.ts",
         "amplify/functions/shared/recommendation/io/render.ts",
         "amplify/functions/shared/recommendation/io/shadow.ts",
-        "amplify/functions/recommendation/handler.ts"
+        "amplify/functions/recommendation/handler.ts",
+        "src/components/onboarding/icons/index.ts",
+        "src/components/onboarding/optionConfig.ts",
+        "src/components/onboarding/LearningGoalStep.tsx",
+        "src/components/onboarding/LearningOnboardingShell.tsx"
       ],
       "tests": [
         "amplify/functions/transcript/__tests__/mode-onboarding.test.ts",
@@ -682,7 +686,10 @@
         "amplify/functions/shared/recommendation/io/__tests__/persistence.test.ts",
         "amplify/functions/shared/recommendation/io/__tests__/render.test.ts",
         "amplify/functions/shared/recommendation/io/__tests__/shadow.test.ts",
-        "amplify/functions/recommendation/__tests__/handler.test.ts"
+        "amplify/functions/recommendation/__tests__/handler.test.ts",
+        "src/components/onboarding/__tests__/onboardingIcons.test.tsx",
+        "src/components/onboarding/__tests__/LearningGoalStep.test.tsx",
+        "src/components/onboarding/__tests__/LearningOnboardingShell.test.tsx"
       ],
       "invariants": [
         "One engine module is the only producer of recommendations; legacy paths are retired only after parity, the shadow exit criteria and explicit approval.",

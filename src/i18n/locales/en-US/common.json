@@ -377,5 +377,129 @@
       "strong": "Strong",
       "veryStrong": "Very Strong"
     }
+  },
+  "onboarding": {
+    "step": "Step {{current}} of {{total}}",
+    "welcome": {
+      "title": "Let's get started",
+      "lead": "Answer a few questions so your practice fits your interview date, your time, and what you already know.",
+      "benefits": {
+        "pace": "A pace that fits your interview date",
+        "feedback": "Clear feedback on every answer",
+        "progress": "See what you've mastered"
+      },
+      "start": "Let's get started",
+      "footnote": "You can change these answers anytime."
+    },
+    "goal": {
+      "header": "Learning Goal",
+      "intro": "Answer four quick questions so your plan starts in the right place.",
+      "progress": "{{answered}} of {{total}} answered",
+      "questions": {
+        "goal": {
+          "text": "What's your main goal?",
+          "short": "Main goal",
+          "options": {
+            "pass_interview": "Pass my upcoming interview",
+            "learn_civics": "Learn the civics questions",
+            "practice_english": "Practice my English for the interview",
+            "build_confidence": "Feel calm and confident"
+          }
+        },
+        "timing": {
+          "text": "When is your interview?",
+          "short": "Interview timing",
+          "options": {
+            "within_1_month": "Within a month",
+            "one_to_three_months": "In 1–3 months",
+            "over_3_months": "More than 3 months away",
+            "awaiting_notice": "Waiting for my interview notice"
+          }
+        },
+        "civics": {
+          "text": "How many civics answers do you know?",
+          "short": "Civics answers",
+          "options": {
+            "almost_none": "Almost none yet",
+            "some": "Some of them",
+            "most": "Most of them",
+            "nearly_all": "Nearly all of them"
+          }
+        },
+        "english": {
+          "text": "How comfortable is your spoken English?",
+          "short": "Spoken English",
+          "options": {
+            "just_starting": "I'm just starting",
+            "slow_simple": "I understand slow, simple English",
+            "conversational": "I can hold a conversation",
+            "fluent": "I'm fluent"
+          }
+        }
+      },
+      "optional": {
+        "badge": "Optional",
+        "title": "Make sure you study the right questions",
+        "subtitle": "These answers are optional. You can change them later."
+      },
+      "filing": {
+        "text": "When did you file your N-400?",
+        "short": "N-400 filing",
+        "options": {
+          "before_2025_10_20": "Before Oct 20, 2025",
+          "on_or_after_2025_10_20": "On or after Oct 20, 2025",
+          "not_filed": "I haven't filed yet",
+          "unsure": "I'm not sure"
+        },
+        "insight": {
+          "before_2025_10_20": "You'll prepare for the 2008 civics test: 10 questions asked from 100, with 6 correct to pass. Check your USCIS notices for your situation.",
+          "before_2025_10_20_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "on_or_after_2025_10_20": "You'll prepare for the 2025 civics test: 20 questions asked from 128, with 12 correct to pass. Check your USCIS notices for your situation.",
+          "on_or_after_2025_10_20_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "not_filed": "You'll prepare for the 2025 civics test: 20 questions asked from 128, with 12 correct to pass. Check your USCIS notices for your situation.",
+          "not_filed_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf",
+          "unsure": "Check the received date on your receipt notice (Form I-797C). Until then, the app prepares you for the 2025 civics test. Check your USCIS notices for your situation.",
+          "unsure_source": "USCIS Policy Alert PA-2025-24 (2025-10-20): https://assets.aila.org/files/ab17cc26-aba7-4739-b133-399c882761bc/25102104.pdf"
+        }
+      },
+      "exception": {
+        "text": "Do any of these apply to you?",
+        "hint": "Your age, and years as a green card holder, when you filed.",
+        "short": "Exceptions",
+        "options": {
+          "exception_50_20": "50 or older, green card for 20+ years",
+          "exception_55_15": "55 or older, green card for 15+ years",
+          "special_65_20": "65 or older, green card for 20+ years",
+          "none": "None of these"
+        },
+        "insight": {
+          "exception_50_20": "The 50/20 exception means no English test; civics can be taken in your language. Check your USCIS notices for your situation.",
+          "exception_50_20_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations",
+          "exception_55_15": "The 55/15 exception means no English test; civics can be taken in your language. Check your USCIS notices for your situation.",
+          "exception_55_15_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations",
+          "special_65_20": "The 65/20 exception means only 20 civics questions to study and the test can be taken in your language. Check your USCIS notices for your situation.",
+          "special_65_20_source": "USCIS 65/20 special consideration: https://uscis.gov/citizenship-resource-center/civics-test-2020-version/civics-questions-and-answers-for-the-6520-special-consideration",
+          "none": "No exception changes the English or civics test. Check your USCIS notices for your situation.",
+          "none_source": "USCIS Exceptions & Accommodations: https://uscis.gov/us-citizenship/citizenship-through-naturalization/exceptions-and-accommodations"
+        }
+      },
+      "change": "Change",
+      "continue": "Continue",
+      "skip": "Skip for now"
+    },
+    "mode": {
+      "header": "Choose Your Learning Mode",
+      "recommendedPill": "Recommended for you",
+      "basedOn": "Based on your answers",
+      "chips": {
+        "standard": "Standard Interview",
+        "practice": "Practice",
+        "study": "Study"
+      },
+      "englishNote": "Your answers may exempt you from the English test.",
+      "continue": "Continue",
+      "skip": "Skip for now",
+      "loadError": "We couldn't load your plan. You can still choose a mode."
+    }
   }
 }
