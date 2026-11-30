@@ -264,6 +264,7 @@
       "finishCardTitle": "لقد انتهيت الآن",
       "finishCardDescription": "ابدأ {{mode}} لممارسة ما راجعته.",
       "startRecommendedPath": "ابدأ المسار الموصى به",
+      "recommendedForYou": "موصى به لك",
       "maybeLater": "في وقت لاحق",
       "modes": {
         "standard": "المقابلة القياسية",

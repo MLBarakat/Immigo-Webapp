@@ -50,8 +50,8 @@ describe('PLAN-REC-01 PR-02 — legacy recommendation characterization', () => {
     expect(recommendationReason('practice', 'unsupported-locale')).toBe(recommendationReason('practice', 'en-US'));
   });
 
-  it('L-04 pins the hard-coded Practice recommendation fed to the completion-summary prompt', () => {
-    const prompt = buildCompletionSummaryPrompt({
+  it('L-04 pins that the completion-summary prompt receives no recommendation input', () => {
+    const facts = {
       correct: 6,
       incorrect: 4,
       total: 10,
@@ -59,9 +59,10 @@ describe('PLAN-REC-01 PR-02 — legacy recommendation characterization', () => {
       passAt: 6,
       passedAtQuestion: 9,
       thresholdReached: true,
-      recommendedMode: 'Practice Mode',
-    });
-    expect(prompt.user).toContain('Recommended next step: Practice Mode');
+    };
+    const prompt = buildCompletionSummaryPrompt(facts);
+    expect(prompt.user).not.toContain('Recommended next step');
+    expect(prompt.user).not.toContain('Practice Mode');
     expect(prompt.system).toContain('Do not recommend a mode, report, next step, decision, or goal.');
   });
 

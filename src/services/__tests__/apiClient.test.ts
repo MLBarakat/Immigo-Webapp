@@ -53,6 +53,41 @@ describe('ApiClient active route contracts', () => {
     ).resolves.toEqual(examReview);
   });
 
+  it('keeps the optional engine recommended choice on an exam review', async () => {
+    const examReview = {
+      report: 'Civics practice result.',
+      feedback: {
+        summary: 'You answered one question correctly.',
+        strengths: ['Strong recall'],
+        suggestions: ['Review the Constitution'],
+        recommendedMode: 'study',
+        recommendationReason: 'The plan suggests a guided review.',
+        recommendedChoice: 'study',
+      },
+      scorecard: {
+        testVersion: '2020',
+        civics: {
+          correct: 1,
+          incorrect: 0,
+          total: 1,
+          accuracyPercent: 100,
+          passAt: 12,
+          thresholdReached: false,
+        },
+        english: { included: false, readingPassed: null, writingPassed: null },
+      },
+      questionOutcomes: [],
+      suggestedFocus: [],
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(examReview), { status: 200 }),
+    ));
+
+    await expect(
+      new ApiClient('token', 'https://api.example.test').getMockExamFeedback('exam-1', 'en-US'),
+    ).resolves.toEqual(examReview);
+  });
+
   it('rejects an incomplete exam scorecard instead of rendering unvalidated data', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
       new Response(JSON.stringify({

@@ -33,6 +33,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function actionMatchesDecision(action: unknown, choice: MockExamReviewDecisionChoice): boolean {
+  if (!isRecord(action) || typeof action.id !== 'string' || typeof action.type !== 'string') return false;
+  const params = isRecord(action.params) ? action.params : {};
+  if (choice === 'practice') {
+    return action.type === 'review_due'
+      || (action.type === 'start_mode' && params.mode === 'practice');
+  }
+  if (choice === 'study') {
+    return action.type === 'start_mode' && params.mode === 'study';
+  }
+  if (choice === 'new_interview') {
+    return action.type === 'take_mock_interview' || action.type === 'resume_mock_interview';
+  }
+  return false;
+}
+
 function mapDecision(value: unknown): MockExamReviewDecision | null {
   if (!isRecord(value)) {
     throw new Error('The saved interview decision is incomplete.');
@@ -177,6 +193,61 @@ export class MockExamService {
         error: String(error),
       });
       throw error;
+    }
+  }
+
+  /**
+   * F-17 PR-14a: the review response carries the engine's recommended choice,
+   * and the persisted snapshot carries its action ids. Recording here keeps the
+   * existing review contract and uses the same owner-scoped RLS boundary as the
+   * decision itself. Telemetry is best-effort and never blocks the decision.
+   */
+  static async recordRecommendationEventForDecision(
+    userId: string,
+    choice: MockExamReviewDecisionChoice,
+    recommendedChoice: MockExamReviewDecisionChoice | undefined,
+  ): Promise<{ recorded: boolean }> {
+    if (!userId || !recommendedChoice || recommendedChoice === 'review_answers') {
+      return { recorded: false };
+    }
+    try {
+      const supabase = getSupabaseClient();
+      const { data: snapshot, error: snapshotError } = await supabase
+        .from('learner_progress_snapshots')
+        .select('id,plan')
+        .eq('user_id', userId)
+        .eq('trigger', 'mock_exam_complete')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (snapshotError) throw snapshotError;
+      if (!snapshot || typeof snapshot.id !== 'string' || !isRecord(snapshot.plan)) {
+        return { recorded: false };
+      }
+      const actions = [
+        snapshot.plan.primary,
+        ...(Array.isArray(snapshot.plan.secondary) ? snapshot.plan.secondary : []),
+      ];
+      const action = actions.find(candidate => actionMatchesDecision(candidate, choice));
+      if (!action || !isRecord(action) || typeof action.id !== 'string' || typeof action.type !== 'string') {
+        return { recorded: false };
+      }
+      const event = choice === recommendedChoice ? 'accepted' : 'overridden';
+      const { error } = await supabase.from('recommendation_events').insert({
+        user_id: userId,
+        snapshot_id: snapshot.id,
+        action_id: action.id,
+        action_type: action.type,
+        event,
+        surface: 'exam_review',
+      });
+      if (error) throw error;
+      return { recorded: true };
+    } catch (error) {
+      logger.error('Could not record the engine review decision event.', undefined, {
+        error: String(error),
+      });
+      return { recorded: false };
     }
   }
 }

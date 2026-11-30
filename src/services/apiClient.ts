@@ -41,6 +41,8 @@ export interface MockExamFeedback {
   suggestions: string[];
   recommendedMode: 'practice' | 'study';
   recommendationReason: string;
+  /** Optional engine-owned choice; absent in off/shadow modes. */
+  recommendedChoice?: MockExamReviewDecisionChoice;
 }
 
 export interface MockExamReviewScorecard {
@@ -625,6 +627,14 @@ export class ApiClient {
       || !isMockExamQuestionOutcomes(data.questionOutcomes)) {
       throw new ApiError('The exam review response was incomplete.', 500, data);
     }
+    const recommendedChoice = feedback.recommendedChoice;
+    if (recommendedChoice !== undefined
+      && recommendedChoice !== 'practice'
+      && recommendedChoice !== 'study'
+      && recommendedChoice !== 'new_interview'
+      && recommendedChoice !== 'finish_for_now') {
+      throw new ApiError('The exam review response was incomplete.', 500, data);
+    }
     return {
       report: data.report,
       feedback: {
@@ -633,6 +643,7 @@ export class ApiClient {
         suggestions: feedback.suggestions,
         recommendedMode: feedback.recommendedMode,
         recommendationReason: feedback.recommendationReason,
+        ...(recommendedChoice ? { recommendedChoice } : {}),
       },
       scorecard: data.scorecard,
       questionOutcomes: data.questionOutcomes,

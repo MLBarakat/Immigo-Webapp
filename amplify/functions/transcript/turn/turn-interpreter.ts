@@ -406,7 +406,6 @@ export interface CompletionSummaryFacts {
   passedAtQuestion: number | null;
   /** Whether this attempt reached the passing threshold. */
   thresholdReached: boolean;
-  recommendedMode: string;
 }
 
 export function buildCompletionSummaryPrompt(
@@ -435,7 +434,6 @@ export function buildCompletionSummaryPrompt(
       `Passing threshold: ${facts.passAt} correct answers`,
       `Threshold reached: ${facts.thresholdReached ? 'yes' : 'no'}`,
       ...(facts.passedAtQuestion !== null ? [`Passed at question: ${facts.passedAtQuestion}`] : []),
-      `Recommended next step: ${facts.recommendedMode}`,
     ].join('\n'),
   };
 }

@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   getUser: vi.fn(),
   from: vi.fn(),
+  buildEnginePlan: vi.fn(),
+  persistPlanSnapshot: vi.fn(),
   state: {
     exam: null as Record<string, unknown> | null,
     previousExam: null as Record<string, unknown> | null,
@@ -40,11 +42,24 @@ vi.mock('@supabase/supabase-js', () => ({
   SupabaseClient: class {},
 }));
 
+vi.mock('../turn/engine-selection', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../turn/engine-selection')>(),
+  buildEnginePlan: mocks.buildEnginePlan,
+}));
+
+vi.mock('../../shared/recommendation/io/persistence', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../shared/recommendation/io/persistence')>(),
+  persistPlanSnapshot: mocks.persistPlanSnapshot,
+}));
+
+import { computePlan } from '../../shared/recommendation';
+import { createEmptyLearnerSnapshot } from '../../shared/recommendation/io/snapshotBuilder';
 import { handler } from '../handler';
-import { allItems, getFirstQuestion, getStudyCategoryTitle } from '../turn/bank';
+import { allItems, getFirstQuestion, getStudyCategories, getStudyCategoryTitle } from '../turn/bank';
 import { focusedItems, normalizeFocusCategoryId } from '../turn/focus';
 import { pickEnglishExercisePrompts } from '../english-exercises';
 import { ApiClient } from '../../../../src/services/apiClient';
+import type { RecommendationPlan } from '../../shared/recommendation/types';
 
 const FIRST_QUESTION = getFirstQuestion('2020');
 const EXAM_ID = '11111111-1111-4111-8111-111111111111';
@@ -325,6 +340,8 @@ function bedrockText(text: string) {
 describe('transcript handler — mock exam civics phase routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.RECOMMENDATION_ENGINE_MODE;
+    mocks.persistPlanSnapshot.mockResolvedValue('snapshot-1');
     process.env.SUPABASE_URL = 'https://example.supabase.co';
     process.env.SUPABASE_ANON_KEY = 'anon-key';
     mocks.state.exam = examRow();
@@ -1343,6 +1360,89 @@ describe('transcript handler — mock exam civics phase routing', () => {
     // L-01 still decides the mode; the model's recommendedMode is ignored.
     expect(body.feedback.recommendedMode).toBe('study');
     expect(body.feedback.recommendationReason).toBe('Model-authored reason.');
+  });
+
+  it('F-17 PR-14a on mode fills review facts from the plan and removes them from the model prompt', async () => {
+    process.env.RECOMMENDATION_ENGINE_MODE = 'on';
+    const category = getStudyCategories('2020')[0];
+    const base = computePlan(createEmptyLearnerSnapshot('user-1', '2026-11-29T10:00:00.000Z'));
+    const plan: RecommendationPlan = {
+      ...base,
+      primary: {
+        ...base.primary,
+        type: 'start_mode',
+        params: {
+          mode: 'study',
+          allFocusAreas: false,
+          focusCategoryIds: [category.id],
+          questionCount: 10,
+        },
+        reasons: [{ code: 'PROFILE_NEW_TO_CIVICS', params: {} }],
+      },
+      secondary: [],
+      sessionPlan: {
+        ...base.sessionPlan,
+        mode: 'study',
+        focus: { categoryIds: [category.id], all: false },
+      },
+    };
+    mocks.buildEnginePlan.mockResolvedValue(plan);
+    const items = allItems('2020').slice(0, 12);
+    mocks.state.exam = examRow({
+      status: 'completed',
+      correct_count: 4,
+      incorrect_count: 8,
+      report_markdown: 'Twelve civics answers were graded.',
+    });
+    mocks.state.answers = items.map((item, index) => ({
+      item_id: item.id,
+      verdict: index < 4 ? 'correct' : 'incorrect',
+    }));
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      summary: 'Model-authored summary.',
+      strengths: ['Model-authored strength.'],
+      suggestions: ['Model-authored suggestion.'],
+      recommendedMode: 'practice',
+      recommendationReason: 'Model-authored reason.',
+    })));
+
+    const response = await handler(examReviewEvent());
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as {
+      feedback: {
+        summary: string;
+        strengths: string[];
+        suggestions: string[];
+        recommendedMode: string;
+        recommendationReason: string;
+        recommendedChoice?: string;
+      };
+      suggestedFocus: Array<{ id: string; label: string }>;
+    };
+    expect(body.feedback).toEqual(expect.objectContaining({
+      summary: 'Model-authored summary.',
+      strengths: ['Model-authored strength.'],
+      recommendedMode: 'study',
+      recommendationReason: 'You told us civics is new for you.',
+      suggestions: ['You told us civics is new for you.'],
+      recommendedChoice: 'study',
+    }));
+    expect(body.suggestedFocus).toEqual([{ id: category.id, label: category.title }]);
+    expect(mocks.persistPlanSnapshot).toHaveBeenCalledWith(
+      expect.anything(),
+      'user-1',
+      plan,
+      'mock_exam_complete',
+      expect.any(String),
+    );
+
+    const prompts = mocks.bedrockSend.mock.calls
+      .map(([command]) => String((command as { input?: { body?: string } }).input?.body ?? ''))
+      .join('\n');
+    expect(prompts).not.toContain('recommendationReason');
+    expect(prompts).not.toContain('"suggestions"');
+    expect(prompts).not.toContain('recommendedMode');
   });
 
   it('suggests the weakest civics categories in the interview review', async () => {

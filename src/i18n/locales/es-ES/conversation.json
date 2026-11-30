@@ -264,6 +264,7 @@
       "finishCardTitle": "Has terminado por ahora",
       "finishCardDescription": "Inicia {{mode}} para seguir practicando lo que revisaste.",
       "startRecommendedPath": "Iniciar ruta recomendada",
+      "recommendedForYou": "Recomendado para ti",
       "maybeLater": "Quizás después",
       "modes": {
         "standard": "Entrevista estándar",

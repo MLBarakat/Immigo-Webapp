@@ -592,7 +592,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                           >
                             <span className="flex items-center justify-between gap-2">
                               <span className="font-semibold text-deep-navy dark:text-white">{t(titleKey)}</span>
-                              <ArrowRight className="h-4 w-4 shrink-0 text-art-blue-600 transition group-hover:translate-x-0.5 rtl:rotate-180" aria-hidden="true" />
+                              <span className="flex items-center gap-2">
+                                {review?.feedback.recommendedChoice === choice && (
+                                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-100">
+                                    {t('workspace.examReview.recommendedForYou')}
+                                  </span>
+                                )}
+                                <ArrowRight className="h-4 w-4 shrink-0 text-art-blue-600 transition group-hover:translate-x-0.5 rtl:rotate-180" aria-hidden="true" />
+                              </span>
                             </span>
                             <span className="mt-1 block text-xs leading-relaxed text-immigo-gray-600 dark:text-gray-300">{t(descriptionKey)}</span>
                           </button>

@@ -97,6 +97,22 @@ describe('FeedbackModal', () => {
     expect(screen.getByText('Good recall of the three branches')).toBeDefined();
   });
 
+  it('highlights the engine recommended choice without applying its focus automatically', () => {
+    const recommendedReview: MockExamReview = {
+      ...review,
+      feedback: { ...review.feedback, recommendedChoice: 'study' },
+    };
+    render(<FeedbackModal {...makeProps()} review={recommendedReview} showNextStep />);
+
+    expect(screen.getByText('Recommended for you')).toBeDefined();
+    const studyCard = screen.getByRole('button', { name: /Study a focus/ });
+    expect(studyCard.textContent).toContain('Recommended for you');
+    // The pill highlights only; focus selection stays a separate learner action.
+    expect(screen.queryByRole('combobox')).toBeNull();
+    fireEvent.click(studyCard);
+    expect(screen.getByRole('combobox')).toBeDefined();
+  });
+
   it('states when the passing threshold was reached', () => {
     const passedReview: MockExamReview = {
       ...review,

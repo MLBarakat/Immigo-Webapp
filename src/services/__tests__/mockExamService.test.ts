@@ -247,4 +247,90 @@ describe('MockExamService', () => {
       expect(rpc).not.toHaveBeenCalled();
     },
   );
+
+  it('records an accepted engine review event against the persisted exam snapshot', async () => {
+    const snapshotQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+      order: vi.fn(),
+      limit: vi.fn(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: {
+          id: 'snapshot-1',
+          plan: {
+            primary: { id: 'start_mode:study', type: 'start_mode', params: { mode: 'study' } },
+            secondary: [],
+          },
+        },
+        error: null,
+      }),
+    };
+    snapshotQuery.select.mockReturnValue(snapshotQuery);
+    snapshotQuery.eq.mockReturnValue(snapshotQuery);
+    snapshotQuery.order.mockReturnValue(snapshotQuery);
+    snapshotQuery.limit.mockReturnValue(snapshotQuery);
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    vi.mocked(getSupabaseClient).mockReturnValue({
+      from: vi.fn((table: string) => table === 'learner_progress_snapshots' ? snapshotQuery : { insert }),
+    } as never);
+
+    await expect(
+      MockExamService.recordRecommendationEventForDecision('user-1', 'study', 'study'),
+    ).resolves.toEqual({ recorded: true });
+    expect(snapshotQuery.eq).toHaveBeenCalledWith('trigger', 'mock_exam_complete');
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      user_id: 'user-1',
+      snapshot_id: 'snapshot-1',
+      action_id: 'start_mode:study',
+      action_type: 'start_mode',
+      event: 'accepted',
+      surface: 'exam_review',
+    }));
+  });
+
+  it('records an overridden event when the learner picks a different action', async () => {
+    const snapshotQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+      order: vi.fn(),
+      limit: vi.fn(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: {
+          id: 'snapshot-2',
+          plan: {
+            primary: { id: 'start_mode:study', type: 'start_mode', params: { mode: 'study' } },
+            secondary: [{ id: 'take_mock_interview:1', type: 'take_mock_interview', params: {} }],
+          },
+        },
+        error: null,
+      }),
+    };
+    snapshotQuery.select.mockReturnValue(snapshotQuery);
+    snapshotQuery.eq.mockReturnValue(snapshotQuery);
+    snapshotQuery.order.mockReturnValue(snapshotQuery);
+    snapshotQuery.limit.mockReturnValue(snapshotQuery);
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    vi.mocked(getSupabaseClient).mockReturnValue({
+      from: vi.fn((table: string) => table === 'learner_progress_snapshots' ? snapshotQuery : { insert }),
+    } as never);
+
+    await expect(
+      MockExamService.recordRecommendationEventForDecision('user-1', 'new_interview', 'study'),
+    ).resolves.toEqual({ recorded: true });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      snapshot_id: 'snapshot-2',
+      action_id: 'take_mock_interview:1',
+      event: 'overridden',
+    }));
+  });
+
+  it('does not record an event when the review has no engine recommendation', async () => {
+    const from = vi.fn();
+    vi.mocked(getSupabaseClient).mockReturnValue({ from } as never);
+
+    await expect(
+      MockExamService.recordRecommendationEventForDecision('user-1', 'study', undefined),
+    ).resolves.toEqual({ recorded: false });
+    expect(from).not.toHaveBeenCalled();
+  });
 });

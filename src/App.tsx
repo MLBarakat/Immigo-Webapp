@@ -380,6 +380,16 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         setFinishCardExamId(activeExamReviewId);
         setShowFinishCard(true);
       }
+      if (result.wasCreated) {
+        const recommendedChoice = examReviewCache[activeExamReviewId]?.feedback.recommendedChoice;
+        if (recommendedChoice) {
+          void MockExamService.recordRecommendationEventForDecision(
+            user.id,
+            result.decision.choice,
+            recommendedChoice,
+          );
+        }
+      }
       return result.decision;
     } catch (error) {
       logger.error('Could not save the Standard Interview decision.', undefined, {

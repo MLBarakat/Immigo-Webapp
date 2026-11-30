@@ -264,6 +264,7 @@
       "finishCardTitle": "You've finished for now",
       "finishCardDescription": "Start {{mode}} to keep practicing what you reviewed.",
       "startRecommendedPath": "Start recommended path",
+      "recommendedForYou": "Recommended for you",
       "maybeLater": "Maybe later",
       "modes": {
         "standard": "Standard Interview",

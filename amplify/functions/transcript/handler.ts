@@ -23,7 +23,6 @@ import {
   buildReturningOnboarding,
   buildStandardModeSwitchCopy,
   LANGUAGE_PROMPT_NAMES,
-  modeLabel,
   recommendationReason,
   recommendLearningMode,
   type ModeOnboardingStats,
@@ -44,7 +43,9 @@ import { serverCopy, serverCopyTemplate } from './turn/server-copy';
 import type { CivicsItem, ConversationTurn, SimulationMode, TestVersion } from './turn/types';
 import { getEnglishExercise, gradeEnglishReading, parseEnglishWritingGrade, pickEnglishExercisePrompts, resolveEnglishSectionProgress, type EnglishExerciseSection } from './english-exercises';
 import { getEngineMode, logLegacyGoalPath, logShadowDiff } from '../shared/recommendation/io/shadow';
+import { persistPlanSnapshot } from '../shared/recommendation/io/persistence';
 import type { RecommendationDb } from '../shared/recommendation/io/supabase';
+import type { RecommendationPlan } from '../shared/recommendation/types';
 import {
   buildEnginePlan,
   engineExamLimits,
@@ -52,6 +53,11 @@ import {
   selectEngineExamQuestion,
   selectEngineQuestion,
 } from './turn/engine-selection';
+import {
+  engineReviewRecommendation,
+  engineSuggestedFocus,
+  type RecommendedReviewChoice,
+} from './turn/review-recommendation';
 
 const region = process.env.AWS_DEFAULT_REGION || 'us-east-2';
 const pollyRegion = process.env.POLLY_REGION || 'us-east-1';
@@ -1140,6 +1146,8 @@ interface MockExamFeedback {
   suggestions: string[];
   recommendedMode: 'practice' | 'study';
   recommendationReason: string;
+  /** Present only when the engine is `on`; legacy clients ignore the extra key. */
+  recommendedChoice?: RecommendedReviewChoice;
 }
 
 interface MockExamReviewScorecard {
@@ -1172,7 +1180,11 @@ interface SuggestedFocus {
   label: string;
 }
 
-function parseMockExamFeedback(raw: string, fallback: MockExamFeedback): MockExamFeedback {
+function parseMockExamFeedback(
+  raw: string,
+  fallback: MockExamFeedback,
+  engineOwned = false,
+): MockExamFeedback {
   try {
     const jsonStart = raw.indexOf('{');
     const parsed = JSON.parse(jsonStart >= 0 ? raw.slice(jsonStart, raw.lastIndexOf('}') + 1) : raw) as Partial<MockExamFeedback>;
@@ -1184,10 +1196,14 @@ function parseMockExamFeedback(raw: string, fallback: MockExamFeedback): MockExa
     return {
       summary: typeof parsed.summary === 'string' && parsed.summary.trim() ? parsed.summary.trim().slice(0, 800) : fallback.summary,
       strengths: strengths.length ? strengths : fallback.strengths,
-      suggestions: suggestions.length ? suggestions : fallback.suggestions,
+      // In `on` mode these three fields are plan facts; the model cannot write them.
+      suggestions: engineOwned ? fallback.suggestions : suggestions.length ? suggestions : fallback.suggestions,
       recommendedMode: fallback.recommendedMode,
-      recommendationReason: typeof parsed.recommendationReason === 'string' && parsed.recommendationReason.trim()
-        ? parsed.recommendationReason.trim().slice(0, 280) : fallback.recommendationReason,
+      recommendationReason: engineOwned
+        ? fallback.recommendationReason
+        : typeof parsed.recommendationReason === 'string' && parsed.recommendationReason.trim()
+          ? parsed.recommendationReason.trim().slice(0, 280) : fallback.recommendationReason,
+      ...(fallback.recommendedChoice ? { recommendedChoice: fallback.recommendedChoice } : {}),
     };
   } catch {
     return fallback;
@@ -1238,6 +1254,27 @@ async function createMockExamFeedback(
     surface: 'exam_review',
     legacyChoice: recommendedMode,
   });
+  let enginePlan: RecommendationPlan | null = null;
+  if (getEngineMode() === 'on') {
+    const recommendationDb = db as unknown as RecommendationDb;
+    try {
+      enginePlan = await buildEnginePlan(recommendationDb, userId, exam.test_version);
+    } catch (err) {
+      console.warn(`[Lambda-ExamReview] [exam-review] Engine plan unavailable; using grounded review facts.`, {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+    if (enginePlan) {
+      try {
+        await persistPlanSnapshot(recommendationDb, userId, enginePlan, 'mock_exam_complete', 'UTC');
+      } catch (err) {
+        // A snapshot failure must not change the learner-visible review.
+        console.warn(`[Lambda-ExamReview] [exam-review] Snapshot persistence unavailable.`, {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  }
   const fallback: MockExamFeedback = {
     summary: `You answered ${scored} civics questions and got ${accuracy}% correct. ${exam.include_english_simulation ? 'Your report also includes the English practice portions.' : ''}`.trim(),
     strengths: exam.correct_count > 0 ? [`You answered ${exam.correct_count} civics question${exam.correct_count === 1 ? '' : 's'} correctly.`] : ['You completed a full mock exam attempt.'],
@@ -1245,6 +1282,13 @@ async function createMockExamFeedback(
     recommendedMode: recommendedMode,
     recommendationReason: recommendationReason(recommendedMode, preferredLanguage),
   };
+  if (enginePlan) {
+    const engineReview = engineReviewRecommendation(enginePlan, preferredLanguage);
+    fallback.recommendedMode = engineReview.recommendedMode;
+    fallback.recommendationReason = engineReview.recommendationReason;
+    fallback.suggestions = engineReview.suggestions;
+    fallback.recommendedChoice = engineReview.recommendedChoice;
+  }
   const questionOutcomes: MockExamQuestionOutcome[] = answers.map(answer => {
     const item = getItem(answer.item_id, exam.test_version);
     return {
@@ -1275,7 +1319,7 @@ async function createMockExamFeedback(
     if (answer.verdict === 'correct') current.correct += 1;
     categoryStats.set(item.studyCategoryId, current);
   }
-  const suggestedFocus: SuggestedFocus[] = [...categoryStats.values()]
+  const legacySuggestedFocus: SuggestedFocus[] = [...categoryStats.values()]
     .filter(category => category.correct < category.total)
     .sort((a, b) => {
       const aAccuracy = a.correct / a.total;
@@ -1294,6 +1338,10 @@ async function createMockExamFeedback(
           : category.id,
       label: category.label,
     }));
+  // On mode keeps one source of truth: the engine's saved focus selection.
+  const suggestedFocus = enginePlan
+    ? engineSuggestedFocus(enginePlan, exam.test_version)
+    : legacySuggestedFocus;
   const scorecard: MockExamReviewScorecard = {
     testVersion: exam.test_version,
     civics: {
@@ -1323,17 +1371,23 @@ async function createMockExamFeedback(
         'Use only the supplied report and answer outcomes. Do not invent answer details, trends, emotions, or ability claims.',
         'For a missed static question, you may refer to its supplied acceptable answers. Do not supply or guess an answer for dynamic questions.',
         'A civics mock exam score is a practice result, not an official USCIS result. English sections are practice exercises.',
-        `Write in ${preferredLanguage}. Return JSON only with keys summary (string), strengths (array of up to 2 strings), suggestions (array of up to 2 strings), recommendedMode ("practice" or "study"), recommendationReason (string).`,
+        `Write in ${preferredLanguage}. Return JSON only with keys ${enginePlan ? 'summary (string), strengths (array of up to 2 strings).' : 'summary (string), strengths (array of up to 2 strings), suggestions (array of up to 2 strings), recommendedMode ("practice" or "study"), recommendationReason (string).'}`,
         'Be encouraging without generic praise or pressure. Keep summary to 2 sentences and each list item to 1 sentence.',
       ].join(' '),
-      user: JSON.stringify({ report, accuracyPercent: accuracy, answerOutcomes: factualAnswers, englishResult, recommendedMode: fallback.recommendedMode }),
+      user: JSON.stringify({
+        report,
+        accuracyPercent: accuracy,
+        answerOutcomes: factualAnswers,
+        englishResult,
+        ...(enginePlan ? {} : { recommendedMode: fallback.recommendedMode }),
+      }),
     });
   } catch (error) {
     console.warn('[Lambda-ExamReview] AI feedback unavailable; using the grounded report fallback.', error);
   }
   return {
     report,
-    feedback: parseMockExamFeedback(rawFeedback, fallback),
+    feedback: parseMockExamFeedback(rawFeedback, fallback, Boolean(enginePlan)),
     scorecard,
     questionOutcomes,
     suggestedFocus,
@@ -2552,7 +2606,6 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           passAt,
           passedAtQuestion: correct >= passAt ? total : null,
           thresholdReached: correct >= passAt,
-          recommendedMode: modeLabel('practice', language),
         }, preferredLanguage);
         const finalFeedback = englishResult.segments[0] ?? serverCopy('englishCompletionFallback', language);
         assistantSegments = [
@@ -2963,7 +3016,6 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
               passAt,
               passedAtQuestion: correct >= passAt ? scored : null,
               thresholdReached: correct >= passAt,
-              recommendedMode: modeLabel('practice', language),
             }, preferredLanguage);
             assistantSegments = [
               `${committedFeedback}\n\n${serverCopy('completionAnnouncement', language)} ${completionScoreLine(correct, incorrect, passAt, language)}`,

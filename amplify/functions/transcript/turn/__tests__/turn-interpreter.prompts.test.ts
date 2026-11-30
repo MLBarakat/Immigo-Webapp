@@ -106,7 +106,6 @@ describe('buildCompletionSummaryPrompt — deterministic scores, qualitative coa
     passAt: 12,
     passedAtQuestion: 15,
     thresholdReached: true,
-    recommendedMode: 'Practice Mode',
   };
 
   it('asks for exactly one formal-but-warm sentence and never repeats the numbers', () => {
@@ -119,6 +118,8 @@ describe('buildCompletionSummaryPrompt — deterministic scores, qualitative coa
     expect(system.toLowerCase()).toContain('do not recommend');
     expect(user).toContain('Incorrect answers: 3');
     expect(user).toContain('Passed at question: 15');
+    expect(user).not.toContain('Recommended next step');
+    expect(user).not.toContain('Practice Mode');
   });
 
   it('omits the pass point when the threshold was not reached', () => {
