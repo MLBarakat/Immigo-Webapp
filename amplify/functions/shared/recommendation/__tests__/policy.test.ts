@@ -181,6 +181,57 @@ describe('recommendation policy', () => {
     expect(candidates(input).some((action) => action.type === 'start_mode')).toBe(false);
   });
 
+  it('does not bypass cooldown through choice respect', () => {
+    const input = baseInput({ stage: { id: 'building', enteredAt: '2026-11-28T12:00:00.000Z', overlays: [] } });
+    input.snapshot.previousSnapshot = {
+      stage: 'building',
+      createdAt: '2026-11-20T12:00:00.000Z',
+      primaryMode: 'standard',
+      readiness: 0.5,
+    };
+    input.snapshot.sessions = [{
+      id: 'session-choice',
+      localDate: '2026-11-27',
+      currentMode: 'practice',
+      startedAt: '2026-11-27T12:00:00.000Z',
+      endedAt: '2026-11-27T12:30:00.000Z',
+    }];
+    input.snapshot.recentEvents = [{
+      actionId: 'start_mode:practice:all',
+      actionType: 'start_mode',
+      event: 'dismissed',
+      surface: 'next_step_card',
+      createdAt: '2026-11-28T11:00:00.000Z',
+      snapshotId: 'snap-1',
+    }];
+
+    expect(evaluatePolicyCandidates(input).some((action) => action.type === 'start_mode')).toBe(false);
+    expect(computePolicy(input).primary.type).not.toBe('start_mode');
+  });
+
+  it('does not bypass cooldown through flip-flop protection', () => {
+    const input = baseInput({
+      stage: { id: 'building', enteredAt: '2026-11-28T12:00:00.000Z', overlays: ['returning'] },
+    });
+    input.snapshot.previousSnapshot = {
+      stage: 'building',
+      createdAt: '2026-11-20T12:00:00.000Z',
+      primaryMode: 'study',
+      readiness: 0.5,
+    };
+    input.snapshot.recentEvents = [{
+      actionId: 'start_mode:study:all',
+      actionType: 'start_mode',
+      event: 'dismissed',
+      surface: 'next_step_card',
+      createdAt: '2026-11-28T11:00:00.000Z',
+      snapshotId: 'snap-1',
+    }];
+
+    expect(evaluatePolicyCandidates(input).some((action) => action.type === 'start_mode')).toBe(false);
+    expect(computePolicy(input).primary.type).not.toBe('start_mode');
+  });
+
   it('keeps the learner choice and prevents flip-flop', () => {
     const choice = baseInput({ stage: { id: 'building', enteredAt: '2026-11-28T12:00:00.000Z', overlays: [] } });
     choice.snapshot.previousSnapshot = {

@@ -37,6 +37,7 @@ Tests must exercise production code. Re-implementing production logic inside a t
 | `npm run eval:civics` | Civics grading benchmark |
 | `npm run eval:reports` | Synthetic daily-report integrity golden set |
 | `npm run eval:feedback` | Deterministic feedback-copy golden set |
+| `npm run eval:recommendation` | Seeded learner simulation comparing the engine with the legacy policy (SC-6) |
 | `npm run lint` | ESLint with warnings as errors |
 | `npm run typecheck:test` | TypeScript check for source and tests |
 | `npm run build` | Production TypeScript and Vite build |
@@ -111,6 +112,7 @@ Rules:
 - `npm run eval:civics` protects grading quality.
 - `npm run eval:reports` checks daily-report formatting against synthetic qualitative and adversarial outputs; numeric results must be assembled from recorded grading facts.
 - `npm run eval:feedback` checks the deterministic feedback sanitizer and verdict-aware fallbacks against a synthetic golden set. It measures non-empty output, no trailing question sentence, no duplicate next question, and exact expected copy in all four locales.
+- `npm run eval:recommendation` simulates 200 seeded learners over 60 days, calling `computePlan` and `selectNextItem` for the engine and the still-live legacy selector plus 60% rule for the baseline. It reports median days to true pass probability ≥ 0.90, unexplained mode flips, cooldown re-shows, readiness Brier score, and stuck-stage share; SC-6 fails when the engine is slower or breaches the flip/cooldown targets.
 - A prompt, model, or matching change requires an eval run.
 - Eval thresholds are reviewed with the prompt change, not adjusted afterward to fit the output.
 - Evals are not a substitute for deterministic contract tests.

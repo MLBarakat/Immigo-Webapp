@@ -609,9 +609,13 @@ export function computePolicy(input: PolicyInput): PolicyResult {
   if (!primary) throw new Error('Policy produced no primary action.');
   if (choiceRespectApplies(input)) {
     const mode = chosenMode(input);
-    if (mode) primary = choiceRespectAction(input, mode);
+    if (mode) {
+      const respected = choiceRespectAction(input, mode);
+      if (cooldownAllows(input, respected)) primary = respected;
+    }
   } else if (flipFlopApplies(input, primary) && input.snapshot.previousSnapshot?.primaryMode) {
-    primary = keepPreviousMode(input, primary, input.snapshot.previousSnapshot.primaryMode);
+    const kept = keepPreviousMode(input, primary, input.snapshot.previousSnapshot.primaryMode);
+    if (cooldownAllows(input, kept)) primary = kept;
   }
 
   const secondary: RecommendedAction[] = [];
