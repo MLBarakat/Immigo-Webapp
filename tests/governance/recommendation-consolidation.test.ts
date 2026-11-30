@@ -12,7 +12,6 @@ interface Rule {
   id: string;
   reason: string;
   pattern: RegExp;
-  /** Temporary, file-scoped exceptions that PR-R2 removes. */
   allow: readonly string[];
 }
 
@@ -30,19 +29,19 @@ const RULES: readonly Rule[] = [
     id: 'recommendedPathRef',
     reason: 'client-held recommendation state is replaced by server-rendered plan actions',
     pattern: /recommendedPathRef/,
-    allow: ['src/hooks/useConversation.ts'],
+    allow: [],
   },
   {
     id: 'setRecommendedPath',
     reason: 'client-held recommendation state is replaced by server-rendered plan actions',
     pattern: /setRecommendedPath/,
-    allow: ['src/App.tsx', 'src/hooks/useConversation.ts'],
+    allow: [],
   },
   {
     id: 'question_mastery',
     reason: 'legacy mastery view is replaced by plan item status and drops in PR-R2',
     pattern: /question_mastery/,
-    allow: ['src/components/RightPanel.tsx', 'src/services/liveProgressService.ts'],
+    allow: [],
   },
   {
     id: 'MASTERY_MIN_ATTEMPTS',

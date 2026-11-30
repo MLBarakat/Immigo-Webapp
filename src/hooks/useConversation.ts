@@ -181,11 +181,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const [isGeneratingProgressReport, setIsGeneratingProgressReport] = useState(false);
   const [dailySessionSettings, setDailySessionSettings] = useState<{ mode: SimulationMode; testVersion: TestVersion; includeEnglishSimulation: boolean } | null>(null);
   const [postExamId, setPostExamId] = useState<string | null>(null);
-  const recommendedPathRef = useRef<{
-    mode: SimulationMode;
-    focusIds: string[];
-    allFocusAreas: boolean;
-  } | null>(null);
   // F-17 PR-Ia: `shown` is emitted at most once per persisted plan snapshot.
   const recommendationShownRef = useRef<Set<string>>(new Set());
   // F-17 PR-Ib: the panel consumes the same response; off/shadow keep a null
@@ -2902,37 +2897,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             label: t('workspace.welcome.startMockExam'),
             variant: 'primary',
           };
-          // After a saved decision (e.g. "finish for now"), the chat offers the
-          // AI-recommended learning path alongside starting a fresh Standard
-          // Interview. Choosing the path persists the mode and focus areas.
-          const path = recommendedPathRef.current;
-          if (path) {
-            const modeLabel = t(`workspace.right.${path.mode}.label`);
-            const focusLabel =
-              path.allFocusAreas
-                ? t('workspace.right.allFocusAreas')
-                : path.focusIds
-                    .map(id => {
-                      const cat = getFocusCategories(testVersionRef.current).find(c => c.id === id);
-                      return cat ? cat.label : id;
-                    })
-                    .join(', ');
-            actions = [
-              examAction,
-              {
-                kind: 'learn',
-                mode: path.mode,
-                focusIds: path.focusIds,
-                allFocusAreas: path.allFocusAreas,
-                label: focusLabel
-                  ? t('workspace.welcome.startLearningPath', { mode: modeLabel, focus: focusLabel })
-                  : t('workspace.welcome.startLearningPathAll', { mode: modeLabel }),
-                variant: 'secondary',
-              },
-            ];
-          } else {
-            actions = [examAction];
-          }
+          actions = [examAction];
         }
       }
 
@@ -3433,9 +3398,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   }, [sendTextMessage]);
 
   /**
-   * Shared mode-start + focus-submit path. F-17 PR-Ia moves these internals out
-   * of `startRecommendedPath` so both the legacy learn action and server plan
-   * actions use exactly the same session/focus behavior.
+   * Shared mode-start + focus-submit path. Used by the server-plan action
+   * handler (`applyRecommendedAction`) to start a session and apply focus.
    */
   const startModeWithFocus = useCallback(async (
     mode: SimulationMode,
@@ -3468,13 +3432,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       return false;
     }
   }, [apiClient, userId, initiateSession, submitFocusOnboarding, updateFocusOnboarding]);
-
-  /** Legacy L-18 path; kept unchanged for off/shadow deployments. */
-  const startRecommendedPath = useCallback(async (
-    mode: SimulationMode,
-    focusIds: string[],
-    allFocusAreas: boolean,
-  ): Promise<boolean> => startModeWithFocus(mode, focusIds, allFocusAreas), [startModeWithFocus]);
 
   /**
    * F-17 PR-Ia: the single entry point for a server-owned next-step action.
@@ -3538,14 +3495,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     dispatch({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId } });
   }, [dispatch, recordRecommendationEvent]);
 
-  const setRecommendedPath = useCallback((path: {
-    mode: SimulationMode;
-    focusIds: string[];
-    allFocusAreas: boolean;
-  } | null) => {
-    recommendedPathRef.current = path;
-  }, []);
-
   return {
     ...conversationState,
     isVoiceSessionActive: conversationState.isSessionActive && isVoiceSessionActive,
@@ -3598,8 +3547,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     clearError: () => dispatch({ type: 'CLEAR_ERROR' }),
     clearTransitionError: () => dispatch({ type: 'CLEAR_TRANSITION_ERROR' }),
     flushPendingTransition,
-    setRecommendedPath,
-    startRecommendedPath,
     applyRecommendedAction,
     dismissRecommendedAction,
     recommendationEngineMode,

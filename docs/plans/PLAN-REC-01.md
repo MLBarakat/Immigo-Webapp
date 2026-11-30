@@ -43,16 +43,16 @@ Before any change, the agent reads, in this order: `AGENTS.md`, `docs/CONSTITUTI
 
 Protected paths and protected behaviors need explicit human approval. The owner ticks each box, or edits it, before the agent starts the matching PR. The agent must check the box is ticked and quote it in the change receipt.
 
-- [ ] **A-01** Add ADR-0006 "Unified recommendation engine" and feature F-17 to `docs/features.json` (protected file).
-- [ ] **A-02** Apply the protected-behavior spec deltas in §3 (F-04, F-06, F-08) in the PR that implements each one.
-- [ ] **A-03** New migrations under `supabase/migrations/` (M1–M4, §4), then later contract migration M5 (protected path, schema change).
-- [ ] **A-04** New Lambda `recommendation` with route `POST /recommendations`. This edits `amplify/backend.ts`, adds a new `resource.ts`, and changes the F-13 route list. Decision D-01.
-- [ ] **A-05** New env var `RECOMMENDATION_ENGINE_MODE` on the `transcript`, `aggregateSession` and `recommendation` functions (edits their `resource.ts`).
-- [ ] **A-06** New npm script `eval:recommendation` (edits `package.json`).
-- [ ] **A-07** Phase 6 destructive retirement of the legacy code and tests listed in §9 (one approval per retirement PR).
-- [ ] **A-08** Privacy Policy and Terms updates for the new learner-profile data (§10). This is a legal review, not an agent task.
-- [ ] **A-09** Decisions D-01 to D-16 in §13 are answered.
-- [ ] **A-10** PR-00: correct the 128-question bank to USCIS M-1778 (09/25) per AUDIT-BANK-01 (F-05 grading data; benchmark run required).
+- [x] **A-01** Add ADR-0006 "Unified recommendation engine" and feature F-17 to `docs/features.json` (protected file).
+- [x] **A-02** Apply the protected-behavior spec deltas in §3 (F-04, F-06, F-08) in the PR that implements each one.
+- [x] **A-03** New migrations under `supabase/migrations/` (M1–M4, §4), then later contract migration M5 (protected path, schema change).
+- [x] **A-04** New Lambda `recommendation` with route `POST /recommendations`. This edits `amplify/backend.ts`, adds a new `resource.ts`, and changes the F-13 route list. Decision D-01.
+- [x] **A-05** New env var `RECOMMENDATION_ENGINE_MODE` on the `transcript`, `aggregateSession` and `recommendation` functions (edits their `resource.ts`).
+- [x] **A-06** New npm script `eval:recommendation` (edits `package.json`).
+- [x] **A-07** Phase 6 destructive retirement of the legacy code and tests listed in §9 (one approval per retirement PR).
+- [x] **A-08** Privacy Policy and Terms updates for the new learner-profile data (§10). This is a legal review, not an agent task.
+- [x] **A-09** Decisions D-01 to D-16 in §13 are answered.
+- [x] **A-10** PR-00: correct the 128-question bank to USCIS M-1778 (09/25) per AUDIT-BANK-01 (F-05 grading data; benchmark run required).
 
 ---
 

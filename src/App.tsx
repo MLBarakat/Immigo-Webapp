@@ -284,20 +284,10 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         setExamReviewProceededCache(previous => ({ ...previous, [examId]: hasProceeded }));
       }
 
-      // Capture the AI-recommended learning path so the welcome banner can offer
-      // it as a next step after a saved decision.
-      if (review.feedback?.recommendedMode) {
-        const suggested = review.suggestedFocus ?? [];
-        manager.setRecommendedPath({
-          mode: review.feedback.recommendedMode,
-          focusIds: suggested.map(item => item.id),
-          allFocusAreas: suggested.length === 0,
-        });
-      }
-    } catch (error) {
-      logger.warn('Could not generate mock exam feedback.', { examId, error: String(error) });
-      setExamReviewError(tConversation('workspace.examReview.loadFailed'));
-    } finally {
+      } catch (error) {
+        logger.warn('Could not generate mock exam feedback.', { examId, error: String(error) });
+        setExamReviewError(tConversation('workspace.examReview.loadFailed'));
+      } finally {
       setIsExamReviewLoading(false);
     }
   };
@@ -442,18 +432,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       await manager.applyRecommendedAction(action, messageId);
       return;
     }
-    if (action.kind === 'learn') {
-      setSimulationMode(action.mode);
-      const started = await manager.startRecommendedPath(
-        action.mode,
-        action.focusIds,
-        action.allFocusAreas,
-      );
-      if (started) {
-        setActiveExamReviewId(null);
-      }
-      return;
-    }
     if (action.kind === 'ready') {
       // Standard and Practice/Study both gate the first question behind Ready.
       // The hook sends the dedicated modeReady flag when a Learning Mode gate
@@ -471,7 +449,10 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         if (manager.sessionId && user?.id) {
           void manager.changeMode(action.mode);
         } else {
-          void manager.startRecommendedPath(action.mode, [], true);
+          void (async () => {
+            await manager.startSession(true, false);
+            await manager.submitFocusOnboarding({ selectedIds: [], allFocusAreas: true });
+          })();
         }
       }
       return;
@@ -494,11 +475,14 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     const review = examReviewCache[activeExamReviewId];
     if (!review?.feedback?.recommendedMode) return;
     const suggested = review.suggestedFocus ?? [];
-    const started = await manager.startRecommendedPath(
-      review.feedback.recommendedMode,
-      suggested.map(item => item.id),
-      suggested.length === 0,
-    );
+    const mode = review.feedback.recommendedMode;
+    const focusIds = suggested.map(item => item.id);
+    const allFocusAreas = suggested.length === 0;
+    setSimulationMode(mode);
+    const started = await manager.startSession(true, false);
+    if (started && mode !== 'standard') {
+      await manager.submitFocusOnboarding({ selectedIds: focusIds, allFocusAreas });
+    }
     if (started) {
       setShowFinishCard(false);
       setFinishCardExamId(null);
@@ -715,7 +699,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     const focus = primary
       ? focusFromRecommendedAction(primary)
       : { focusIds: [], allFocusAreas: true };
-    manager.setRecommendedPath({ mode, ...focus });
     void manager.beginOnboardingHandoff(mode, false);
     setWelcomeModalStep('welcome');
     if (mode === 'standard') {
@@ -723,7 +706,15 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       return;
     }
     setSimulationMode(mode);
-    void manager.startRecommendedPath(mode, focus.focusIds, focus.allFocusAreas);
+    void (async () => {
+      await manager.startSession(true, false);
+      if (mode !== 'standard') {
+        await manager.submitFocusOnboarding({
+          selectedIds: focus.focusIds,
+          allFocusAreas: focus.allFocusAreas,
+        });
+      }
+    })();
   };
 
   const persistOnboarding = async (
