@@ -41,6 +41,51 @@ const transcriptResponse = (overrides: Partial<TranscriptResponse> = {}): Transc
   ...overrides,
 });
 
+const panelFacts = {
+  coverage: { seen: 12, mastered: 8, poolSize: 128 },
+  categories: [
+    { categoryId: 'symbols', title: 'Symbols', poolSize: 20, seen: 5, coverage: 0.25 },
+  ],
+  pacing: { proposedWeeklyTarget: 25 },
+  items: { 'q-1': { status: 'shaky', dueAt: null } },
+};
+
+const panelPlanResponse = (engineMode: 'on' | 'shadow') => ({
+  plan: {
+    engineVersion: 'reco-1.0.0',
+    generatedAt: '2026-11-29T00:00:00.000Z',
+    degraded: false,
+    degradedReasons: [],
+    primary: {
+      id: 'start_mode:practice',
+      type: 'start_mode',
+      params: { mode: 'practice' },
+    },
+    secondary: [],
+    progress: panelFacts,
+  },
+  snapshotId: `snapshot-${engineMode}-panel`,
+  engineMode,
+});
+
+const serverPlanResponse = (engineMode: 'on' | 'shadow') => ({
+  plan: {
+    engineVersion: 'reco-1.0.0',
+    generatedAt: '2026-11-29T00:00:00.000Z',
+    degraded: false,
+    degradedReasons: [],
+    primary: {
+      id: 'start_mode:practice',
+      type: 'start_mode',
+      params: { mode: 'practice' },
+    },
+    secondary: [],
+    ...panelFacts,
+  },
+  snapshotId: `snapshot-${engineMode}-server`,
+  engineMode,
+});
+
 vi.mock('../useWhisper', () => ({
   useWhisper: vi.fn(),
 }));
@@ -1707,6 +1752,74 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       snapshotId: 'snapshot-on-1',
       surface: 'next_step_card',
     }));
+  });
+
+  it('PLAN-REC-01 PR-Ib exposes validated right-panel facts only when the engine is on', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
+    localStorage.removeItem('welcome-banner-shown:user-reco-panel-on:2026-10-26');
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(panelPlanResponse('on'));
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-panel-on', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.recommendationPanel).toMatchObject({
+      coverage: { seen: 12, mastered: 8, poolSize: 128 },
+      pacing: { proposedWeeklyTarget: 25 },
+      items: { 'q-1': { status: 'shaky', dueAt: null } },
+      primaryAction: expect.objectContaining({ actionId: 'start_mode:practice', snapshotId: 'snapshot-on-panel' }),
+    }));
+  });
+
+  it('PLAN-REC-01 PR-Ib reads the unchanged full server plan without a progress wrapper', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
+    localStorage.removeItem('welcome-banner-shown:user-reco-server-plan:2026-10-26');
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('on'));
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-server-plan', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.recommendationPanel).toMatchObject({
+      coverage: { seen: 12, mastered: 8, poolSize: 128 },
+      pacing: { proposedWeeklyTarget: 25 },
+      items: { 'q-1': { status: 'shaky', dueAt: null } },
+      primaryAction: expect.objectContaining({ actionId: 'start_mode:practice', snapshotId: 'snapshot-on-server' }),
+    }));
+  });
+
+  it('PLAN-REC-01 PR-Ib leaves right-panel facts absent in shadow mode', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
+    localStorage.removeItem('welcome-banner-shown:user-reco-panel-shadow:2026-10-26');
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(panelPlanResponse('shadow'));
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-panel-shadow', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalled());
+    expect(result.current.recommendationPanel).toBeNull();
   });
 
   it('PLAN-REC-01 PR-Ia keeps the legacy learn action while the engine is in shadow', async () => {

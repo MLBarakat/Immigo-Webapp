@@ -105,6 +105,34 @@ export interface RecommendationActionView {
   reasons?: readonly { code: string; params: Record<string, unknown> }[];
 }
 
+export type RecommendationItemStatus =
+  | 'unseen'
+  | 'lapsed'
+  | 'mastered'
+  | 'solid'
+  | 'shaky'
+  | 'learning';
+
+/** F-17 PR-Ib: only the server-owned right-panel facts the client renders. */
+export interface RecommendationProgressView {
+  coverage: {
+    seen: number;
+    mastered: number;
+    poolSize: number;
+  };
+  categories: readonly {
+    categoryId: string;
+    title: string;
+    poolSize: number;
+    seen: number;
+    coverage: number;
+  }[];
+  pacing: {
+    proposedWeeklyTarget: number;
+  };
+  items: Record<string, { status: RecommendationItemStatus; dueAt: string | null }>;
+}
+
 export interface RecommendationPlanView {
   engineVersion: string;
   generatedAt: string;
@@ -112,6 +140,13 @@ export interface RecommendationPlanView {
   degradedReasons: string[];
   primary: RecommendationActionView;
   secondary: RecommendationActionView[];
+  /** Normalized narrow view; the wire shape is unchanged. */
+  progress?: RecommendationProgressView;
+  /** The full server plan already carries these facts at the top level. */
+  coverage?: RecommendationProgressView['coverage'];
+  categories?: RecommendationProgressView['categories'];
+  pacing?: RecommendationProgressView['pacing'];
+  items?: Record<string, { status: RecommendationItemStatus; dueAt: string | null; pKnow?: number }>;
 }
 
 export interface RecommendationPlanResponse {
@@ -286,7 +321,8 @@ export class ApiClient {
     if (!this.isRecommendationPlanResponse(data)) {
       throw new ApiError('Structural Exception: Invalid recommendation plan response.', 500, data);
     }
-    return data;
+    const progress = recommendationProgressFromPlan(data.plan);
+    return progress ? { ...data, plan: { ...data.plan, progress } } : data;
   }
 
   /** F-17: record a server-validated recommendation event. */
@@ -332,7 +368,13 @@ export class ApiClient {
     if (typeof plan.engineVersion !== 'string' || typeof plan.generatedAt !== 'string') return false;
     if (typeof plan.degraded !== 'boolean' || !Array.isArray(plan.degradedReasons)) return false;
     if (!isRecommendationActionView(plan.primary) || !Array.isArray(plan.secondary)) return false;
-    return plan.secondary.every(isRecommendationActionView);
+    if (!plan.secondary.every(isRecommendationActionView)) return false;
+    if (plan.progress !== undefined && !isRecommendationProgressView(plan.progress)) return false;
+    const hasTopLevelProgress = plan.coverage !== undefined
+      || plan.categories !== undefined
+      || plan.pacing !== undefined
+      || plan.items !== undefined;
+    return !hasTopLevelProgress || recommendationProgressFromPlan(plan) !== null;
   }
 
   /** Shared request/response handling for /transcript calls. */
@@ -807,6 +849,82 @@ function isRecommendationHistoryPoint(value: unknown): value is RecommendationHi
     && typeof value.poolSize === 'number'
     && typeof value.testVersion === 'string'
     && typeof value.trigger === 'string';
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+const RECOMMENDATION_ITEM_STATUSES: readonly RecommendationItemStatus[] = [
+  'unseen', 'lapsed', 'mastered', 'solid', 'shaky', 'learning',
+];
+
+function narrowRecommendationItems(
+  value: unknown,
+): Record<string, { status: RecommendationItemStatus; dueAt: string | null }> | null {
+  if (!isRecord(value)) return null;
+  const items: Record<string, { status: RecommendationItemStatus; dueAt: string | null }> = {};
+  for (const [itemId, raw] of Object.entries(value)) {
+    if (!isRecord(raw)
+      || typeof raw.status !== 'string'
+      || !(RECOMMENDATION_ITEM_STATUSES as readonly string[]).includes(raw.status)
+      || (raw.dueAt !== null && typeof raw.dueAt !== 'string')) {
+      return null;
+    }
+    items[itemId] = { status: raw.status as RecommendationItemStatus, dueAt: raw.dueAt as string | null };
+  }
+  return items;
+}
+
+function isRecommendationProgressView(value: unknown): value is RecommendationProgressView {
+  if (!isRecord(value)) return false;
+  const coverage = value.coverage;
+  if (!isRecord(coverage)
+    || !isFiniteNumber(coverage.seen)
+    || !isFiniteNumber(coverage.mastered)
+    || !isFiniteNumber(coverage.poolSize)) {
+    return false;
+  }
+  const pacing = value.pacing;
+  if (!isRecord(pacing) || !isFiniteNumber(pacing.proposedWeeklyTarget)) return false;
+  if (!Array.isArray(value.categories) || !value.categories.every(category =>
+    isRecord(category)
+    && typeof category.categoryId === 'string'
+    && typeof category.title === 'string'
+    && isFiniteNumber(category.poolSize)
+    && isFiniteNumber(category.seen)
+    && isFiniteNumber(category.coverage))) {
+    return false;
+  }
+  return narrowRecommendationItems(value.items) !== null;
+}
+
+/**
+ * The unchanged /recommendations response supplies these facts at the plan's
+ * top level. Accept a normalized nested view too, but never synthesize values.
+ */
+export function recommendationProgressFromPlan(plan: unknown): RecommendationProgressView | null {
+  if (!isRecord(plan)) return null;
+  if (plan.progress !== undefined) {
+    return isRecommendationProgressView(plan.progress) ? plan.progress : null;
+  }
+  const { coverage, categories, pacing, items } = plan;
+  if (!isRecord(coverage) || !Array.isArray(categories) || !isRecord(pacing)) return null;
+  const factView = {
+    coverage,
+    categories,
+    pacing: { proposedWeeklyTarget: pacing.proposedWeeklyTarget },
+    items,
+  };
+  if (!isRecommendationProgressView(factView)) return null;
+  const narrowItems = narrowRecommendationItems(items);
+  if (!narrowItems) return null;
+  return {
+    coverage: factView.coverage,
+    categories: factView.categories,
+    pacing: factView.pacing,
+    items: narrowItems,
+  };
 }
 
 function parseExamIntro(value: unknown): ExamIntro | null {

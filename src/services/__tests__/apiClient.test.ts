@@ -355,6 +355,57 @@ describe('ApiClient recommendation route contracts', () => {
       .toEqual({ action: 'plan', trigger: 'daily_first_open' });
   });
 
+  it('normalizes progress facts from the unchanged full server plan', async () => {
+    const serverPlan = {
+      ...planResponse,
+      plan: {
+        ...planResponse.plan,
+        coverage: { seen: 12, mastered: 8, poolSize: 128 },
+        categories: [
+          { categoryId: 'symbols', title: 'Symbols', poolSize: 20, seen: 5, coverage: 0.25 },
+        ],
+        pacing: { proposedWeeklyTarget: 25 },
+        items: { 'q-1': { status: 'shaky', pKnow: 0.4, dueAt: null } },
+      },
+      snapshotId: 'snapshot-server-plan',
+      engineMode: 'on' as const,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(serverPlan), { status: 200 }),
+    ));
+
+    const result = await new ApiClient('token', 'https://api.example.test')
+      .postRecommendationPlan({ trigger: 'daily_first_open' });
+
+    expect(result.plan.progress).toEqual({
+      coverage: { seen: 12, mastered: 8, poolSize: 128 },
+      categories: [
+        { categoryId: 'symbols', title: 'Symbols', poolSize: 20, seen: 5, coverage: 0.25 },
+      ],
+      pacing: { proposedWeeklyTarget: 25 },
+      items: { 'q-1': { status: 'shaky', dueAt: null } },
+    });
+  });
+
+  it('rejects malformed right-panel progress facts', async () => {
+    const malformed = JSON.parse(JSON.stringify(planResponse)) as typeof planResponse & {
+      plan: { progress?: unknown };
+    };
+    malformed.plan.progress = {
+      coverage: { seen: 12, mastered: 8, poolSize: 128 },
+      categories: [],
+      pacing: { proposedWeeklyTarget: '25' },
+      items: {},
+      profile: { profileComplete: true },
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(malformed), { status: 200 }),
+    ));
+
+    await expect(new ApiClient('token', 'https://api.example.test').postRecommendationPlan())
+      .rejects.toMatchObject({ name: 'ApiError', status: 500 });
+  });
+
   it('validates event and history responses and rejects malformed shapes', async () => {
     const eventFetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ recorded: true }), { status: 200 }));
     vi.stubGlobal('fetch', eventFetch);

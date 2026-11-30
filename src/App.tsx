@@ -27,6 +27,7 @@ import { NotificationsPanel } from './components/NotificationsPanel';
 import { LeftPanel } from './components/LeftPanel';
 import { CenterPanel } from './components/CenterPanel';
 import { RightPanel } from './components/RightPanel';
+import type { LearnerProfileUpdates } from './components/RightPanel';
 import { FeedbackModal } from './components/FeedbackModal';
 import type {
   MockExamReview,
@@ -210,6 +211,17 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   const handleTestVersionChange = (version: TestVersion) => {
     setTestVersion(version);
     void saveQuestionBankPreferences({ question_bank_test_version: version });
+  };
+
+  // F-17 PR-Ib: profile writes use the existing settings persistence path and
+  // ask for a fresh server plan with the already-supported profile_change trigger.
+  const handleUpdateLearnerProfile = async (updates: LearnerProfileUpdates) => {
+    await updateUserSettings({
+      ...updates,
+      learning_profile_updated_at: new Date().toISOString(),
+      learning_profile_version: (userSettings.learning_profile_version ?? 0) + 1,
+    }, { requireDatabase: true });
+    await manager.refreshRecommendationPlan();
   };
 
   const handleIncludeEnglishSimulationChange = (include: boolean) => {
@@ -872,6 +884,18 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               learningGoal={userSettings.learning_goal}
               weeklyGradedAnswerTarget={userSettings.weekly_graded_answer_target}
               onUpdateLearningGoals={updates => updateUserSettings(updates)}
+              engineMode={manager.recommendationEngineMode}
+              recommendationPanel={manager.recommendationPanel}
+              onApplyRecommendedAction={action => { void manager.applyRecommendedAction(action, undefined, 'right_panel'); }}
+              learnerProfile={{
+                learning_motivation: userSettings.learning_motivation,
+                interview_timeframe: userSettings.interview_timeframe,
+                self_rated_civics: userSettings.self_rated_civics,
+                spoken_english_level: userSettings.spoken_english_level,
+                n400_filing_window: userSettings.n400_filing_window,
+                age_residency_exception: userSettings.age_residency_exception,
+              }}
+              onUpdateLearnerProfile={handleUpdateLearnerProfile}
             />
           )}
         </div>
@@ -1124,6 +1148,18 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           learningGoal={userSettings.learning_goal}
           weeklyGradedAnswerTarget={userSettings.weekly_graded_answer_target}
           onUpdateLearningGoals={updates => updateUserSettings(updates)}
+          engineMode={manager.recommendationEngineMode}
+          recommendationPanel={manager.recommendationPanel}
+          onApplyRecommendedAction={action => { void manager.applyRecommendedAction(action, undefined, 'right_panel'); }}
+          learnerProfile={{
+            learning_motivation: userSettings.learning_motivation,
+            interview_timeframe: userSettings.interview_timeframe,
+            self_rated_civics: userSettings.self_rated_civics,
+            spoken_english_level: userSettings.spoken_english_level,
+            n400_filing_window: userSettings.n400_filing_window,
+            age_residency_exception: userSettings.age_residency_exception,
+          }}
+          onUpdateLearnerProfile={handleUpdateLearnerProfile}
         />
       </div>
 

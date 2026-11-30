@@ -2,7 +2,11 @@ import { useCallback, useRef, useEffect, useLayoutEffect, useContext, useState }
 import { useTranslation } from 'react-i18next';
 import { ConversationContext } from '../context/conversationContextTypes';
 import { ApiClient, ApiError } from '../services/apiClient';
-import type { MockExamAction, RecommendationPlanResponse } from '../services/apiClient';
+import type {
+  MockExamAction,
+  RecommendationEngineMode,
+  RecommendationPlanResponse,
+} from '../services/apiClient';
 import {
   Message,
   MessageAction,
@@ -27,9 +31,11 @@ import {
 } from '../utils/onboardingHandoff';
 import {
   buildRecommendedActions,
+  buildRecommendationPanel,
   focusFromRecommendedAction,
   modeFromRecommendedAction,
   uiIntentForRecommendedAction,
+  type RecommendationPanelState,
   type RecommendedUiIntent,
 } from '../utils/recommendationActions';
 import {
@@ -158,6 +164,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   } | null>(null);
   // F-17 PR-Ia: `shown` is emitted at most once per persisted plan snapshot.
   const recommendationShownRef = useRef<Set<string>>(new Set());
+  // F-17 PR-Ib: the panel consumes the same response; off/shadow keep a null
+  // view so no legacy UI is replaced while the engine is inert.
+  const [recommendationEngineMode, setRecommendationEngineMode] = useState<RecommendationEngineMode>('off');
+  const [recommendationPanel, setRecommendationPanel] = useState<RecommendationPanelState | null>(null);
   const onRecommendedUiIntentRef = useRef(onRecommendedUiIntent);
   useEffect(() => {
     onRecommendedUiIntentRef.current = onRecommendedUiIntent;
@@ -2649,10 +2659,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     pendingOnboardingContinuationRef.current = message;
   }, [userId, buildOnboardingHandoffMessage, dispatch]);
 
-  /** F-17 PR-Ia: events are server-validated and non-fatal to the learner. */
+  /** F-17: events are server-validated and non-fatal to the learner. */
   const recordRecommendationEvent = useCallback(async (
     action: RecommendationMessageAction,
     event: 'shown' | 'accepted' | 'dismissed',
+    surface: 'next_step_card' | 'right_panel' = 'next_step_card',
   ): Promise<void> => {
     if (!apiClient || !action.snapshotId) return;
     try {
@@ -2660,12 +2671,34 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         snapshotId: action.snapshotId,
         actionId: action.actionId,
         event,
-        surface: 'next_step_card',
+        surface,
       });
     } catch (error) {
       logger.warn('Recommendation event could not be recorded.', { event, error: String(error) });
     }
   }, [apiClient]);
+
+  /** F-17 PR-Ib: one gate and one narrow panel view for every plan response. */
+  const applyRecommendationResponse = useCallback((response: RecommendationPlanResponse | null): void => {
+    setRecommendationEngineMode(response?.engineMode ?? 'off');
+    setRecommendationPanel(buildRecommendationPanel(response, key => t(key)));
+  }, [t]);
+
+  const refreshRecommendationPlan = useCallback(async (): Promise<void> => {
+    if (!apiClient || !userId) return;
+    try {
+      const response = await apiClient.postRecommendationPlan({
+        trigger: 'profile_change',
+        testVersion: testVersionRef.current,
+      });
+      if (welcomeBannerUserIdRef.current !== userId) return;
+      applyRecommendationResponse(response);
+    } catch (error) {
+      logger.warn('Recommendation plan refresh failed (non-fatal).', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }, [apiClient, userId, applyRecommendationResponse]);
 
   // On-screen welcome banner (TEXT ONLY, never spoken): fetched once when the
   // app loads, independent of tapping the microphone. Displayed as a plain
@@ -2694,6 +2727,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       hasFetchedWelcomeBannerRef.current = false;
       onboardingContinuationShownRef.current = false;
       pendingOnboardingContinuationRef.current = null;
+      setRecommendationEngineMode('off');
+      setRecommendationPanel(null);
     }
 
     // Key by user + calendar date (in the account timezone) so the banner
@@ -2775,11 +2810,13 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         });
         if (welcomeBannerUserIdRef.current !== userId) return;
         recommendedActions = buildRecommendedActions(planResponse, key => t(key));
+        applyRecommendationResponse(planResponse);
       } catch (error) {
         if (welcomeBannerUserIdRef.current !== userId) return;
         logger.warn('Recommendation plan fetch failed (non-fatal).', {
           error: error instanceof Error ? error.message : String(error),
         });
+        applyRecommendationResponse(null);
       }
 
       const unfinishedExam = standardInterviewLookupMatches
@@ -2919,6 +2956,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     welcomeBannerSuppressed,
     buildOnboardingHandoffMessage,
     recordRecommendationEvent,
+    applyRecommendationResponse,
   ]);
 
   const stopRecordingRef = useRef(stopRecording);
@@ -3407,8 +3445,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const applyRecommendedAction = useCallback(async (
     action: RecommendationMessageAction,
     messageId?: string,
+    surface: 'next_step_card' | 'right_panel' = 'next_step_card',
   ): Promise<boolean> => {
-    void recordRecommendationEvent(action, 'accepted');
+    void recordRecommendationEvent(action, 'accepted', surface);
     let applied = false;
     switch (action.actionType) {
       case 'start_mode':
@@ -3524,6 +3563,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     startRecommendedPath,
     applyRecommendedAction,
     dismissRecommendedAction,
+    recommendationEngineMode,
+    recommendationPanel,
+    refreshRecommendationPlan,
     beginOnboardingHandoff,
   };
 }

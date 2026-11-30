@@ -1,9 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, ChevronLeft, Trash2, Download, SlidersHorizontal, AlertTriangle, Wrench, Target } from 'lucide-react';
-import { AppStatus, SimulationMode, TestVersion } from '../context/conversationContextTypes';
+import {
+  AppStatus,
+  RecommendationMessageAction,
+  SimulationMode,
+  TestVersion,
+} from '../context/conversationContextTypes';
+import type { RecommendationEngineMode } from '../services/apiClient';
 import { fetchQuestionMastery } from '../services/liveProgressService';
 import type { QuestionMastery } from '../services/liveProgressService';
+import type { RecommendationPanelState } from '../utils/recommendationActions';
+import type {
+  AgeResidencyException,
+  InterviewTimeframe,
+  LearningMotivation,
+  N400FilingWindow,
+  SelfRatedCivics,
+  SpokenEnglishLevel,
+} from '../types/settings';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   getFocusCategories,
@@ -13,10 +28,43 @@ import {
 } from '../constants/focusCategories';
 import { FocusAreaCombobox } from './FocusAreaCombobox';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
+import { LearningGoalStep } from './onboarding/LearningGoalStep';
+import type { LearningGoalAnswers } from './onboarding/optionConfig';
 
 export interface LearningGoalUpdates {
   learning_goal?: string | null;
   weekly_graded_answer_target?: number | null;
+}
+
+export interface LearnerProfileUpdates {
+  learning_motivation?: LearningMotivation | null;
+  interview_timeframe?: InterviewTimeframe | null;
+  self_rated_civics?: SelfRatedCivics | null;
+  spoken_english_level?: SpokenEnglishLevel | null;
+  n400_filing_window?: N400FilingWindow | null;
+  age_residency_exception?: AgeResidencyException | null;
+}
+
+function toProfileAnswers(profile?: LearnerProfileUpdates | null): LearningGoalAnswers {
+  return {
+    goal: profile?.learning_motivation ?? undefined,
+    timing: profile?.interview_timeframe ?? undefined,
+    civics: profile?.self_rated_civics ?? undefined,
+    english: profile?.spoken_english_level ?? undefined,
+    filing: profile?.n400_filing_window ?? undefined,
+    exception: profile?.age_residency_exception ?? undefined,
+  };
+}
+
+function toProfileUpdates(answers: LearningGoalAnswers): LearnerProfileUpdates {
+  return {
+    learning_motivation: answers.goal ?? null,
+    interview_timeframe: answers.timing ?? null,
+    self_rated_civics: answers.civics ?? null,
+    spoken_english_level: answers.english ?? null,
+    n400_filing_window: answers.filing ?? null,
+    age_residency_exception: answers.exception ?? null,
+  };
 }
 
 interface RightPanelProps {
@@ -44,6 +92,12 @@ interface RightPanelProps {
   learningGoal?: string | null;
   weeklyGradedAnswerTarget?: number | null;
   onUpdateLearningGoals?: (updates: LearningGoalUpdates) => Promise<void> | void;
+  /** F-17 PR-Ib: the server-provided mode gate; legacy UI stays untouched otherwise. */
+  engineMode?: RecommendationEngineMode;
+  recommendationPanel?: RecommendationPanelState | null;
+  onApplyRecommendedAction?: (action: RecommendationMessageAction) => void | Promise<void>;
+  learnerProfile?: LearnerProfileUpdates | null;
+  onUpdateLearnerProfile?: (updates: LearnerProfileUpdates) => Promise<void> | void;
   isMobile?: boolean;
 }
 
@@ -74,6 +128,11 @@ export function RightPanel({
   learningGoal = null,
   weeklyGradedAnswerTarget = null,
   onUpdateLearningGoals,
+  engineMode = 'off',
+  recommendationPanel = null,
+  onApplyRecommendedAction,
+  learnerProfile = null,
+  onUpdateLearnerProfile,
   isMobile = false,
 }: RightPanelProps) {
   const { t, i18n } = useTranslation('conversation');
@@ -92,14 +151,19 @@ export function RightPanel({
   const questionMastery = questionMasteryKey && questionMasteryResult?.key === questionMasteryKey
     ? questionMasteryResult.value
     : null;
+  // D-02/D-13: in on mode the validated plan item is authoritative. Off and
+  // shadow keep the legacy question_mastery read untouched.
+  const engineItem = engineMode === 'on' && currentItemId
+    ? recommendationPanel?.items?.[currentItemId] ?? null
+    : null;
   useEffect(() => {
     let active = true;
-    if (!userId || !currentItemId) return () => { active = false; };
+    if (!userId || !currentItemId || engineItem) return () => { active = false; };
     void fetchQuestionMastery(userId, currentItemId, testVersion).then(value => {
       if (active) setQuestionMasteryResult({ key: `${userId}:${testVersion}:${currentItemId}`, value });
     });
     return () => { active = false; };
-  }, [userId, currentItemId, testVersion]);
+  }, [userId, currentItemId, testVersion, engineItem]);
 
   const initialGoal = parseLearningGoal(learningGoal, testVersion);
   const [selectedFocusIds, setSelectedFocusIds] = useState<string[]>(initialGoal.selectedIds);
@@ -113,6 +177,23 @@ export function RightPanel({
   const goalsMounted = useRef(false);
   const [goalsSaveError, setGoalsSaveError] = useState(false);
   const focusCategories = getFocusCategories(testVersion);
+
+  const learnerProfileKey = [
+    learnerProfile?.learning_motivation ?? '',
+    learnerProfile?.interview_timeframe ?? '',
+    learnerProfile?.self_rated_civics ?? '',
+    learnerProfile?.spoken_english_level ?? '',
+    learnerProfile?.n400_filing_window ?? '',
+    learnerProfile?.age_residency_exception ?? '',
+  ].join('|');
+  const [profileAnswers, setProfileAnswers] = useState<LearningGoalAnswers>(() => toProfileAnswers(learnerProfile));
+  const [syncedProfileKey, setSyncedProfileKey] = useState(learnerProfileKey);
+  const [profileSaveError, setProfileSaveError] = useState(false);
+  if (learnerProfileKey !== syncedProfileKey) {
+    setSyncedProfileKey(learnerProfileKey);
+    setProfileAnswers(toProfileAnswers(learnerProfile));
+    setProfileSaveError(false);
+  }
 
   // Pick up goals saved elsewhere, but ignore the echo of our own auto-save so
   // in-progress typing is never overwritten.
@@ -171,6 +252,15 @@ export function RightPanel({
     // "All focus areas" is a complete goal on its own; choosing All clears any
     // individual selection. Free-text Other is no longer supported.
     if (selection.allFocusAreas) setSelectedFocusIds([]);
+  };
+  const handleProfileAnswer = (question: keyof LearningGoalAnswers, value: string) => {
+    setProfileSaveError(false);
+    setProfileAnswers(previous => ({ ...previous, [question]: value }));
+  };
+  const handleProfileSave = () => {
+    if (!onUpdateLearnerProfile) return;
+    void Promise.resolve(onUpdateLearnerProfile(toProfileUpdates(profileAnswers)))
+      .catch(() => setProfileSaveError(true));
   };
   const isRequestInFlight = appStatus === 'processing' || appStatus === 'speaking';
   const isModeUnavailable = isCheckingStandardInterview || standardInterviewLookupFailed;
@@ -284,6 +374,68 @@ export function RightPanel({
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
 
+        {/* ── F-17 PR-Ib: Your progress (all modes, on engine only). D-02 forbids
+            any readiness label, probability, band or projection here. ── */}
+        {engineMode === 'on' && recommendationPanel && (
+          <section aria-labelledby="recommendation-progress-title">
+            <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+              <Target className="w-4 h-4 text-art-blue-600" />
+              <h2 id="recommendation-progress-title" className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">
+                {t('workspace.right.progressTitle')}
+              </h2>
+            </div>
+            <p className="text-[11px] text-immigo-gray-700">
+              {t('workspace.right.progressCoverage', {
+                seen: recommendationPanel.coverage.seen,
+                poolSize: recommendationPanel.coverage.poolSize,
+              })}
+            </p>
+            <p className="text-[11px] text-immigo-gray-700">
+              {t('workspace.right.progressMastered', { count: recommendationPanel.coverage.mastered })}
+            </p>
+            <div className="mt-2 space-y-1.5">
+              {recommendationPanel.categories.map(category => {
+                const label = focusCategories.find(candidate => candidate.id === category.categoryId)?.label
+                  ?? category.title;
+                const percent = Math.max(0, Math.min(100, Math.round(category.coverage * 100)));
+                return (
+                  <div key={category.categoryId}>
+                    <div className="flex items-center justify-between text-[10px] text-immigo-gray-600">
+                      <span>{label}</span>
+                      <span>{t('workspace.right.categoryCoverage', {
+                        seen: category.seen,
+                        poolSize: category.poolSize,
+                      })}</span>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-label={label}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={percent}
+                      className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-immigo-gray-200 dark:bg-gray-700"
+                    >
+                      <div className="h-full rounded-full bg-art-blue-600" style={{ width: `${percent}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {recommendationPanel.primaryAction && onApplyRecommendedAction && (() => {
+              const primaryAction = recommendationPanel.primaryAction;
+              return (
+                <button
+                  type="button"
+                  onClick={() => { void onApplyRecommendedAction(primaryAction); }}
+                  className="mt-2 w-full rounded-lg bg-art-blue-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-art-blue-700"
+                >
+                  {primaryAction.label}
+                </button>
+              );
+            })()}
+          </section>
+        )}
+
         {/* ── Section 1: Simulation Modes ── */}
         <section>
           <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
@@ -375,12 +527,39 @@ export function RightPanel({
           {currentItemId && (
             <div className="mt-2 rounded-lg bg-immigo-gray-50 px-2.5 py-2 text-[11px] text-immigo-gray-600">
               <div className="font-semibold text-immigo-gray-700">{t('workspace.right.questionMastery')}</div>
-              {questionMastery ? (
+              {engineItem ? (
+                <span>{t(`recommendation.itemStatus.${engineItem.status}`)}</span>
+              ) : questionMastery ? (
                 <span>{t('workspace.right.masteryStats', { correct: questionMastery.correctCount, attempts: questionMastery.attempts, percent: questionMastery.masteryPct })}{questionMastery.mastered ? ` · ${t('workspace.right.mastered')}` : ''}</span>
               ) : <span>{t('workspace.right.noMasteryYet')}</span>}
             </div>
           )}
         </section>
+
+        {/* ── F-17 PR-Ib: reuses the existing LearningGoalStep in edit mode. ── */}
+        {engineMode === 'on' && recommendationPanel && (
+          <section aria-labelledby="learning-profile-title" className="rounded-lg border border-immigo-gray-200 p-2.5">
+            <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+              <Target className="w-4 h-4 text-art-blue-600" />
+              <h2 id="learning-profile-title" className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">
+                {t('workspace.right.profileName')}
+              </h2>
+            </div>
+            <p className="text-[10px] text-immigo-gray-500">{t('workspace.right.profileDescription')}</p>
+            <div className="mt-2 scale-90 origin-top-left w-[111%]">
+              <LearningGoalStep
+                answers={profileAnswers}
+                onAnswer={handleProfileAnswer}
+                onContinue={handleProfileSave}
+              />
+            </div>
+            {profileSaveError && (
+              <p role="alert" className="mt-1 text-[10px] text-art-red-700">
+                {t('workspace.right.profileSaveFailed')}
+              </p>
+            )}
+          </section>
+        )}
 
         {/* Standard Interview has no focus areas, so the whole section stays hidden. */}
         {simulationMode !== 'standard' && (
@@ -412,6 +591,13 @@ export function RightPanel({
                 />
               </div>
 
+              {engineMode === 'on' && recommendationPanel && (
+                <p className="mt-2 text-[10px] text-immigo-gray-600" aria-live="polite">
+                  {t('workspace.right.suggestedWeeklyTarget', {
+                    count: recommendationPanel.pacing.proposedWeeklyTarget,
+                  })}
+                </p>
+              )}
               <label className="mt-2 block space-y-1">
                 <span className="text-[11px] font-semibold text-immigo-gray-700">
                   {t('workspace.right.weeklyTargetLabel')}

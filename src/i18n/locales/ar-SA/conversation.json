@@ -338,6 +338,14 @@
       "otherFocusPlaceholder": "مثلًا: التدرب مع جاري",
       "weeklyTargetLabel": "الهدف الأسبوعي للإجابات المُقيّمة",
       "weeklyTargetPlaceholder": "مثلًا: 20",
+      "progressTitle": "تقدّمك",
+      "progressCoverage": "تمت رؤية {{seen}} من {{poolSize}} سؤالًا",
+      "progressMastered": "{{count}} متقنة",
+      "categoryCoverage": "تمت رؤية {{seen}} من {{poolSize}}",
+      "suggestedWeeklyTarget": "الهدف الأسبوعي المقترح: {{count}}",
+      "profileName": "ملفك التعليمي",
+      "profileDescription": "حدّث الإجابات التي تشكّل خطتك.",
+      "profileSaveFailed": "تعذّر حفظ ملفك. يرجى المحاولة مرة أخرى.",
       "learningGoalsAutoSave": "تم الحفظ تلقائيًا",
       "learningGoalsSaveFailed": "تعذّر حفظ أهدافك. أهدافك المحفوظة سابقًا لم تتغير.",
       "utilities": "أدوات الجلسة",
@@ -505,6 +513,14 @@
     "syncFailed": "تعذّرت مزامنة معاملات المحادثة."
   },
   "recommendation": {
+    "itemStatus": {
+      "unseen": "لم تُعرض بعد",
+      "lapsed": "تحتاج تحديثًا",
+      "mastered": "متقنة",
+      "solid": "راسخة",
+      "shaky": "تحتاج مراجعة",
+      "learning": "قيد التعلّم"
+    },
     "reason": {
       "PROFILE_NEW_TO_CIVICS": "أخبرتنا أن المعلومات المدنية جديدة بالنسبة لك.",
       "PROFILE_KNOWS_SOME": "أنت تعرف بعض إجابات المعلومات المدنية بالفعل.",

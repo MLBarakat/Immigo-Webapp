@@ -338,6 +338,14 @@
       "otherFocusPlaceholder": "Por ejemplo, practicar con mi vecino",
       "weeklyTargetLabel": "Objetivo semanal de respuestas calificadas",
       "weeklyTargetPlaceholder": "Por ejemplo, 20",
+      "progressTitle": "Tu progreso",
+      "progressCoverage": "{{seen}} de {{poolSize}} preguntas vistas",
+      "progressMastered": "{{count}} dominadas",
+      "categoryCoverage": "{{seen}} de {{poolSize}} vistas",
+      "suggestedWeeklyTarget": "Objetivo semanal sugerido: {{count}}",
+      "profileName": "Tu perfil de aprendizaje",
+      "profileDescription": "Actualiza las respuestas que dan forma a tu plan.",
+      "profileSaveFailed": "No pudimos guardar tu perfil. Inténtalo de nuevo.",
       "learningGoalsAutoSave": "Guardado automáticamente",
       "learningGoalsSaveFailed": "No pudimos guardar tus objetivos. Tus últimos objetivos guardados no han cambiado.",
       "utilities": "Herramientas de sesión",
@@ -505,6 +513,14 @@
     "syncFailed": "No se pudieron sincronizar las transacciones de la conversación."
   },
   "recommendation": {
+    "itemStatus": {
+      "unseen": "Aún no vista",
+      "lapsed": "Necesita repaso",
+      "mastered": "Dominada",
+      "solid": "Sólida",
+      "shaky": "Necesita revisión",
+      "learning": "Aprendiendo"
+    },
     "reason": {
       "PROFILE_NEW_TO_CIVICS": "Nos dijiste que el civismo es nuevo para ti.",
       "PROFILE_KNOWS_SOME": "Ya sabes algunas respuestas de civismo.",

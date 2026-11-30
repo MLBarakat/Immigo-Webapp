@@ -7,9 +7,11 @@ import type {
   RecommendationMessageAction,
   SimulationMode,
 } from '../context/conversationContextTypes';
+import { recommendationProgressFromPlan } from '../services/apiClient';
 import type {
   RecommendationActionView,
   RecommendationPlanResponse,
+  RecommendationProgressView,
 } from '../services/apiClient';
 
 export type RecommendedUiIntent =
@@ -83,6 +85,37 @@ export function buildRecommendedActions(
     actions.push(toRecommendationMessageAction(secondary, snapshotId, 'secondary', translate));
   }
   return actions;
+}
+
+export interface RecommendationPanelState extends RecommendationProgressView {
+  engineVersion: string;
+  generatedAt: string;
+  degraded: boolean;
+  snapshotId: string | null;
+  primaryAction: RecommendationMessageAction | null;
+}
+
+/**
+ * F-17 PR-Ib: the right panel consumes the same server plan as the card. No
+ * progress facts are synthesized here, and off/shadow callers get null so the
+ * legacy panel stays untouched.
+ */
+export function buildRecommendationPanel(
+  response: RecommendationPlanResponse | null | undefined,
+  translate: (key: string) => string,
+): RecommendationPanelState | null {
+  if (!response || response.engineMode !== 'on') return null;
+  const progress = recommendationProgressFromPlan(response.plan);
+  if (!progress) return null;
+  const [primaryAction] = buildRecommendedActions(response, translate);
+  return {
+    ...progress,
+    engineVersion: response.plan.engineVersion,
+    generatedAt: response.plan.generatedAt,
+    degraded: response.plan.degraded,
+    snapshotId: response.snapshotId,
+    primaryAction: primaryAction ?? null,
+  };
 }
 
 export function modeFromRecommendedAction(action: RecommendationMessageAction): SimulationMode {

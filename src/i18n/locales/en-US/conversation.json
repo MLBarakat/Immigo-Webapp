@@ -338,6 +338,14 @@
       "otherFocusPlaceholder": "For example, practice with my neighbor",
       "weeklyTargetLabel": "Weekly graded-answer target",
       "weeklyTargetPlaceholder": "For example, 20",
+      "progressTitle": "Your progress",
+      "progressCoverage": "{{seen}} of {{poolSize}} questions seen",
+      "progressMastered": "{{count}} mastered",
+      "categoryCoverage": "{{seen}} of {{poolSize}} seen",
+      "suggestedWeeklyTarget": "Suggested weekly target: {{count}}",
+      "profileName": "Your learning profile",
+      "profileDescription": "Update the answers that shape your plan.",
+      "profileSaveFailed": "We couldn't save your profile. Please try again.",
       "learningGoalsAutoSave": "Saved automatically",
       "learningGoalsSaveFailed": "We couldn't save your goals. Your last saved goals are unchanged.",
       "utilities": "Session Utilities",
@@ -505,6 +513,14 @@
     "syncFailed": "Failed to synchronize conversation transactions."
   },
   "recommendation": {
+    "itemStatus": {
+      "unseen": "Not seen yet",
+      "lapsed": "Needs a refresh",
+      "mastered": "Mastered",
+      "solid": "Solid",
+      "shaky": "Needs review",
+      "learning": "Learning"
+    },
     "reason": {
       "PROFILE_NEW_TO_CIVICS": "You told us civics is new for you.",
       "PROFILE_KNOWS_SOME": "You already know some civics answers.",
