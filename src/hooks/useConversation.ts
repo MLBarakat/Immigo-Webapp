@@ -2,8 +2,15 @@ import { useCallback, useRef, useEffect, useLayoutEffect, useContext, useState }
 import { useTranslation } from 'react-i18next';
 import { ConversationContext } from '../context/conversationContextTypes';
 import { ApiClient, ApiError } from '../services/apiClient';
-import type { MockExamAction } from '../services/apiClient';
-import { Message, MessageAction, MessageVerdict, SimulationMode, TestVersion } from '../context/conversationContextTypes';
+import type { MockExamAction, RecommendationPlanResponse } from '../services/apiClient';
+import {
+  Message,
+  MessageAction,
+  MessageVerdict,
+  RecommendationMessageAction,
+  SimulationMode,
+  TestVersion,
+} from '../context/conversationContextTypes';
 import { ChatPersistenceService, buildTranscriptText } from '../services/chatPersistenceService';
 import type { MessageSpeaker } from '../types/persistence';
 import { fetchDailyProgressStats, type LiveSessionStats } from '../services/liveProgressService';
@@ -18,6 +25,13 @@ import {
   readOnboardingHandoff,
   writeOnboardingHandoff,
 } from '../utils/onboardingHandoff';
+import {
+  buildRecommendedActions,
+  focusFromRecommendedAction,
+  modeFromRecommendedAction,
+  uiIntentForRecommendedAction,
+  type RecommendedUiIntent,
+} from '../utils/recommendationActions';
 import {
   getBargeInHoldDurationMs,
   hasEnoughBargeInSpeech,
@@ -49,6 +63,8 @@ interface UseConversationManagerProps {
   onboardingStatus?: OnboardingStatus;
   /** Suppresses the daily AI banner while the welcome modal or its save is active. */
   welcomeBannerSuppressed?: boolean;
+  /** F-17: opens UI that a recommendation action asks for (settings/profile). */
+  onRecommendedUiIntent?: (intent: RecommendedUiIntent) => void;
 }
 
 interface AssistantReveal {
@@ -114,7 +130,7 @@ function findLatestMockExamReviewId(messages: readonly Message[]): string | null
   return null;
 }
 
-export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false }: UseConversationManagerProps) {
+export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent }: UseConversationManagerProps) {
   const { t, i18n } = useTranslation('conversation');
   const context = useContext(ConversationContext);
   if (!context) {
@@ -140,6 +156,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     focusIds: string[];
     allFocusAreas: boolean;
   } | null>(null);
+  // F-17 PR-Ia: `shown` is emitted at most once per persisted plan snapshot.
+  const recommendationShownRef = useRef<Set<string>>(new Set());
+  const onRecommendedUiIntentRef = useRef(onRecommendedUiIntent);
+  useEffect(() => {
+    onRecommendedUiIntentRef.current = onRecommendedUiIntent;
+  }, [onRecommendedUiIntent]);
   const [standardInterviewLookup, setStandardInterviewLookup] = useState<{
     key: string;
     status: 'checking' | 'ready' | 'error';
@@ -2627,6 +2649,24 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     pendingOnboardingContinuationRef.current = message;
   }, [userId, buildOnboardingHandoffMessage, dispatch]);
 
+  /** F-17 PR-Ia: events are server-validated and non-fatal to the learner. */
+  const recordRecommendationEvent = useCallback(async (
+    action: RecommendationMessageAction,
+    event: 'shown' | 'accepted' | 'dismissed',
+  ): Promise<void> => {
+    if (!apiClient || !action.snapshotId) return;
+    try {
+      await apiClient.postRecommendationEvent({
+        snapshotId: action.snapshotId,
+        actionId: action.actionId,
+        event,
+        surface: 'next_step_card',
+      });
+    } catch (error) {
+      logger.warn('Recommendation event could not be recorded.', { event, error: String(error) });
+    }
+  }, [apiClient]);
+
   // On-screen welcome banner (TEXT ONLY, never spoken): fetched once when the
   // app loads, independent of tapping the microphone. Displayed as a plain
   // chat message — no audio, no mute-gate, no recording side effects at all.
@@ -2707,6 +2747,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     void (async () => {
       let bannerMessage: string | null = null;
       let bannerFetched = false;
+      let planResponse: RecommendationPlanResponse | null = null;
+      let recommendedActions: RecommendationMessageAction[] = [];
 
       if (shouldFetchBanner) {
         try {
@@ -2722,6 +2764,22 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             error: error instanceof Error ? error.message : String(error),
           });
         }
+      }
+
+      // One server-owned plan per app open. The response carries the mode gate;
+      // off/shadow never reach buildRecommendedActions' on-only branch.
+      try {
+        planResponse = await apiClient.postRecommendationPlan({
+          trigger: 'daily_first_open',
+          testVersion: testVersionRef.current,
+        });
+        if (welcomeBannerUserIdRef.current !== userId) return;
+        recommendedActions = buildRecommendedActions(planResponse, key => t(key));
+      } catch (error) {
+        if (welcomeBannerUserIdRef.current !== userId) return;
+        logger.warn('Recommendation plan fetch failed (non-fatal).', {
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
 
       const unfinishedExam = standardInterviewLookupMatches
@@ -2758,42 +2816,47 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           },
         ];
       } else if (bannerFetched && !standardInterviewLookupFailed) {
-        const examAction: MessageAction = {
-          kind: 'exam',
-          examAction: 'new',
-          label: t('workspace.welcome.startMockExam'),
-          variant: 'primary',
-        };
-        // After a saved decision (e.g. "finish for now"), the chat offers the
-        // AI-recommended learning path alongside starting a fresh Standard
-        // Interview. Choosing the path persists the mode and focus areas.
-        const path = recommendedPathRef.current;
-        if (path) {
-          const modeLabel = t(`workspace.right.${path.mode}.label`);
-          const focusLabel =
-            path.allFocusAreas
-              ? t('workspace.right.allFocusAreas')
-              : path.focusIds
-                  .map(id => {
-                    const cat = getFocusCategories(testVersionRef.current).find(c => c.id === id);
-                    return cat ? cat.label : id;
-                  })
-                  .join(', ');
-          actions = [
-            examAction,
-            {
-              kind: 'learn',
-              mode: path.mode,
-              focusIds: path.focusIds,
-              allFocusAreas: path.allFocusAreas,
-              label: focusLabel
-                ? t('workspace.welcome.startLearningPath', { mode: modeLabel, focus: focusLabel })
-                : t('workspace.welcome.startLearningPathAll', { mode: modeLabel }),
-              variant: 'secondary',
-            },
-          ];
+        if (recommendedActions.length > 0) {
+          // F-17 S-02: in on mode the server plan owns the next-step card.
+          actions = recommendedActions;
         } else {
-          actions = [examAction];
+          const examAction: MessageAction = {
+            kind: 'exam',
+            examAction: 'new',
+            label: t('workspace.welcome.startMockExam'),
+            variant: 'primary',
+          };
+          // After a saved decision (e.g. "finish for now"), the chat offers the
+          // AI-recommended learning path alongside starting a fresh Standard
+          // Interview. Choosing the path persists the mode and focus areas.
+          const path = recommendedPathRef.current;
+          if (path) {
+            const modeLabel = t(`workspace.right.${path.mode}.label`);
+            const focusLabel =
+              path.allFocusAreas
+                ? t('workspace.right.allFocusAreas')
+                : path.focusIds
+                    .map(id => {
+                      const cat = getFocusCategories(testVersionRef.current).find(c => c.id === id);
+                      return cat ? cat.label : id;
+                    })
+                    .join(', ');
+            actions = [
+              examAction,
+              {
+                kind: 'learn',
+                mode: path.mode,
+                focusIds: path.focusIds,
+                allFocusAreas: path.allFocusAreas,
+                label: focusLabel
+                  ? t('workspace.welcome.startLearningPath', { mode: modeLabel, focus: focusLabel })
+                  : t('workspace.welcome.startLearningPathAll', { mode: modeLabel }),
+                variant: 'secondary',
+              },
+            ];
+          } else {
+            actions = [examAction];
+          }
         }
       }
 
@@ -2811,6 +2874,27 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         type: 'ADD_ASSISTANT_MESSAGE',
         payload: { assistantMessageId, content, ...(actions?.length ? { actions } : {}), speaker: 'system' },
       });
+      if (recommendedActions.length > 0) {
+        const primary = recommendedActions[0];
+        const shownKey = `recommendation-shown:${primary.snapshotId ?? 'anonymous'}`;
+        let alreadyShown = recommendationShownRef.current.has(shownKey);
+        if (!alreadyShown) {
+          try {
+            alreadyShown = localStorage.getItem(shownKey) === 'done';
+          } catch {
+            // Storage unavailable — in-memory dedupe still applies.
+          }
+        }
+        if (!alreadyShown) {
+          recommendationShownRef.current.add(shownKey);
+          try {
+            localStorage.setItem(shownKey, 'done');
+          } catch {
+            // Best-effort only.
+          }
+          void recordRecommendationEvent(primary, 'shown');
+        }
+      }
       if (bannerFetched) {
         try {
           localStorage.setItem(storageKey, 'done');
@@ -2834,6 +2918,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     onboardingStatus,
     welcomeBannerSuppressed,
     buildOnboardingHandoffMessage,
+    recordRecommendationEvent,
   ]);
 
   const stopRecordingRef = useRef(stopRecording);
@@ -3271,11 +3356,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   }, [sendTextMessage]);
 
   /**
-   * Starts a fresh session in the recommended Learning Mode and applies the
-   * suggested focus so the first question uses it. Used by the welcome-card
-   * learning-path recommendation after a saved "finish for now" decision.
+   * Shared mode-start + focus-submit path. F-17 PR-Ia moves these internals out
+   * of `startRecommendedPath` so both the legacy learn action and server plan
+   * actions use exactly the same session/focus behavior.
    */
-  const startRecommendedPath = useCallback(async (
+  const startModeWithFocus = useCallback(async (
     mode: SimulationMode,
     focusIds: string[],
     allFocusAreas: boolean,
@@ -3306,6 +3391,74 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       return false;
     }
   }, [apiClient, userId, initiateSession, submitFocusOnboarding, updateFocusOnboarding]);
+
+  /** Legacy L-18 path; kept unchanged for off/shadow deployments. */
+  const startRecommendedPath = useCallback(async (
+    mode: SimulationMode,
+    focusIds: string[],
+    allFocusAreas: boolean,
+  ): Promise<boolean> => startModeWithFocus(mode, focusIds, allFocusAreas), [startModeWithFocus]);
+
+  /**
+   * F-17 PR-Ia: the single entry point for a server-owned next-step action.
+   * It reuses the legacy mode-start/focus paths and records `accepted` on click.
+   * UI-only actions delegate through `onRecommendedUiIntent`.
+   */
+  const applyRecommendedAction = useCallback(async (
+    action: RecommendationMessageAction,
+    messageId?: string,
+  ): Promise<boolean> => {
+    void recordRecommendationEvent(action, 'accepted');
+    let applied = false;
+    switch (action.actionType) {
+      case 'start_mode':
+      case 'review_due': {
+        const { focusIds, allFocusAreas } = focusFromRecommendedAction(action);
+        applied = await startModeWithFocus(modeFromRecommendedAction(action), focusIds, allFocusAreas);
+        break;
+      }
+      case 'take_mock_interview':
+        applied = await startStandardInterview('new');
+        break;
+      case 'resume_mock_interview': {
+        const examId = action.params?.examId;
+        applied = await startStandardInterview(typeof examId === 'string' && examId ? 'resume' : 'new');
+        break;
+      }
+      case 'practice_english': {
+        // Affects this session immediately and asks the app to mirror the flag.
+        includeEnglishSimulationRef.current = true;
+        onRecommendedUiIntentRef.current?.({ kind: 'enable_english' });
+        applied = await startStandardInterview('new');
+        break;
+      }
+      default: {
+        const intent = uiIntentForRecommendedAction(action);
+        if (intent) {
+          onRecommendedUiIntentRef.current?.(intent);
+          applied = true;
+        }
+      }
+    }
+    if (applied && messageId) {
+      dispatch({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId } });
+    }
+    return applied;
+  }, [
+    dispatch,
+    recordRecommendationEvent,
+    startModeWithFocus,
+    startStandardInterview,
+  ]);
+
+  /** F-17 PR-Ia: close the next-step card and record the dismissed event. */
+  const dismissRecommendedAction = useCallback(async (
+    messageId: string,
+    action: RecommendationMessageAction,
+  ): Promise<void> => {
+    void recordRecommendationEvent(action, 'dismissed');
+    dispatch({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId } });
+  }, [dispatch, recordRecommendationEvent]);
 
   const setRecommendedPath = useCallback((path: {
     mode: SimulationMode;
@@ -3369,6 +3522,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     flushPendingTransition,
     setRecommendedPath,
     startRecommendedPath,
+    applyRecommendedAction,
+    dismissRecommendedAction,
     beginOnboardingHandoff,
   };
 }

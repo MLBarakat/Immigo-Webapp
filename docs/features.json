@@ -112,10 +112,15 @@
       "id": "F-04",
       "title": "Conversation modes and Standard Interviews",
       "status": "protected",
-      "summary": "Learning Modes and Standard Interview, Practice, and Study workflows, including the two-step first-run welcome (Welcome → Learning Mode) persisted on user_settings, mode-aware deterministic chat continuation after completing or skipping onboarding, daily AI welcomes for returning learners, instant mode-intro bubbles with an automatic focus card, versioned first-time and returning onboarding, dynamic 20/80 Standard question selection (engine-backed when RECOMMENDATION_ENGINE_MODE=on), English reading/writing gates, an elapsed Standard Interview timer, structured interview reports with Save/Back decisions and post-progression hiding, suggested focus, AI-recommended learning paths persisted to the account, immutable next-step decisions, and codified (no free-text) focus areas. A shared recommendLearningMode rule recommends Practice or Study from accuracy, with localized mode labels via modeLabel (French practice canonical: Mode entraînement).",
+      "summary": "Learning Modes and Standard Interview, Practice, and Study workflows, including the two-step first-run welcome (Welcome → Learning Mode) persisted on user_settings, mode-aware deterministic chat continuation after completing or skipping onboarding, daily AI welcomes for returning learners with a server-owned next-step card when RECOMMENDATION_ENGINE_MODE=on, instant mode-intro bubbles with an automatic focus card, versioned first-time and returning onboarding, dynamic 20/80 Standard question selection (engine-backed when RECOMMENDATION_ENGINE_MODE=on), English reading/writing gates, an elapsed Standard Interview timer, structured interview reports with Save/Back decisions and post-progression hiding, suggested focus, AI-recommended learning paths persisted to the account, immutable next-step decisions, and codified (no free-text) focus areas. A shared recommendLearningMode rule recommends Practice or Study from accuracy, with localized mode labels via modeLabel (French practice canonical: Mode entraînement).",
       "entryPoints": [
         "src/hooks/useConversation.ts",
         "src/App.tsx",
+        "src/utils/recommendationActions.ts",
+        "src/context/conversationContextTypes.ts",
+        "src/components/ConversationHistory.tsx",
+        "src/components/CenterPanel.tsx",
+        "src/services/chatPersistenceService.ts",
         "src/components/WelcomeModal.tsx",
         "src/utils/onboardingHandoff.ts",
         "src/services/userSettingsService.ts",
@@ -137,6 +142,9 @@
       ],
       "tests": [
         "src/hooks/__tests__/useConversation.test.tsx",
+        "src/components/__tests__/ConversationHistory.test.tsx",
+        "src/services/__tests__/apiClient.test.ts",
+        "src/services/__tests__/chatPersistenceService.test.ts",
         "src/components/__tests__/WelcomeModal.test.tsx",
         "src/utils/__tests__/onboardingHandoff.test.ts",
         "src/services/__tests__/userSettingsService.test.ts",
@@ -172,6 +180,7 @@
         "Returning to an unfinished Standard Interview explicitly offers resume or start new.",
         "Starting a new Standard Interview marks every previously unfinished Standard Interview as completed; those closed interviews do not receive a new report or scorecard.",
         "The AI welcome appears once per account-local date even when prior conversation history is present; existing history is preserved.",
+        "When RECOMMENDATION_ENGINE_MODE=on, the daily welcome card's next-step actions come only from the POST /recommendations plan: the primary action plus at most one secondary. The client maps server ids and i18n keys but never computes an action; shown is recorded at most once per snapshot and accepted or dismissed is recorded on click. Off and shadow keep the legacy learn action and post no events.",
         "Capturing a resume or start-new decision never activates or deactivates voice mode: a text conversation stays text-only, and an active voice session keeps its microphone and playback.",
         "Starting or resuming a Standard Interview immediately displays the contextual opening and current question in the chat area; when greeting audio is unavailable or fails, the full text is shown instead.",
         "Detailed progress reports refresh silently after every ten scored civics answers in the active Standard Interview.",
@@ -417,7 +426,8 @@
         "Focus selection is a searchable, accessible multi-select combobox with selected chips inside the input and All focus areas as the default. Choosing an individual category turns All off, removing the last category returns to All, and at most three official categories are allowed. The offered categories are version-specific (nine with Geography for 2008; eight without Geography for the 128-question list). A saved 2008 Geography goal resolves to Symbols and Recent American History under the 128-question list, and the old Principles id/title resolves to the new Principles of American Government category.",
         "The exact string All focus areas is stored in learning_goal as the All sentinel. Existing free-text goals are preserved as Other and are never discarded.",
         "Standard Interview hides the entire Learning Goals section, including the weekly target; focus settings apply only to Practice and Study.",
-        "The English reading and writing preference defaults on only for new accounts; an existing saved value, including off, is respected in both test versions."
+        "The English reading and writing preference defaults on only for new accounts; an existing saved value, including off, is respected in both test versions.",
+        "When RECOMMENDATION_ENGINE_MODE=on, a practice_english recommendation enables English through the existing account setting and save path, and location, test-version, weekly-target and interview-date recommendations open only the existing settings UI. No new profile flow or setting is introduced."
       ]
     },
     {
@@ -668,6 +678,8 @@
       "summary": "One deterministic, server-authoritative engine producing mode, focus, next-question, next-action, pacing and readiness recommendations from a persisted learner profile and graded-answer evidence. Registered in PR-01; behavior lands in later PLAN-REC-01 PRs.",
       "entryPoints": [
         "docs/plans/PLAN-REC-01.md",
+        "src/services/apiClient.ts",
+        "src/utils/recommendationActions.ts",
         "amplify/functions/transcript/turn/mode-onboarding.ts",
         "amplify/functions/transcript/turn/mock-exam-selector.ts",
         "amplify/functions/aggregateSession/reportFormat.ts",
@@ -683,6 +695,9 @@
         "src/components/onboarding/LearningOnboardingShell.tsx"
       ],
       "tests": [
+        "src/hooks/__tests__/useConversation.test.tsx",
+        "src/components/__tests__/ConversationHistory.test.tsx",
+        "src/services/__tests__/apiClient.test.ts",
         "amplify/functions/transcript/__tests__/mode-onboarding.test.ts",
         "amplify/functions/transcript/turn/__tests__/mock-exam-selector.test.ts",
         "amplify/functions/aggregateSession/__tests__/handler.test.ts",
@@ -707,7 +722,8 @@
         "i18n, RTL, accessibility, font-size scaling and artwork rules are preserved across all recommendation surfaces.",
         "D-01 deployment shape is a dedicated recommendation Lambda and POST /recommendations route; the engine core is shared in-process with the shadow hooks.",
         "In shadow mode the legacy decision remains user-visible; diff logs contain only codes and a hashed user id, never profile values, plan JSON, item text or transcripts.",
-        "PR-F first deployment uses RECOMMENDATION_ENGINE_MODE=shadow; switching to on requires the documented seven-day shadow exit review."
+        "PR-F first deployment uses RECOMMENDATION_ENGINE_MODE=shadow; switching to on requires the documented seven-day shadow exit review.",
+    "In on mode the next-step card consumes only the server plan: one primary action and at most one secondary, with i18n keys from the recommendation namespace. Click events carry the persisted snapshot id; when the server did not persist a snapshot, the card renders but emits no events."
       ]
     }
   ]

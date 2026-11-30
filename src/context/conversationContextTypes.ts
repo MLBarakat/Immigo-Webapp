@@ -42,7 +42,24 @@ export type MessageAction =
     mode: SimulationMode;
     label: string;
     variant?: 'primary' | 'secondary';
+  }
+  | {
+    /** F-17 PLAN-REC-01 PR-Ia: a server-owned recommendation action. */
+    kind: 'recommendation';
+    /** Stable action id from the plan; used verbatim for recommendation events. */
+    actionId: string;
+    actionType: string;
+    params: Record<string, unknown>;
+    titleKey?: string;
+    ctaKey?: string;
+    reasons?: readonly { code: string; params: Record<string, unknown> }[];
+    /** Plan snapshot that owns the action; null when the server did not persist one. */
+    snapshotId: string | null;
+    label: string;
+    variant?: 'primary' | 'secondary';
   };
+
+export type RecommendationMessageAction = Extract<MessageAction, { kind: 'recommendation' }>;
 
 export interface Message {
   id: string;

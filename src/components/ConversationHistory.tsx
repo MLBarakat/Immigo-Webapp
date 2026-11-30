@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
-import { Message, MessageAction } from '../context/conversationContextTypes';
+import { Message, MessageAction, RecommendationMessageAction } from '../context/conversationContextTypes';
 import { DisplayUser } from '../types/user';
 import { ChatMessageContent } from './ChatMessageContent';
 import ImmigoLogo from '../assets/immigo_logo.png';
@@ -49,6 +49,7 @@ interface ConversationHistoryProps {
   onUserScroll?: () => void;
   onOpenExamReview?: (examId: string) => void;
   onMessageAction?: (messageId: string, action: MessageAction) => void;
+  onDismissMessageAction?: (messageId: string, action: RecommendationMessageAction) => void;
 }
 
 export function ConversationHistory({
@@ -60,6 +61,7 @@ export function ConversationHistory({
   onUserScroll,
   onOpenExamReview,
   onMessageAction,
+  onDismissMessageAction,
 }: ConversationHistoryProps): JSX.Element {
   const { t, i18n } = useTranslation('conversation');
   const conversationRef = useRef<HTMLDivElement>(null);
@@ -220,21 +222,38 @@ export function ConversationHistory({
                 ) : <p className="whitespace-pre-wrap">{msg.content}</p>}
                 {msg.actions && msg.actions.length > 0 && (
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap" data-testid="message-actions">
-                    {msg.actions.map(action => (
-                      <button
-                        key={`${action.kind}-${action.kind === 'exam' ? action.examAction : action.kind === 'mode' ? action.mode : 'ready'}`}
-                        type="button"
-                        onClick={() => onMessageAction?.(msg.id, action)}
-                        disabled={!onMessageAction}
-                        className={
-                          action.variant === 'secondary'
-                            ? 'rounded-lg border border-immigo-gray-300 px-4 py-2 text-sm font-semibold text-deep-navy transition hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
-                            : 'rounded-lg bg-art-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-art-blue-700 disabled:cursor-not-allowed disabled:opacity-60'
-                        }
-                      >
-                        {action.label}
-                      </button>
-                    ))}
+                    {msg.actions.map(action => {
+                      const actionKey = action.kind === 'recommendation'
+                        ? action.actionId
+                        : `${action.kind}-${action.kind === 'exam' ? action.examAction : action.kind === 'mode' ? action.mode : 'ready'}`;
+                      return (
+                        <div key={actionKey} className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onMessageAction?.(msg.id, action)}
+                            disabled={!onMessageAction}
+                            className={
+                              action.variant === 'secondary'
+                                ? 'rounded-lg border border-immigo-gray-300 px-4 py-2 text-sm font-semibold text-deep-navy transition hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
+                                : 'rounded-lg bg-art-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-art-blue-700 disabled:cursor-not-allowed disabled:opacity-60'
+                            }
+                          >
+                            {action.label}
+                          </button>
+                          {action.kind === 'recommendation' && onDismissMessageAction && (
+                            <button
+                              type="button"
+                              aria-label={`Dismiss ${action.label}`}
+                              data-testid="dismiss-recommended-action"
+                              onClick={() => onDismissMessageAction(msg.id, action)}
+                              className="rounded-lg border border-immigo-gray-200 px-2 py-2 text-sm text-immigo-gray-500 transition hover:bg-immigo-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
                 <p className={`text-[10px] mt-1.5 ${msg.role === 'user' ? 'text-immigo-gray-300' : 'text-immigo-gray-400'}`}>

@@ -93,6 +93,33 @@ describe('ConversationHistory', () => {
     );
   });
 
+  it('PLAN-REC-01 PR-Ia lets the learner dismiss a recommended action', () => {
+    const onDismissMessageAction = vi.fn();
+    const action = {
+      kind: 'recommendation' as const,
+      actionId: 'start_mode:practice',
+      actionType: 'start_mode',
+      params: { mode: 'practice' },
+      snapshotId: 'snapshot-1',
+      label: 'Start Practice',
+      variant: 'primary' as const,
+    };
+    render(
+      <ConversationHistory
+        messages={[{
+          ...message('recommendation', '2025-01-01T12:00:00.000Z'),
+          actions: [action],
+        }]}
+        displayUser={displayUser}
+        interimTranscript=""
+        onDismissMessageAction={onDismissMessageAction}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Start Practice' }));
+    expect(onDismissMessageAction).toHaveBeenCalledWith('recommendation', action);
+  });
+
   it('renders assistant feedback without verdict badges', () => {
     render(
       <ConversationHistory

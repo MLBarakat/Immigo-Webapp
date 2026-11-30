@@ -5,7 +5,7 @@ import { ConversationHistory } from './ConversationHistory';
 import { VoiceHub } from './VoiceHub';
 import { FocusOnboardingCard } from './FocusOnboardingCard';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
-import { AppStatus, Message, MessageAction, TestVersion } from '../context/conversationContextTypes';
+import { AppStatus, Message, MessageAction, RecommendationMessageAction, TestVersion } from '../context/conversationContextTypes';
 import type { FocusOnboardingState } from '../types/focus';
 import { DisplayUser } from '../types/user';
 
@@ -38,6 +38,7 @@ interface CenterPanelProps {
   isAudioRetryPending?: boolean;
   onOpenExamReview?: (examId: string) => void;
   onMessageAction?: (messageId: string, action: MessageAction) => void;
+  onDismissMessageAction?: (messageId: string, action: RecommendationMessageAction) => void;
   focusOnboarding?: FocusOnboardingState | null;
   learningGoal?: string | null;
   testVersion?: TestVersion;
@@ -107,6 +108,7 @@ export function CenterPanel({
   onClearMicAccessError,
   onOpenExamReview,
   onMessageAction,
+  onDismissMessageAction,
   initError,
   isAudioRetryPending,
   focusOnboarding = null,
@@ -290,6 +292,7 @@ export function CenterPanel({
             onUserScroll={hideStatusIsland}
             onOpenExamReview={onOpenExamReview}
             onMessageAction={onMessageAction}
+            onDismissMessageAction={onDismissMessageAction}
           />
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-center p-8">

@@ -1619,6 +1619,229 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     })));
   });
 
+  it('PLAN-REC-01 PR-Ia replaces the legacy learn action with the server plan in on mode', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
+    localStorage.removeItem('welcome-banner-shown:user-reco-on:2026-10-26');
+    localStorage.removeItem('recommendation-shown:snapshot-on-1');
+    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
+    mockApiClient.fetchWelcomeBanner = vi.fn(() => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
+      resolveBanner = resolve;
+    }));
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue({
+      plan: {
+        engineVersion: 'reco-1.0.0',
+        generatedAt: '2026-11-29T00:00:00.000Z',
+        degraded: false,
+        degradedReasons: [],
+        primary: {
+          id: 'start_mode:practice',
+          type: 'start_mode',
+          params: { mode: 'practice', focusCategoryIds: ['geography'], allFocusAreas: false },
+          titleKey: 'recommendation.action.start_mode.practice.title',
+          ctaKey: 'recommendation.action.start_mode.cta',
+          reasons: [{ code: 'GOAL_LEARN', params: {} }],
+        },
+        secondary: [{
+          id: 'take_mock_interview:',
+          type: 'take_mock_interview',
+          params: { includeEnglish: false },
+        }],
+      },
+      snapshotId: 'snapshot-on-1',
+      engineMode: 'on',
+    });
+    mockApiClient.postRecommendationEvent = vi.fn().mockResolvedValue({ recorded: true });
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-on', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
+    act(() => {
+      result.current.setRecommendedPath({
+        mode: 'study',
+        focusIds: ['rights-and-responsibilities'],
+        allFocusAreas: false,
+      });
+    });
+    await act(async () => {
+      resolveBanner({ message: 'Welcome back!', isNewUser: false });
+    });
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ trigger: 'daily_first_open' }),
+    ));
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({
+        actions: expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'recommendation',
+            actionId: 'start_mode:practice',
+            actionType: 'start_mode',
+            snapshotId: 'snapshot-on-1',
+            variant: 'primary',
+          }),
+          expect.objectContaining({ kind: 'recommendation', actionType: 'take_mock_interview', variant: 'secondary' }),
+        ]),
+      }),
+    })));
+    const bannerCall = mockDispatch.mock.calls.find(([action]) =>
+      action.type === 'ADD_ASSISTANT_MESSAGE'
+      && Array.isArray(action.payload.actions)
+      && action.payload.actions.some((candidate: { kind: string }) => candidate.kind === 'recommendation'));
+    const bannerPayload = bannerCall?.[0] as Extract<ConversationAction, { type: 'ADD_ASSISTANT_MESSAGE' }> | undefined;
+    const renderedActions = bannerPayload?.payload.actions ?? [];
+    expect(renderedActions).toHaveLength(2);
+    expect(renderedActions.some((candidate: { kind: string }) => candidate.kind === 'learn')).toBe(false);
+    expect(mockApiClient.postRecommendationEvent).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.postRecommendationEvent).toHaveBeenCalledWith(expect.objectContaining({
+      event: 'shown',
+      actionId: 'start_mode:practice',
+      snapshotId: 'snapshot-on-1',
+      surface: 'next_step_card',
+    }));
+  });
+
+  it('PLAN-REC-01 PR-Ia keeps the legacy learn action while the engine is in shadow', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
+    localStorage.removeItem('welcome-banner-shown:user-reco-shadow:2026-10-26');
+    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
+    mockApiClient.fetchWelcomeBanner = vi.fn(() => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
+      resolveBanner = resolve;
+    }));
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue({
+      plan: {
+        engineVersion: 'reco-1.0.0',
+        generatedAt: '2026-11-29T00:00:00.000Z',
+        degraded: false,
+        degradedReasons: [],
+        primary: { id: 'start_mode:practice', type: 'start_mode', params: { mode: 'practice' } },
+        secondary: [],
+      },
+      snapshotId: 'snapshot-shadow-1',
+      engineMode: 'shadow',
+    });
+    mockApiClient.postRecommendationEvent = vi.fn().mockResolvedValue({ recorded: true });
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-shadow', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
+    act(() => {
+      result.current.setRecommendedPath({
+        mode: 'study',
+        focusIds: ['rights-and-responsibilities'],
+        allFocusAreas: false,
+      });
+    });
+    await act(async () => {
+      resolveBanner({ message: 'Welcome back!', isNewUser: false });
+    });
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalled());
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({
+        actions: expect.arrayContaining([expect.objectContaining({ kind: 'learn', mode: 'study' })]),
+      }),
+    })));
+    expect(mockApiClient.postRecommendationEvent).not.toHaveBeenCalled();
+  });
+
+  it('PLAN-REC-01 PR-Ia applies a recommended mode action and records accepted', async () => {
+    mockApiClient.postRecommendationEvent = vi.fn().mockResolvedValue({ recorded: true });
+    vi.mocked(mockApiClient.postSessionStart).mockResolvedValue(transcriptResponse({
+      responseText: "Let's practice.",
+      nextItemId: 'q-1',
+      nextQuestion: 'Question one?',
+    }));
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-apply', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    const action = {
+      kind: 'recommendation' as const,
+      actionId: 'start_mode:practice',
+      actionType: 'start_mode',
+      params: { mode: 'practice', focusCategoryIds: ['geography'], allFocusAreas: false },
+      titleKey: 'recommendation.action.start_mode.practice.title',
+      ctaKey: 'recommendation.action.start_mode.cta',
+      reasons: [],
+      snapshotId: 'snapshot-apply-1',
+      label: 'Practice',
+      variant: 'primary' as const,
+    };
+    await act(async () => {
+      expect(await result.current.applyRecommendedAction(action, 'message-apply')).toBe(true);
+    });
+
+    expect(mockApiClient.postSessionStart).toHaveBeenCalled();
+    const focusCall = vi.mocked(mockApiClient.postTranscript).mock.calls.find(
+      ([, , , , options]) => typeof options === 'object' && options?.modeGoalResponse === true,
+    );
+    expect(focusCall?.[4]).toMatchObject({ focusAreaIds: ['geography'], allFocusAreas: false });
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId: 'message-apply' } });
+    expect(mockApiClient.postRecommendationEvent).toHaveBeenCalledWith(expect.objectContaining({
+      event: 'accepted',
+      actionId: 'start_mode:practice',
+      snapshotId: 'snapshot-apply-1',
+      surface: 'next_step_card',
+    }));
+  });
+
+  it('PLAN-REC-01 PR-Ia records a dismissed recommendation and resolves its actions', async () => {
+    mockApiClient.postRecommendationEvent = vi.fn().mockResolvedValue({ recorded: true });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-dismiss', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    const action = {
+      kind: 'recommendation' as const,
+      actionId: 'take_mock_interview:',
+      actionType: 'take_mock_interview',
+      params: {},
+      snapshotId: 'snapshot-dismiss-1',
+      label: 'Start mock interview',
+      variant: 'secondary' as const,
+    };
+    await act(async () => {
+      await result.current.dismissRecommendedAction('message-dismiss', action);
+    });
+
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId: 'message-dismiss' } });
+    expect(mockApiClient.postRecommendationEvent).toHaveBeenCalledWith(expect.objectContaining({
+      event: 'dismissed',
+      actionId: 'take_mock_interview:',
+      snapshotId: 'snapshot-dismiss-1',
+      surface: 'next_step_card',
+    }));
+  });
+
   it('surfaces and retries unfinished Standard Interview lookup failures', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockRejectedValueOnce(new Error('Database unavailable'));
     const wrapper = ({ children }: { children: React.ReactNode }) => (

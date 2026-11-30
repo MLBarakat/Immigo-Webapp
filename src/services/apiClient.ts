@@ -99,6 +99,10 @@ export interface RecommendationActionView {
   id: string;
   type: string;
   params: Record<string, unknown>;
+  /** Optional server-owned display keys; the client only accepts its own namespace. */
+  titleKey?: string;
+  ctaKey?: string;
+  reasons?: readonly { code: string; params: Record<string, unknown> }[];
 }
 
 export interface RecommendationPlanView {
@@ -773,10 +777,18 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 function isRecommendationActionView(value: unknown): value is RecommendationActionView {
-  return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.type === 'string'
-    && isRecord(value.params);
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.type !== 'string' || !isRecord(value.params)) {
+    return false;
+  }
+  if (value.titleKey !== undefined && typeof value.titleKey !== 'string') return false;
+  if (value.ctaKey !== undefined && typeof value.ctaKey !== 'string') return false;
+  if (value.reasons !== undefined) {
+    if (!Array.isArray(value.reasons) || !value.reasons.every(reason =>
+      isRecord(reason) && typeof reason.code === 'string' && isRecord(reason.params))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function isNullableNumber(value: unknown): value is number | null {

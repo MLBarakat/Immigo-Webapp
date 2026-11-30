@@ -41,6 +41,7 @@ import { UserSettings, FontSize, OnboardingStatus } from './types/settings';
 import { applyFontSize } from './utils/fontSize';
 import { applyTheme } from './utils/theme';
 import { MIC_CONSENT_VERSION } from './utils/micConsent';
+import type { RecommendedUiIntent } from './utils/recommendationActions';
 import { logger } from './logger';
 import useMediaQuery from './hooks/useMediaQuery';
 import { useFocusTrap } from './hooks/useFocusTrap';
@@ -103,6 +104,9 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // chat banner while onboarding is still pending.
   const onboardingStatus: OnboardingStatus = userSettings.onboarding_status ?? 'not_started';
   const showWelcomeModal = onboardingStatus === 'not_started' || onboardingStatus === 'in_progress';
+  // F-17 PR-Ia: the hook emits UI intents from click handlers. A ref lets App
+  // route them to existing UI state without a setState-in-effect cascade.
+  const recommendationUiIntentHandlerRef = useRef<(intent: RecommendedUiIntent) => void>(() => {});
   const manager = useConversation({
     apiClient: apiClientInstance,
     userId: user?.id ?? null,
@@ -116,6 +120,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     isChatVisible: !isDesktop ? mobileWorkspace === 'interview' : true,
     onboardingStatus,
     welcomeBannerSuppressed: showWelcomeModal,
+    onRecommendedUiIntent: intent => recommendationUiIntentHandlerRef.current(intent),
   });
   const [activeExamReviewId, setActiveExamReviewId] = useState<string | null>(null);
   const [examReviewCache, setExamReviewCache] = useState<Record<string, MockExamReview>>({});
@@ -402,6 +407,10 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   };
 
   const handleWelcomeAction = async (messageId: string, action: MessageAction) => {
+    if (action.kind === 'recommendation') {
+      await manager.applyRecommendedAction(action, messageId);
+      return;
+    }
     if (action.kind === 'learn') {
       setSimulationMode(action.mode);
       const started = await manager.startRecommendedPath(
@@ -616,6 +625,30 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   const [showInviteFriends, setShowInviteFriends] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
+  // F-17 PR-Ia: open the existing UI that a plan action asks for. No new modal
+  // or profile flow is introduced here; those arrive with the later surfaces.
+  // The handler is invoked from a click path, never synchronously in an effect.
+  useEffect(() => {
+    recommendationUiIntentHandlerRef.current = intent => {
+      switch (intent.kind) {
+        case 'enable_english':
+          handleIncludeEnglishSimulationChange(true);
+          break;
+        case 'open_account_settings':
+          setShowAccountSettings(true);
+          break;
+        case 'open_app_settings':
+          setShowAppSettings(true);
+          break;
+        case 'open_learning_goals':
+          if (!isDesktop) setMobileWorkspace('resources');
+          break;
+        case 'close_actions':
+          break;
+      }
+    };
+  });
+
   const {
     notifications,
     unreadCount,
@@ -807,6 +840,9 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={openExamReview}
               onMessageAction={handleWelcomeAction}
+              onDismissMessageAction={(messageId, action) => {
+                void manager.dismissRecommendedAction(messageId, action);
+              }}
             />
           )}
           {mobileWorkspace === 'controls' && (
@@ -1055,6 +1091,9 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={openExamReview}
           onMessageAction={handleWelcomeAction}
+          onDismissMessageAction={(messageId, action) => {
+            void manager.dismissRecommendedAction(messageId, action);
+          }}
           onToggleFocus={toggleFocusMode}
           isFocusMode={isFocusMode}
         />

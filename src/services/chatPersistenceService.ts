@@ -315,7 +315,12 @@ export interface TranscriptMessage {
   content: string;
   created_at: string;
   speaker?: MessageSpeaker;
-  actions?: readonly { kind: string; mode?: string }[];
+  actions?: readonly {
+    kind: string;
+    mode?: string;
+    actionType?: string;
+    params?: Record<string, unknown>;
+  }[];
   presentation?: 'progress';
 }
 
@@ -370,6 +375,16 @@ function speakerForMessage(message: TranscriptMessage): MessageSpeaker {
   const action = message.actions?.[0];
   if (action?.kind === 'ready' || action?.kind === 'exam') return 'officer';
   if (action?.kind === 'learn') return action.mode === 'study' ? 'study_coach' : 'practice_coach';
+  if (action?.kind === 'recommendation') {
+    // Server action type first; legacy mode params cover start_mode/review_due.
+    if (
+      action.actionType === 'take_mock_interview'
+      || action.actionType === 'resume_mock_interview'
+      || action.actionType === 'practice_english'
+      || action.params?.mode === 'standard'
+    ) return 'officer';
+    return action.params?.mode === 'study' ? 'study_coach' : 'practice_coach';
+  }
   if (action?.kind === 'report') return 'report';
   return 'system';
 }
