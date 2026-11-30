@@ -23,6 +23,23 @@ export type RecommendedUiIntent =
 
 const SAFE_KEY_PREFIX = 'recommendation.action.';
 
+function isSimulationMode(value: unknown): value is SimulationMode {
+  return value === 'standard' || value === 'practice' || value === 'study';
+}
+
+/**
+ * F-17 PR-G2: the recommended mode comes only from the server's primary action.
+ * A missing or malformed plan yields no preselection on the client.
+ */
+export function recommendedModeFromPlan(
+  response: RecommendationPlanResponse | null | undefined,
+): SimulationMode | null {
+  const primary = response?.engineMode === 'on' ? response.plan?.primary : undefined;
+  return primary?.type === 'start_mode' && isSimulationMode(primary.params.mode)
+    ? primary.params.mode
+    : null;
+}
+
 /** Server keys are data; only the known i18n namespace may be looked up. */
 function safeKey(raw: string | undefined, fallback: string): string {
   return raw && raw.startsWith(SAFE_KEY_PREFIX) ? raw : fallback;

@@ -447,7 +447,14 @@
       "englishNote": "Vos réponses peuvent vous exempter de l’examen d’anglais.",
       "continue": "Continuer",
       "skip": "Passer pour l’instant",
-      "loadError": "Impossible de charger votre plan. Vous pouvez quand même choisir un mode."
-    }
+      "loadError": "Impossible de charger votre plan. Vous pouvez quand même choisir un mode.",
+      "dismiss": "Masquer",
+      "loading": "Chargement de votre recommandation…"
+    },
+    "close": "Fermer",
+    "back": "Retour",
+    "saveError": "Impossible d'enregistrer vos réponses pour le moment.",
+    "retry": "Réessayer",
+    "continueAnyway": "Continuer quand même"
   }
 }

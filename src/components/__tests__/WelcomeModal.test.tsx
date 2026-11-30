@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { WelcomeModal, type WelcomeModalProps } from '../WelcomeModal';
+import type { RecommendationPlanResponse } from '../../services/apiClient';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -26,20 +27,24 @@ function makeProps() {
 }
 
 /** Mirrors App's controlled wizard state so tests exercise real transitions. */
-function Harness(props: WelcomeModalProps & { startStep?: 'welcome' | 'mode' }) {
-  const { startStep = 'welcome', ...modalProps } = props;
-  const [step, setStep] = useState<'welcome' | 'mode'>(startStep);
+function Harness(props: WelcomeModalProps & { startStep?: 'welcome' | 'goal' | 'mode' }) {
+  const { startStep, initialStep, ...modalProps } = props;
+  const [step, setStep] = useState<'welcome' | 'goal' | 'mode'>(initialStep ?? startStep ?? 'welcome');
   return (
     <WelcomeModal
       {...modalProps}
       initialStep={step}
       onStart={() => {
         modalProps.onStart?.();
-        setStep('mode');
+        setStep(modalProps.engineMode === 'on' ? 'goal' : 'mode');
+      }}
+      onContinue={() => {
+        modalProps.onContinue?.();
+        if (step === 'goal') setStep('mode');
       }}
       onBack={() => {
         modalProps.onBack?.();
-        setStep('welcome');
+        setStep(step === 'mode' && modalProps.engineMode === 'on' ? 'goal' : 'welcome');
       }}
     />
   );
@@ -302,5 +307,189 @@ describe('WelcomeModal Component', () => {
     } finally {
       await i18n.changeLanguage('en-US');
     }
+  });
+});
+
+/** F-17 PR-G2: the engine-owned three-step onboarding flow. */
+describe('WelcomeModal engine-owned onboarding (PR-G2)', () => {
+  function makePlan(mode: 'standard' | 'practice' | 'study' = 'practice'): RecommendationPlanResponse {
+    return {
+      engineMode: 'on',
+      snapshotId: 'snapshot-1',
+      plan: {
+        engineVersion: '1.1.0',
+        generatedAt: '2026-11-30T00:00:00.000Z',
+        degraded: false,
+        degradedReasons: [],
+        primary: {
+          id: `start_mode:${mode}`,
+          type: 'start_mode',
+          params: { mode, focusCategoryIds: ['symbols'], allFocusAreas: false },
+          titleKey: `recommendation.action.start_mode.${mode}.title`,
+          reasons: [{ code: 'PROFILE_KNOWS_SOME', params: {} }],
+        },
+        secondary: [],
+      },
+    };
+  }
+
+  function answerRequiredQuestions(): void {
+    fireEvent.click(screen.getByRole('radio', { name: 'Pass my upcoming interview' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Within a month' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Almost none yet' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm just starting" }));
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders Welcome, Learning Goal and Learning Mode as three steps', () => {
+    render(<Harness {...makeProps()} engineMode="on" plan={makePlan()} />);
+
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
+
+    expect(screen.getByRole('heading', { name: 'Learning Goal' })).toBeTruthy();
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy();
+    expect(screen.getByText('Answer four quick questions so your plan starts in the right place.')).toBeTruthy();
+
+    answerRequiredQuestions();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(screen.getByRole('heading', { name: 'Choose Your Learning Mode' })).toBeTruthy();
+    expect(screen.getByText('Step 3 of 3')).toBeTruthy();
+  });
+
+  it('debounces profile persistence by 400 ms and shows the inline save failure', async () => {
+    vi.useFakeTimers();
+    const props = {
+      ...makeProps(),
+      engineMode: 'on' as const,
+      plan: makePlan(),
+      onProfileAnswersChange: vi.fn().mockResolvedValue(undefined),
+    };
+    const { rerender } = render(<Harness {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Pass my upcoming interview' }));
+
+    expect(props.onProfileAnswersChange).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(399); });
+    expect(props.onProfileAnswersChange).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(props.onProfileAnswersChange).toHaveBeenCalledWith({ goal: 'pass_interview' });
+
+    rerender(<Harness {...props} profileSaveError="Database unavailable" />);
+    expect(screen.getByText(/couldn't save your answers/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /retry/i })).toBeTruthy();
+  });
+
+  it('preselects the recommended mode, renders only server reasons and answer chips', () => {
+    render(
+      <Harness
+        {...makeProps()}
+        engineMode="on"
+        initialStep="mode"
+        plan={makePlan('practice')}
+        answers={{
+          goal: 'pass_interview',
+          timing: 'within_1_month',
+          civics: 'some',
+          english: 'just_starting',
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('radio', { name: /practice/i }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('Recommended for you')).toBeTruthy();
+    expect(screen.getByText('You already know some civics answers.')).toBeTruthy();
+    expect(screen.getByText('Based on your answers')).toBeTruthy();
+    expect(screen.getByText('Pass my upcoming interview')).toBeTruthy();
+  });
+
+  it('uses the error fallback with no preselection and an enabled Continue', () => {
+    render(
+      <Harness
+        {...makeProps()}
+        engineMode="on"
+        initialStep="mode"
+        plan={null}
+        planError="Plan unavailable"
+      />,
+    );
+
+    expect(screen.getByText("We couldn't load your plan. You can still choose a mode.")).toBeTruthy();
+    expect(
+      screen.getAllByRole('radio').every((radio) => radio.getAttribute('aria-checked') === 'false'),
+    ).toBe(true);
+    expect((screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('disables Continue only while the plan is loading for up to 1.5 seconds', async () => {
+    vi.useFakeTimers();
+    render(
+      <Harness
+        {...makeProps()}
+        engineMode="on"
+        initialStep="mode"
+        plan={makePlan()}
+        planLoading
+      />,
+    );
+
+    const continueButton = screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement;
+    expect(continueButton.disabled).toBe(true);
+    await act(async () => { vi.advanceTimersByTime(1500); });
+    expect(continueButton.disabled).toBe(false);
+  });
+
+  it('records accepted or overridden when the learner continues', () => {
+    const acceptedProps = {
+      ...makeProps(),
+      engineMode: 'on' as const,
+      initialStep: 'mode' as const,
+      plan: makePlan('practice'),
+      onRecommendationEvent: vi.fn(),
+    };
+    const { unmount } = render(<Harness {...acceptedProps} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(acceptedProps.onRecommendationEvent).toHaveBeenCalledWith('accepted');
+
+    unmount();
+    const overriddenProps = { ...acceptedProps, onRecommendationEvent: vi.fn() };
+    render(<Harness {...overriddenProps} />);
+    fireEvent.click(screen.getByRole('radio', { name: /study/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(overriddenProps.onRecommendationEvent).toHaveBeenCalledWith('overridden');
+  });
+
+  it('skips Step 3 to the deterministic Standard handoff without selecting a mode', () => {
+    const props = {
+      ...makeProps(),
+      engineMode: 'on' as const,
+      initialStep: 'mode' as const,
+      plan: makePlan('practice'),
+    };
+    render(<Harness {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /skip for now/i }));
+
+    expect(props.onSkip).toHaveBeenCalledWith('standard');
+    expect(props.onSelectMode).not.toHaveBeenCalled();
+  });
+
+  it('shows the dismissible English-exemption note for an exempting answer', () => {
+    render(
+      <Harness
+        {...makeProps()}
+        engineMode="on"
+        initialStep="mode"
+        plan={makePlan()}
+        answers={{ exception: 'exception_50_20' }}
+      />,
+    );
+
+    expect(screen.getByText('Your answers may exempt you from the English test.')).toBeTruthy();
   });
 });

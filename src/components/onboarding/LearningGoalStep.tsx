@@ -28,6 +28,8 @@ export interface LearningGoalStepProps {
   answers: LearningGoalAnswers;
   onAnswer: (question: AnswerQuestionId, value: string) => void;
   onContinue?: () => void;
+  /** PR-G2 wiring keeps the primary action in the pinned wizard footer. */
+  showContinue?: boolean;
 }
 
 function toDisplayOptions(options: readonly DisplayOption[]): readonly DisplayOption[] {
@@ -42,7 +44,7 @@ function firstUnanswered(answers: LearningGoalAnswers): RequiredQuestionId | nul
   return REQUIRED_QUESTIONS.find((question) => answers[question.id] === undefined)?.id ?? null;
 }
 
-export function LearningGoalStep({ answers, onAnswer, onContinue }: LearningGoalStepProps): ReactElement {
+export function LearningGoalStep({ answers, onAnswer, onContinue, showContinue = true }: LearningGoalStepProps): ReactElement {
   const { t, i18n } = useTranslation();
   const optionalTitleId = useId();
   const isRtl = i18n.language === 'ar-SA';
@@ -243,14 +245,16 @@ export function LearningGoalStep({ answers, onAnswer, onContinue }: LearningGoal
         </div>
       </section>
 
-      <button
-        type="button"
-        disabled={!complete}
-        onClick={onContinue}
-        className="min-h-12 w-full rounded-xl bg-green-700 px-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {t('onboarding.goal.continue')}
-      </button>
+      {showContinue && (
+        <button
+          type="button"
+          disabled={!complete}
+          onClick={onContinue}
+          className="min-h-12 w-full rounded-xl bg-green-700 px-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {t('onboarding.goal.continue')}
+        </button>
+      )}
     </div>
   );
 }

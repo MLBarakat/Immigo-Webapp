@@ -499,7 +499,14 @@
       "englishNote": "Your answers may exempt you from the English test.",
       "continue": "Continue",
       "skip": "Skip for now",
-      "loadError": "We couldn't load your plan. You can still choose a mode."
-    }
+      "loadError": "We couldn't load your plan. You can still choose a mode.",
+      "dismiss": "Dismiss",
+      "loading": "Loading your recommendation…"
+    },
+    "close": "Close",
+    "back": "Back",
+    "saveError": "We couldn't save your answers right now.",
+    "retry": "Retry",
+    "continueAnyway": "Continue anyway"
   }
 }

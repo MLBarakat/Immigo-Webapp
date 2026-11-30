@@ -20,10 +20,20 @@ export async function createE2EStorageStateIfNeeded(): Promise<string> {
  * user_settings and the modal never reappears.
  */
 export async function completeOnboardingIfNeeded(page: Page): Promise<void> {
-  const skip = page.getByRole('button', { name: /skip for now/i });
-  if (await skip.isVisible({ timeout: 3000 }).catch(() => false)) {
+  const dialog = page.getByRole('dialog');
+  for (let step = 0; step < 3; step += 1) {
+    if (!(await dialog.isVisible().catch(() => false))) return;
+    const skip = page.getByRole('button', { name: /skip for now/i });
+    if (!(await skip.isVisible({ timeout: 3000 }).catch(() => false))) return;
     await skip.click();
-    await skip.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+    // In the three-step engine flow, Step 2's skip advances to Step 3 instead
+    // of persisting. Wait for that specific transition before clicking again so
+    // a single skip is never saved twice.
+    if (await page.getByText('Step 2 of 3').isVisible().catch(() => false)) {
+      await page.getByText('Step 3 of 3').waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+    } else {
+      await dialog.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+    }
   }
 }
 

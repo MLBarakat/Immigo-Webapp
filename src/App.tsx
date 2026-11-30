@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { BookOpen, MessageSquare, SlidersHorizontal } from 'lucide-react';
 import { Amplify } from 'aws-amplify';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { AuthPage } from './components/AuthPage';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { WelcomeModal } from './components/WelcomeModal';
+import type { LearningGoalAnswers } from './components/onboarding/optionConfig';
 import { ApplicationSettingsModal } from './components/ApplicationSettingsModal';
 import { AccountSettingsPage } from './components/AccountSettingsPage';
 import { MobileMenuOverlay } from './components/MobileMenuOverlay';
@@ -33,6 +34,8 @@ import type {
   MockExamReview,
   MockExamReviewDecision,
   MockExamReviewDecisionChoice,
+  RecommendationEngineMode,
+  RecommendationPlanResponse,
 } from './services/apiClient';
 import type { MessageAction, SimulationMode, TestVersion } from './context/conversationContextTypes';
 import { serializeLearningGoal } from './constants/focusCategories';
@@ -40,6 +43,12 @@ import type { FocusAreaSelection } from './components/FocusAreaCombobox';
 import { DisplayUser } from './types/user';
 import { UserSettings, FontSize, OnboardingStatus } from './types/settings';
 import { applyFontSize } from './utils/fontSize';
+import { learnerProfileUpdatesFromAnswers, testVersionFromAnswers } from './utils/onboardingProfile';
+import {
+  focusFromRecommendedAction,
+  recommendedModeFromPlan,
+  toRecommendationMessageAction,
+} from './utils/recommendationActions';
 import { applyTheme } from './utils/theme';
 import { MIC_CONSENT_VERSION } from './utils/micConsent';
 import type { RecommendedUiIntent } from './utils/recommendationActions';
@@ -522,7 +531,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // ── First-run welcome state ──
   // onboarding_status is the single source of truth. The legacy localStorage
   // key is no longer authoritative and is ignored after migration.
-  const [welcomeModalStep, setWelcomeModalStep] = useState<'welcome' | 'mode'>('welcome');
+  type WelcomeStep = 'welcome' | 'goal' | 'mode';
+  const [welcomeModalStep, setWelcomeModalStep] = useState<WelcomeStep>('welcome');
   const [welcomeSaving, setWelcomeSaving] = useState(false);
   const [welcomeSaveError, setWelcomeSaveError] = useState<string | null>(null);
   const [welcomePending, setWelcomePending] = useState<{ status: OnboardingStatus; mode: SimulationMode | null } | null>(null);
@@ -531,6 +541,190 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // A later visit can still finish the interrupted onboarding.
   const [welcomeDismissedLocal, setWelcomeDismissedLocal] = useState(false);
   const shouldRenderWelcomeModal = showWelcomeModal && !welcomeDismissedLocal;
+
+  // F-17 PR-G2: a non-persisting plan tells us whether the server has enabled
+  // the engine while onboarding is still visible. Off/shadow never reach the
+  // three-step branch. The daily banner plan is suppressed until onboarding
+  // finishes, so this capability check is the only gate on first run.
+  const [capabilityEngineMode, setCapabilityEngineMode] = useState<RecommendationEngineMode>('off');
+  let engineOnboardingMode: RecommendationEngineMode = capabilityEngineMode;
+  if (engineOnboardingMode === 'off' && manager.recommendationEngineMode !== 'off') {
+    engineOnboardingMode = manager.recommendationEngineMode;
+  }
+  if (manager.recommendationEngineMode === 'on') engineOnboardingMode = 'on';
+  const engineOnboarding = engineOnboardingMode === 'on';
+
+  const [onboardingAnswers, setOnboardingAnswers] = useState<LearningGoalAnswers>({});
+  const [onboardingSelectedMode, setOnboardingSelectedMode] = useState<SimulationMode | null>(null);
+  const [onboardingPlan, setOnboardingPlan] = useState<RecommendationPlanResponse | null>(null);
+  const [onboardingPlanLoading, setOnboardingPlanLoading] = useState(false);
+  const [onboardingPlanError, setOnboardingPlanError] = useState<string | null>(null);
+  const [onboardingProfileError, setOnboardingProfileError] = useState<string | null>(null);
+
+  const onboardingUserIdRef = useRef<string | null>(null);
+  const capabilityUserIdRef = useRef<string | null>(null);
+  const profileVersionRef = useRef<number | null>(userSettings.learning_profile_version ?? null);
+  const profileSavePromiseRef = useRef<Promise<void> | null>(null);
+  const profilePendingAnswersRef = useRef<LearningGoalAnswers | null>(null);
+  const onboardingPlanRef = useRef<RecommendationPlanResponse | null>(null);
+  const onboardingPlanGenerationRef = useRef(0);
+  const onboardingShownEventsRef = useRef<Set<string>>(new Set());
+  const onboardingDecisionEventsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const nextUserId = user?.id ?? null;
+    if (onboardingUserIdRef.current === nextUserId) return;
+    onboardingUserIdRef.current = nextUserId;
+    onboardingPlanGenerationRef.current += 1;
+    capabilityUserIdRef.current = null;
+    profilePendingAnswersRef.current = null;
+    profileSavePromiseRef.current = null;
+    profileVersionRef.current = userSettings.learning_profile_version ?? null;
+    onboardingPlanRef.current = null;
+    onboardingShownEventsRef.current.clear();
+    onboardingDecisionEventsRef.current.clear();
+    setCapabilityEngineMode('off');
+    setWelcomeModalStep('welcome');
+    setWelcomeDismissedLocal(false);
+    setWelcomePending(null);
+    setWelcomeSaveError(null);
+    setWelcomeSaving(false);
+    setOnboardingAnswers({});
+    setOnboardingSelectedMode(null);
+    setOnboardingPlan(null);
+    setOnboardingPlanLoading(false);
+    setOnboardingPlanError(null);
+    setOnboardingProfileError(null);
+  }, [user?.id, userSettings.learning_profile_version]);
+
+  useEffect(() => {
+    const version = userSettings.learning_profile_version ?? null;
+    if (version !== null && (profileVersionRef.current === null || version > profileVersionRef.current)) {
+      profileVersionRef.current = version;
+    }
+  }, [userSettings.learning_profile_version]);
+
+  useEffect(() => {
+    if (!showWelcomeModal || !apiClientInstance || !user?.id) return;
+    if (capabilityUserIdRef.current === user.id) return;
+    const requestedUserId = user.id;
+    capabilityUserIdRef.current = user.id;
+    void apiClientInstance.postRecommendationPlan({
+      trigger: 'onboarding',
+      persist: false,
+      testVersion,
+    }).then(response => {
+      if (capabilityUserIdRef.current === requestedUserId) setCapabilityEngineMode(response.engineMode);
+    }).catch(error => {
+      if (capabilityUserIdRef.current !== requestedUserId) return;
+      setCapabilityEngineMode('off');
+      logger.warn('Onboarding engine capability check failed (non-fatal).', { error: String(error) });
+    });
+  }, [apiClientInstance, showWelcomeModal, testVersion, user?.id]);
+
+  const recordOnboardingPlanEvent = useCallback(async (
+    response: RecommendationPlanResponse | null,
+    event: 'shown' | 'accepted' | 'overridden',
+  ): Promise<void> => {
+    const snapshotId = response?.snapshotId;
+    const actionId = response?.plan.primary?.id;
+    if (!apiClientInstance || !snapshotId || !actionId) return;
+    const seen = event === 'shown'
+      ? onboardingShownEventsRef.current
+      : onboardingDecisionEventsRef.current;
+    const key = event === 'shown' ? snapshotId : `${snapshotId}:decision`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    try {
+      await apiClientInstance.postRecommendationEvent({
+        snapshotId,
+        actionId,
+        event,
+        surface: 'onboarding',
+      });
+    } catch (error) {
+      logger.warn('Onboarding recommendation event could not be recorded.', { event, error: String(error) });
+    }
+  }, [apiClientInstance]);
+
+  const saveOnboardingProfile = (answers: LearningGoalAnswers): Promise<void> => {
+    profilePendingAnswersRef.current = answers;
+    setOnboardingAnswers(answers);
+    setWelcomeSaveError(null);
+    setOnboardingProfileError(null);
+    setWelcomeSaving(true);
+    const task = (async () => {
+      try {
+        const updates = learnerProfileUpdatesFromAnswers(answers, {
+          updatedAt: new Date().toISOString(),
+          previousVersion: profileVersionRef.current,
+        });
+        await updateUserSettings(updates, { requireDatabase: true });
+        profileVersionRef.current = updates.learning_profile_version ?? profileVersionRef.current;
+        const nextTestVersion = testVersionFromAnswers(answers);
+        if (nextTestVersion !== null) setTestVersion(nextTestVersion);
+      } catch (error) {
+        setOnboardingProfileError(error instanceof Error ? error.message : tCommon('onboarding.saveError'));
+        logger.warn('Could not save onboarding profile answers.', { error: String(error) });
+      } finally {
+        setWelcomeSaving(false);
+      }
+    })();
+    profileSavePromiseRef.current = task;
+    return task;
+  };
+
+  const retryOnboardingProfileSave = () => {
+    const answers = profilePendingAnswersRef.current;
+    if (answers) void saveOnboardingProfile(answers);
+  };
+
+  const loadOnboardingPlan = async (): Promise<RecommendationPlanResponse | null> => {
+    if (!apiClientInstance || !user?.id) {
+      setOnboardingPlan(null);
+      onboardingPlanRef.current = null;
+      setOnboardingPlanError(tCommon('onboarding.mode.loadError'));
+      return null;
+    }
+    const generation = ++onboardingPlanGenerationRef.current;
+    setOnboardingPlanLoading(true);
+    setOnboardingPlanError(null);
+    try {
+      const response = await apiClientInstance.postRecommendationPlan({ trigger: 'onboarding', testVersion });
+      if (generation !== onboardingPlanGenerationRef.current) return null;
+      setOnboardingPlan(response);
+      onboardingPlanRef.current = response;
+      if (response.engineMode === 'on') void recordOnboardingPlanEvent(response, 'shown');
+      return response;
+    } catch (error) {
+      if (generation !== onboardingPlanGenerationRef.current) return null;
+      logger.warn('Onboarding recommendation plan failed (non-fatal).', { error: String(error) });
+      setOnboardingPlan(null);
+      onboardingPlanRef.current = null;
+      setOnboardingPlanError(tCommon('onboarding.mode.loadError'));
+      return null;
+    } finally {
+      if (generation === onboardingPlanGenerationRef.current) setOnboardingPlanLoading(false);
+    }
+  };
+
+  const startOnboardingMode = (mode: SimulationMode, plan: RecommendationPlanResponse | null) => {
+    const primary = plan?.engineMode === 'on'
+      ? toRecommendationMessageAction(plan.plan.primary, plan.snapshotId, 'primary', key => key)
+      : null;
+    const focus = primary
+      ? focusFromRecommendedAction(primary)
+      : { focusIds: [], allFocusAreas: true };
+    manager.setRecommendedPath({ mode, ...focus });
+    void manager.beginOnboardingHandoff(mode, false);
+    setWelcomeModalStep('welcome');
+    if (mode === 'standard') {
+      void startStandardInterview('new');
+      return;
+    }
+    setSimulationMode(mode);
+    void manager.startRecommendedPath(mode, focus.focusIds, focus.allFocusAreas);
+  };
 
   const persistOnboarding = async (
     status: OnboardingStatus,
@@ -559,49 +753,101 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     }
   };
 
+  const commitOnboardingMode = async (): Promise<boolean> => {
+    const mode = onboardingSelectedMode
+      ?? recommendedModeFromPlan(onboardingPlanRef.current)
+      ?? 'standard';
+    const ok = await persistOnboarding('completed', mode);
+    if (!ok) return false;
+    startOnboardingMode(mode, onboardingPlanRef.current);
+    return true;
+  };
+
   const persistOnboardingRetry = async () => {
-    if (!welcomePending) return;
-    const ok = await persistOnboarding(welcomePending.status, welcomePending.mode);
-    if (ok && welcomePending.status === 'skipped') {
+    const pending = welcomePending;
+    if (!pending) return;
+    const ok = await persistOnboarding(pending.status, pending.mode);
+    if (!ok) return;
+    if (pending.status === 'skipped') {
       await manager.beginOnboardingHandoff('standard', true);
       setWelcomeModalStep('welcome');
-    } else if (ok && welcomePending.status === 'completed' && welcomePending.mode) {
-      setWelcomeSaving(false);
-      void manager.beginOnboardingHandoff(welcomePending.mode, false);
-      setWelcomeModalStep('welcome');
-      if (welcomePending.mode === 'standard') {
-        void startStandardInterview('new');
-      } else {
-        setSimulationMode(welcomePending.mode);
-        void manager.startRecommendedPath(welcomePending.mode, [], true);
-      }
+      return;
+    }
+    if (pending.status === 'in_progress') {
+      setWelcomeModalStep('goal');
+      return;
+    }
+    if (pending.status === 'completed' && pending.mode) {
+      startOnboardingMode(pending.mode, onboardingPlanRef.current);
     }
   };
 
-  const handleWelcomeClose = async () => {
-    // X / Escape on either step counts as a skip → Standard, never re-prompt.
-    await handleWelcomeSkip();
-  };
-
-  const handleWelcomeSkip = async () => {
+  const handleWelcomeSkip = async (_mode?: SimulationMode) => {
     setWelcomeSaveError(null);
-    const ok = await persistOnboarding('skipped', null);
+    // D-04: every skip and every plan failure lands in Standard, regardless of
+    // the older engine/Practice wording. Never auto-start a session here.
+    const ok = await persistOnboarding('skipped', 'standard');
     if (!ok) return; // stays open with error panel + continue anyway
     await manager.beginOnboardingHandoff('standard', true);
     setWelcomeModalStep('welcome');
   };
 
-  const handleWelcomeStart = () => {
+  const handleWelcomeClose = async () => {
+    // X / Escape on any step counts as a skip → Standard, never re-prompt.
+    await handleWelcomeSkip();
+  };
+
+  const handleWelcomeStart = async () => {
     setWelcomeSaveError(null);
-    setWelcomeModalStep('mode');
+    if (!engineOnboarding) {
+      setWelcomeModalStep('mode');
+      return;
+    }
+    const ok = await persistOnboarding('in_progress', null);
+    if (!ok) return;
+    setWelcomeModalStep('goal');
   };
 
   const handleWelcomeBack = () => {
     setWelcomeSaveError(null);
-    setWelcomeModalStep('welcome');
+    setWelcomeModalStep(engineOnboarding && welcomeModalStep === 'mode' ? 'goal' : 'welcome');
   };
 
-  const handleWelcomeContinueAnyway = () => {
+  const handleWelcomeGoalSkip = () => {
+    setWelcomeSaveError(null);
+    setOnboardingProfileError(null);
+  };
+
+  const handleWelcomeContinue = async () => {
+    setWelcomeSaveError(null);
+    if (!engineOnboarding) return;
+    if (welcomeModalStep === 'goal') {
+      const pendingSave = profileSavePromiseRef.current;
+      if (pendingSave) await pendingSave;
+      profileSavePromiseRef.current = null;
+      // An unavailable or failed plan still renders Step 3 with no selection.
+      await loadOnboardingPlan();
+      setWelcomeModalStep('mode');
+      return;
+    }
+    if (welcomeModalStep === 'mode') await commitOnboardingMode();
+  };
+
+  const handleWelcomeContinueAnyway = async () => {
+    if (onboardingProfileError) {
+      setOnboardingProfileError(null);
+      profileSavePromiseRef.current = null;
+      setWelcomeSaving(false);
+      if (welcomeModalStep === 'goal') {
+        await loadOnboardingPlan();
+        setWelcomeModalStep('mode');
+        return;
+      }
+      if (welcomeModalStep === 'mode') {
+        await commitOnboardingMode();
+        return;
+      }
+    }
     const pending = welcomePending;
     setWelcomeDismissedLocal(true);
     setWelcomePending(null);
@@ -612,31 +858,41 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       void manager.beginOnboardingHandoff('standard', true);
       return;
     }
+    if (pending?.status === 'in_progress') {
+      setWelcomeModalStep(engineOnboarding ? 'goal' : 'mode');
+      return;
+    }
     if (pending?.status === 'completed' && pending.mode) {
-      void manager.beginOnboardingHandoff(pending.mode, false);
-      if (pending.mode === 'standard') {
-        void startStandardInterview('new');
-      } else {
-        setSimulationMode(pending.mode);
-        void manager.startRecommendedPath(pending.mode, [], true);
-      }
+      startOnboardingMode(pending.mode, onboardingPlanRef.current);
     }
   };
 
   const handleWelcomeModeSelect = async (mode: SimulationMode) => {
-    setWelcomeSaveError(null);
-    const ok = await persistOnboarding('completed', mode);
-    if (!ok) return; // stays open with error panel; choice not silently changed
-    setWelcomeSaving(false);
-    // Queue the deterministic continuation before starting the mode.
-    void manager.beginOnboardingHandoff(mode, false);
-    setWelcomeModalStep('welcome');
-    if (mode === 'standard') {
-      void startStandardInterview('new');
-    } else {
-      setSimulationMode(mode);
-      void manager.startRecommendedPath(mode, [], true);
+    if (!engineOnboarding) {
+      setWelcomeSaveError(null);
+      const ok = await persistOnboarding('completed', mode);
+      if (!ok) return; // stays open with error panel; choice not silently changed
+      setWelcomeSaving(false);
+      // Queue the deterministic continuation before starting the mode.
+      void manager.beginOnboardingHandoff(mode, false);
+      setWelcomeModalStep('welcome');
+      if (mode === 'standard') {
+        void startStandardInterview('new');
+      } else {
+        setSimulationMode(mode);
+        void manager.startRecommendedPath(mode, [], true);
+      }
+      return;
     }
+    // In the engine flow a card click is a choice, not a commit. Continue owns
+    // persistence and the event so an abandoned Step 3 saves nothing.
+    setWelcomeSaveError(null);
+    setOnboardingProfileError(null);
+    setOnboardingSelectedMode(mode);
+  };
+
+  const handleOnboardingRecommendationEvent = (event: 'accepted' | 'overridden') => {
+    void recordOnboardingPlanEvent(onboardingPlanRef.current, event);
   };
 
   const [showAppSettings, setShowAppSettings] = useState(false);
@@ -746,6 +1002,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
             userName={displayUser.name}
             initialStep={welcomeModalStep}
             onStart={handleWelcomeStart}
+            onContinue={handleWelcomeContinue}
+            onGoalSkip={handleWelcomeGoalSkip}
             onBack={handleWelcomeBack}
             onClose={handleWelcomeClose}
             onSelectMode={handleWelcomeModeSelect}
@@ -754,6 +1012,16 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
             saveError={welcomeSaveError}
             onRetry={persistOnboardingRetry}
             onContinueAnyway={handleWelcomeContinueAnyway}
+            engineMode={engineOnboardingMode}
+            plan={onboardingPlan}
+            planLoading={onboardingPlanLoading}
+            planError={onboardingPlanError}
+            answers={onboardingAnswers}
+            selectedMode={onboardingSelectedMode}
+            onProfileAnswersChange={answers => { void saveOnboardingProfile(answers); }}
+            profileSaveError={onboardingProfileError}
+            onRetryProfileSave={retryOnboardingProfileSave}
+            onRecommendationEvent={handleOnboardingRecommendationEvent}
           />
         )}
         {showAppSettings && (
@@ -1001,6 +1269,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           userName={displayUser.name}
           initialStep={welcomeModalStep}
           onStart={handleWelcomeStart}
+          onContinue={handleWelcomeContinue}
+          onGoalSkip={handleWelcomeGoalSkip}
           onBack={handleWelcomeBack}
           onClose={handleWelcomeClose}
           onSelectMode={handleWelcomeModeSelect}
@@ -1009,6 +1279,16 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           saveError={welcomeSaveError}
           onRetry={persistOnboardingRetry}
           onContinueAnyway={handleWelcomeContinueAnyway}
+          engineMode={engineOnboardingMode}
+          plan={onboardingPlan}
+          planLoading={onboardingPlanLoading}
+          planError={onboardingPlanError}
+          answers={onboardingAnswers}
+          selectedMode={onboardingSelectedMode}
+          onProfileAnswersChange={answers => { void saveOnboardingProfile(answers); }}
+          profileSaveError={onboardingProfileError}
+          onRetryProfileSave={retryOnboardingProfileSave}
+          onRecommendationEvent={handleOnboardingRecommendationEvent}
         />
       )}
 

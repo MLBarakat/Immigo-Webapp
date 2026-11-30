@@ -449,7 +449,14 @@
       "englishNote": "Tus respuestas pueden eximirte del examen de inglés.",
       "continue": "Continuar",
       "skip": "Omitir por ahora",
-      "loadError": "No pudimos cargar tu plan. Aún puedes elegir un modo."
-    }
+      "loadError": "No pudimos cargar tu plan. Aún puedes elegir un modo.",
+      "dismiss": "Descartar",
+      "loading": "Cargando tu recomendación…"
+    },
+    "close": "Cerrar",
+    "back": "Atrás",
+    "saveError": "No pudimos guardar tus respuestas en este momento.",
+    "retry": "Reintentar",
+    "continueAnyway": "Continuar de todos modos"
   }
 }
