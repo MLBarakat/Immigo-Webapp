@@ -32,12 +32,6 @@ export interface ModeOnboardingStats {
   allFocusAreas: boolean;
 }
 
-const SUPPORTED_LANGUAGES: readonly OnboardingLanguage[] = ['en-US', 'es-ES', 'fr-FR', 'ar-SA'];
-
-function isOnboardingLanguage(value: string | null | undefined): value is OnboardingLanguage {
-  return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
-}
-
 function focusList(labels: readonly string[], language: OnboardingLanguage): string {
   return labels.join(language === 'ar-SA' ? '، ' : ', ');
 }
@@ -126,22 +120,6 @@ export function modeLabel(
   language: OnboardingLanguage,
 ): string {
   return serverCopy(mode === 'practice' ? 'modePracticeLabel' : 'modeStudyLabel', language);
-}
-
-/** Shared rule: below 60% accuracy recommends guided review, at/above recommends practice. */
-export function recommendLearningMode(accuracyPercent: number): 'practice' | 'study' {
-  return accuracyPercent < 60 ? 'study' : 'practice';
-}
-
-const RECOMMENDATION_KEYS = {
-  practice: 'recommendationPractice',
-  study: 'recommendationStudy',
-} as const;
-
-/** Localized reason for the recommended mode, shown in the report fallback. */
-export function recommendationReason(mode: 'practice' | 'study', language?: string | null): string {
-  const lng = isOnboardingLanguage(language) ? language : 'en-US';
-  return serverCopy(RECOMMENDATION_KEYS[mode], lng);
 }
 
 /** Deterministic acknowledgement when the learner switches to Standard. */

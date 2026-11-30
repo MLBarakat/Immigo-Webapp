@@ -443,8 +443,6 @@
     "modeKeepFocus": "Mantén este enfoque o elige otro abajo.",
     "modeFocusConfirmation": "Perfecto. Usaremos {focus} en {mode}.",
     "modeCycleNotice": "Has completado una vuelta completa por este enfoque. Empezamos de nuevo desde el principio.",
-    "recommendationPractice": "Un breve conjunto de práctica puede reforzar lo que sabes y fortalecer tu memoria.",
-    "recommendationStudy": "Una revisión guiada puede ayudar a reconstruir los conceptos detrás de las respuestas falladas.",
     "standardModeSwitch": "Has elegido la Entrevista estándar. Inicia la entrevista cuando estés listo.",
     "studyQuestionNumber": "Pregunta {n}:",
     "studyQuestionLeadIn": "La pregunta de USCIS en inglés es:",

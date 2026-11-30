@@ -9,7 +9,6 @@ import {
   buildStandardModeSwitchCopy,
   localizedAllFocusLabel,
   modeLabel,
-  recommendLearningMode,
   type ModeOnboardingStats,
   type OnboardingLanguage,
 } from '../turn/mode-onboarding';
@@ -125,18 +124,6 @@ describe('Practice/Study onboarding copy', () => {
       expect(buildCycleNotice(language).length).toBeGreaterThan(30);
       expect(buildStandardModeSwitchCopy(language).length).toBeGreaterThan(30);
     }
-  });
-
-  describe('recommendLearningMode (F4 shared rule)', () => {
-    it('recommends study below the passing threshold', () => {
-      expect(recommendLearningMode(59)).toBe('study');
-      expect(recommendLearningMode(0)).toBe('study');
-    });
-
-    it('recommends practice at or above the passing threshold', () => {
-      expect(recommendLearningMode(60)).toBe('practice');
-      expect(recommendLearningMode(100)).toBe('practice');
-    });
   });
 
   describe('modeLabel (F4 localized summary label)', () => {

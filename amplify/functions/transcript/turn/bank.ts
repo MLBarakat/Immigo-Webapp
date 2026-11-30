@@ -55,18 +55,3 @@ export function allItems(version: '2008' | '2020' = '2020'): CivicsItem[] {
 export function getFirstQuestion(version: '2008' | '2020' = '2020'): CivicsItem {
   return allItems(version).slice().sort((a, b) => (a.number ?? 0) - (b.number ?? 0))[0];
 }
-
-/** Pick the next question the SERVER will ask. Simple random-avoiding-recent. */
-export function selectNextQuestion(recentIds: string[] = [], version: '2008' | '2020' = '2020'): CivicsItem {
-  const recent = new Set(recentIds);
-  const items = allItems(version);
-  const pool = items.filter((i) => !recent.has(i.id));
-  const from = pool.length > 0 ? pool : items;
-  return from[Math.floor(Math.random() * from.length)];
-}
-
-export function getNextSequentialQuestion(item: CivicsItem, version: '2008' | '2020' = '2020'): CivicsItem {
-  const items = allItems(version).slice().sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
-  const index = items.findIndex((candidate) => candidate.id === item.id);
-  return items[(index + 1 + items.length) % items.length];
-}

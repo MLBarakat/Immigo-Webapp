@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { allItems, getItem, getStudyCategoryTitle, selectNextQuestion } from '../bank';
+import { allItems, getItem, getStudyCategoryTitle } from '../bank';
 import { answerInBank } from '../matching';
 
 describe('civics bank — coverage & integrity', () => {
@@ -55,7 +55,7 @@ describe('civics bank — coverage & integrity', () => {
   });
 });
 
-describe('bank lookup & selection', () => {
+describe('bank lookup', () => {
   it('getItem returns the item for a known id', () => {
     expect(getItem('q-021')?.id).toBe('q-021');
   });
@@ -64,17 +64,5 @@ describe('bank lookup & selection', () => {
     expect(getItem('does-not-exist')).toBeNull();
     expect(getItem(undefined)).toBeNull();
     expect(getItem(null)).toBeNull();
-  });
-
-  it('selectNextQuestion avoids a recently-asked id', () => {
-    for (let n = 0; n < 20; n++) {
-      expect(selectNextQuestion(['q-021']).id).not.toBe('q-021');
-    }
-  });
-
-  it('selectNextQuestion still returns a valid item when everything is excluded', () => {
-    const allIds = allItems().map((i) => i.id);
-    const picked = selectNextQuestion(allIds);
-    expect(getItem(picked.id)).not.toBeNull();
   });
 });

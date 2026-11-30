@@ -26,7 +26,6 @@ describe('buildWelcomeBannerPrompt — user-type cases, text-only (no TTS hygien
         answered: 42,
         correct: 30,
         accuracyPct: 71,
-        recentlyMissedQuestions: ['Name one power of the U.S. Congress.'],
       },
       nextStep: {
         title: 'Practice',
@@ -46,11 +45,11 @@ describe('buildWelcomeBannerPrompt — user-type cases, text-only (no TTS hygien
     expect(user).not.toContain('Name one power of the U.S. Congress.');
   });
 
-  it('returning user without missed questions still carries the engine next step', () => {
+  it('returning user carries the engine next step', () => {
     const ctx: WelcomeBannerContext = {
       isNewUser: false,
       isFirstVisitToday: true,
-      lifetimeStats: { answered: 5, correct: 5, accuracyPct: 100, recentlyMissedQuestions: [] },
+      lifetimeStats: { answered: 5, correct: 5, accuracyPct: 100 },
       nextStep: {
         title: 'Study',
         reason: 'Work through the next questions in order.',
@@ -61,22 +60,19 @@ describe('buildWelcomeBannerPrompt — user-type cases, text-only (no TTS hygien
     };
     const { user } = buildWelcomeBannerPrompt(ctx);
     expect(user).toContain('Title: "Study"');
-    expect(user).not.toContain('No specific recently-missed questions on file.');
   });
 
   it('returning user who already practiced today gets the back-for-more case', () => {
     const ctx: WelcomeBannerContext = {
       isNewUser: false,
       isFirstVisitToday: false,
-      lifetimeStats: { answered: 12, correct: 9, accuracyPct: 75, recentlyMissedQuestions: ['q-unused'] },
+      lifetimeStats: { answered: 12, correct: 9, accuracyPct: 75 },
     };
     const { user } = buildWelcomeBannerPrompt(ctx);
     expect(user).toContain('RETURNING USER — BACK FOR MORE TODAY.');
     expect(user).toContain('12 questions answered');
     expect(user).toContain('75% accuracy');
-    // The back-for-more branch intentionally omits the missed-question list.
-    expect(user).not.toContain('q-unused');
-    expect(user).not.toContain('No specific recently-missed questions on file.');
+    expect(user).not.toContain('Next step');
   });
 });
 
@@ -100,7 +96,7 @@ describe('generateWelcomeBanner — robust fallback, never empty', () => {
     const text = await adapter.generateWelcomeBanner({
       isNewUser: false,
       isFirstVisitToday: true,
-      lifetimeStats: { answered: 10, correct: 8, accuracyPct: 80, recentlyMissedQuestions: [] },
+      lifetimeStats: { answered: 10, correct: 8, accuracyPct: 80 },
     });
     expect(text).toContain('10 question');
     expect(text).toContain('80%');

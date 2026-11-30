@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEvent } from 'aws-lambda';
 import { DAILY_REPORT_PROMPT_VERSION, DAILY_REPORT_SYSTEM_PROMPT } from '../reportFormat';
 
@@ -101,6 +101,11 @@ function bedrockSystemPrompt(callIndex: number): string {
   const payload = JSON.parse(command?.input?.body ?? '{}') as { system?: string };
   return payload.system ?? '';
 }
+
+// The handler imports both full civics banks. Warm the module once during
+// setup so cold transform/evaluation time does not consume the first test's
+// 5-second budget under parallel worker load; the assertions are unchanged.
+beforeAll(async () => { await loadHandler(); });
 
 beforeEach(() => {
   mocks.getUser.mockReset();

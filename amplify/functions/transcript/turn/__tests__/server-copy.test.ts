@@ -32,8 +32,6 @@ const MIGRATED_COPY_KEYS: ServerCopyKey[] = [
   'modeKeepFocus',
   'modeFocusConfirmation',
   'modeCycleNotice',
-  'recommendationPractice',
-  'recommendationStudy',
   'standardModeSwitch',
   'studyQuestionNumber',
   'studyQuestionLeadIn',

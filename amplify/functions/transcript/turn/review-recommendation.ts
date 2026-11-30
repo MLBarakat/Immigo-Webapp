@@ -65,6 +65,23 @@ function coverageFallback(plan: RecommendationPlan, language: OnboardingLanguage
   ) ?? 'Keep building your practice history with a short set of questions.';
 }
 
+/** Neutral, localized fallback when no engine plan is available. */
+export function neutralReviewRecommendation(
+  preferredLanguage: string | undefined,
+): EngineReviewRecommendation {
+  const language = reviewLanguage(preferredLanguage);
+  return {
+    recommendedMode: 'practice',
+    recommendationReason: renderRecommendationText(
+      'recommendation.banner.defaultReason',
+      {},
+      language,
+    ) ?? '',
+    suggestions: [],
+    recommendedChoice: 'practice',
+  };
+}
+
 /** Fills only the fields the model is no longer allowed to author. */
 export function engineReviewRecommendation(
   plan: RecommendationPlan,

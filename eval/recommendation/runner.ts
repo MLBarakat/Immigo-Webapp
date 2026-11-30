@@ -1,9 +1,9 @@
 // eval/recommendation/runner.ts
-// F-17 PLAN-REC-01 PR-08b: seeded learner simulation for SC-6.
+// F-17 PLAN-REC-01 PR-08b / PR-16a: seeded learner simulation for SC-6.
 // The simulator owns only the environment (hidden knowledge, forgetting,
 // compliance and availability). Policy decisions come from the real engine via
-// computePlan/selectNextItem, or from the still-live legacy selector and 60%
-// rule. Nothing here is imported by production callers.
+// computePlan/selectNextItem. The retired baseline is replayed from the frozen
+// metrics captured before PR-16a removed the legacy selectors.
 //
 // Usage: npm run eval:recommendation
 
@@ -11,6 +11,7 @@ import { computePlan, selectNextItem } from '../../amplify/functions/shared/reco
 import { getBank } from '../../amplify/functions/shared/recommendation/bankAdapter';
 import { getExamFormat } from '../../amplify/functions/shared/recommendation/examFormats';
 import type {
+  ExamMasterySnapshot,
   ExamSelectionState,
   GradedAnswer,
   LearnerProfile,
@@ -26,22 +27,11 @@ import type {
   Urgency,
 } from '../../amplify/functions/shared/recommendation/types';
 import {
-  selectFocusedPracticeQuestion,
-  selectFocusedStudyQuestion,
-} from '../../amplify/functions/transcript/turn/focus';
-import { recommendLearningMode } from '../../amplify/functions/transcript/turn/mode-onboarding';
-import {
-  selectNextMockExamSelection,
-} from '../../amplify/functions/transcript/turn/mock-exam-selector';
-import {
   createSeededRandom,
   hashSeed,
   shuffleWithSeed,
 } from '../../amplify/functions/transcript/turn/seeded-random';
-import type {
-  MockExamMasterySnapshot,
-  MockExamSelectionInputWithSeed,
-} from '../../amplify/functions/transcript/turn/mock-exam-selector';
+import frozenBaseline from './fixtures/baseline-metrics.json';
 import { brierScore, clampProbability, median, passProbability, round } from './scorer';
 import type {
   EngineEvalCalls,
@@ -73,7 +63,12 @@ const GAINS: Record<SimulationMode, number> = {
   standard: 0.07,
 };
 
-type PolicyKind = 'engine' | 'baseline';
+interface FrozenBaselineEntry {
+  options: RecommendationEvalOptions;
+  baseline: Omit<LegacyEvalMetrics, 'calls'> & { calls: LegacyEvalCalls };
+}
+
+const FROZEN_BASELINE = frozenBaseline.entries as FrozenBaselineEntry[];
 
 interface Environment {
   availability: number[];
@@ -118,8 +113,6 @@ interface PolicyRun {
   metrics: PolicyEvalMetrics;
   computePlanCalls: number;
   selectNextItemCalls: number;
-  legacyModeRuleCalls: number;
-  legacySelectionCalls: number;
 }
 
 function defaultOptions(overrides: Partial<RecommendationEvalOptions> = {}): RecommendationEvalOptions {
@@ -240,12 +233,6 @@ function primaryMode(plan: RecommendationPlan): SimulationMode {
   return plan.sessionPlan.mode;
 }
 
-function accuracyPercent(state: PolicyState): number {
-  if (state.answers.length === 0) return 0;
-  const correct = state.answers.filter((answer) => answer.verdict === 'correct').length;
-  return (correct / state.answers.length) * 100;
-}
-
 function buildExamState(
   plan: RecommendationPlan,
   state: PolicyState,
@@ -259,7 +246,7 @@ function buildExamState(
     entry.lastSeenAt = Math.max(entry.lastSeenAt, Date.parse(answer.createdAt));
     byItem.set(answer.itemId, entry);
   }
-  const mastery: MockExamMasterySnapshot[] = getBank(version).items.map((item) => {
+  const mastery: ExamMasterySnapshot[] = getBank(version).items.map((item) => {
     const entry = byItem.get(item.id) ?? { attempts: 0, correct: 0, lastSeenAt: 0 };
     return {
       itemId: item.id,
@@ -270,36 +257,6 @@ function buildExamState(
     };
   });
   return { askedItemIds: [], mastery, previousMissItemIds: [] };
-}
-
-function legacySelection(
-  mode: SimulationMode,
-  state: PolicyState,
-  plan: RecommendationPlan,
-  askedIds: string[],
-  examState: ExamSelectionState,
-  currentItemId: string | null,
-  seed: string,
-): string | null {
-  if (mode === 'standard') {
-    const input: MockExamSelectionInputWithSeed = {
-      version: '2020',
-      askedItemIds: askedIds,
-      mastery: examState.mastery,
-      previousMissItemIds: examState.previousMissItemIds,
-      seed,
-    };
-    return selectNextMockExamSelection(input)?.item.id ?? null;
-  }
-  const modeHistory = state.answers
-    .filter((answer) => answer.simulationMode === mode)
-    .map((answer) => answer.itemId);
-  const focus = plan.sessionPlan.focus;
-  const categoryIds = focus.all ? [] : focus.categoryIds;
-  const selected = mode === 'practice'
-    ? selectFocusedPracticeQuestion('2020', categoryIds, modeHistory, currentItemId, { seed })
-    : selectFocusedStudyQuestion('2020', categoryIds, modeHistory, currentItemId);
-  return selected.item.id;
 }
 
 function truePassProbability(setup: LearnerSetup): number {
@@ -327,8 +284,7 @@ function wasExplained(
   return stageChanged || urgencyEscalated || mockCompleted || overridden || chosenDifferent;
 }
 
-function simulatePolicy(
-  policy: PolicyKind,
+function simulateEngine(
   options: RecommendationEvalOptions,
   setup: LearnerSetup,
 ): PolicyRun {
@@ -336,8 +292,6 @@ function simulatePolicy(
   const calls = {
     computePlan: 0,
     selectNextItem: 0,
-    legacyModeRule: 0,
-    legacySelection: 0,
   };
   let finalTruePass = 0;
 
@@ -352,18 +306,11 @@ function simulatePolicy(
     const currentTruePass = truePassProbability(setup);
     finalTruePass = currentTruePass;
     if (state.daysToPass === null && currentTruePass >= 0.9) state.daysToPass = day + 1;
-    if (policy === 'engine') {
-      const readiness = plan.readiness.probability ?? 0;
-      state.brierErrors.push((readiness - currentTruePass) ** 2);
-    }
+    const readiness = plan.readiness.probability ?? 0;
+    state.brierErrors.push((readiness - currentTruePass) ** 2);
 
-    const mode = policy === 'engine'
-      ? primaryMode(plan)
-      : recommendLearningMode(accuracyPercent(state));
-    if (policy === 'baseline') calls.legacyModeRule += 1;
-    const actionId = policy === 'engine'
-      ? plan.primary.id
-      : `start_mode:${mode}:all`;
+    const mode = primaryMode(plan);
+    const actionId = plan.primary.id;
     const urgency = plan.pacing.urgency;
 
     const dismissal = state.dismissals.get(actionId);
@@ -402,7 +349,7 @@ function simulatePolicy(
         stage: plan.stage.id,
         createdAt: isoAt(now),
         primaryMode: mode,
-        readiness: policy === 'engine' ? plan.readiness.probability : null,
+        readiness: plan.readiness.probability,
       };
       state.previousMode = mode;
       state.previousStage = plan.stage.id;
@@ -432,31 +379,17 @@ function simulatePolicy(
     let currentItemId: string | null = null;
 
     for (let question = 0; question < questionCount; question += 1) {
-      let itemId: string | null;
-      if (policy === 'engine') {
-        const selected = selectNextItem({
-          plan,
-          mode: sessionMode,
-          focus: plan.sessionPlan.focus,
-          askedThisSessionIds: sessionMode === 'standard' ? askedIds : modeHistoryFor(state, sessionMode),
-          currentItemId,
-          seed: `${setup.id}:${day}:${sessionMode}`,
-          examState,
-        });
-        calls.selectNextItem += 1;
-        itemId = selected?.itemId ?? null;
-      } else {
-        calls.legacySelection += 1;
-        itemId = legacySelection(
-          sessionMode,
-          state,
-          plan,
-          askedIds,
-          examState,
-          currentItemId,
-          `${setup.id}:${day}:${sessionMode}`,
-        );
-      }
+      const selected = selectNextItem({
+        plan,
+        mode: sessionMode,
+        focus: plan.sessionPlan.focus,
+        askedThisSessionIds: sessionMode === 'standard' ? askedIds : modeHistoryFor(state, sessionMode),
+        currentItemId,
+        seed: `${setup.id}:${day}:${sessionMode}`,
+        examState,
+      });
+      calls.selectNextItem += 1;
+      const itemId = selected?.itemId ?? null;
       if (itemId === null) break;
 
       const exposure = state.answers.filter((answer) => answer.itemId === itemId).length + 1;
@@ -531,7 +464,7 @@ function simulatePolicy(
       stage: plan.stage.id,
       createdAt: isoAt(now),
       primaryMode: mode,
-      readiness: policy === 'engine' ? plan.readiness.probability : null,
+      readiness: plan.readiness.probability,
     };
     state.previousMode = mode;
     state.previousStage = plan.stage.id;
@@ -548,13 +481,11 @@ function simulatePolicy(
       daysToPass: [state.daysToPass],
       unexplainedFlipsPer7Days: state.unexplainedFlips / (options.days / 7),
       cooldownReShows: state.cooldownReShows,
-      readinessBrier: policy === 'engine' ? brierScore(state.brierErrors) : null,
+      readinessBrier: brierScore(state.brierErrors),
       stuckStageShare: state.stuckStage ? 1 : 0,
     },
     computePlanCalls: calls.computePlan,
     selectNextItemCalls: calls.selectNextItem,
-    legacyModeRuleCalls: calls.legacyModeRule,
-    legacySelectionCalls: calls.legacySelection,
   };
 }
 
@@ -564,7 +495,7 @@ function modeHistoryFor(state: PolicyState, mode: SimulationMode): string[] {
     .map((answer) => answer.itemId);
 }
 
-function aggregateMetrics(runs: readonly PolicyRun[], policy: PolicyKind): PolicyEvalMetrics {
+function aggregateMetrics(runs: readonly PolicyRun[]): PolicyEvalMetrics {
   return {
     medianDaysToPass: median(runs.map((run) => run.metrics.medianDaysToPass)),
     daysToPass: runs.flatMap((run) => run.metrics.daysToPass),
@@ -573,53 +504,41 @@ function aggregateMetrics(runs: readonly PolicyRun[], policy: PolicyKind): Polic
       0,
     ) / runs.length,
     cooldownReShows: runs.reduce((total, run) => total + run.metrics.cooldownReShows, 0),
-    readinessBrier: policy === 'engine'
-      ? brierScore(runs.flatMap((run) => run.metrics.readinessBrier === null
-        ? []
-        : [run.metrics.readinessBrier]))
-      : null,
+    readinessBrier: brierScore(runs.flatMap((run) => run.metrics.readinessBrier === null
+      ? []
+      : [run.metrics.readinessBrier])),
     stuckStageShare: runs.reduce((total, run) => total + run.metrics.stuckStageShare, 0) / runs.length,
   };
 }
 
-function aggregateCalls(
-  engineRuns: readonly PolicyRun[],
-  baselineRuns: readonly PolicyRun[],
-): {
-  engine: EngineEvalCalls;
-  legacy: LegacyEvalCalls;
-} {
+function aggregateCalls(engineRuns: readonly PolicyRun[]): EngineEvalCalls {
   return {
-    engine: {
-      computePlan: engineRuns.reduce((total, run) => total + run.computePlanCalls, 0),
-      selectNextItem: engineRuns.reduce((total, run) => total + run.selectNextItemCalls, 0),
-    },
-    legacy: {
-      legacyModeRule: baselineRuns.reduce((total, run) => total + run.legacyModeRuleCalls, 0),
-      legacySelection: baselineRuns.reduce((total, run) => total + run.legacySelectionCalls, 0),
-    },
+    computePlan: engineRuns.reduce((total, run) => total + run.computePlanCalls, 0),
+    selectNextItem: engineRuns.reduce((total, run) => total + run.selectNextItemCalls, 0),
   };
+}
+
+function frozenBaselineFor(options: RecommendationEvalOptions): LegacyEvalMetrics {
+  const entry = FROZEN_BASELINE.find((candidate) =>
+    candidate.options.learners === options.learners
+    && candidate.options.days === options.days
+    && candidate.options.seed === options.seed);
+  if (!entry) {
+    throw new Error(`No frozen legacy baseline for ${JSON.stringify(options)}.`);
+  }
+  return entry.baseline;
 }
 
 export function runRecommendationEval(
   overrides: Partial<RecommendationEvalOptions> = {},
 ): RecommendationEvalResult {
   const options = normalizeOptions(overrides);
-  const engineRuns: PolicyRun[] = [];
-  const baselineRuns: PolicyRun[] = [];
+  const engineRuns = Array.from({ length: options.learners }, (_, index) =>
+    simulateEngine(options, setupLearner(options, index)));
 
-  for (let index = 0; index < options.learners; index += 1) {
-    // Each policy gets its own mutable hidden-knowledge map. Both setups are
-    // generated from the same seed, so neither policy inherits the other's
-    // learning gains.
-    engineRuns.push(simulatePolicy('engine', options, setupLearner(options, index)));
-    baselineRuns.push(simulatePolicy('baseline', options, setupLearner(options, index)));
-  }
-
-  const engineMetrics = aggregateMetrics(engineRuns, 'engine');
-  const baselineMetrics = aggregateMetrics(baselineRuns, 'baseline');
-  const calls = aggregateCalls(engineRuns, baselineRuns);
-  const medianDeltaDays = engineMetrics.medianDaysToPass - baselineMetrics.medianDaysToPass;
+  const engineMetrics = aggregateMetrics(engineRuns);
+  const baseline = frozenBaselineFor(options);
+  const medianDeltaDays = engineMetrics.medianDaysToPass - baseline.medianDaysToPass;
   const reasons: string[] = [];
   if (medianDeltaDays > 0) {
     reasons.push(`engine median days to pass is ${round(medianDeltaDays)} days slower than baseline`);
@@ -634,12 +553,7 @@ export function runRecommendationEval(
   const engine: EngineEvalMetrics = {
     ...engineMetrics,
     readinessBrier: engineMetrics.readinessBrier ?? 0,
-    calls: calls.engine,
-  };
-  const baseline: LegacyEvalMetrics = {
-    ...baselineMetrics,
-    readinessBrier: null,
-    calls: calls.legacy,
+    calls: aggregateCalls(engineRuns),
   };
 
   return {

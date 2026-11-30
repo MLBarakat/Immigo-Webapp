@@ -103,8 +103,6 @@ export const SERVER_COPY: Readonly<Record<ServerCopyKey, ServerCopyEntry>> = {
   modeKeepFocus: entry('modeKeepFocus'),
   modeFocusConfirmation: entry('modeFocusConfirmation'),
   modeCycleNotice: entry('modeCycleNotice'),
-  recommendationPractice: entry('recommendationPractice'),
-  recommendationStudy: entry('recommendationStudy'),
   standardModeSwitch: entry('standardModeSwitch'),
   studyQuestionNumber: entry('studyQuestionNumber'),
   studyQuestionLeadIn: entry('studyQuestionLeadIn'),

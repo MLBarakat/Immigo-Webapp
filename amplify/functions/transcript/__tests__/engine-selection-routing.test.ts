@@ -1,6 +1,6 @@
 // @vitest-environment node
-// F-17 PR-H: protects the mode gate that decides whether live question
-// selection comes from the engine schedulers or the legacy selectors.
+// F-17 PR-H / PR-16a: protects the mode gate that decides whether live question
+// selection comes from the engine schedulers or the neutral fallback.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   selectEngineExamQuestion: vi.fn(),
   engineModeProgressStats: vi.fn(),
   engineExamLimits: vi.fn(),
+  fallbackModeSelection: vi.fn(),
+  fallbackExamSelection: vi.fn(),
   state: {
     exam: null as Record<string, unknown> | null,
     gradedAnswers: [] as Array<{ item_id: string; verdict: string }>,
@@ -49,6 +51,8 @@ vi.mock('../turn/engine-selection', () => ({
   selectEngineExamQuestion: mocks.selectEngineExamQuestion,
   engineModeProgressStats: mocks.engineModeProgressStats,
   engineExamLimits: mocks.engineExamLimits,
+  fallbackModeSelection: mocks.fallbackModeSelection,
+  fallbackExamSelection: mocks.fallbackExamSelection,
 }));
 
 import { handler } from '../handler';
@@ -193,6 +197,12 @@ describe('transcript handler — engine selection mode gate', () => {
     mocks.selectEngineQuestion.mockReturnValue(null);
     mocks.selectEngineExamQuestion.mockReturnValue(null);
     mocks.engineExamLimits.mockReturnValue(LEGACY_LIMITS);
+    mocks.fallbackExamSelection.mockImplementation(({ version, askedItemIds }) =>
+      allItems(version).find((item) => !askedItemIds.includes(item.id)) ?? null);
+    mocks.fallbackModeSelection.mockImplementation(({ version }) => ({
+      item: allItems(version)[0],
+      cycleRestarted: false,
+    }));
   });
 
   it('uses the engine Standard item only when the mode is on', async () => {
@@ -211,7 +221,7 @@ describe('transcript handler — engine selection mode gate', () => {
   });
 
   it.each(['off', 'shadow'] as const)(
-    'keeps legacy Standard selection in %s mode',
+    'uses bank-order Standard fallback in %s mode',
     async (mode) => {
       const engineItem = allItems('2020')[10];
       mocks.selectEngineExamQuestion.mockReturnValue(engineItem);
@@ -222,8 +232,11 @@ describe('transcript handler — engine selection mode gate', () => {
       expect(response.statusCode).toBe(200);
       expect(mocks.buildEnginePlan).not.toHaveBeenCalled();
       expect(mocks.selectEngineExamQuestion).not.toHaveBeenCalled();
+      expect(mocks.fallbackExamSelection).toHaveBeenCalledWith(expect.objectContaining({
+        version: '2020',
+      }));
       const nextItemId = (await responseBody(response)).nextItemId;
-      expect(nextItemId).not.toBeNull();
+      expect(nextItemId).toBe(allItems('2020')[0].id);
       expect(nextItemId).not.toBe(engineItem.id);
     },
   );
@@ -243,7 +256,7 @@ describe('transcript handler — engine selection mode gate', () => {
   });
 
   it.each(['off', 'shadow'] as const)(
-    'keeps legacy Practice selection in %s mode',
+    'uses bank-order Practice fallback in %s mode',
     async (mode) => {
       const engineItem = allItems('2020')[42];
       mocks.selectEngineQuestion.mockReturnValue({ item: engineItem, cycleRestarted: false });
@@ -254,8 +267,12 @@ describe('transcript handler — engine selection mode gate', () => {
       expect(response.statusCode).toBe(200);
       expect(mocks.buildEnginePlan).not.toHaveBeenCalled();
       expect(mocks.selectEngineQuestion).not.toHaveBeenCalled();
+      expect(mocks.fallbackModeSelection).toHaveBeenCalledWith(expect.objectContaining({
+        version: '2020',
+        focus: expect.objectContaining({ all: true }),
+      }));
       const nextItemId = (await responseBody(response)).nextItemId;
-      expect(nextItemId).not.toBeNull();
+      expect(nextItemId).toBe(allItems('2020')[0].id);
       expect(nextItemId).not.toBe(engineItem.id);
     },
   );

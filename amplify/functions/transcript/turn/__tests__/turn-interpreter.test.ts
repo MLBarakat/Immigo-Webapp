@@ -183,36 +183,6 @@ describe('TurnInterpreterAdapter.interpret', () => {
   });
 });
 
-describe('buildGreetingPrompt and TurnInterpreterAdapter.generateGreeting', () => {
-  it('generates a greeting using the transport', async () => {
-    const complete: ModelComplete = vi.fn(async () =>
-      'Welcome back! Today let us practice government questions. How many U.S. senators are there?'
-    );
-    const adapter = new TurnInterpreterAdapter(complete);
-    const greeting = await adapter.generateGreeting({
-      userUtterance: 'hello',
-      isFirstSessionToday: true,
-      progressReportMarkdown: 'Accuracy: 80%',
-      firstQuestion: q21,
-    });
-    expect(complete).toHaveBeenCalledOnce();
-    expect(greeting).toContain('How many U.S. senators are there?');
-  });
-
-  it('falls back to safe default greeting when transport throws', async () => {
-    const complete: ModelComplete = vi.fn(async () => {
-      throw new Error('network error');
-    });
-    const adapter = new TurnInterpreterAdapter(complete);
-    const greeting = await adapter.generateGreeting({
-      userUtterance: 'hi',
-      isFirstSessionToday: false,
-      firstQuestion: q21,
-    });
-    expect(greeting).toContain('How many U.S. senators are there?');
-  });
-});
-
 describe('TurnInterpreterAdapter.respondToOpening — localized fallback', () => {
   it('asks the model to answer in the learner language', async () => {
     const complete: ModelComplete = vi.fn(async () => 'Gracias por compartir.');

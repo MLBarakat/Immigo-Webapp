@@ -1,21 +1,34 @@
 // @vitest-environment node
-// F-17 PLAN-REC-01 PR-08a: scheduler parity against the still-live legacy
-// selectors. These tests call production code on both sides; they do not
-// reimplement either selector.
+// F-17 PLAN-REC-01 PR-16a/16b: scheduler parity against the frozen legacy
+// sequences captured before the transcript selectors were retired. The
+// generator inputs live here; the expected choices live in the fixture.
 import { describe, expect, it } from 'vitest';
+
 import { getBank } from '../bankAdapter';
 import { computePlan } from '../index';
 import { selectNextItem } from '../scheduler';
 import { snapshot } from './fixtures';
-import { allItems } from '../../../transcript/turn/bank';
-import { FOCUS_CATEGORY_IDS, normalizeFocusCategoryId } from '../../../transcript/turn/focus';
-import {
-  selectFocusedPracticeQuestion,
-  selectFocusedStudyQuestion,
-} from '../../../transcript/turn/focus';
-import { selectNextMockExamSelection } from '../../../transcript/turn/mock-exam-selector';
-import { createSeededRandom, shuffleWithSeed } from '../../../transcript/turn/seeded-random';
 import type { RecommendationPlan, TestVersion } from '../types';
+import { FOCUS_CATEGORY_IDS, normalizeFocusCategoryId } from '../../../transcript/turn/focus';
+import { allItems } from '../../../transcript/turn/bank';
+import { createSeededRandom, shuffleWithSeed } from '../../../transcript/turn/seeded-random';
+import legacySequences from './fixtures/legacy-sequences.json';
+
+interface StandardFixture {
+  version: TestVersion;
+  history: number;
+  expected: Array<{ itemId: string; bucket: string }>;
+}
+
+interface ModeFixture {
+  mode: 'study' | 'practice';
+  version: TestVersion;
+  history: number;
+  expected: { itemId: string; cycleRestarted: boolean };
+}
+
+const standard = legacySequences.standard as StandardFixture[];
+const modes = legacySequences.modes as ModeFixture[];
 
 function planForVersion(version: TestVersion): RecommendationPlan {
   return computePlan(snapshot({
@@ -23,51 +36,41 @@ function planForVersion(version: TestVersion): RecommendationPlan {
   }));
 }
 
-function versionForHistory(index: number): TestVersion {
-  return index % 2 === 0 ? '2020' : '2008';
+function masteryFor(history: number, version: TestVersion) {
+  const random = createSeededRandom(`mastery-${history}`);
+  return getBank(version).items.map((item) => {
+    const attempts = Math.floor(random() * 5);
+    return {
+      itemId: item.id,
+      attempts,
+      correctCount: Math.floor(random() * (attempts + 1)),
+      lastSeenAt: 1_700_000_000_000 + Math.floor(random() * 1_000_000),
+      mastered: random() < 0.2,
+    };
+  });
 }
 
 function categoryForHistory(index: number, version: TestVersion): string {
   return FOCUS_CATEGORY_IDS[version][index % FOCUS_CATEGORY_IDS[version].length];
 }
 
-describe('recommendation scheduler parity (PR-08a)', () => {
-  it('matches the legacy Standard selector for 200 seeded histories', () => {
+describe('recommendation scheduler parity (PR-16a/16b)', () => {
+  it('replays frozen Standard sequences for 200 seeded histories', () => {
     const plans: Record<TestVersion, RecommendationPlan> = {
       '2008': planForVersion('2008'),
       '2020': planForVersion('2020'),
     };
 
-    for (let history = 0; history < 200; history += 1) {
-      const version = versionForHistory(history);
-      const plan = plans[version];
-      const items = getBank(version).items;
-      const random = createSeededRandom(`mastery-${history}`);
-      const mastery = items.map((item) => {
-        const attempts = Math.floor(random() * 5);
-        return {
-          itemId: item.id,
-          attempts,
-          correctCount: Math.floor(random() * (attempts + 1)),
-          lastSeenAt: 1_700_000_000_000 + Math.floor(random() * 1_000_000),
-          mastered: random() < 0.2,
-        };
-      });
-      const previousMissItemIds = shuffleWithSeed(items, `misses-${history}`)
+    for (const fixture of standard) {
+      const plan = plans[fixture.version];
+      const mastery = masteryFor(fixture.history, fixture.version);
+      const previousMissItemIds = shuffleWithSeed(getBank(fixture.version).items, `misses-${fixture.history}`)
         .slice(0, 5)
         .map((item) => item.id);
-      const seed = `exam-${history}`;
+      const seed = `exam-${fixture.history}`;
       const askedItemIds: string[] = [];
-      const questionCount = version === '2020' ? 20 : 10;
 
-      for (let question = 0; question < questionCount; question += 1) {
-        const legacy = selectNextMockExamSelection({
-          version,
-          askedItemIds,
-          mastery,
-          previousMissItemIds,
-          seed,
-        });
+      for (const expected of fixture.expected) {
         const engine = selectNextItem({
           plan,
           mode: 'standard',
@@ -76,74 +79,43 @@ describe('recommendation scheduler parity (PR-08a)', () => {
           examState: { askedItemIds, mastery, previousMissItemIds },
         });
 
-        expect(legacy, `history ${history} question ${question}`).not.toBeNull();
-        expect(engine, `history ${history} question ${question}`).not.toBeNull();
-        expect(engine?.itemId).toBe(legacy?.item.id);
-        expect(engine?.bucket).toBe(legacy?.bucket);
-        askedItemIds.push(legacy?.item.id ?? engine?.itemId ?? '');
+        expect(engine, `history ${fixture.history}`).not.toBeNull();
+        expect(engine?.itemId, `history ${fixture.history}`).toBe(expected.itemId);
+        expect(engine?.bucket, `history ${fixture.history}`).toBe(expected.bucket);
+        askedItemIds.push(expected.itemId);
       }
     }
   }, 60000);
 
-  it('matches legacy Study bank-order passes for 200 seeded histories', () => {
+  it('replays frozen Study and Practice passes for 200 seeded histories', () => {
     const plans: Record<TestVersion, RecommendationPlan> = {
       '2008': planForVersion('2008'),
       '2020': planForVersion('2020'),
     };
 
-    for (let history = 0; history < 200; history += 1) {
-      const version = versionForHistory(history);
-      const plan = plans[version];
-      const categoryId = categoryForHistory(history, version);
-      const pool = allItems(version).filter((item) =>
-        normalizeFocusCategoryId(item.studyCategoryId, version) === categoryId);
-      const orderedAskedIds = shuffleWithSeed(pool, `study-${history}`)
+    for (const fixture of modes) {
+      const plan = plans[fixture.version];
+      const categoryId = categoryForHistory(fixture.history, fixture.version);
+      const pool = allItems(fixture.version).filter((item) =>
+        normalizeFocusCategoryId(item.studyCategoryId, fixture.version) === categoryId);
+      const orderedAskedIds = shuffleWithSeed(pool, `study-${fixture.history}`)
         .slice(0, Math.max(0, pool.length - 2))
         .map((item) => item.id);
-      const currentItemId = history % 3 === 0 ? orderedAskedIds.at(-1) ?? null : null;
-      const legacy = selectFocusedStudyQuestion(version, [categoryId], orderedAskedIds, currentItemId);
+      const currentItemId = fixture.history % 3 === 0 ? orderedAskedIds.at(-1) ?? null : null;
+      const focus = { categoryIds: [categoryId], all: false };
+      const seed = fixture.mode === 'practice' ? `session-${fixture.history}` : undefined;
       const engine = selectNextItem({
         plan,
-        mode: 'study',
-        focus: { categoryIds: [categoryId], all: false },
-        askedThisSessionIds: orderedAskedIds,
-        currentItemId,
-      });
-
-      expect(engine?.itemId, `history ${history}`).toBe(legacy.item.id);
-      expect(engine?.cycleRestarted, `history ${history}`).toBe(legacy.cycleRestarted);
-    }
-  }, 60000);
-
-  it('matches legacy Practice passes outside deferred review slots for 200 seeded histories', () => {
-    const plans: Record<TestVersion, RecommendationPlan> = {
-      '2008': planForVersion('2008'),
-      '2020': planForVersion('2020'),
-    };
-
-    for (let history = 0; history < 200; history += 1) {
-      const version = versionForHistory(history);
-      const plan = plans[version];
-      const categoryId = categoryForHistory(history, version);
-      const pool = allItems(version).filter((item) =>
-        normalizeFocusCategoryId(item.studyCategoryId, version) === categoryId);
-      const orderedAskedIds = shuffleWithSeed(pool, `practice-${history}`)
-        .slice(0, Math.max(0, pool.length - 2))
-        .map((item) => item.id);
-      const currentItemId = history % 3 === 0 ? orderedAskedIds.at(-1) ?? null : null;
-      const seed = `session-${history}`;
-      const legacy = selectFocusedPracticeQuestion(version, [categoryId], orderedAskedIds, currentItemId, { seed });
-      const engine = selectNextItem({
-        plan,
-        mode: 'practice',
-        focus: { categoryIds: [categoryId], all: false },
+        mode: fixture.mode,
+        focus,
         askedThisSessionIds: orderedAskedIds,
         currentItemId,
         seed,
       });
 
-      expect(engine?.itemId, `history ${history}`).toBe(legacy.item.id);
-      expect(engine?.cycleRestarted, `history ${history}`).toBe(legacy.cycleRestarted);
+      expect(engine?.itemId, `${fixture.mode} history ${fixture.history}`).toBe(fixture.expected.itemId);
+      expect(engine?.cycleRestarted, `${fixture.mode} history ${fixture.history}`)
+        .toBe(fixture.expected.cycleRestarted);
     }
   }, 60000);
 });

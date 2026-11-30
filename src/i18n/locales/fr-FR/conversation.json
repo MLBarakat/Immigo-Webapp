@@ -443,8 +443,6 @@
     "modeKeepFocus": "Conservez cet axe ou choisissez-en un autre ci-dessous.",
     "modeFocusConfirmation": "Parfait. Nous utiliserons {focus} en {mode}.",
     "modeCycleNotice": "Vous avez terminé un tour complet de cet axe. Nous reprenons au début.",
-    "recommendationPractice": "Un court ensemble d’exercices peut renforcer ce que vous savez et consolider votre mémorisation.",
-    "recommendationStudy": "Une révision guidée peut aider à reconstruire les concepts derrière les réponses manquées.",
     "standardModeSwitch": "Vous avez choisi l’Entretien standard. Lancez l’entretien quand vous êtes prêt.",
     "studyQuestionNumber": "Question {n} :",
     "studyQuestionLeadIn": "La question de l’USCIS en anglais est :",

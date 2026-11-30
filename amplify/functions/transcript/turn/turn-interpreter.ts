@@ -6,7 +6,7 @@ import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedroc
 import { getStudyCategoryTitle } from './bank';
 import { LANGUAGE_PROMPT_NAMES, type OnboardingLanguage } from './mode-onboarding';
 import { serverCopy, serverCopyTemplate } from './server-copy';
-import type { CivicsItem, ConversationTurn, Intent, ProposedGrade, TurnContext, TurnInterpretation, SessionStartContext, WelcomeBannerContext } from './types';
+import type { CivicsItem, ConversationTurn, Intent, ProposedGrade, TurnContext, TurnInterpretation, WelcomeBannerContext } from './types';
 
 const INTENTS: readonly Intent[] = [
   'answer', 'explain', 'assist', 'affirmation',
@@ -216,50 +216,6 @@ export function buildTurnPrompt(ctx: TurnContext, utterance: string): { system: 
   return { system, user };
 }
 
-export function buildGreetingPrompt(ctx: SessionStartContext): { system: string; user: string } {
-  const lang = ctx.preferredLanguage ? ` Speak in the user's preferred language: ${ctx.preferredLanguage}.` : '';
-  const hasValidReport = Boolean(ctx.progressReportMarkdown && !ctx.progressReportMarkdown.startsWith('No prior progress history available'));
-  const daysSince = ctx.daysSinceLastSession ?? null;
-  const isLongBreak = daysSince !== null && daysSince >= 7;
-
-  const system = [
-    'You are a warm, encouraging, and professional US Civics naturalization test voice tutor.',
-    'You are greeting the student at the beginning of their practice session.',
-    '',
-    TTS_HYGIENE,
-    '- Keep the overall response concise and natural (3 to 4 sentences total).' + lang,
-    '',
-    'Content Instructions — apply the FIRST matching case below:',
-    '1. If "User initial words" contains real content — a logistical question ("how many questions today?",',
-    '   "can we do 1800s history?") or a sign of test anxiety/stress ("my test is Friday", "I\'m nervous") —',
-    '   address that FIRST, briefly (1 short sentence: answer the logistics, or validate the anxiety and',
-    '   reassure them), before transitioning to the question below. Do not ignore what they actually said.',
-    '2. Else if this is a long-break return (see "Days since last session" below, 7 or more) — welcome them',
-    '   back warmly, acknowledge the gap without dwelling on it, and suggest today is a quick warm-up refresher.',
-    '3. Else if it is their first session of the day AND a past progress report is available:',
-    '   - If the report shows strong, near-complete mastery across topics: congratulate their strong retention',
-    '     and frame today as speed/confidence practice (exam simulation) rather than remediation.',
-    '   - Otherwise: briefly summarize overall progress/accuracy in 1 sentence, and suggest 1-2 specific focus',
-    '     areas based on weak spots mentioned in the report.',
-    '4. Else if no prior progress report exists (new student): welcome them warmly and explain that today you',
-    '   will assess their baseline knowledge across American Government, History, and Civics.',
-    '5. Else (they already had a session earlier today): welcome them back warmly for another round.',
-    '',
-    `Always conclude smoothly by presenting the first question: "${ctx.firstQuestion.question}" — you may`,
-    'lead into it naturally, but the exact question text must be included.',
-  ].join('\n');
-
-  const user = [
-    `User initial words: "${ctx.userUtterance}"`,
-    `Is first session of the day: ${ctx.isFirstSessionToday}`,
-    `Days since last session: ${daysSince === null ? 'no prior session (new learner)' : daysSince}${isLongBreak ? ' (long break)' : ''}`,
-    `Latest Progress Report on file:\n${hasValidReport ? ctx.progressReportMarkdown : 'No previous progress report found (new learner).'}\n`,
-    `First Question to present at the end:\n"${ctx.firstQuestion.question}"`
-  ].join('\n\n');
-
-  return { system, user };
-}
-
 /** Study shows the official USCIS wording; grading keeps the lenient bank list. */
 function officialStudyAnswers(item: CivicsItem): string[] {
   return item.officialAnswers?.length ? item.officialAnswers : item.acceptableAnswers;
@@ -324,27 +280,18 @@ export function formatStudyFeedback(item: CivicsItem, feedback: string, preferre
 
 /**
  * On-screen (TEXT ONLY — never spoken, no Polly) welcome banner shown when
- * the app loads, independent of starting a practice session. Deliberately
- * simpler than buildGreetingPrompt: just two cases, no anxiety/logistics/
- * long-break/mastery branching (that richness still lives in the spoken
- * in-session greeting path if ever needed again) — and no TTS hygiene rules,
- * since nothing here is ever read aloud by Polly.
+ * the app loads, independent of starting a practice session. It never chooses
+ * a focus or next step; when the engine supplies one, the model only phrases it.
  */
 export function buildWelcomeBannerPrompt(ctx: WelcomeBannerContext): { system: string; user: string } {
   const lang = ctx.preferredLanguage ? ` Write in the user's preferred language: ${ctx.preferredLanguage}.` : '';
-  const firstVisitInstruction = ctx.nextStep
-    ? [
-        '- RETURNING USER — FIRST VISIT TODAY (has prior activity, but has not yet practiced today):',
-        '  briefly summarize their achievement so far using the stats provided (e.g. total questions answered',
-        '  and accuracy), phrase the single supplied next step in warm prose, and end with an energising',
-        '  welcome back for today\'s session.',
-      ]
-    : [
-        '- RETURNING USER — FIRST VISIT TODAY (has prior activity, but has not yet practiced today):',
-        '  briefly summarize their achievement so far using the stats provided (e.g. total questions answered',
-        '  and accuracy), suggest a focus/goal for this session (if recently-missed questions are provided,',
-        '  reference what they cover), and end with an energising welcome back for today\'s session.',
-      ];
+  const firstVisitInstruction = [
+    '- RETURNING USER — FIRST VISIT TODAY (has prior activity, but has not yet practiced today):',
+    '  briefly summarize their achievement so far using the stats provided (e.g. total questions answered',
+    '  and accuracy),' + (ctx.nextStep
+      ? ' phrase the single supplied next step in warm prose,'
+      : ' do not choose a focus or next step,') + ' and end with an energising welcome back for today\'s session.',
+  ];
   const engineInstruction = ctx.nextStep
     ? [
         '',
@@ -378,17 +325,13 @@ export function buildWelcomeBannerPrompt(ctx: WelcomeBannerContext): { system: s
         `Reason: "${ctx.nextStep.reason}"`,
       ]
     : [];
-  const legacyMissedLines = ctx.lifetimeStats?.recentlyMissedQuestions?.length
-    ? [`Recently missed questions (for suggesting today's focus):\n${ctx.lifetimeStats.recentlyMissedQuestions.map((q) => `- ${q}`).join('\n')}`]
-    : ['No specific recently-missed questions on file.'];
-
   const user = ctx.isNewUser
     ? 'User type: NEW USER (no prior activity).'
     : ctx.isFirstVisitToday
       ? [
           'User type: RETURNING USER — FIRST VISIT TODAY.',
           lifetimeLine,
-          ...(ctx.nextStep ? nextStepLines : legacyMissedLines),
+          ...nextStepLines,
         ].join('\n')
       : [
           'User type: RETURNING USER — BACK FOR MORE TODAY.',
@@ -474,36 +417,6 @@ export function buildCompletionSummaryPrompt(
   };
 }
 
-export function buildModeTransitionPrompt(
-  mode: 'standard' | 'practice' | 'study',
-  currentQuestion: string | null,
-  sessionProgress: string,
-  latestReport: string,
-  preferredLanguage?: string,
-): { system: string; user: string } {
-  const modeGoal = {
-    standard: 'an exam-style mock interview with no hints or coaching during the exam',
-    practice: 'random English civics questions, one retry, English answers, and optional hints in the learner’s preferred language',
-    study: 'sequential, story-led tutoring in the learner’s preferred language, with the official question and answer kept in English',
-  }[mode];
-  return {
-    system: [
-      'You are a warm, concise civics learning coach helping the learner switch learning modes.',
-      `Speak in ${preferredLanguage ?? 'the learner’s preferred language'}.`,
-      `The selected mode is ${mode}: ${modeGoal}.`,
-      'Use only the supplied progress and current question. Do not invent scores, eligibility advice, or promises about passing.',
-      'Suggest one specific, achievable goal for the next short block of practice, explain briefly why it fits the evidence, then ask whether the learner agrees or wants to change the goal.',
-      'Do not ask a civics question yet. Do not use a generic greeting. Keep this to two or three short spoken sentences.',
-      TTS_HYGIENE,
-    ].join('\n'),
-    user: [
-      `Recent mode-specific progress: ${sessionProgress || 'No graded answers in this session yet.'}`,
-      `Most recent progress report: ${latestReport || 'No progress report is available yet.'}`,
-      `Current question to preserve after goal agreement: ${currentQuestion || 'No active question is selected yet.'}`,
-    ].join('\n'),
-  };
-}
-
 export function buildModeGoalResponsePrompt(
   mode: 'standard' | 'practice' | 'study',
   previousSuggestion: string,
@@ -561,23 +474,6 @@ export class TurnInterpreterAdapter {
       return null;
     }
     return parseInterpretation(raw);
-  }
-
-  async generateGreeting(ctx: SessionStartContext): Promise<string> {
-    const hasValidReport = Boolean(ctx.progressReportMarkdown && !ctx.progressReportMarkdown.startsWith('No prior progress history available'));
-    try {
-      const raw = await this.complete(buildGreetingPrompt(ctx));
-      if (raw && raw.trim()) {
-        return raw.trim();
-      }
-    } catch {
-      // fallback below
-    }
-
-    if (hasValidReport && ctx.isFirstSessionToday) {
-      return `Welcome back! Based on your recent progress report, let's focus on strengthening your civics knowledge today. Let's start with your first question: ${ctx.firstQuestion.question}`;
-    }
-    return `Welcome! Let's get started with today's civics practice. First question: ${ctx.firstQuestion.question}`;
   }
 
   async explainStudyQuestion(item: CivicsItem, preferredLanguage?: string): Promise<string> {
@@ -695,22 +591,6 @@ export class TurnInterpreterAdapter {
       Arabic: 'إن جهدك المتفاني طوال هذا اللقاء يشكل أساسًا متينًا لمواصلة التدريب بثقة.',
     };
     return localizedFallbacks[preferredLanguage ?? ''] ?? 'Your steady effort throughout this interview is a solid foundation for continued practice with confidence.';
-  }
-
-  async generateModeTransition(
-    mode: 'standard' | 'practice' | 'study',
-    currentQuestion: string | null,
-    sessionProgress: string,
-    latestReport: string,
-    preferredLanguage?: string,
-  ): Promise<string> {
-    try {
-      const text = await this.complete(buildModeTransitionPrompt(mode, currentQuestion, sessionProgress, latestReport, preferredLanguage));
-      if (text.trim()) return text.trim();
-    } catch (error) {
-      console.warn('[TurnInterpreter] Mode transition suggestion unavailable.', { error: String(error) });
-    }
-    return `We can use ${mode} mode for a focused review based on your recent work. I suggest we set one small goal for the next few questions. Would you like to use that goal or change the focus?`;
   }
 
   async resolveModeGoalResponse(

@@ -1319,7 +1319,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.suggestedFocus).toEqual([]);
   });
 
-  it('PLAN-REC-01 PR-02 L-02 pins mock feedback: the model writes reason/suggestions but not the recommended mode', async () => {
+  it('PLAN-REC-01 PR-16a pins neutral mock feedback: model-authored recommendation fields are ignored', async () => {
     const items = allItems('2020').slice(0, 12);
     mocks.state.exam = examRow({
       status: 'completed',
@@ -1349,17 +1349,23 @@ describe('transcript handler — mock exam civics phase routing', () => {
         suggestions: string[];
         recommendedMode: string;
         recommendationReason: string;
+        recommendedChoice?: string;
       };
     };
     expect(body.feedback.summary).toBe('Model-authored summary.');
     expect(body.feedback.strengths).toEqual(['Model-authored strength.']);
-    expect(body.feedback.suggestions).toEqual([
-      'Model-authored suggestion one.',
-      'Model-authored suggestion two.',
-    ]);
-    // L-01 still decides the mode; the model's recommendedMode is ignored.
-    expect(body.feedback.recommendedMode).toBe('study');
-    expect(body.feedback.recommendationReason).toBe('Model-authored reason.');
+    expect(body.feedback.suggestions).toEqual([]);
+    expect(body.feedback.recommendedMode).toBe('practice');
+    expect(body.feedback.recommendationReason).toBe('This matches what you have practiced so far.');
+    expect(body.feedback.recommendedChoice).toBe('practice');
+
+    const prompts = mocks.bedrockSend.mock.calls
+      .map(([command]) => String((command as { input?: { body?: string } }).input?.body ?? ''))
+      .join('\n');
+    expect(prompts).toContain('keys summary (string), strengths');
+    expect(prompts).not.toContain('"suggestions"');
+    expect(prompts).not.toContain('recommendedMode');
+    expect(prompts).not.toContain('recommendationReason');
   });
 
   it('F-17 PR-14a on mode fills review facts from the plan and removes them from the model prompt', async () => {
@@ -1445,15 +1451,13 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(prompts).not.toContain('recommendedMode');
   });
 
-  it('suggests the weakest civics categories in the interview review', async () => {
+  it('does not infer a focus from interview misses when the engine is off', async () => {
     mocks.state.exam = examRow({
       status: 'completed',
       correct_count: 4,
       incorrect_count: 5,
       report_markdown: 'Nine civics answers were graded.',
     });
-    // Hit one category twice and another once so accuracy, then volume,
-    // decides the order.
     mocks.state.answers = [
       { item_id: 'q-001', verdict: 'incorrect' },
       { item_id: 'q-002', verdict: 'incorrect' },
@@ -1467,13 +1471,11 @@ describe('transcript handler — mock exam civics phase routing', () => {
     const body = JSON.parse(response.body) as {
       suggestedFocus: Array<{ id: string; label: string }>;
     };
-    expect(body.suggestedFocus.map(entry => entry.id).slice(0, 2)).toEqual([
-      'principles-of-american-government',
-      'rights-and-responsibilities',
-    ]);
+    expect(body.suggestedFocus).toEqual([]);
+    expect(mocks.buildEnginePlan).not.toHaveBeenCalled();
   });
 
-  it('PLAN-REC-01 PR-02 L-03 pins the 2008 suggested-focus slug aliases from one exam', async () => {
+  it('PLAN-REC-01 PR-16b does not emit legacy 2008 focus aliases when the engine is off', async () => {
     const aliasedItems = allItems('2008').filter(item => item.studyCategoryId === 'the-1800s').slice(0, 2);
     expect(aliasedItems).toHaveLength(2);
     mocks.state.exam = examRow({
@@ -1491,8 +1493,8 @@ describe('transcript handler — mock exam civics phase routing', () => {
     const body = JSON.parse(response.body) as {
       suggestedFocus: Array<{ id: string; label: string }>;
     };
-    expect(body.suggestedFocus.map(entry => entry.id)).toEqual(['1800s']);
-    expect(body.suggestedFocus[0].id).not.toBe('the-1800s');
+    expect(body.suggestedFocus).toEqual([]);
+    expect(mocks.buildEnginePlan).not.toHaveBeenCalled();
   });
 
   it('reports English as not administered when civics ends at the fail threshold', async () => {
@@ -1705,8 +1707,8 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.modeReadyPending).toBe(true);
   });
 
-  it('PLAN-REC-01 PR-02 L-05 pins the mode-onboarding mastery rule at >=3 attempts and >0.85 accuracy', async () => {
-    const [masteredItem, practicedItem] = allItems('2020');
+  it('PLAN-REC-01 PR-16a pins neutral mode-onboarding counts: attempts are practiced, never mastered', async () => {
+    const [firstItem, secondItem] = allItems('2020');
     mocks.state.sessionRow = {
       id: 'session-1',
       current_goal: 'All focus areas',
@@ -1715,13 +1717,13 @@ describe('transcript handler — mock exam civics phase routing', () => {
       current_item_id: null,
     };
     mocks.state.gradedAnswers = [
-      { item_id: masteredItem.id, verdict: 'correct' },
-      { item_id: masteredItem.id, verdict: 'correct' },
-      { item_id: masteredItem.id, verdict: 'correct' },
-      { item_id: practicedItem.id, verdict: 'correct' },
-      { item_id: practicedItem.id, verdict: 'correct' },
-      { item_id: practicedItem.id, verdict: 'correct' },
-      { item_id: practicedItem.id, verdict: 'incorrect' },
+      { item_id: firstItem.id, verdict: 'correct' },
+      { item_id: firstItem.id, verdict: 'correct' },
+      { item_id: firstItem.id, verdict: 'correct' },
+      { item_id: secondItem.id, verdict: 'correct' },
+      { item_id: secondItem.id, verdict: 'correct' },
+      { item_id: secondItem.id, verdict: 'correct' },
+      { item_id: secondItem.id, verdict: 'incorrect' },
     ];
 
     const response = await handler(modeTransitionEvent('practice'));
@@ -1729,8 +1731,9 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(response.statusCode).toBe(200);
     const body = JSON.parse(response.body) as { responseText: string };
     expect(body.responseText).toContain(
-      '1 questions are mastered, 1 are practiced but not yet mastered, and 126 have not been practiced.',
+      '0 questions are mastered, 2 are practiced but not yet mastered, and 126 have not been practiced.',
     );
+    expect(mocks.buildEnginePlan).not.toHaveBeenCalled();
   });
 
   it('confirms the stored focus and then waits for Ready instead of asking a question', async () => {
@@ -1875,7 +1878,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     }));
   });
 
-  it('announces a new focus pass after every item was asked once when the learner chooses Ready', async () => {
+  it('PLAN-REC-01 PR-16b announces one new bank-order pass when the learner chooses Ready after a full pass', async () => {
     const pool = focusedItems('2020', ['geography']);
     mocks.state.sessionRow = {
       id: 'session-1',

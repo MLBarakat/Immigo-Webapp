@@ -443,8 +443,6 @@
     "modeKeepFocus": "Keep this focus or choose another one below.",
     "modeFocusConfirmation": "Great. We will use {focus} in {mode}.",
     "modeCycleNotice": "You have completed a full pass through this focus. Starting again from the beginning.",
-    "recommendationPractice": "A short practice set can reinforce what you know and strengthen recall.",
-    "recommendationStudy": "A guided review can help rebuild the concepts behind missed answers.",
     "standardModeSwitch": "You chose the Standard Interview. Start the interview when you are ready.",
     "studyQuestionNumber": "Question {n}:",
     "studyQuestionLeadIn": "In English, the USCIS question is:",

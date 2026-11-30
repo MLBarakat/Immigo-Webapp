@@ -10,6 +10,7 @@ import {
   engineExamLimits,
   engineExamState,
   engineModeProgressStats,
+  fallbackModeSelection,
   selectEngineQuestion,
 } from '../engine-selection';
 
@@ -47,7 +48,7 @@ describe('PR-H engine selection helpers', () => {
 
     const state = engineExamState(
       plan,
-      [{ itemId: item.id, attempts: 5, correctCount: 5, lastSeenAt: 0, mastered: true }],
+      [{ itemId: item.id, attempts: 5, correctCount: 5, lastSeenAt: 0 }],
       [item.id],
     );
 
@@ -71,6 +72,26 @@ describe('PR-H engine selection helpers', () => {
     expect(selected).not.toBeNull();
     expect(selected?.item.id).toBe(pool[pool.length - 1].id);
     expect(selected?.cycleRestarted).toBe(false);
+  });
+
+  it('announces a neutral fallback pass only on the pick that restarts it (D-05)', () => {
+    const pool = allItems('2020');
+    const asked = pool.map(item => item.id);
+
+    const first = fallbackModeSelection({
+      version: '2020',
+      focus: { all: true, categoryIds: [] },
+      askedThisSessionIds: asked,
+    });
+    expect(first.item.id).toBe(pool[0].id);
+    expect(first.cycleRestarted).toBe(true);
+
+    const second = fallbackModeSelection({
+      version: '2020',
+      focus: { all: true, categoryIds: [] },
+      askedThisSessionIds: [...asked, pool[0].id],
+    });
+    expect(second.cycleRestarted).toBe(false);
   });
 
   it('reads Standard caps and pass marks from the plan (D-12)', () => {
