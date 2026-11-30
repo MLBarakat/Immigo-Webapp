@@ -7,10 +7,11 @@ const mocks = vi.hoisted(() => {
   const getUser = vi.fn();
   const from = vi.fn();
   const send = vi.fn();
+  const persistPlanSnapshot = vi.fn();
   const createClient = vi.fn(() => ({ auth: { getUser }, from }));
   const InvokeModelCommand = vi.fn((input: unknown) => ({ input }));
   const BedrockRuntimeClient = vi.fn(() => ({ send }));
-  return { getUser, from, send, createClient, InvokeModelCommand, BedrockRuntimeClient };
+  return { getUser, from, send, persistPlanSnapshot, createClient, InvokeModelCommand, BedrockRuntimeClient };
 });
 
 vi.mock('@supabase/supabase-js', () => ({
@@ -22,6 +23,10 @@ vi.mock('@aws-sdk/client-bedrock-runtime', () => ({
   InvokeModelCommand: mocks.InvokeModelCommand,
 }));
 
+vi.mock('../../shared/recommendation/io/persistence', () => ({
+  persistPlanSnapshot: mocks.persistPlanSnapshot,
+}));
+
 const REQUIRED_ENV = {
   SUPABASE_URL: 'https://supabase.test',
   SUPABASE_ANON_KEY: 'anon-key',
@@ -30,6 +35,7 @@ const REQUIRED_ENV = {
 
 function setEnv(): void {
   Object.assign(process.env, REQUIRED_ENV);
+  delete process.env.RECOMMENDATION_ENGINE_MODE;
 }
 
 async function loadHandler() {
@@ -46,7 +52,7 @@ interface QueryResult {
 
 function makeBuilder(result: QueryResult) {
   const builder: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'lt', 'order', 'limit', 'upsert']) {
+  for (const method of ['select', 'eq', 'gte', 'lt', 'order', 'limit', 'upsert']) {
     builder[method] = vi.fn(() => builder);
   }
   builder.maybeSingle = vi.fn(() => Promise.resolve(result));
@@ -100,6 +106,7 @@ beforeEach(() => {
   mocks.getUser.mockReset();
   mocks.from.mockReset();
   mocks.send.mockReset();
+  mocks.persistPlanSnapshot.mockReset();
   mocks.createClient.mockClear();
   mocks.InvokeModelCommand.mockClear();
   mocks.BedrockRuntimeClient.mockClear();
@@ -248,10 +255,11 @@ describe('aggregateSession handler contract', () => {
     );
   });
 
-  it('PLAN-REC-01 PR-02 L-16 pins the report prompt version and the LLM-authored next-steps section', async () => {
-    expect(DAILY_REPORT_PROMPT_VERSION).toBe('daily-report-qualitative-v1');
-    expect(DAILY_REPORT_SYSTEM_PROMPT).toContain('What to Practice Next');
-    expect(DAILY_REPORT_SYSTEM_PROMPT).toContain('practical next steps');
+  it('PLAN-REC-01 PR-15 L-16 pins report prompt v2 and removes LLM-authored next steps', async () => {
+    expect(DAILY_REPORT_PROMPT_VERSION).toBe('daily-report-qualitative-v2');
+    expect(DAILY_REPORT_SYSTEM_PROMPT).toContain('What Went Well');
+    expect(DAILY_REPORT_SYSTEM_PROMPT).not.toContain('practical next steps');
+    expect(DAILY_REPORT_SYSTEM_PROMPT).toMatch(/Do not write.*What to Practice Next/i);
 
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     installTables({
@@ -269,7 +277,7 @@ describe('aggregateSession handler contract', () => {
     mocks.send
       .mockResolvedValueOnce({
         body: Buffer.from(JSON.stringify({
-          content: [{ type: 'text', text: '# Daily Report\n\n## What to Practice Next\nReview the branches of government.' }],
+          content: [{ type: 'text', text: '# Daily Report\n\n## What Went Well\nYour explanations were clear.\n\n## What to Practice Next\nModel suggestion that must be removed.' }],
         })),
       })
       .mockResolvedValueOnce({ body: Buffer.from(JSON.stringify({ embedding: [0.1, 0.2, 0.3] })) });
@@ -281,7 +289,54 @@ describe('aggregateSession handler contract', () => {
 
     expect(result.statusCode).toBe(200);
     expect(bedrockSystemPrompt(0)).toContain(DAILY_REPORT_SYSTEM_PROMPT);
-    expect(bodyOf(result).reportMarkdown).toContain('## What to Practice Next');
+    expect(bodyOf(result).reportMarkdown).not.toContain('Model suggestion that must be removed');
+    expect(bodyOf(result).reportMarkdown).not.toContain('## What to Practice Next');
+  });
+
+  it('PLAN-REC-01 PR-15 S-10 renders the engine next section and persists a session_end snapshot in on mode', async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    mocks.persistPlanSnapshot.mockResolvedValue('snapshot-session-end');
+    installTables({
+      sessions: makeBuilder({ data: { local_date: '2026-10-31' }, error: null }),
+      messages: makeBuilder({
+        data: [{ role: 'user', content: 'The President is elected for four years.', created_at: '2026-10-31T10:00:00Z' }],
+        error: null,
+      }),
+      daily_progress_reports: makeBuilder({ data: null, error: null }),
+      graded_answers: makeBuilder({
+        data: [{ item_id: 'q-1', verdict: 'correct', simulation_mode: 'practice', test_version: '2020' }],
+        error: null,
+      }),
+    });
+    mocks.send
+      .mockResolvedValueOnce({
+        body: Buffer.from(JSON.stringify({
+          content: [{ type: 'text', text: '# Daily Report\n\n## What Went Well\nClear explanations.\n\n## What to Practice Next\nModel suggestion that must be removed.' }],
+        })),
+      })
+      .mockResolvedValueOnce({ body: Buffer.from(JSON.stringify({ embedding: [0.1, 0.2, 0.3] })) });
+
+    const handler = await loadHandler();
+    process.env.RECOMMENDATION_ENGINE_MODE = 'on';
+    const result = await handler(
+      makeEvent(JSON.stringify({ sessionId: 'session-1' }), { authorization: 'Bearer good-token' }),
+    );
+
+    expect(result.statusCode).toBe(200);
+    const report = bodyOf(result).reportMarkdown as string;
+    expect(report).not.toContain('Model suggestion that must be removed');
+    expect(report).toContain('## What to Practice Next');
+    expect(report).toContain('Suggested mode: Practice');
+    expect(report).toContain('Focus: all official categories');
+    const nextSection = report.split('## What to Practice Next')[1]?.split('## Recorded Civics Results')[0] ?? '';
+    expect(nextSection).not.toMatch(/readiness|probab|\bband\b|\d+%/i);
+    expect(mocks.persistPlanSnapshot).toHaveBeenCalledWith(
+      expect.anything(),
+      'user-1',
+      expect.objectContaining({ engineVersion: expect.any(String) }),
+      'session_end',
+      expect.any(String),
+    );
   });
 
   it('rejects model-generated category scores without storing them', async () => {

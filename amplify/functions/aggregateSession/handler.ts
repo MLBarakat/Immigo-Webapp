@@ -9,11 +9,15 @@ import bank from '../transcript/civics-bank.2020-128.json';
 import bank2008 from '../transcript/civics-bank.2008-100.json';
 import {
   buildDailyProgressReport,
+  buildEnginePracticeNextSection,
   DAILY_REPORT_SYSTEM_PROMPT,
   DAILY_REPORT_PROMPT_VERSION,
   getQualitativeReportContext,
 } from './reportFormat';
-import { logShadowDiff } from '../shared/recommendation/io/shadow';
+import { computePlan } from '../shared/recommendation';
+import { buildLearnerSnapshot } from '../shared/recommendation/io/snapshotBuilder';
+import { persistPlanSnapshot } from '../shared/recommendation/io/persistence';
+import { getEngineMode, logShadowDiff } from '../shared/recommendation/io/shadow';
 import type { RecommendationDb } from '../shared/recommendation/io/supabase';
 
 const region = process.env.AWS_DEFAULT_REGION || 'us-east-2';
@@ -288,12 +292,38 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const legacyDailyChoice = modeBreakdown.length > 0
       ? modeBreakdown[modeBreakdown.length - 1].replace(/^- /, '').split(':')[0]
       : 'standard';
+    const recommendationDb = db as unknown as RecommendationDb;
     await logShadowDiff({
-      db: db as unknown as RecommendationDb,
+      db: recommendationDb,
       userId,
       surface: 'daily_report',
       legacyChoice: legacyDailyChoice,
     });
+
+    // PR-15: in on mode the engine owns the next-step section and the plan is
+    // retained for the session_end trigger. Both are non-fatal: a report can
+    // still be generated if the engine or snapshot write is unavailable.
+    let engineNextSection: string | undefined;
+    if (getEngineMode() === 'on') {
+      try {
+        const snapshot = await buildLearnerSnapshot(recommendationDb, userId, new Date().toISOString(), {
+          trigger: 'session_end',
+        });
+        const plan = computePlan(snapshot);
+        engineNextSection = buildEnginePracticeNextSection(plan);
+        await persistPlanSnapshot(
+          recommendationDb,
+          userId,
+          plan,
+          'session_end',
+          snapshot.accountTimezone,
+        );
+      } catch (error) {
+        console.warn(`[Aggregator-Engine] [${traceId}] Next-step facts unavailable; report continues without them.`, {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
 
     // 3. Build Bedrock Evaluation Prompt
     const previousQualitativeContext = getQualitativeReportContext(previousReportMarkdown);
@@ -329,15 +359,19 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const parsedData = JSON.parse(bodyString) as BedrockResponseShape;
     const rawReportMarkdown = parsedData.content?.[0]?.text?.trim() || '';
 
-    const reportMarkdown = buildDailyProgressReport(rawReportMarkdown, {
-      answered,
-      correct,
-      partial,
-      incorrect,
-      accuracyPct,
-      modeBreakdown,
-      missedQuestions: missed,
-    });
+    const reportMarkdown = buildDailyProgressReport(
+      rawReportMarkdown,
+      {
+        answered,
+        correct,
+        partial,
+        incorrect,
+        accuracyPct,
+        modeBreakdown,
+        missedQuestions: missed,
+      },
+      engineNextSection,
+    );
 
     console.log(`[Aggregator-Execution] Generated progress report (${reportMarkdown.length} chars)`);
 

@@ -694,6 +694,7 @@
         "amplify/functions/transcript/turn/engine-next-step.ts",
         "amplify/functions/transcript/turn/turn-interpreter.ts",
         "amplify/functions/aggregateSession/reportFormat.ts",
+        "amplify/functions/aggregateSession/handler.ts",
         "amplify/functions/shared/recommendation/index.ts",
         "amplify/functions/shared/recommendation/io/snapshotBuilder.ts",
         "amplify/functions/shared/recommendation/io/persistence.ts",
@@ -748,7 +749,8 @@
         "In on mode the right panel consumes only validated server-plan facts for coverage, mastered count, category bars, current-item status and the suggested weekly target; it shows no readiness label, probability, band or projection (D-02). The profile editor reuses LearningGoalStep and saves through the existing user-settings path, then requests a fresh plan with the profile_change trigger. Off and shadow keep the legacy panel and the legacy question_mastery chip.",
         "In on mode the mock-exam review's mode, reason, suggestions and suggested focus come from the persisted engine plan; the model writes only summary and strengths, the optional recommendedChoice pill highlights without applying focus, and the saved decision records accepted or overridden against that snapshot. Off and shadow keep the legacy review and response shape. The completion-summary prompt receives no recommendation input.",
         "In on mode the welcome banner and progress answer receive a rendered next-step sentence from the server plan; the model may only phrase it, a validator rejects prose that drops the action title and falls back to server copy, and numeric/readiness reasons are filtered before the prompt. D-02 still holds: no readiness label, probability, band, percentage text or projection UI.",
-        "In on mode the Practice/Study focus card pre-selects the validated server focus as a local suggestion with a 'Suggested for you' label; the learner still confirms and the suggestion is never persisted before confirmation. Off and shadow keep the saved-goal prefill and legacy copy."
+        "In on mode the Practice/Study focus card pre-selects the validated server focus as a local suggestion with a 'Suggested for you' label; the learner still confirms and the suggestion is never persisted before confirmation. Off and shadow keep the saved-goal prefill and legacy copy.",
+        "In on mode the daily report prompt is daily-report-qualitative-v2: Bedrock writes only Overall Session Summary and What Went Well, any model-authored What to Practice Next text is stripped, and the server appends a deterministic section with the suggested mode, focus names, due-item count and English practice when relevant. The Lambda persists a session_end snapshot; off and shadow do not render engine next steps or persist that snapshot, and no readiness label, probability, band or projection appears."
       ]
     }
   ]
