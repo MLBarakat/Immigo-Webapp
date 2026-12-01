@@ -12,14 +12,20 @@ import type { OnboardingIconId } from './icons';
 // F-17 PR-G1: the single source of truth for onboarding option -> icon ids.
 // Components render from this config; the uniqueness test reads the same config.
 
+export type BadgeShape = 'rounded' | 'hex' | 'pill';
+
 export interface OnboardingOption<TValue extends string = string> {
   value: TValue;
   labelKey: string;
-  icon: OnboardingIconId;
-  /** Only used by the age/residency options; the badge stays LTR digits. */
+  /** Every option shows exactly one glyph: an icon, or (age/residency) a numeric badge. */
+  icon?: OnboardingIconId;
+  /** Age/residency program name shown as LTR text in a shaped badge instead of an icon. */
   badge?: string;
+  badgeShape?: BadgeShape;
   /** Locale key for the regulated inline insight shown after selection. */
   insightKey?: string;
+  /** Learning Mode cards only. */
+  descriptionKey?: string;
 }
 
 export type RequiredQuestionId = 'goal' | 'timing' | 'civics' | 'english';
@@ -50,7 +56,7 @@ export interface LearningGoalAnswers {
   exception?: AgeResidencyException;
 }
 
-export const WELCOME_BENEFITS: readonly OnboardingOption[] = [
+export const WELCOME_BENEFITS: readonly (OnboardingOption & { icon: OnboardingIconId })[] = [
   { value: 'pace', labelKey: 'onboarding.welcome.benefits.pace', icon: 'footsteps' },
   { value: 'feedback', labelKey: 'onboarding.welcome.benefits.feedback', icon: 'sparkles' },
   { value: 'progress', labelKey: 'onboarding.welcome.benefits.progress', icon: 'trend' },
@@ -143,22 +149,22 @@ export const OPTIONAL_QUESTIONS: readonly OnboardingQuestionConfig<OptionalQuest
       {
         value: 'exception_50_20',
         labelKey: 'onboarding.goal.exception.options.exception_50_20',
-        icon: 'badge_50_20',
         badge: '50/20',
+        badgeShape: 'rounded',
         insightKey: 'onboarding.goal.exception.insight.exception_50_20',
       },
       {
         value: 'exception_55_15',
         labelKey: 'onboarding.goal.exception.options.exception_55_15',
-        icon: 'badge_55_15',
         badge: '55/15',
+        badgeShape: 'hex',
         insightKey: 'onboarding.goal.exception.insight.exception_55_15',
       },
       {
         value: 'special_65_20',
         labelKey: 'onboarding.goal.exception.options.special_65_20',
-        icon: 'badge_65_20',
         badge: '65/20',
+        badgeShape: 'pill',
         insightKey: 'onboarding.goal.exception.insight.special_65_20',
       },
       {
@@ -172,9 +178,24 @@ export const OPTIONAL_QUESTIONS: readonly OnboardingQuestionConfig<OptionalQuest
 ];
 
 export const MODE_OPTIONS: readonly OnboardingOption<PreferredLearningMode>[] = [
-  { value: 'standard', labelKey: 'onboarding.mode.chips.standard', icon: 'users' },
-  { value: 'practice', labelKey: 'onboarding.mode.chips.practice', icon: 'gradcap' },
-  { value: 'study', labelKey: 'onboarding.mode.chips.study', icon: 'book' },
+  {
+    value: 'standard',
+    labelKey: 'onboarding.mode.options.standard.label',
+    descriptionKey: 'onboarding.mode.options.standard.description',
+    icon: 'users',
+  },
+  {
+    value: 'practice',
+    labelKey: 'onboarding.mode.options.practice.label',
+    descriptionKey: 'onboarding.mode.options.practice.description',
+    icon: 'gradcap',
+  },
+  {
+    value: 'study',
+    labelKey: 'onboarding.mode.options.study.label',
+    descriptionKey: 'onboarding.mode.options.study.description',
+    icon: 'book',
+  },
 ];
 
 /** Every option/icon pair in the flow. Used by the uniqueness regression. */

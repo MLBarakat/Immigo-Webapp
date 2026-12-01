@@ -1,9 +1,12 @@
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { RecommendationPlanResponse } from '../../services/apiClient';
 import type { SimulationMode } from '../../context/conversationContextTypes';
+import type { RecommendationPlanResponse } from '../../services/apiClient';
+import { recommendedModeFromPlan } from '../../utils/recommendationActions';
 import { OnboardingIcon } from './icons';
+import { OptionGlyph } from './OptionGlyph';
+import { handleRadioGroupKeys } from './radioGroupKeys';
 import {
   MODE_OPTIONS,
   OPTIONAL_QUESTIONS,
@@ -11,8 +14,9 @@ import {
   type LearningGoalAnswers,
 } from './optionConfig';
 
-// F-17 PR-G2: Step 3 renders only server-owned facts. The client never invents
-// a reason, a recommendation label or a readiness claim when the plan is absent.
+// F-17: Step 3 renders only server-owned facts. The client never invents a reason, a
+// recommendation label or a readiness claim when the plan is absent; the learner can
+// always pick any mode.
 
 export interface LearningModeStepProps {
   plan: RecommendationPlanResponse | null;
@@ -24,17 +28,6 @@ export interface LearningModeStepProps {
   onDismissEnglishNote?: () => void;
 }
 
-function isSimulationMode(value: unknown): value is SimulationMode {
-  return value === 'standard' || value === 'practice' || value === 'study';
-}
-
-function recommendedModeFromPlan(plan: RecommendationPlanResponse | null): SimulationMode | null {
-  const primary = plan?.plan.primary;
-  return primary?.type === 'start_mode' && isSimulationMode(primary.params.mode)
-    ? primary.params.mode
-    : null;
-}
-
 export function LearningModeStep({
   plan,
   loading,
@@ -44,35 +37,30 @@ export function LearningModeStep({
   onSelectMode,
   onDismissEnglishNote,
 }: LearningModeStepProps): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { t: tConversation } = useTranslation('conversation');
   const noteId = useId();
+  const isRtl = i18n.language === 'ar-SA';
   const [dismissedNoteFor, setDismissedNoteFor] = useState<string | undefined>(undefined);
-  const recommendedMode = recommendedModeFromPlan(plan);
-  const reason = plan?.plan.primary.reasons?.[0];
+
   const hasPlan = plan !== null && !loadError;
-  const exemptingAnswer = answers.exception !== undefined
-    && answers.exception !== 'none';
-  const englishNoteDismissed = dismissedNoteFor === answers.exception;
+  const recommendedMode = hasPlan ? recommendedModeFromPlan(plan) : null;
+  const reason = hasPlan ? plan.plan.primary.reasons?.[0] : undefined;
+  const exemptingAnswer = answers.exception !== undefined && answers.exception !== 'none';
+  const showEnglishNote = exemptingAnswer && dismissedNoteFor !== answers.exception;
 
   const chips: string[] = [];
   for (const question of [...REQUIRED_QUESTIONS, ...OPTIONAL_QUESTIONS]) {
-    const value = answers[question.id];
-    if (value === undefined) continue;
-    const option = question.options.find((candidate) => candidate.value === value);
+    const option = question.options.find((candidate) => candidate.value === answers[question.id]);
     if (option) chips.push(t(option.labelKey));
   }
 
-  return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold text-balance">{t('onboarding.mode.header')}</h1>
+  const tabStopMode = selectedMode ?? MODE_OPTIONS[0].value;
 
-      {exemptingAnswer && !englishNoteDismissed && (
-        <div
-          id={noteId}
-          role="status"
-          className="flex items-start justify-between gap-3 rounded-lg bg-green-50 p-3 text-sm dark:bg-green-950/40"
-        >
+  return (
+    <div className="flex flex-col gap-3 px-5 pt-1">
+      {showEnglishNote && (
+        <div id={noteId} role="status" className="flex items-start justify-between gap-3 rounded-xl border-s-4 border-green-600 bg-[#F0F8F3] px-3 py-2 text-[0.84rem] font-semibold leading-snug text-[#173A26]">
           <span>{t('onboarding.mode.englishNote')}</span>
           <button
             type="button"
@@ -81,85 +69,73 @@ export function LearningModeStep({
               setDismissedNoteFor(answers.exception);
               onDismissEnglishNote?.();
             }}
-            className="min-h-11 min-w-11 shrink-0 rounded text-art-blue-700 underline dark:text-art-blue-300"
+            className="min-h-11 min-w-11 shrink-0 rounded text-art-blue-600 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-art-blue-600"
           >
             {t('onboarding.mode.dismiss')}
           </button>
         </div>
       )}
 
-      {hasPlan && reason && (
-        <section
-          aria-label={t('onboarding.mode.basedOn')}
-          className="rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-900/40 dark:bg-green-950/30"
-        >
-          <OnboardingIcon icon="bulb" className="mb-2 h-5 w-5 text-green-700 dark:text-green-300" />
-          <p className="text-sm font-medium text-deep-navy dark:text-white">
-            {tConversation(`recommendation.reason.${reason.code}`, reason.params as Record<string, string | number>)}
-          </p>
+      {reason && (
+        <section aria-label={t('onboarding.mode.basedOn')} className="rounded-2xl border border-[#DCE6F7] bg-[#F2F6FD] p-3">
+          <div className="flex items-start gap-2.5">
+            <OnboardingIcon icon="bulb" className="mt-0.5 h-[1.3rem] w-[1.3rem] shrink-0 text-[#B7791F]" />
+            <p className="text-[0.9rem] font-semibold leading-snug text-[#1F2A5C]">
+              {tConversation(`recommendation.reason.${reason.code}`, reason.params as Record<string, string | number>)}
+            </p>
+          </div>
           {chips.length > 0 && (
-            <div className="mt-3">
-              <p className="text-xs font-semibold uppercase text-immigo-gray-600 dark:text-gray-400">
-                {t('onboarding.mode.basedOn')}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2.5">
+              <p className="text-[0.72rem] font-extrabold uppercase tracking-wider text-slate-500">{t('onboarding.mode.basedOn')}</p>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {chips.map((label) => (
-                  <span
-                    key={label}
-                    className="rounded-full bg-white px-2 py-1 text-xs text-immigo-gray-700 dark:bg-gray-800 dark:text-gray-200"
-                  >
+                  <li key={label} className="rounded-full border border-[#DCE3EE] bg-white px-2 py-0.5 text-[0.72rem] font-bold text-slate-700">
                     {label}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
         </section>
       )}
 
-      {loading && (
-        <div
-          role="status"
-          aria-label={t('onboarding.mode.loading')}
-          className="h-20 animate-pulse rounded-xl bg-immigo-gray-100 dark:bg-gray-800"
-        />
-      )}
+      {loading && <div role="status" aria-label={t('onboarding.mode.loading')} className="h-20 animate-pulse rounded-2xl bg-[#EEF2F8]" />}
+      {loadError && <p role="alert" className="text-[0.88rem] font-semibold text-art-red-700">{t('onboarding.mode.loadError')}</p>}
 
-      {loadError && (
-        <p role="alert" className="text-sm text-art-red-700 dark:text-art-red-300">
-          {t('onboarding.mode.loadError')}
-        </p>
-      )}
-
-      <div
-        role="radiogroup"
-        aria-label={t('onboarding.mode.header')}
-        className="flex flex-col gap-3"
-      >
+      <div role="radiogroup" aria-label={t('onboarding.mode.header')} onKeyDown={(event) => handleRadioGroupKeys(event, isRtl)} className="flex flex-col gap-2.5">
         {MODE_OPTIONS.map((option) => {
           const mode = option.value;
           const isSelected = selectedMode === mode;
-          const isRecommended = recommendedMode === mode;
           return (
             <button
               key={mode}
               type="button"
               role="radio"
               aria-checked={isSelected}
+              tabIndex={mode === tabStopMode ? 0 : -1}
               onClick={() => onSelectMode(mode)}
-              className={`flex min-h-16 items-center gap-3 rounded-xl border p-4 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 ${
-                isSelected
-                  ? 'border-green-700 bg-green-50 shadow-[0_0_0_2px_rgba(21,128,61,0.2)] dark:bg-green-950/30'
-                  : 'border-immigo-gray-200 dark:border-gray-700'
+              className={`flex items-center gap-3 rounded-2xl p-3 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600 ${
+                isSelected ? 'border-2 border-art-blue-600 bg-art-blue-50' : 'border-[1.5px] border-[#E7EAF0] bg-white hover:border-art-blue-300'
               }`}
             >
-              <OnboardingIcon icon={option.icon} className="h-6 w-6 shrink-0" />
-              <span className="flex-1 font-semibold">{t(option.labelKey)}</span>
-              {isRecommended && hasPlan && (
-                <span className="rounded-full bg-green-700 px-2 py-1 text-xs font-semibold text-white">
-                  {t('onboarding.mode.recommendedPill')}
-                </span>
-              )}
+              <span aria-hidden="true" className={`grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-2xl text-art-blue-800 ${isSelected ? 'bg-[#F4F8FF]' : 'bg-[#F1F4F9]'}`}>
+                <OptionGlyph option={option} iconClassName="h-[2.1rem] w-[2.1rem]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                {recommendedMode === mode && (
+                  <span className="mb-1 inline-block rounded-lg bg-[#DCE8FB] px-2 py-0.5 text-[0.72rem] font-bold text-[#14388F]">
+                    {t('onboarding.mode.recommendedPill')}
+                  </span>
+                )}
+                <span className="block text-[1.1rem] font-extrabold leading-tight tracking-tight">{t(option.labelKey)}</span>
+                <span className="mt-1 block text-[0.83rem] font-medium leading-[1.4] text-gray-700">{t(option.descriptionKey ?? '')}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`grid h-[1.6rem] w-[1.6rem] shrink-0 place-items-center rounded-full border-2 bg-white ${
+                  isSelected ? 'border-art-blue-600 after:h-[0.8rem] after:w-[0.8rem] after:rounded-full after:bg-art-blue-600' : 'border-[#C8D0DC]'
+                }`}
+              />
             </button>
           );
         })}
