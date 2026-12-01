@@ -416,6 +416,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   // resetting the guard on incidental re-runs (timezone sync, StrictMode's
   // mount -> cleanup -> mount cycle), which previously fired duplicate POSTs.
   const welcomeBannerUserIdRef = useRef<string | null>(null);
+  // A session start owns the chat from that point on. An in-flight daily
+  // banner must not land after the mode's first message, and a start that
+  // races the banner fetch must not fetch it at all.
+  const dailyBannerBlockedRef = useRef(false);
   // First-run handoff: the deterministic continuation is dispatched once per
   // page load. The localStorage marker survives a refresh so a failed or
   // abandoned mode start can recover the same continuation.
@@ -2035,6 +2039,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
 
   const initiateSession = useCallback(async (forceSessionStart = false, activateVoice = true): Promise<boolean> => {
     const sessionStartGeneration = ++sessionStartGenerationRef.current;
+    // The daily banner belongs only before the day's first turn. Mark the
+    // start synchronously so a banner request already in flight cannot append
+    // its Resume/Start card after this mode's first message.
+    dailyBannerBlockedRef.current = true;
     // Unlock audible playback while still inside the Start-tap gesture.
     if (activateVoice) {
       unlockAudioPlayback();
@@ -2773,6 +2781,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     if (welcomeBannerUserIdRef.current !== userId) {
       welcomeBannerUserIdRef.current = userId;
       hasFetchedWelcomeBannerRef.current = false;
+      dailyBannerBlockedRef.current = false;
       onboardingContinuationShownRef.current = false;
       pendingOnboardingContinuationRef.current = null;
       setRecommendationEngineMode('off');
@@ -2814,6 +2823,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       return;
     }
 
+    if (dailyBannerBlockedRef.current) return;
     if (hasFetchedWelcomeBannerRef.current) return;
     let shouldFetchBanner = true;
     try {
@@ -2918,6 +2928,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (!content) {
         // Nothing to show. F1: no retry after failure — the one-shot guard
         // stays set so a failed fetch is not retried on a later mount.
+        return;
+      }
+
+      // A session may have started while this fetch was in flight. The banner
+      // belongs only before the first turn, so never append it afterwards.
+      if (dailyBannerBlockedRef.current || latestConversationHistoryRef.current.length > 0) {
         return;
       }
 

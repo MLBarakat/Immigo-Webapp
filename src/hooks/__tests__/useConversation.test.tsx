@@ -1615,6 +1615,69 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       .toHaveLength(1);
   });
 
+  it('never appends the daily welcome banner after the Standard intro starts', async () => {
+    const userId = 'user-standard-banner-race';
+    localStorage.removeItem(`welcome-banner-shown:${userId}:2026-10-26`);
+    // The just-created Standard exam is already "in progress" at the Ready
+    // gate, so the banner would otherwise offer Resume/Start on top of the
+    // intro the learner is looking at.
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-standard-race',
+      test_version: '2020',
+      current_index: 0,
+      question_ids: ['q-1'],
+      correct_count: 0,
+      incorrect_count: 0,
+      include_english_simulation: false,
+      english_stage: 'none',
+    });
+    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
+    mockApiClient.fetchWelcomeBanner = vi.fn(() => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
+      resolveBanner = resolve;
+    }));
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
+
+    const introSegment = 'Good morning. My name is Officer Ruth, and I will be conducting your interview.\n\n'
+      + 'Choose Ready to begin.';
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: introSegment,
+      assistantSegments: [introSegment],
+      examIntro: {
+        kind: 'first-time',
+        icebreaker: 'Good morning. My name is Officer Ruth, and I will be conducting your interview.',
+        facts: '',
+        rules: [],
+        readyPrompt: 'Choose Ready to begin.',
+      },
+    }));
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId, accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    // The banner request is already in flight when the Standard intro starts.
+    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
+    await act(async () => {
+      await result.current.startStandardInterview('new');
+    });
+    await act(async () => {
+      resolveBanner({ message: 'Welcome back!', isNewUser: false });
+    });
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalled());
+
+    const bannerCalls = mockDispatch.mock.calls.filter(([action]) =>
+      action.type === 'ADD_ASSISTANT_MESSAGE'
+      && action.payload.assistantMessageId.startsWith('banner-'),
+    );
+    expect(bannerCalls).toHaveLength(0);
+  });
+
   it('PLAN-REC-01 PR-Ia replaces the legacy learn action with the server plan in on mode', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
     localStorage.removeItem('welcome-banner-shown:user-reco-on:2026-10-26');

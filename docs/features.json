@@ -171,6 +171,7 @@
         "Skipping (the Skip for now action, or Escape on the Welcome step) persists skipped, onboarding_skipped_at, and the Standard default, posts a deterministic continuation with an explicit Start a Standard Interview action, and never auto-starts a session. Escape on the Learning Goal and Learning Mode steps goes back one step and never skips.",
         "If the settings save fails, the modal offers Retry and Continue anyway; Continue anyway dismisses the modal for the current mount and completes the chosen handoff locally without claiming persistence.",
         "The continuing-user AI welcome banner is suppressed until onboarding is terminal; after a handoff, a same-day refresh replays the deterministic continuation instead of the AI banner until the mode's first message is persisted.",
+        "The daily welcome/returning banner belongs only before the day's first turn; if a session starts while it is loading, the banner is dropped so it cannot append a Resume/Start card after the mode's first message.",
         "Any Controls mode change persists preferred_mode; a new daily session seeds current_mode from preferred_mode (standard fallback) and never overwrites an existing session.",
         "Standard Interview is the user-facing name for the existing scored interview flow; internal identifiers and scoring behavior remain unchanged.",
         "Mode changes do not lose persisted history or corrupt the active exam run.",
