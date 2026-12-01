@@ -34,3 +34,18 @@ export function learnerProfileUpdatesFromAnswers(
   updates.learning_profile_version = (options.previousVersion ?? 0) + 1;
   return updates;
 }
+
+/**
+ * Inverse of learnerProfileUpdatesFromAnswers: the answers already saved for this learner,
+ * so an interrupted onboarding resumes instead of starting over.
+ */
+export function answersFromSettings(settings: Partial<UserSettings>): LearningGoalAnswers {
+  const answers: LearningGoalAnswers = {};
+  if (settings.learning_motivation) answers.goal = settings.learning_motivation;
+  if (settings.interview_timeframe) answers.timing = settings.interview_timeframe;
+  if (settings.self_rated_civics) answers.civics = settings.self_rated_civics;
+  if (settings.spoken_english_level) answers.english = settings.spoken_english_level;
+  if (settings.n400_filing_window) answers.filing = settings.n400_filing_window;
+  if (settings.age_residency_exception) answers.exception = settings.age_residency_exception;
+  return answers;
+}

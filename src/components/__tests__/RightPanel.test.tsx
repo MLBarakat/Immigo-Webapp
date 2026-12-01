@@ -1,12 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RightPanel } from '../RightPanel';
-import { fetchQuestionMastery } from '../../services/liveProgressService';
 import type { RecommendationPanelState } from '../../utils/recommendationActions';
-
-vi.mock('../../services/liveProgressService', () => ({
-  fetchQuestionMastery: vi.fn(),
-}));
 
 function makePanel(overrides: Partial<RecommendationPanelState> = {}): RecommendationPanelState {
   return {
@@ -189,11 +184,9 @@ describe('RightPanel learning goals', () => {
 
 describe('RightPanel recommendation progress', () => {
   it('PR-Ib renders server-owned progress facts with no readiness display', () => {
-    vi.mocked(fetchQuestionMastery).mockResolvedValue(null);
     renderPanel({
       engineMode: 'on',
       recommendationPanel: makePanel(),
-      userId: 'user-1',
       currentItemId: 'q-1',
     });
 
@@ -205,11 +198,9 @@ describe('RightPanel recommendation progress', () => {
     expect(screen.getByText('Suggested weekly target: 25')).toBeTruthy();
     expect(screen.queryByText(/readiness|probability|chance/i)).toBeNull();
     expect(screen.queryByText(/%/)).toBeNull();
-    expect(fetchQuestionMastery).not.toHaveBeenCalled();
   });
 
   it('PR-Ib leaves the weekly target unset and applies the server next step', () => {
-    vi.mocked(fetchQuestionMastery).mockResolvedValue(null);
     const onApplyRecommendedAction = vi.fn();
     const panel = makePanel();
     renderPanel({
@@ -226,41 +217,28 @@ describe('RightPanel recommendation progress', () => {
     expect(onApplyRecommendedAction).toHaveBeenCalledWith(panel.primaryAction);
   });
 
-  it('PR-Ib reads the current item chip from the plan, not the legacy mastery table', () => {
-    vi.mocked(fetchQuestionMastery).mockResolvedValue(null);
+  it('F-17 reads the current item chip from the plan', () => {
     renderPanel({
       engineMode: 'on',
       recommendationPanel: makePanel(),
-      userId: 'user-1',
       currentItemId: 'q-1',
     });
 
     expect(screen.getByText('Needs review')).toBeTruthy();
     expect(screen.queryByText('No graded attempts yet')).toBeNull();
-    expect(fetchQuestionMastery).not.toHaveBeenCalled();
   });
 
-  it('PR-Ib keeps the legacy mastery chip when the engine is not on', async () => {
-    vi.mocked(fetchQuestionMastery).mockResolvedValue({
-      attempts: 2,
-      correctCount: 1,
-      masteryPct: 50,
-      mastered: false,
-    });
+  it('F-17 shows no progress block when the engine is off', () => {
     renderPanel({
-      engineMode: 'shadow',
+      engineMode: 'off',
       recommendationPanel: makePanel(),
-      userId: 'user-1',
       currentItemId: 'q-1',
     });
 
     expect(screen.queryByRole('heading', { name: 'Your progress' })).toBeNull();
-    await waitFor(() => expect(screen.getByText('1 correct of 2 tries (50%)')).toBeTruthy());
-    expect(fetchQuestionMastery).toHaveBeenCalledWith('user-1', 'q-1', '2020');
+    expect(screen.getByText('No graded attempts yet')).toBeTruthy();
   });
-
-  it('PR-Ib saves the existing LearningGoalStep answers as a learner profile', async () => {
-    vi.mocked(fetchQuestionMastery).mockResolvedValue(null);
+  it('F-17 saves the profile editor answers as a learner profile', async () => {
     const onUpdateLearnerProfile = vi.fn(async () => undefined);
     renderPanel({
       engineMode: 'on',
@@ -277,7 +255,7 @@ describe('RightPanel recommendation progress', () => {
     });
 
     expect(screen.getByRole('heading', { name: 'Your learning profile' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
 
     await waitFor(() => expect(onUpdateLearnerProfile).toHaveBeenCalledWith({
       learning_motivation: 'learn_civics',

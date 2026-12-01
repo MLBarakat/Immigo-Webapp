@@ -30,7 +30,7 @@ import { applyVerdictPrefix, feedbackFallback, practiceFirstQuestion, questionTr
 import { serverCopy, serverCopyTemplate } from './turn/server-copy';
 import type { CivicsItem, ConversationTurn, SimulationMode, TestVersion } from './turn/types';
 import { getEnglishExercise, gradeEnglishReading, parseEnglishWritingGrade, pickEnglishExercisePrompts, resolveEnglishSectionProgress, type EnglishExerciseSection } from './english-exercises';
-import { getEngineMode, logLegacyGoalPath } from '../shared/recommendation/io/shadow';
+import { getEngineMode } from '../shared/recommendation/io/engineMode';
 import { getExamFormat } from '../shared/recommendation/examFormats';
 import { persistPlanSnapshot } from '../shared/recommendation/io/persistence';
 import type { RecommendationDb } from '../shared/recommendation/io/supabase';
@@ -2360,55 +2360,12 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           nextItemId = null;
           nextQuestionText = '';
         } else {
-          // Legacy clients still send free text for the goal. Keep the old
-          // interpreter path so an in-flight session never gets stuck.
-          logLegacyGoalPath(userId);
-          const resolution = await turnInterpreter.resolveModeGoalResponse(
-            simulationMode, sessionGoal.current_goal ?? '', cleanedTranscript, preferredLanguage
-          );
-          const selectedGoal = resolution.goal || sessionGoal.current_goal || '';
-          modeGoalPending = !resolution.accepted;
-          await db.from('sessions').update({ current_goal: selectedGoal, mode_goal_pending: !resolution.accepted })
-            .eq('id', sessionId).eq('user_id', userId);
-          let active = getItem(sessionGoal.current_item_id ?? parsedBody.currentItemId, testVersion);
-          if (resolution.accepted && !active && simulationMode !== 'standard') {
-            active = simulationMode === 'study'
-              ? getFirstQuestion(testVersion)
-              : fallbackModeSelection({
-                version: testVersion,
-                focus: { all: true, categoryIds: [] },
-                askedThisSessionIds: [],
-              }).item;
-          }
-          if (resolution.accepted && active && !(simulationMode === 'standard' && examRunId)) {
-            const questionPrompt = simulationMode === 'study'
-              ? formatStudyQuestion(active, await turnInterpreter.explainStudyQuestion(active, preferredLanguage), preferredLanguage)
-              : `Let's begin with this question: ${active.question}`;
-            assistantSegments = [resolution.reply, questionPrompt];
-          } else if (resolution.accepted && simulationMode === 'standard' && examRunId) {
-            const { data: examData } = await db.from('mock_exams')
-              .select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed')
-              .eq('id', examRunId).eq('user_id', userId).eq('status', 'in_progress').maybeSingle();
-            const exam = examData as MockExamRow | null;
-            if (exam && (exam.english_stage === 'reading' || exam.english_stage === 'writing')) {
-              const section = exam.english_stage;
-              const progress = await db.from('mock_exam_english_answers').select('id', { count: 'exact', head: true })
-                .eq('exam_id', exam.id).eq('section', section);
-              const promptIndex = progress.count ?? 0;
-              const prompt = englishPromptFor(exam, section, promptIndex);
-              if (prompt) {
-                examStage = section;
-                assistantSegments = [resolution.reply, englishTaskMessage(section, prompt, promptIndex)];
-                nextItemId = null;
-                nextQuestionText = prompt;
-              } else assistantSegments = [resolution.reply];
-            } else assistantSegments = [resolution.reply];
-          } else {
-            assistantSegments = [resolution.reply];
-          }
+          // No structured focus was sent (an old in-flight session). Re-show the deterministic
+          // onboarding message that points to the focus card; session state stays unchanged.
+          assistantSegments = simulationMode === 'standard' ? [] : [buildFirstTimeOnboarding(simulationMode, language)];
           generatedAssistantText = assistantSegments.join('\n');
-          nextItemId = active?.id ?? null;
-          if (!examStage) nextQuestionText = active?.question ?? '';
+          nextItemId = null;
+          nextQuestionText = '';
         }
       }
     } else if (parsedBody.modeReady === true) {

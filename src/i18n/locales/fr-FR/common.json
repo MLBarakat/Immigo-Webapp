@@ -256,53 +256,6 @@
     "nativeUnavailable": "Utilisez les options ci-dessous pour partager votre invitation.",
     "privacyNote": "Nous utiliserons uniquement les coordonnées de votre ami pour envoyer cette invitation."
   },
-  "welcome": {
-    "title": "Bienvenue sur ImmiGO",
-    "subtitle": "Préparez votre entretien de citoyenneté américaine avec un coach IA.",
-    "personalGreeting": "Bienvenue, {{name}}",
-    "aboutTime": "Environ 30 secondes. Vous pouvez changer cela plus tard.",
-    "start": "C'est parti",
-    "skip": "Passer pour l'instant",
-    "stepLabel": "Étape {{current}} sur {{total}}",
-    "back": "Retour",
-    "close": "Fermer",
-    "chooseModeLabel": "Choisissez votre mode d'apprentissage",
-    "benefits": {
-      "speak": {
-        "title": "Entraînez-vous à l'oral ou par écrit",
-        "description": "Répondez aux questions d'éducation civique par voix ou texte, comme vous préférez."
-      },
-      "feedback": {
-        "title": "Retour immédiat",
-        "description": "Obtenez des réponses notées et des conseils clairs à chaque réponse."
-      },
-      "progress": {
-        "title": "Suivez ce que vous avez maîtrisé",
-        "description": "Consultez vos points forts et vos domaines d'entraînement d'une session à l'autre."
-      }
-    },
-    "modes": {
-      "title": "Choisissez votre mode d'apprentissage",
-      "description": "Tous les modes utilisent les mêmes questions d'éducation civique. Choisissez comment commencer : vous pouvez changer à tout moment.",
-      "standard": {
-        "label": "Entretien Standard",
-        "badge": "Par défaut",
-        "description": "Un entretien chronométré et noté, comme le véritable test de civisme."
-      },
-      "practice": {
-        "label": "Mode Pratique",
-        "description": "Indices, tentatives répétées et retour immédiat pour gagner en confiance."
-      },
-      "study": {
-        "label": "Mode Étude",
-        "description": "Explications et contexte avant de vous tester."
-      }
-    },
-    "saving": "Enregistrement de votre choix…",
-    "saveError": "Nous n'avons pas pu enregistrer votre choix pour l'instant.",
-    "retry": "Réessayer",
-    "continueAnyway": "Continuer quand même"
-  },
   "errorBoundary": {
     "title": "Une erreur s’est produite.",
     "description": "Nous sommes désolés pour la gêne occasionnée. L’erreur a été enregistrée et notre équipe l’examinera.",
@@ -329,15 +282,15 @@
   "onboarding": {
     "step": "Étape {{current}} sur {{total}}",
     "welcome": {
-      "title": "Commençons",
-      "lead": "Répondez à quelques questions pour adapter la pratique à la date de votre entretien, à votre temps et à ce que vous savez déjà.",
+      "title": "Bienvenue sur ImmiGO !",
+      "lead": "Préparez votre entretien de citoyenneté américaine avec un coach IA.",
       "benefits": {
-        "pace": "Un rythme adapté à votre entretien",
-        "feedback": "Des retours clairs pour chaque réponse",
-        "progress": "Voyez ce que vous maîtrisez"
+        "pace": "Apprenez à votre rythme",
+        "feedback": "Recevez des conseils personnalisés",
+        "progress": "Suivez votre progression"
       },
-      "start": "Commençons",
-      "footnote": "Vous pouvez modifier ces réponses à tout moment."
+      "start": "C'est parti",
+      "footnote": "Vous pouvez modifier vos préférences à tout moment."
     },
     "goal": {
       "header": "Objectif d’apprentissage",
@@ -433,28 +386,39 @@
       },
       "change": "Modifier",
       "continue": "Continuer",
-      "skip": "Passer pour l’instant"
+      "skip": "Passer pour l’instant",
+      "save": "Enregistrer le profil"
     },
     "mode": {
       "header": "Choisissez votre mode d’apprentissage",
       "recommendedPill": "Recommandé pour vous",
       "basedOn": "Selon vos réponses",
-      "chips": {
-        "standard": "Entretien standard",
-        "practice": "Pratique",
-        "study": "Étude"
-      },
       "englishNote": "Vos réponses peuvent vous exempter de l’examen d’anglais.",
       "continue": "Continuer",
       "skip": "Passer pour l’instant",
       "loadError": "Impossible de charger votre plan. Vous pouvez quand même choisir un mode.",
       "dismiss": "Masquer",
-      "loading": "Chargement de votre recommandation…"
+      "loading": "Chargement de votre recommandation…",
+      "options": {
+        "standard": {
+          "label": "Entretien Standard",
+          "description": "Pratiquez un entretien naturel avec l'USCIS. Répondez comme si vous parliez à un officier de l'USCIS."
+        },
+        "practice": {
+          "label": "Mode Pratique",
+          "description": "Pratiquez à votre rythme avec des indices, des nouvelles tentatives et des retours."
+        },
+        "study": {
+          "label": "Mode Étude",
+          "description": "Explorez les bonnes réponses et leurs explications avant de vous tester."
+        }
+      }
     },
-    "close": "Fermer",
     "back": "Retour",
     "saveError": "Impossible d'enregistrer vos réponses pour le moment.",
     "retry": "Réessayer",
-    "continueAnyway": "Continuer quand même"
+    "continueAnyway": "Continuer quand même",
+    "saving": "Enregistrement de votre choix…",
+    "choiceSaveError": "Nous n'avons pas pu enregistrer votre choix pour l'instant."
   }
 }

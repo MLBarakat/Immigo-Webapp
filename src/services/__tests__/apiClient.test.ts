@@ -374,7 +374,7 @@ describe('ApiClient recommendation route contracts', () => {
       secondary: [],
     },
     snapshotId: 'snapshot-1',
-    engineMode: 'shadow',
+    engineMode: 'on',
   };
 
   it('validates and returns a recommendation plan response', async () => {

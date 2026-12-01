@@ -258,53 +258,6 @@
     "nativeUnavailable": "Usa las opciones de abajo para compartir tu invitación.",
     "privacyNote": "Solo usaremos los datos de contacto de tu amigo para enviar esta invitación."
   },
-  "welcome": {
-    "title": "Bienvenido a ImmiGO",
-    "subtitle": "Prepárate para tu entrevista de ciudadanía estadounidense con un entrenador de IA.",
-    "personalGreeting": "Bienvenido/a, {{name}}",
-    "aboutTime": "Alrededor de 30 segundos. Puedes cambiar esto más tarde.",
-    "start": "Empecemos",
-    "skip": "Saltar por ahora",
-    "stepLabel": "Paso {{current}} de {{total}}",
-    "back": "Volver",
-    "close": "Cerrar",
-    "chooseModeLabel": "Elige tu modo de aprendizaje",
-    "benefits": {
-      "speak": {
-        "title": "Practica en voz alta o por escrito",
-        "description": "Responde preguntas de cívica por voz o texto, como te resulte más fácil."
-      },
-      "feedback": {
-        "title": "Retroalimentación instantánea",
-        "description": "Obtén respuestas puntuadas y orientación clara en cada respuesta."
-      },
-      "progress": {
-        "title": "Rastrea lo que has dominado",
-        "description": "Consulta tus fortalezas y áreas de enfoque entre sesiones."
-      }
-    },
-    "modes": {
-      "title": "Elige tu modo de aprendizaje",
-      "description": "Todos los modos usan las mismas preguntas de cívica. Elige cómo empezar: puedes cambiar en cualquier momento.",
-      "standard": {
-        "label": "Entrevista Estándar",
-        "badge": "Predeterminado",
-        "description": "Una entrevista cronometrada y puntuada como el examen de cívica real."
-      },
-      "practice": {
-        "label": "Modo Práctica",
-        "description": "Pistas, segundos intentos y retroalimentación instantánea para ganar confianza."
-      },
-      "study": {
-        "label": "Modo Estudio",
-        "description": "Explicaciones y contexto antes de evaluarte."
-      }
-    },
-    "saving": "Guardando tu elección…",
-    "saveError": "No pudimos guardar tu elección ahora.",
-    "retry": "Reintentar",
-    "continueAnyway": "Continuar de todas formas"
-  },
   "errorBoundary": {
     "title": "Algo salió mal.",
     "description": "Lamentamos las molestias. El error se registró y nuestro equipo lo revisará.",
@@ -331,15 +284,15 @@
   "onboarding": {
     "step": "Paso {{current}} de {{total}}",
     "welcome": {
-      "title": "Empecemos",
-      "lead": "Responde unas preguntas para que tu práctica se ajuste a la fecha de tu entrevista, tu tiempo y lo que ya sabes.",
+      "title": "¡Te damos la bienvenida a ImmiGO!",
+      "lead": "Prepárate para tu entrevista de ciudadanía de EE. UU. con un entrenador con IA.",
       "benefits": {
-        "pace": "Un ritmo acorde a tu fecha de entrevista",
-        "feedback": "Comentarios claros en cada respuesta",
-        "progress": "Mira lo que ya dominas"
+        "pace": "Aprende a tu propio ritmo",
+        "feedback": "Recibe comentarios personalizados",
+        "progress": "Sigue tu progreso"
       },
-      "start": "Empecemos",
-      "footnote": "Puedes cambiar estas respuestas cuando quieras."
+      "start": "Comencemos",
+      "footnote": "Puedes cambiar tus preferencias en cualquier momento."
     },
     "goal": {
       "header": "Objetivo de aprendizaje",
@@ -435,28 +388,39 @@
       },
       "change": "Cambiar",
       "continue": "Continuar",
-      "skip": "Omitir por ahora"
+      "skip": "Omitir por ahora",
+      "save": "Guardar perfil"
     },
     "mode": {
       "header": "Elige tu modo de aprendizaje",
       "recommendedPill": "Recomendado para ti",
       "basedOn": "Según tus respuestas",
-      "chips": {
-        "standard": "Entrevista estándar",
-        "practice": "Práctica",
-        "study": "Estudio"
-      },
       "englishNote": "Tus respuestas pueden eximirte del examen de inglés.",
       "continue": "Continuar",
       "skip": "Omitir por ahora",
       "loadError": "No pudimos cargar tu plan. Aún puedes elegir un modo.",
       "dismiss": "Descartar",
-      "loading": "Cargando tu recomendación…"
+      "loading": "Cargando tu recomendación…",
+      "options": {
+        "standard": {
+          "label": "Entrevista Estándar",
+          "description": "Practica una entrevista natural del USCIS. Responde como si hablaras con un oficial del USCIS."
+        },
+        "practice": {
+          "label": "Modo Práctica",
+          "description": "Practica a tu ritmo con pistas, reintentos y comentarios."
+        },
+        "study": {
+          "label": "Modo Estudio",
+          "description": "Explora las respuestas correctas y sus explicaciones antes de ponerte a prueba."
+        }
+      }
     },
-    "close": "Cerrar",
     "back": "Atrás",
     "saveError": "No pudimos guardar tus respuestas en este momento.",
     "retry": "Reintentar",
-    "continueAnyway": "Continuar de todos modos"
+    "continueAnyway": "Continuar de todos modos",
+    "saving": "Guardando tu elección…",
+    "choiceSaveError": "No pudimos guardar tu elección ahora."
   }
 }

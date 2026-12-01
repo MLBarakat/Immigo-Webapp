@@ -43,9 +43,9 @@ API Gateway (REST)
 
 All four use raw `APIGatewayProxyEvent` handlers. There is no Express router, `serverless-http`, or shared route layer. Do not introduce one without an ADR.
 
-`amplify/backend.ts` wires the routes, IAM policies, environment variables, and API Gateway output. `amplify/functions/*/resource.ts` defines each function's runtime. `RECOMMENDATION_ENGINE_MODE` (`off` / `shadow` / `on`) is set on `transcript`, `aggregateSession` and `recommendation`; PR-F deploys in `shadow`.
+`amplify/backend.ts` wires the routes, IAM policies, environment variables, and API Gateway output. `amplify/functions/*/resource.ts` defines each function's runtime. `RECOMMENDATION_ENGINE_MODE` is set on `transcript`, `aggregateSession` and `recommendation`. The engine is on by default; `off` is a kill switch that hides recommendation surfaces and returns an empty plan.
 
-The shared engine lives in `amplify/functions/shared/recommendation/`. Its `io/` helpers build an owner-scoped `LearnerSnapshot`, persist snapshots/events, render i18n keys and emit privacy-safe shadow diffs. In `shadow` the legacy decision remains user-visible and the engine computes alongside it; the diff log contains only codes plus a hashed user id.
+The shared engine lives in `amplify/functions/shared/recommendation/`. Its `io/` helpers build an owner-scoped `LearnerSnapshot`, persist snapshots/events, and render i18n keys. The engine is the only recommender: when it is off or a plan cannot be built, the Lambdas fall back to neutral, non-recommending selection (format limits, a deterministic lifetime pass) rather than any legacy logic.
 
 ## 4. Transcript domain
 
@@ -70,7 +70,7 @@ The turn modules are the safest place to change grading behavior. The handler is
 | Conversation state | `src/hooks/useConversation.ts`, `src/context/ConversationContext.tsx` | Preserve message ordering, persistence, and mode changes |
 | Voice/transcription | `src/hooks/useVAD.ts`, `src/hooks/useWhisper.ts`, `src/context/transcriptionReducer.ts`, `src/workers/whisper.worker.ts`, `src/utils/AudioRingBuffer.ts` | Clean up workers/streams; preserve FSM guards and reconciliation |
 | UI | `src/components/` | i18n/RTL, accessibility, responsive behavior |
-| Installability | `index.html`, `public/manifest.webmanifest`, `public/sw.js`, `src/pwa/registerServiceWorker.ts` | Production-only root-scoped service worker; no auth, API, audio, model, or WASM caching |
+| Installability (F-18) | `index.html`, `public/manifest.webmanifest`, `public/sw.js`, `src/pwa/registerServiceWorker.ts` | Production-only root-scoped service worker; no auth, API, audio, model, or WASM caching |
 | Services | `src/services/` | Typed API calls, error propagation, no silent failures |
 | Observability | `src/logger.ts`, `src/ErrorBoundary.tsx` | Structured context, no PII/secrets |
 

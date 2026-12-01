@@ -14,7 +14,7 @@ import {
   recordRecommendationEvent,
   type RecommendationEventInput,
 } from '../shared/recommendation/io/persistence';
-import { getEngineMode } from '../shared/recommendation/io/shadow';
+import { getEngineMode } from '../shared/recommendation/io/engineMode';
 import type { RecommendationDb, RecommendationRow } from '../shared/recommendation/io/supabase';
 import type { RecommendationEventName, TestVersion } from '../shared/recommendation/types';
 

@@ -10,6 +10,6 @@ export const recommendationFunction = defineFunction({
   environment: {
     SUPABASE_URL: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',
     SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
-    RECOMMENDATION_ENGINE_MODE: process.env.RECOMMENDATION_ENGINE_MODE || 'shadow',
+    RECOMMENDATION_ENGINE_MODE: process.env.RECOMMENDATION_ENGINE_MODE || 'on',
   },
 });

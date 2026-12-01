@@ -340,7 +340,7 @@ function bedrockText(text: string) {
 describe('transcript handler — mock exam civics phase routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    delete process.env.RECOMMENDATION_ENGINE_MODE;
+    process.env.RECOMMENDATION_ENGINE_MODE = 'off';
     mocks.persistPlanSnapshot.mockResolvedValue('snapshot-1');
     process.env.SUPABASE_URL = 'https://example.supabase.co';
     process.env.SUPABASE_ANON_KEY = 'anon-key';
@@ -1804,41 +1804,6 @@ describe('transcript handler — mock exam civics phase routing', () => {
         current_goal: 'Symbols; Recent American History and Other Important Historical Information',
         mode_goal_pending: false,
         mode_ready_pending: true,
-      }),
-    }));
-  });
-
-  it('PLAN-REC-01 PR-02 L-15 pins the legacy free-text mode-goal path for old clients', async () => {
-    mocks.state.sessionRow = {
-      id: 'session-1',
-      current_goal: 'All focus areas',
-      mode_goal_pending: true,
-      mode_ready_pending: false,
-      current_item_id: null,
-    };
-    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
-      accepted: true,
-      goal: 'Geography',
-      reply: 'Great. We’ll use that goal for this practice block.',
-    })));
-
-    const response = await handler(modeGoalResponseEvent({ transcript: 'Geography' }));
-
-    expect(response.statusCode).toBe(200);
-    const body = JSON.parse(response.body) as {
-      responseText: string;
-      nextItemId: string | null;
-      modeGoalPending: boolean;
-    };
-    expect(body.responseText).toContain('Great. We’ll use that goal for this practice block.');
-    expect(body.responseText).toContain("Let's begin with this question:");
-    expect(body.nextItemId).toBeTruthy();
-    expect(body.modeGoalPending).toBe(false);
-    expect(mocks.state.updates).toContainEqual(expect.objectContaining({
-      table: 'sessions',
-      payload: expect.objectContaining({
-        current_goal: 'Geography',
-        mode_goal_pending: false,
       }),
     }));
   });

@@ -35,7 +35,7 @@ const REQUIRED_ENV = {
 
 function setEnv(): void {
   Object.assign(process.env, REQUIRED_ENV);
-  delete process.env.RECOMMENDATION_ENGINE_MODE;
+  process.env.RECOMMENDATION_ENGINE_MODE = 'off';
 }
 
 async function loadHandler() {

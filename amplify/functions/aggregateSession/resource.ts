@@ -12,6 +12,6 @@ export const aggregateSessionFunction = defineFunction({
     EMBEDDING_MODEL_ID: 'amazon.titan-embed-text-v2:0',
     SUPABASE_URL: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',
     SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
-    RECOMMENDATION_ENGINE_MODE: process.env.RECOMMENDATION_ENGINE_MODE || 'shadow'
+    RECOMMENDATION_ENGINE_MODE: process.env.RECOMMENDATION_ENGINE_MODE || 'on'
   }
 });

@@ -8,8 +8,6 @@ import {
   TestVersion,
 } from '../context/conversationContextTypes';
 import type { RecommendationEngineMode } from '../services/apiClient';
-import { fetchQuestionMastery } from '../services/liveProgressService';
-import type { QuestionMastery } from '../services/liveProgressService';
 import type { RecommendationPanelState } from '../utils/recommendationActions';
 import type {
   AgeResidencyException,
@@ -83,7 +81,6 @@ interface RightPanelProps {
   includeEnglishSimulation: boolean;
   onIncludeEnglishSimulationChange: (include: boolean) => void;
   questionBankPreferenceError?: string | null;
-  userId?: string | null;
   currentItemId?: string | null;
   onClearSession: () => void;
   onDownloadTranscript: () => void;
@@ -119,7 +116,6 @@ export function RightPanel({
   includeEnglishSimulation,
   onIncludeEnglishSimulationChange,
   questionBankPreferenceError = null,
-  userId,
   currentItemId,
   onClearSession,
   onDownloadTranscript,
@@ -143,27 +139,11 @@ export function RightPanel({
   const [isApplyingModeDecision, setIsApplyingModeDecision] = useState(false);
   const [modeChangeError, setModeChangeError] = useState(false);
   const modeDecisionRef = useFocusTrap(Boolean(modeDecision));
-  const [questionMasteryResult, setQuestionMasteryResult] = useState<{
-    key: string;
-    value: QuestionMastery | null;
-  } | null>(null);
-  const questionMasteryKey = userId && currentItemId ? `${userId}:${testVersion}:${currentItemId}` : null;
-  const questionMastery = questionMasteryKey && questionMasteryResult?.key === questionMasteryKey
-    ? questionMasteryResult.value
-    : null;
-  // D-02/D-13: in on mode the validated plan item is authoritative. Off and
-  // shadow keep the legacy question_mastery read untouched.
+  // The validated plan item is the only per-question mastery source (F-17); the legacy
+  // SQL mastery view is retired.
   const engineItem = engineMode === 'on' && currentItemId
     ? recommendationPanel?.items?.[currentItemId] ?? null
     : null;
-  useEffect(() => {
-    let active = true;
-    if (!userId || !currentItemId || engineItem) return () => { active = false; };
-    void fetchQuestionMastery(userId, currentItemId, testVersion).then(value => {
-      if (active) setQuestionMasteryResult({ key: `${userId}:${testVersion}:${currentItemId}`, value });
-    });
-    return () => { active = false; };
-  }, [userId, currentItemId, testVersion, engineItem]);
 
   const initialGoal = parseLearningGoal(learningGoal, testVersion);
   const [selectedFocusIds, setSelectedFocusIds] = useState<string[]>(initialGoal.selectedIds);
@@ -527,11 +507,9 @@ export function RightPanel({
           {currentItemId && (
             <div className="mt-2 rounded-lg bg-immigo-gray-50 px-2.5 py-2 text-[11px] text-immigo-gray-600">
               <div className="font-semibold text-immigo-gray-700">{t('workspace.right.questionMastery')}</div>
-              {engineItem ? (
-                <span>{t(`recommendation.itemStatus.${engineItem.status}`)}</span>
-              ) : questionMastery ? (
-                <span>{t('workspace.right.masteryStats', { correct: questionMastery.correctCount, attempts: questionMastery.attempts, percent: questionMastery.masteryPct })}{questionMastery.mastered ? ` · ${t('workspace.right.mastered')}` : ''}</span>
-              ) : <span>{t('workspace.right.noMasteryYet')}</span>}
+              {engineItem
+                ? <span>{t(`recommendation.itemStatus.${engineItem.status}`)}</span>
+                : <span>{t('workspace.right.noMasteryYet')}</span>}
             </div>
           )}
         </section>
@@ -550,9 +528,15 @@ export function RightPanel({
               <LearningGoalStep
                 answers={profileAnswers}
                 onAnswer={handleProfileAnswer}
-                onContinue={handleProfileSave}
               />
             </div>
+            <button
+              type="button"
+              onClick={handleProfileSave}
+              className="mt-2 min-h-11 w-full rounded-lg bg-art-blue-800 px-3 text-xs font-bold text-white hover:bg-art-blue-700"
+            >
+              {t('onboarding.goal.save')}
+            </button>
             {profileSaveError && (
               <p role="alert" className="mt-1 text-[10px] text-art-red-700">
                 {t('workspace.right.profileSaveFailed')}

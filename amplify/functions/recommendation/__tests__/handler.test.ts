@@ -87,7 +87,7 @@ beforeEach(() => {
 
   process.env.SUPABASE_URL = 'https://supabase.test';
   process.env.SUPABASE_ANON_KEY = 'anon-key';
-  process.env.RECOMMENDATION_ENGINE_MODE = 'shadow';
+  process.env.RECOMMENDATION_ENGINE_MODE = 'on';
   mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
   mocks.buildLearnerSnapshot.mockResolvedValue({ userId: 'user-1' });
   mocks.computePlan.mockReturnValue(plan);
@@ -129,7 +129,7 @@ describe('POST /recommendations contract', () => {
     expect(bodyOf(result).code).toBe('INVALID_REQUEST');
   });
 
-  it('returns a plan, snapshot id and shadow engine mode for a valid plan request', async () => {
+  it('returns a plan, snapshot id and on engine mode for a valid plan request', async () => {
     const handler = await loadHandler();
     const result = await handler(makeEvent(
       { action: 'plan', trigger: 'daily_first_open' },
@@ -140,7 +140,7 @@ describe('POST /recommendations contract', () => {
     expect(bodyOf(result)).toEqual({
       plan,
       snapshotId: 'snapshot-1',
-      engineMode: 'shadow',
+      engineMode: 'on',
     });
     expect(mocks.buildLearnerSnapshot).toHaveBeenCalledWith(
       expect.anything(),

@@ -21,6 +21,7 @@
 | 20261128232930 | learner_profile |
 | 20261129002717 | evidence_capture |
 | 20261129012051 | recommendation_history |
+| 20261130220000 | drop_question_mastery |
 
 ## Tables
 
@@ -536,22 +537,6 @@ Foreign keys:
 Indexes:
 
 - `CREATE UNIQUE INDEX user_settings_pkey ON public.user_settings USING btree (user_id)`
-
-## Views
-
-### `public.question_mastery`
-
-Security invoker: **yes**
-
-| Column | Type |
-| --- | --- |
-| `user_id` | `uuid` |
-| `test_version` | `text` |
-| `item_id` | `text` |
-| `attempts` | `integer` |
-| `correct_count` | `integer` |
-| `mastery_pct` | `numeric` |
-| `mastered` | `boolean` |
 
 ## Functions
 

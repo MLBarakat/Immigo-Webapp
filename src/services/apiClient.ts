@@ -41,7 +41,7 @@ export interface MockExamFeedback {
   suggestions: string[];
   recommendedMode: 'practice' | 'study';
   recommendationReason: string;
-  /** Optional engine-owned choice; absent in off/shadow modes. */
+  /** Optional engine-owned choice; absent when the engine is off. */
   recommendedChoice?: MockExamReviewDecisionChoice;
 }
 
@@ -95,7 +95,8 @@ export interface ExamIntro {
 }
 
 /** F-17: narrow, validated views of the server-owned recommendation contract. */
-export type RecommendationEngineMode = 'off' | 'shadow' | 'on';
+/** `off` is the server kill switch: no plan, no recommendation surfaces. */
+export type RecommendationEngineMode = 'off' | 'on';
 
 /** F-17 PR-14b: the server's focus selection, still unapplied until confirmation. */
 export interface RecommendationFocusView {
@@ -383,7 +384,7 @@ export class ApiClient {
 
   private isRecommendationPlanResponse(value: unknown): value is RecommendationPlanResponse {
     if (!isRecord(value)) return false;
-    if (value.engineMode !== 'off' && value.engineMode !== 'shadow' && value.engineMode !== 'on') return false;
+    if (value.engineMode !== 'off' && value.engineMode !== 'on') return false;
     if (value.snapshotId !== null && typeof value.snapshotId !== 'string') return false;
     if (!isRecord(value.plan)) return false;
     const plan = value.plan;

@@ -48,7 +48,6 @@ import { unlockAudioPlayback, describeAudioEnvironment, acquirePollyPlaybackElem
 import { tokenizeAssistantReveal } from '../utils/revealTokens';
 import {
   FOCUS_CATEGORY_IDS,
-  getFocusCategories,
   serializeLearningGoal,
   type FocusTestVersion,
 } from '../constants/focusCategories';
@@ -183,7 +182,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const [postExamId, setPostExamId] = useState<string | null>(null);
   // F-17 PR-Ia: `shown` is emitted at most once per persisted plan snapshot.
   const recommendationShownRef = useRef<Set<string>>(new Set());
-  // F-17 PR-Ib: the panel consumes the same response; off/shadow keep a null
+  // F-17 PR-Ib: the panel consumes the same response; an off engine keeps a null
   // view so no legacy UI is replaced while the engine is inert.
   const [recommendationEngineMode, setRecommendationEngineMode] = useState<RecommendationEngineMode>('off');
   const [recommendationPanel, setRecommendationPanel] = useState<RecommendationPanelState | null>(null);
@@ -2836,7 +2835,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
 
       // One server-owned plan per app open. The response carries the mode gate;
-      // off/shadow never reach buildRecommendedActions' on-only branch.
+      // An off engine never reaches buildRecommendedActions' on-only branch.
       try {
         planResponse = await apiClient.postRecommendationPlan({
           trigger: 'daily_first_open',

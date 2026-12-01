@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// F-17 PR-G1: protects the one-icon-per-option invariant from the shared config.
+// F-17: protects the one-glyph-per-option invariant from the shared config.
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -10,12 +10,17 @@ afterEach(() => {
   cleanup();
 });
 
-describe('onboarding option icons (PR-G1)', () => {
-  it('uses a unique icon id for every onboarding option', () => {
-    const usedIconIds = ONBOARDING_OPTIONS.map((option) => option.icon);
-    expect(ONBOARDING_ICON_IDS).toHaveLength(31);
+describe('onboarding option icons', () => {
+  it('gives every onboarding option exactly one glyph and never reuses an icon', () => {
+    for (const option of ONBOARDING_OPTIONS) {
+      // An option is either an icon or (age/residency only) a numeric badge, never both or neither.
+      expect(Number(option.icon !== undefined) + Number(option.badge !== undefined)).toBe(1);
+    }
+    const usedIconIds = ONBOARDING_OPTIONS.flatMap((option) => (option.icon === undefined ? [] : [option.icon]));
+    expect(ONBOARDING_ICON_IDS).toHaveLength(28);
     expect(new Set(usedIconIds).size).toBe(usedIconIds.length);
     expect(usedIconIds.every((icon) => ONBOARDING_ICON_IDS.includes(icon))).toBe(true);
+    expect(ONBOARDING_OPTIONS.filter((option) => option.badge !== undefined)).toHaveLength(3);
   });
 
   it('renders every registered icon as a decorative local SVG', () => {

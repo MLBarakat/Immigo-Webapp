@@ -50,7 +50,7 @@ const panelFacts = {
   items: { 'q-1': { status: 'shaky', dueAt: null } },
 };
 
-const panelPlanResponse = (engineMode: 'on' | 'shadow') => ({
+const panelPlanResponse = (engineMode: 'on' | 'off') => ({
   plan: {
     engineVersion: 'reco-1.0.0',
     generatedAt: '2026-11-29T00:00:00.000Z',
@@ -68,7 +68,7 @@ const panelPlanResponse = (engineMode: 'on' | 'shadow') => ({
   engineMode,
 });
 
-const serverPlanResponse = (engineMode: 'on' | 'shadow') => ({
+const serverPlanResponse = (engineMode: 'on' | 'off') => ({
   plan: {
     engineVersion: 'reco-1.0.0',
     generatedAt: '2026-11-29T00:00:00.000Z',
@@ -1473,36 +1473,9 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       nextQuestion: 'Question one?',
     }));
     await act(async () => {
-      await result.current.startRecommendedPath('practice', [], true);
+      await result.current.startSession(true, false);
     });
     expect(mockDispatch).toHaveBeenCalledWith(continuation);
-  });
-
-  it('treats an empty focus selection as all focus areas when starting a mode', async () => {
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <ConversationContext.Provider value={mockContextValue}>
-        {children}
-      </ConversationContext.Provider>
-    );
-    const { result } = renderHook(() => useConversation({
-      apiClient: mockApiClient,
-      userId: 'user-onboard-focus',
-      accountTimezone: 'UTC',
-    }), { wrapper });
-
-    vi.mocked(mockApiClient.postSessionStart).mockResolvedValue(transcriptResponse({
-      responseText: "Let's practice.",
-      nextItemId: 'q-1',
-      nextQuestion: 'Question one?',
-    }));
-    await act(async () => {
-      await result.current.startRecommendedPath('practice', [], false);
-    });
-
-    const focusCall = vi.mocked(mockApiClient.postTranscript).mock.calls.find(
-      ([, , , , options]) => typeof options === 'object' && options?.modeGoalResponse === true,
-    );
-    expect(focusCall?.[4]).toMatchObject({ allFocusAreas: true, focusAreaIds: [] });
   });
 
   it('offers continue/new exam choices in the welcome banner instead of a pop-up', async () => {
@@ -1577,93 +1550,6 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(resumeCalls).toHaveLength(0);
   });
 
-  it('offers the AI-recommended learning path alongside starting a new interview', async () => {
-    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
-    const storageKey = 'welcome-banner-shown:user-path:2026-10-26';
-    localStorage.removeItem(storageKey);
-    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
-
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <ConversationContext.Provider value={mockContextValue}>
-        {children}
-      </ConversationContext.Provider>
-    );
-    const { result } = renderHook(
-      () => useConversation({ apiClient: mockApiClient, userId: 'user-path', accountTimezone: 'UTC' }),
-      { wrapper }
-    );
-
-    // The recommended path is exposed and can be set before the welcome banner is shown.
-    act(() => {
-      result.current.setRecommendedPath({
-        mode: 'study',
-        focusIds: ['rights-and-responsibilities', 'geography'],
-        allFocusAreas: false,
-      });
-    });
-
-    // startRecommendedPath starts a session in the recommended mode and applies focus.
-    vi.mocked(mockApiClient.postSessionStart).mockResolvedValue(transcriptResponse({
-      responseText: "Let's study.",
-      nextItemId: 'q-1',
-      nextQuestion: 'Question one?',
-    }));
-    const started = await result.current.startRecommendedPath(
-      'study',
-      ['rights-and-responsibilities', 'geography'],
-      false,
-    );
-    expect(started).toBe(true);
-    expect(mockApiClient.postSessionStart).toHaveBeenCalled();
-    expect(mockApiClient.postTranscript).toHaveBeenCalled(); // focus onboarding submitted
-  });
-
-  it('PLAN-REC-01 PR-02 L-18 pins the client-held path becoming a welcome learn action', async () => {
-    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
-    const storageKey = 'welcome-banner-shown:user-path-action:2026-10-26';
-    localStorage.removeItem(storageKey);
-    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
-    mockApiClient.fetchWelcomeBanner = vi.fn(() => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
-      resolveBanner = resolve;
-    }));
-
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <ConversationContext.Provider value={mockContextValue}>
-        {children}
-      </ConversationContext.Provider>
-    );
-    const { result } = renderHook(
-      () => useConversation({ apiClient: mockApiClient, userId: 'user-path-action', accountTimezone: 'UTC' }),
-      { wrapper },
-    );
-
-    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
-    act(() => {
-      result.current.setRecommendedPath({
-        mode: 'study',
-        focusIds: ['rights-and-responsibilities'],
-        allFocusAreas: false,
-      });
-    });
-    await act(async () => {
-      resolveBanner({ message: 'Welcome back!', isNewUser: false });
-    });
-
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'ADD_ASSISTANT_MESSAGE',
-      payload: expect.objectContaining({
-        actions: expect.arrayContaining([
-          expect.objectContaining({
-            kind: 'learn',
-            mode: 'study',
-            focusIds: ['rights-and-responsibilities'],
-            allFocusAreas: false,
-          }),
-        ]),
-      }),
-    })));
-  });
-
   it('PLAN-REC-01 PR-Ia replaces the legacy learn action with the server plan in on mode', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
     localStorage.removeItem('welcome-banner-shown:user-reco-on:2026-10-26');
@@ -1702,19 +1588,12 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
         {children}
       </ConversationContext.Provider>
     );
-    const { result } = renderHook(
+    renderHook(
       () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-on', accountTimezone: 'UTC' }),
       { wrapper },
     );
 
     await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
-    act(() => {
-      result.current.setRecommendedPath({
-        mode: 'study',
-        focusIds: ['rights-and-responsibilities'],
-        allFocusAreas: false,
-      });
-    });
     await act(async () => {
       resolveBanner({ message: 'Welcome back!', isNewUser: false });
     });
@@ -1802,11 +1681,11 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     }));
   });
 
-  it('PLAN-REC-01 PR-Ib leaves right-panel facts absent in shadow mode', async () => {
+  it('PLAN-REC-01 PR-Ib leaves right-panel facts absent when the engine is off', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
     localStorage.removeItem('welcome-banner-shown:user-reco-panel-shadow:2026-10-26');
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
-    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(panelPlanResponse('shadow'));
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(panelPlanResponse('off'));
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
@@ -1820,58 +1699,6 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
 
     await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalled());
     expect(result.current.recommendationPanel).toBeNull();
-  });
-
-  it('PLAN-REC-01 PR-Ia keeps the legacy learn action while the engine is in shadow', async () => {
-    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
-    localStorage.removeItem('welcome-banner-shown:user-reco-shadow:2026-10-26');
-    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
-    mockApiClient.fetchWelcomeBanner = vi.fn(() => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
-      resolveBanner = resolve;
-    }));
-    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue({
-      plan: {
-        engineVersion: 'reco-1.0.0',
-        generatedAt: '2026-11-29T00:00:00.000Z',
-        degraded: false,
-        degradedReasons: [],
-        primary: { id: 'start_mode:practice', type: 'start_mode', params: { mode: 'practice' } },
-        secondary: [],
-      },
-      snapshotId: 'snapshot-shadow-1',
-      engineMode: 'shadow',
-    });
-    mockApiClient.postRecommendationEvent = vi.fn().mockResolvedValue({ recorded: true });
-
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <ConversationContext.Provider value={mockContextValue}>
-        {children}
-      </ConversationContext.Provider>
-    );
-    const { result } = renderHook(
-      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-shadow', accountTimezone: 'UTC' }),
-      { wrapper },
-    );
-    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
-    act(() => {
-      result.current.setRecommendedPath({
-        mode: 'study',
-        focusIds: ['rights-and-responsibilities'],
-        allFocusAreas: false,
-      });
-    });
-    await act(async () => {
-      resolveBanner({ message: 'Welcome back!', isNewUser: false });
-    });
-    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalled());
-
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'ADD_ASSISTANT_MESSAGE',
-      payload: expect.objectContaining({
-        actions: expect.arrayContaining([expect.objectContaining({ kind: 'learn', mode: 'study' })]),
-      }),
-    })));
-    expect(mockApiClient.postRecommendationEvent).not.toHaveBeenCalled();
   });
 
   it('PLAN-REC-01 PR-Ia applies a recommended mode action and records accepted', async () => {

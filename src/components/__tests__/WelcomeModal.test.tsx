@@ -1,495 +1,348 @@
-import { useState } from 'react';
-import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { WelcomeModal, type WelcomeModalProps } from '../WelcomeModal';
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import i18n from '../../i18n';
 import type { RecommendationPlanResponse } from '../../services/apiClient';
+import { WelcomeModal, type WelcomeModalProps, type WelcomeStep } from '../WelcomeModal';
+import type { LearningGoalAnswers } from '../onboarding/optionConfig';
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+const ALL_ANSWERS: LearningGoalAnswers = {
+  goal: 'pass_interview',
+  timing: 'one_to_three_months',
+  civics: 'some',
+  english: 'conversational',
+};
 
-afterEach(() => {
-  cleanup();
-  document.body.style.overflow = '';
-});
-
-function makeProps() {
+function planFor(mode: 'standard' | 'practice' | 'study'): RecommendationPlanResponse {
   return {
-    userName: 'Alex',
-    onClose: vi.fn(),
+    engineMode: 'on',
+    snapshotId: 'snapshot-1',
+    plan: {
+      engineVersion: 'reco-1.0.0',
+      generatedAt: '2026-11-30T00:00:00.000Z',
+      degraded: false,
+      primary: {
+        id: `start_mode:${mode}:all`,
+        type: 'start_mode',
+        params: { mode, allFocusAreas: true, focusCategoryIds: [], questionCount: 10 },
+        titleKey: `recommendation.action.start_mode.${mode}.title`,
+        ctaKey: 'recommendation.action.start_mode.cta',
+        reasons: [{ code: 'TIMEFRAME_STEADY', params: { timeframe: 'one_to_three_months' } }],
+        priority: 600,
+        dismissible: true,
+      },
+    },
+  } as unknown as RecommendationPlanResponse;
+}
+
+function makeProps(overrides: Partial<WelcomeModalProps> = {}): WelcomeModalProps {
+  return {
+    step: 'welcome',
+    initialAnswers: {},
+    plan: null,
+    planLoading: false,
+    planError: null,
+    saving: false,
+    saveError: null,
+    profileSaveError: null,
     onStart: vi.fn(),
+    onProfileAnswersChange: vi.fn(),
+    onGoalContinue: vi.fn(),
+    onGoalSkip: vi.fn(),
+    onModeContinue: vi.fn(),
     onBack: vi.fn(),
-    onSelectMode: vi.fn(),
     onSkip: vi.fn(),
     onRetry: vi.fn(),
+    onRetryProfileSave: vi.fn(),
     onContinueAnyway: vi.fn(),
+    ...overrides,
   };
 }
 
-/** Mirrors App's controlled wizard state so tests exercise real transitions. */
-function Harness(props: WelcomeModalProps & { startStep?: 'welcome' | 'goal' | 'mode' }) {
-  const { startStep, initialStep, ...modalProps } = props;
-  const [step, setStep] = useState<'welcome' | 'goal' | 'mode'>(initialStep ?? startStep ?? 'welcome');
-  return (
-    <WelcomeModal
-      {...modalProps}
-      initialStep={step}
-      onStart={() => {
-        modalProps.onStart?.();
-        setStep(modalProps.engineMode === 'on' ? 'goal' : 'mode');
-      }}
-      onContinue={() => {
-        modalProps.onContinue?.();
-        if (step === 'goal') setStep('mode');
-      }}
-      onBack={() => {
-        modalProps.onBack?.();
-        setStep(step === 'mode' && modalProps.engineMode === 'on' ? 'goal' : 'welcome');
-      }}
-    />
-  );
+function renderModal(step: WelcomeStep, overrides: Partial<WelcomeModalProps> = {}) {
+  const props = makeProps({ step, ...overrides });
+  const view = render(<WelcomeModal {...props} />);
+  return { props, ...view };
 }
 
-describe('WelcomeModal Component', () => {
-  it('renders the Welcome step with title, subtitle, benefits, and primary/skip actions', () => {
-    render(<Harness {...makeProps()} />);
+function answerAllRequired() {
+  fireEvent.click(screen.getByRole('radio', { name: 'Pass my upcoming interview' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'In 1–3 months' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Some of them' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'I can hold a conversation' }));
+}
 
-    expect(screen.getByText('Welcome to ImmiGO')).toBeTruthy();
-    expect(screen.getByText('Welcome, Alex')).toBeTruthy();
-    expect(screen.getByText('Practice for your U.S. citizenship interview with an AI coach.')).toBeTruthy();
-    expect(screen.getByText('Practice out loud or by typing')).toBeTruthy();
-    expect(screen.getByText('Instant feedback')).toBeTruthy();
-    expect(screen.getByText("Track what you've mastered")).toBeTruthy();
-    expect(screen.getByRole('button', { name: /let's get started/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /skip for now/i })).toBeTruthy();
-    expect(screen.getByText('Step 1 of 2')).toBeTruthy();
+beforeEach(() => {
+  vi.useRealTimers();
+});
+
+afterEach(async () => {
+  cleanup();
+  document.body.style.overflow = '';
+  await i18n.changeLanguage('en-US');
+});
+
+describe('WelcomeModal step 1: Welcome', () => {
+  it('shows the agreed copy, one primary action and no close or skip control', () => {
+    const { props } = renderModal('welcome');
+
+    expect(screen.getByRole('heading', { name: 'Welcome to ImmiGO!' })).toBeTruthy();
+    expect(screen.getByText('Prepare for your U.S. citizenship interview with an AI-powered coach.')).toBeTruthy();
+    for (const benefit of ['Learn at your own pace', 'Get personalized feedback', 'Track your progress']) {
+      expect(screen.getByText(benefit)).toBeTruthy();
+    }
+    expect(screen.getByText('You can change your preferences anytime.')).toBeTruthy();
+    expect(screen.queryByText(/Step \d of 3/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /skip|close/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: "Let's get started" }));
+    expect(props.onStart).toHaveBeenCalledOnce();
   });
 
-  it('renders the ImmiGO logo and both decorative background layers', () => {
-    render(<Harness {...makeProps()} />);
+  it('is a labelled modal dialog and locks page scroll until it unmounts', () => {
+    const { unmount } = renderModal('welcome');
 
-    const hiddenImages = screen.getAllByAltText('');
-    expect(hiddenImages).toHaveLength(3);
-    expect(hiddenImages.every((img) => img.getAttribute('aria-hidden') === 'true')).toBe(true);
-  });
-
-  it('advances to the Learning Mode step on "Let\'s get started"', () => {
-    const props = makeProps();
-    render(<Harness {...props} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-
-    expect(props.onStart).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Choose your Learning Mode')).toBeTruthy();
-    expect(screen.getByText('Step 2 of 2')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /let's get started/i })).toBeNull();
-  });
-
-  it('renders all three mode cards with exact labels and a Default badge on Standard', () => {
-    render(<Harness {...makeProps()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-
-    expect(screen.getByRole('radio', { name: /standard interview/i })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /practice mode/i })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /study mode/i })).toBeTruthy();
-    expect(screen.getByText('Default')).toBeTruthy();
-  });
-
-  it('selecting a mode calls onSelectMode with the right value and does not close', () => {
-    const props = makeProps();
-    render(<Harness {...props} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-    fireEvent.click(screen.getByRole('radio', { name: /study mode/i }));
-
-    expect(props.onSelectMode).toHaveBeenCalledWith('study');
-    expect(props.onClose).not.toHaveBeenCalled();
-  });
-
-  it('supports initialStep="mode" to resume directly on the mode step', () => {
-    const props = makeProps();
-    render(<Harness {...props} startStep="mode" />);
-
-    expect(screen.getByText('Choose your Learning Mode')).toBeTruthy();
-    expect(screen.queryByText('Practice for your U.S. citizenship interview with an AI coach.')).toBeNull();
-
-    fireEvent.click(screen.getByRole('radio', { name: /practice mode/i }));
-    expect(props.onSelectMode).toHaveBeenCalledWith('practice');
-  });
-
-  it('Back returns to the Welcome step', () => {
-    const props = makeProps();
-    render(<Harness {...props} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-    fireEvent.click(screen.getByRole('button', { name: /back/i }));
-
-    expect(props.onBack).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Practice for your U.S. citizenship interview with an AI coach.')).toBeTruthy();
-    expect(screen.queryByText('Choose your Learning Mode')).toBeNull();
-  });
-
-  it('X and Escape each call onClose exactly once', () => {
-    const props = makeProps();
-    render(<Harness {...props} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /close/i }));
-    expect(props.onClose).toHaveBeenCalledTimes(1);
-
-    fireEvent.keyDown(document.documentElement, { key: 'Escape' });
-    expect(props.onClose).toHaveBeenCalledTimes(2);
-  });
-
-  it('Skip calls onSkip exactly once and not onClose', () => {
-    const props = makeProps();
-    render(<Harness {...props} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /skip for now/i }));
-
-    expect(props.onSkip).toHaveBeenCalledTimes(1);
-    expect(props.onClose).not.toHaveBeenCalled();
-  });
-
-  it('PLAN-REC-01 PR-02 L-19 pins Standard as the only Default-badged mode and skip as a non-selection', () => {
-    const props = makeProps();
-    const { unmount } = render(<Harness {...props} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-    const standard = screen.getByRole('radio', { name: /standard interview/i });
-    const practice = screen.getByRole('radio', { name: /practice mode/i });
-    const study = screen.getByRole('radio', { name: /study mode/i });
-    expect(standard.textContent).toContain('Default');
-    expect(practice.textContent).not.toContain('Default');
-    expect(study.textContent).not.toContain('Default');
-    expect(props.onSelectMode).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const labelledBy = dialog.getAttribute('aria-labelledby');
+    expect(document.getElementById(labelledBy ?? '')?.textContent).toBe('Welcome to ImmiGO!');
+    expect(document.body.style.overflow).toBe('hidden');
 
     unmount();
-    render(<Harness {...props} />);
-    fireEvent.click(screen.getByRole('button', { name: /skip for now/i }));
-    expect(props.onSkip).toHaveBeenCalledTimes(1);
-    expect(props.onSelectMode).not.toHaveBeenCalled();
+    expect(document.body.style.overflow).toBe('');
   });
 
-  it('Skip falls back to onClose when onSkip is not provided', () => {
-    const props = makeProps();
-    render(<Harness {...props} onSkip={undefined} />);
+  it('shows the hero and the wave on step 1 and only the wave afterwards, all decorative', () => {
+    const { container, rerender, props } = renderModal('welcome');
+    const decorative = () => Array.from(container.querySelectorAll('img[aria-hidden="true"]'));
 
-    fireEvent.click(screen.getByRole('button', { name: /skip for now/i }));
+    expect(decorative().some((img) => /hero/.test(img.getAttribute('src') ?? ''))).toBe(true);
+    expect(decorative().some((img) => /wave/.test(img.getAttribute('src') ?? ''))).toBe(true);
+    expect(decorative().every((img) => img.getAttribute('alt') === '')).toBe(true);
 
-    expect(props.onClose).toHaveBeenCalledTimes(1);
+    rerender(<WelcomeModal {...props} step="goal" />);
+    expect(decorative().some((img) => /hero/.test(img.getAttribute('src') ?? ''))).toBe(false);
+    expect(decorative().some((img) => /wave/.test(img.getAttribute('src') ?? ''))).toBe(true);
   });
 
-  it('exposes radiogroup semantics with three radio options', () => {
-    render(<Harness {...makeProps()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-
-    const radiogroup = screen.getByRole('radiogroup', { name: /choose your learning mode/i });
-    expect(radiogroup).toBeTruthy();
-    expect(radiogroup.querySelectorAll('[role="radio"]')).toHaveLength(3);
-  });
-
-  it('marks the selected mode card with aria-checked=true', () => {
-    render(<Harness {...makeProps()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-    const cards = screen.getAllByRole('radio');
-    expect(cards[0].getAttribute('aria-checked')).toBe('false');
-
-    fireEvent.click(cards[2]);
-    expect(cards[2].getAttribute('aria-checked')).toBe('true');
-  });
-
-  it('links each mode card to its description for assistive technology', () => {
-    render(<Harness {...makeProps()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-    for (const card of screen.getAllByRole('radio')) {
-      const descriptionId = card.getAttribute('aria-describedby');
-      expect(descriptionId).toBeTruthy();
-      expect(document.getElementById(descriptionId!)?.textContent).toBeTruthy();
-    }
-  });
-
-  it('supports arrow-key selection with a single tab stop in the radiogroup', () => {
-    const props = makeProps();
-    render(<Harness {...props} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
-    const group = screen.getByRole('radiogroup', { name: /choose your learning mode/i });
-    let cards = screen.getAllByRole('radio');
-    expect(cards.map((card) => card.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
-
-    fireEvent.keyDown(group, { key: 'ArrowDown' });
-    expect(props.onSelectMode).toHaveBeenLastCalledWith('standard');
-    cards = screen.getAllByRole('radio');
-    expect(cards.map((card) => card.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
-
-    fireEvent.keyDown(group, { key: 'ArrowDown' });
-    expect(props.onSelectMode).toHaveBeenLastCalledWith('practice');
-    cards = screen.getAllByRole('radio');
-    expect(cards.map((card) => card.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
-
-    fireEvent.keyDown(group, { key: 'End' });
-    expect(props.onSelectMode).toHaveBeenLastCalledWith('study');
-    fireEvent.keyDown(group, { key: 'Home' });
-    expect(props.onSelectMode).toHaveBeenLastCalledWith('standard');
-  });
-
-  it('does not select or close via keyboard while saving', () => {
-    const props = makeProps();
-    render(<Harness {...props} startStep="mode" saving />);
-
-    fireEvent.keyDown(screen.getByRole('radiogroup', { name: /choose your learning mode/i }), { key: 'ArrowDown' });
-    fireEvent.keyDown(document.documentElement, { key: 'Escape' });
-
-    expect(props.onSelectMode).not.toHaveBeenCalled();
-    expect(props.onClose).not.toHaveBeenCalled();
-  });
-
-  it('disables all actions, guards Escape, and announces the saving status', () => {
-    const props = makeProps();
-    render(<Harness {...props} saving />);
-
-    expect(screen.getByRole('button', { name: /let's get started/i }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: /close/i }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('status').textContent).toContain('Saving your choice');
-    fireEvent.keyDown(document.documentElement, { key: 'Escape' });
-    expect(props.onClose).not.toHaveBeenCalled();
-  });
-
-  it('constrains the dialog height and keeps the scrollable content area', () => {
-    render(<Harness {...makeProps()} />);
-
-    expect(screen.getByRole('dialog').className).toContain('max-h-[calc(100dvh-2rem)]');
-    expect(screen.getByRole('dialog').querySelector('main')?.className).toContain('min-h-0');
-  });
-
-  it('shows the error panel with Retry and Continue anyway on save failure', () => {
-    const props = makeProps();
-    render(<Harness {...props} saveError="Database unavailable" />);
-
-    expect(screen.getByText("We couldn't save your choice right now.")).toBeTruthy();
-    expect(screen.getByRole('button', { name: /retry/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /continue anyway/i })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
-    expect(props.onRetry).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: /continue anyway/i }));
-    expect(props.onContinueAnyway).toHaveBeenCalledTimes(1);
-  });
-
-  it('continues anyway without retrying when Continue anyway is clicked', () => {
-    const props = makeProps();
-    render(<Harness {...props} saveError="Database unavailable" />);
-
-    fireEvent.click(screen.getByRole('button', { name: /continue anyway/i }));
-
-    expect(props.onContinueAnyway).toHaveBeenCalledTimes(1);
-    expect(props.onRetry).not.toHaveBeenCalled();
-  });
-
-  it('sets RTL direction for Arabic locale', async () => {
-    const { default: i18n } = await import('i18next');
+  it('keeps the brand wordmark left-to-right in Arabic while the dialog mirrors', async () => {
     await i18n.changeLanguage('ar-SA');
-    try {
-      render(<Harness {...makeProps()} />);
+    const { container } = renderModal('welcome');
 
-      const dialog = screen.getByRole('dialog');
-      expect(dialog.getAttribute('dir')).toBe('rtl');
-
-      fireEvent.click(screen.getByRole('button', { name: /لنبدأ/i }));
-      const back = screen.getByRole('button', { name: /رجوع/i });
-      expect(back.className).not.toContain('rtl:rotate-180');
-      expect(back.querySelector('svg')?.getAttribute('class')).toContain('rtl:rotate-180');
-    } finally {
-      await i18n.changeLanguage('en-US');
-    }
+    expect(screen.getByRole('dialog').getAttribute('dir')).toBe('rtl');
+    expect(container.querySelector('[dir="ltr"] img')).toBeTruthy();
   });
 });
 
-/** F-17 PR-G2: the engine-owned three-step onboarding flow. */
-describe('WelcomeModal engine-owned onboarding (PR-G2)', () => {
-  function makePlan(mode: 'standard' | 'practice' | 'study' = 'practice'): RecommendationPlanResponse {
-    return {
-      engineMode: 'on',
-      snapshotId: 'snapshot-1',
-      plan: {
-        engineVersion: '1.1.0',
-        generatedAt: '2026-11-30T00:00:00.000Z',
-        degraded: false,
-        degradedReasons: [],
-        primary: {
-          id: `start_mode:${mode}`,
-          type: 'start_mode',
-          params: { mode, focusCategoryIds: ['symbols'], allFocusAreas: false },
-          titleKey: `recommendation.action.start_mode.${mode}.title`,
-          reasons: [{ code: 'PROFILE_KNOWS_SOME', params: {} }],
-        },
-        secondary: [],
-      },
-    };
-  }
-
-  function answerRequiredQuestions(): void {
-    fireEvent.click(screen.getByRole('radio', { name: 'Pass my upcoming interview' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Within a month' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Almost none yet' }));
-    fireEvent.click(screen.getByRole('radio', { name: "I'm just starting" }));
-  }
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('renders Welcome, Learning Goal and Learning Mode as three steps', () => {
-    render(<Harness {...makeProps()} engineMode="on" plan={makePlan()} />);
-
-    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
+describe('WelcomeModal step 2: Learning Goal', () => {
+  it('shows the header, the step pill and a working Back button', () => {
+    const { props } = renderModal('goal');
 
     expect(screen.getByRole('heading', { name: 'Learning Goal' })).toBeTruthy();
     expect(screen.getByText('Step 2 of 3')).toBeTruthy();
-    expect(screen.getByText('Answer four quick questions so your plan starts in the right place.')).toBeTruthy();
-
-    answerRequiredQuestions();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-
-    expect(screen.getByRole('heading', { name: 'Choose Your Learning Mode' })).toBeTruthy();
-    expect(screen.getByText('Step 3 of 3')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(props.onBack).toHaveBeenCalledOnce();
   });
 
-  it('debounces profile persistence by 400 ms and shows the inline save failure', async () => {
-    vi.useFakeTimers();
-    const props = {
-      ...makeProps(),
-      engineMode: 'on' as const,
-      plan: makePlan(),
-      onProfileAnswersChange: vi.fn().mockResolvedValue(undefined),
-    };
-    const { rerender } = render(<Harness {...props} />);
+  it('keeps Continue disabled until all four required answers exist', () => {
+    renderModal('goal');
+    const next = screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement;
+    expect(next.disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: /let's get started/i }));
     fireEvent.click(screen.getByRole('radio', { name: 'Pass my upcoming interview' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'In 1–3 months' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Some of them' }));
+    expect(next.disabled).toBe(true);
 
-    expect(props.onProfileAnswersChange).not.toHaveBeenCalled();
-    await act(async () => { vi.advanceTimersByTime(399); });
-    expect(props.onProfileAnswersChange).not.toHaveBeenCalled();
-    await act(async () => { vi.advanceTimersByTime(1); });
-    expect(props.onProfileAnswersChange).toHaveBeenCalledWith({ goal: 'pass_interview' });
-
-    rerender(<Harness {...props} profileSaveError="Database unavailable" />);
-    expect(screen.getByText(/couldn't save your answers/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /retry/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'I can hold a conversation' }));
+    expect(next.disabled).toBe(false);
   });
 
-  it('preselects the recommended mode, renders only server reasons and answer chips', () => {
-    render(
-      <Harness
-        {...makeProps()}
-        engineMode="on"
-        initialStep="mode"
-        plan={makePlan('practice')}
-        answers={{
-          goal: 'pass_interview',
-          timing: 'within_1_month',
-          civics: 'some',
-          english: 'just_starting',
-        }}
-      />,
-    );
+  it('resumes saved answers instead of starting over', () => {
+    renderModal('goal', { initialAnswers: ALL_ANSWERS });
 
-    expect(screen.getByRole('radio', { name: /practice/i }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByText('Recommended for you')).toBeTruthy();
-    expect(screen.getByText('You already know some civics answers.')).toBeTruthy();
-    expect(screen.getByText('Based on your answers')).toBeTruthy();
-    expect(screen.getByText('Pass my upcoming interview')).toBeTruthy();
-  });
-
-  it('uses the error fallback with no preselection and an enabled Continue', () => {
-    render(
-      <Harness
-        {...makeProps()}
-        engineMode="on"
-        initialStep="mode"
-        plan={null}
-        planError="Plan unavailable"
-      />,
-    );
-
-    expect(screen.getByText("We couldn't load your plan. You can still choose a mode.")).toBeTruthy();
-    expect(
-      screen.getAllByRole('radio').every((radio) => radio.getAttribute('aria-checked') === 'false'),
-    ).toBe(true);
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('4');
     expect((screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('disables Continue only while the plan is loading for up to 1.5 seconds', async () => {
+  it('never loses an answer when taps arrive faster than the save delay, and saves once', () => {
     vi.useFakeTimers();
-    render(
-      <Harness
-        {...makeProps()}
-        engineMode="on"
-        initialStep="mode"
-        plan={makePlan()}
-        planLoading
-      />,
-    );
+    const { props } = renderModal('goal');
 
-    const continueButton = screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement;
-    expect(continueButton.disabled).toBe(true);
-    await act(async () => { vi.advanceTimersByTime(1500); });
-    expect(continueButton.disabled).toBe(false);
+    fireEvent.click(screen.getByRole('radio', { name: 'Pass my upcoming interview' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'In 1–3 months' }));
+    expect(props.onProfileAnswersChange).not.toHaveBeenCalled();
+
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(props.onProfileAnswersChange).toHaveBeenCalledOnce();
+    expect(props.onProfileAnswersChange).toHaveBeenCalledWith({
+      goal: 'pass_interview',
+      timing: 'one_to_three_months',
+    });
   });
 
-  it('records accepted or overridden when the learner continues', () => {
-    const acceptedProps = {
-      ...makeProps(),
-      engineMode: 'on' as const,
-      initialStep: 'mode' as const,
-      plan: makePlan('practice'),
-      onRecommendationEvent: vi.fn(),
-    };
-    const { unmount } = render(<Harness {...acceptedProps} />);
+  it('saves the latest answers immediately when the learner continues, then advances', () => {
+    vi.useFakeTimers();
+    const { props } = renderModal('goal');
+    answerAllRequired();
+
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(acceptedProps.onRecommendationEvent).toHaveBeenCalledWith('accepted');
 
-    unmount();
-    const overriddenProps = { ...acceptedProps, onRecommendationEvent: vi.fn() };
-    render(<Harness {...overriddenProps} />);
-    fireEvent.click(screen.getByRole('radio', { name: /study/i }));
+    expect(props.onProfileAnswersChange).toHaveBeenCalledOnce();
+    expect(props.onProfileAnswersChange).toHaveBeenCalledWith(ALL_ANSWERS);
+    expect(props.onGoalContinue).toHaveBeenCalledOnce();
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(props.onProfileAnswersChange).toHaveBeenCalledOnce();
+  });
+
+  it('skipping cancels a pending save and moves on without a profile', () => {
+    vi.useFakeTimers();
+    const { props } = renderModal('goal');
+    fireEvent.click(screen.getByRole('radio', { name: 'Pass my upcoming interview' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    act(() => { vi.advanceTimersByTime(1000); });
+
+    expect(props.onGoalSkip).toHaveBeenCalledOnce();
+    expect(props.onProfileAnswersChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('WelcomeModal step 3: Learning Mode', () => {
+  it('shows the header, the pill and all three modes with their descriptions', () => {
+    renderModal('mode', { initialAnswers: ALL_ANSWERS });
+
+    expect(screen.getByRole('heading', { name: 'Choose Your Learning Mode' })).toBeTruthy();
+    expect(screen.getByText('Step 3 of 3')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Standard Interview/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Practice Mode/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Study Mode/ })).toBeTruthy();
+    expect(screen.getByText('Practice at your own pace with hints, retries, and feedback.')).toBeTruthy();
+  });
+
+  it('preselects the server-recommended mode with the pill, and explains why', () => {
+    renderModal('mode', { initialAnswers: ALL_ANSWERS, plan: planFor('practice') });
+
+    expect(screen.getByRole('radio', { name: /Practice Mode/ }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: /Standard Interview/ }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('Recommended for you')).toBeTruthy();
+    expect(screen.getByText('Based on your answers')).toBeTruthy();
+  });
+
+  it('lets the learner override the recommendation and commits the chosen mode', () => {
+    const { props } = renderModal('mode', { initialAnswers: ALL_ANSWERS, plan: planFor('practice') });
+
+    fireEvent.click(screen.getByRole('radio', { name: /Standard Interview/ }));
+    expect(screen.getByRole('radio', { name: /Standard Interview/ }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(overriddenProps.onRecommendationEvent).toHaveBeenCalledWith('overridden');
+
+    expect(props.onModeContinue).toHaveBeenCalledWith('standard');
   });
 
-  it('skips Step 3 to the deterministic Standard handoff without selecting a mode', () => {
-    const props = {
-      ...makeProps(),
-      engineMode: 'on' as const,
-      initialStep: 'mode' as const,
-      plan: makePlan('practice'),
-    };
-    render(<Harness {...props} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /skip for now/i }));
-
-    expect(props.onSkip).toHaveBeenCalledWith('standard');
-    expect(props.onSelectMode).not.toHaveBeenCalled();
+  it('commits the recommended mode when the learner just continues', () => {
+    const { props } = renderModal('mode', { initialAnswers: ALL_ANSWERS, plan: planFor('study') });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(props.onModeContinue).toHaveBeenCalledWith('study');
   });
 
-  it('shows the dismissible English-exemption note for an exempting answer', () => {
-    render(
-      <Harness
-        {...makeProps()}
-        engineMode="on"
-        initialStep="mode"
-        plan={makePlan()}
-        answers={{ exception: 'exception_50_20' }}
-      />,
-    );
+  it('invents no recommendation when the plan failed, and still lets the learner choose', () => {
+    const { props } = renderModal('mode', {
+      initialAnswers: ALL_ANSWERS,
+      plan: planFor('practice'),
+      planError: 'plan unavailable',
+    });
 
-    expect(screen.getByText('Your answers may exempt you from the English test.')).toBeTruthy();
+    expect(screen.queryByText('Recommended for you')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain("couldn't load your plan");
+    for (const radio of screen.getAllByRole('radio')) expect(radio.getAttribute('aria-checked')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(props.onModeContinue).toHaveBeenCalledWith('standard');
+  });
+
+  it('waits for a loading plan, but never longer than 1.5 seconds', () => {
+    vi.useFakeTimers();
+    renderModal('mode', { initialAnswers: ALL_ANSWERS, planLoading: true });
+    const next = screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement;
+
+    expect(next.disabled).toBe(true);
+    act(() => { vi.advanceTimersByTime(1500); });
+    expect(next.disabled).toBe(false);
+  });
+
+  it('moves focus between modes with the arrow keys and Home/End', () => {
+    renderModal('mode', { initialAnswers: ALL_ANSWERS });
+    const [standard, practice, study] = screen.getAllByRole('radio');
+
+    standard.focus();
+    fireEvent.keyDown(standard, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(practice);
+    fireEvent.keyDown(practice, { key: 'End' });
+    expect(document.activeElement).toBe(study);
+    fireEvent.keyDown(study, { key: 'Home' });
+    expect(document.activeElement).toBe(standard);
+  });
+
+  it('offers a visible Skip for now', () => {
+    const { props } = renderModal('mode', { initialAnswers: ALL_ANSWERS });
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    expect(props.onSkip).toHaveBeenCalledOnce();
+  });
+});
+
+describe('WelcomeModal Escape key', () => {
+  it('skips on step 1 and goes back on steps 2 and 3', () => {
+    const welcome = renderModal('welcome');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(welcome.props.onSkip).toHaveBeenCalledOnce();
+    expect(welcome.props.onBack).not.toHaveBeenCalled();
+    cleanup();
+
+    for (const step of ['goal', 'mode'] as const) {
+      const view = renderModal(step);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(view.props.onBack).toHaveBeenCalledOnce();
+      expect(view.props.onSkip).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+
+  it('does nothing while a save is pending, so a skip cannot overwrite a choice', () => {
+    const { props } = renderModal('welcome', { saving: true });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(props.onSkip).not.toHaveBeenCalled();
+    expect(props.onBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('WelcomeModal saving and errors', () => {
+  it('disables actions and announces progress while saving', () => {
+    renderModal('goal', { initialAnswers: ALL_ANSWERS, saving: true });
+
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Skip for now' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('offers Retry and Continue anyway when saving the mode choice fails', () => {
+    const { props } = renderModal('mode', { initialAnswers: ALL_ANSWERS, saveError: 'boom' });
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue anyway' }));
+    expect(props.onRetry).toHaveBeenCalledOnce();
+    expect(props.onContinueAnyway).toHaveBeenCalledOnce();
+    expect(props.onRetryProfileSave).not.toHaveBeenCalled();
+  });
+
+  it('retries the answers save, and blocks Continue, when saving the answers fails', () => {
+    const { props } = renderModal('goal', { initialAnswers: ALL_ANSWERS, profileSaveError: 'boom' });
+
+    expect((screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(props.onRetryProfileSave).toHaveBeenCalledOnce();
+    expect(props.onRetry).not.toHaveBeenCalled();
   });
 });

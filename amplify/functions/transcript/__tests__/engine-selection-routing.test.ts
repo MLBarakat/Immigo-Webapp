@@ -169,7 +169,7 @@ async function responseBody(response: Awaited<ReturnType<typeof handler>>) {
 describe('transcript handler — engine selection mode gate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    delete process.env.RECOMMENDATION_ENGINE_MODE;
+    process.env.RECOMMENDATION_ENGINE_MODE = 'off';
     process.env.SUPABASE_URL = 'https://example.supabase.co';
     process.env.SUPABASE_ANON_KEY = 'anon-key';
     mocks.state.exam = examRow();
@@ -220,7 +220,7 @@ describe('transcript handler — engine selection mode gate', () => {
     expect((await responseBody(response)).nextItemId).toBe(engineItem.id);
   });
 
-  it.each(['off', 'shadow'] as const)(
+  it.each(['off'] as const)(
     'uses bank-order Standard fallback in %s mode',
     async (mode) => {
       const engineItem = allItems('2020')[10];
@@ -255,7 +255,7 @@ describe('transcript handler — engine selection mode gate', () => {
     expect((await responseBody(response)).nextItemId).toBe(engineItem.id);
   });
 
-  it.each(['off', 'shadow'] as const)(
+  it.each(['off'] as const)(
     'uses bank-order Practice fallback in %s mode',
     async (mode) => {
       const engineItem = allItems('2020')[42];

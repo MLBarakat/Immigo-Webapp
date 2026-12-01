@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LearningGoalAnswers } from '../../components/onboarding/optionConfig';
 import {
+  answersFromSettings,
   learnerProfileUpdatesFromAnswers,
   testVersionFromAnswers,
 } from '../onboardingProfile';
@@ -48,5 +49,28 @@ describe('onboarding profile persistence mapping (PR-G2)', () => {
 
     expect(updates).not.toHaveProperty('include_english_simulation');
     expect(updates.learning_profile_version).toBe(1);
+  });
+});
+
+describe('answersFromSettings', () => {
+  it('returns nothing for a learner with no saved profile', () => {
+    expect(answersFromSettings({})).toEqual({});
+    expect(answersFromSettings({ learning_motivation: null, spoken_english_level: null })).toEqual({});
+  });
+
+  it('is the inverse of the persistence mapping, so an interrupted onboarding resumes', () => {
+    const answers: LearningGoalAnswers = {
+      goal: 'pass_interview',
+      timing: 'one_to_three_months',
+      civics: 'some',
+      english: 'conversational',
+      filing: 'on_or_after_2025_10_20',
+      exception: 'none',
+    };
+    const updates = learnerProfileUpdatesFromAnswers(answers, {
+      updatedAt: '2026-11-30T00:00:00.000Z',
+      previousVersion: null,
+    });
+    expect(answersFromSettings(updates)).toEqual(answers);
   });
 });

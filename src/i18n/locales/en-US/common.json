@@ -308,53 +308,6 @@
     "nativeUnavailable": "Use the options below to share your invite.",
     "privacyNote": "We'll only use your friend's contact details to send this invitation."
   },
-  "welcome": {
-    "title": "Welcome to ImmiGO",
-    "subtitle": "Practice for your U.S. citizenship interview with an AI coach.",
-    "personalGreeting": "Welcome, {{name}}",
-    "aboutTime": "About 30 seconds. You can change this later.",
-    "start": "Let's get started",
-    "skip": "Skip for now",
-    "stepLabel": "Step {{current}} of {{total}}",
-    "back": "Back",
-    "close": "Close",
-    "chooseModeLabel": "Choose your Learning Mode",
-    "benefits": {
-      "speak": {
-        "title": "Practice out loud or by typing",
-        "description": "Answer civics questions by voice or text — whichever feels easier."
-      },
-      "feedback": {
-        "title": "Instant feedback",
-        "description": "Get scored answers and clear guidance on every response."
-      },
-      "progress": {
-        "title": "Track what you've mastered",
-        "description": "See your strengths and focus areas across sessions."
-      }
-    },
-    "modes": {
-      "title": "Choose your Learning Mode",
-      "description": "All modes use the same civics questions. Pick how you want to start — you can switch anytime.",
-      "standard": {
-        "label": "Standard Interview",
-        "badge": "Default",
-        "description": "A timed, scored interview that feels like the real civics test."
-      },
-      "practice": {
-        "label": "Practice Mode",
-        "description": "Hints, retries, and instant feedback to build confidence."
-      },
-      "study": {
-        "label": "Study Mode",
-        "description": "Explanations and background before you test yourself."
-      }
-    },
-    "saving": "Saving your choice…",
-    "saveError": "We couldn't save your choice right now.",
-    "retry": "Retry",
-    "continueAnyway": "Continue anyway"
-  },
   "errorBoundary": {
     "title": "Something went wrong.",
     "description": "We apologize for the inconvenience. The error has been logged, and our team will look into it.",
@@ -381,15 +334,15 @@
   "onboarding": {
     "step": "Step {{current}} of {{total}}",
     "welcome": {
-      "title": "Let's get started",
-      "lead": "Answer a few questions so your practice fits your interview date, your time, and what you already know.",
+      "title": "Welcome to ImmiGO!",
+      "lead": "Prepare for your U.S. citizenship interview with an AI-powered coach.",
       "benefits": {
-        "pace": "A pace that fits your interview date",
-        "feedback": "Clear feedback on every answer",
-        "progress": "See what you've mastered"
+        "pace": "Learn at your own pace",
+        "feedback": "Get personalized feedback",
+        "progress": "Track your progress"
       },
       "start": "Let's get started",
-      "footnote": "You can change these answers anytime."
+      "footnote": "You can change your preferences anytime."
     },
     "goal": {
       "header": "Learning Goal",
@@ -485,28 +438,39 @@
       },
       "change": "Change",
       "continue": "Continue",
-      "skip": "Skip for now"
+      "skip": "Skip for now",
+      "save": "Save profile"
     },
     "mode": {
       "header": "Choose Your Learning Mode",
       "recommendedPill": "Recommended for you",
       "basedOn": "Based on your answers",
-      "chips": {
-        "standard": "Standard Interview",
-        "practice": "Practice",
-        "study": "Study"
-      },
       "englishNote": "Your answers may exempt you from the English test.",
       "continue": "Continue",
       "skip": "Skip for now",
       "loadError": "We couldn't load your plan. You can still choose a mode.",
       "dismiss": "Dismiss",
-      "loading": "Loading your recommendation…"
+      "loading": "Loading your recommendation…",
+      "options": {
+        "standard": {
+          "label": "Standard Interview",
+          "description": "Practice a natural USCIS interview. Answer questions as if you're speaking with a USCIS officer."
+        },
+        "practice": {
+          "label": "Practice Mode",
+          "description": "Practice at your own pace with hints, retries, and feedback."
+        },
+        "study": {
+          "label": "Study Mode",
+          "description": "Explore correct answers and explanations before testing yourself."
+        }
+      }
     },
-    "close": "Close",
     "back": "Back",
     "saveError": "We couldn't save your answers right now.",
     "retry": "Retry",
-    "continueAnyway": "Continue anyway"
+    "continueAnyway": "Continue anyway",
+    "saving": "Saving your choice…",
+    "choiceSaveError": "We couldn't save your choice right now."
   }
 }

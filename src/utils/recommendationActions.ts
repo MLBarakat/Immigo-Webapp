@@ -84,7 +84,7 @@ export function toRecommendationMessageAction(
 
 /**
  * Builds the welcome-card actions only when the server reports `on`. Off and
- * shadow callers keep their legacy selection untouched.
+ * No actions are built when the engine is off.
  */
 export function buildRecommendedActions(
   response: RecommendationPlanResponse | null | undefined,
@@ -114,7 +114,7 @@ export interface RecommendationPanelState extends RecommendationProgressView {
 
 /**
  * F-17 PR-Ib: the right panel consumes the same server plan as the card. No
- * progress facts are synthesized here, and off/shadow callers get null so the
+ * progress facts are synthesized here, and an off engine gets null so the
  * legacy panel stays untouched.
  */
 export function buildRecommendationPanel(

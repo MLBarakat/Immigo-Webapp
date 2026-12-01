@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// F-17 PR-G1: protects the unwired Learning Goal question component.
+// F-17: protects the Learning Goal question component.
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,10 +14,9 @@ type AnswerQuestionId = RequiredQuestionId | OptionalQuestionId;
 interface HarnessProps {
   initialAnswers?: LearningGoalAnswers;
   onAnswer?: (question: AnswerQuestionId, value: string) => void;
-  onContinue?: () => void;
 }
 
-function Harness({ initialAnswers = {}, onAnswer, onContinue }: HarnessProps) {
+function Harness({ initialAnswers = {}, onAnswer }: HarnessProps) {
   const [answers, setAnswers] = useState<LearningGoalAnswers>(initialAnswers);
   return (
     <LearningGoalStep
@@ -26,7 +25,6 @@ function Harness({ initialAnswers = {}, onAnswer, onContinue }: HarnessProps) {
         setAnswers((previous) => ({ ...previous, [question]: value }) as LearningGoalAnswers);
         onAnswer?.(question, value);
       }}
-      onContinue={onContinue}
     />
   );
 }
@@ -36,7 +34,7 @@ afterEach(async () => {
   await i18n.changeLanguage('en-US');
 });
 
-describe('LearningGoalStep (PR-G1)', () => {
+describe('LearningGoalStep', () => {
   it('opens one required question at a time and lets the learner change an answer', () => {
     render(<Harness />);
 
@@ -50,21 +48,25 @@ describe('LearningGoalStep (PR-G1)', () => {
     expect(screen.queryByRole('heading', { name: 'When is your interview?' })).toBeNull();
   });
 
-  it('gates Continue on the four required answers', () => {
-    const onContinue = vi.fn();
-    render(<Harness onContinue={onContinue} />);
-
-    const continueButton = screen.getByRole('button', { name: 'Continue' });
-    expect((continueButton as HTMLButtonElement).disabled).toBe(true);
+  it('summarizes each answered question and reports every answer', () => {
+    const onAnswer = vi.fn();
+    render(<Harness onAnswer={onAnswer} />);
 
     fireEvent.click(screen.getByRole('radio', { name: 'Pass my upcoming interview' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Within a month' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Almost none yet' }));
-    fireEvent.click(screen.getByRole('radio', { name: "I'm just starting" }));
 
-    expect((continueButton as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(continueButton);
-    expect(onContinue).toHaveBeenCalledOnce();
+    expect(onAnswer).toHaveBeenNthCalledWith(1, 'goal', 'pass_interview');
+    expect(onAnswer).toHaveBeenNthCalledWith(2, 'timing', 'within_1_month');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2');
+    expect(screen.getByRole('button', { name: 'Change Main goal' })).toBeTruthy();
+  });
+
+  it('marks the chosen option when a question is reopened', () => {
+    render(<Harness initialAnswers={{ goal: 'learn_civics' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Change Main goal' }));
+
+    expect(screen.getByRole('radio', { name: 'Learn the civics questions' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Pass my upcoming interview' }).getAttribute('aria-checked')).toBe('false');
   });
 
   it('shows the regulated filing insight without rendering its source key', () => {
@@ -84,7 +86,9 @@ describe('LearningGoalStep (PR-G1)', () => {
     fireEvent.click(screen.getByTestId('optional-exception'));
     fireEvent.click(screen.getByRole('radio', { name: /65\/20/ }));
 
-    expect(screen.getByText('65/20', { selector: 'span[dir="ltr"]' }).getAttribute('dir')).toBe('ltr');
+    const badges = screen.getAllByText('65/20', { selector: 'span[dir="ltr"]' });
+    expect(badges.length).toBeGreaterThanOrEqual(1);
+    for (const badge of badges) expect(badge.getAttribute('dir')).toBe('ltr');
     expect(screen.getByRole('status')).toBeTruthy();
   });
 });

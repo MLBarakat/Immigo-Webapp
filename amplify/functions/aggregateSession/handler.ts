@@ -17,7 +17,7 @@ import {
 import { computePlan } from '../shared/recommendation';
 import { buildLearnerSnapshot } from '../shared/recommendation/io/snapshotBuilder';
 import { persistPlanSnapshot } from '../shared/recommendation/io/persistence';
-import { getEngineMode, logShadowDiff } from '../shared/recommendation/io/shadow';
+import { getEngineMode } from '../shared/recommendation/io/engineMode';
 import type { RecommendationDb } from '../shared/recommendation/io/supabase';
 
 const region = process.env.AWS_DEFAULT_REGION || 'us-east-2';
@@ -287,21 +287,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     console.log(`[Aggregator-Grade] [${traceId}] answered=${answered} correct=${correct} partial=${partial} incorrect=${incorrect} accuracy=${accuracyPct}%`);
 
-    // PR-F: shadow comparison beside the legacy report's mode context. It
-    // logs codes only and never changes the report that is persisted.
-    const legacyDailyChoice = modeBreakdown.length > 0
-      ? modeBreakdown[modeBreakdown.length - 1].replace(/^- /, '').split(':')[0]
-      : 'standard';
     const recommendationDb = db as unknown as RecommendationDb;
-    await logShadowDiff({
-      db: recommendationDb,
-      userId,
-      surface: 'daily_report',
-      legacyChoice: legacyDailyChoice,
-    });
 
-    // PR-15: in on mode the engine owns the next-step section and the plan is
-    // retained for the session_end trigger. Both are non-fatal: a report can
+    // The engine owns the next-step section and the plan is retained for the session_end trigger. Both are non-fatal: a report can
     // still be generated if the engine or snapshot write is unavailable.
     let engineNextSection: string | undefined;
     if (getEngineMode() === 'on') {

@@ -1,7 +1,6 @@
-// F-17 PLAN-REC-01 PR-H: engine-backed item selection for the transcript
-// Lambda. These helpers stay inert while RECOMMENDATION_ENGINE_MODE is off or
-// shadow; only `on` makes them user-visible. The handler keeps its response
-// contract and uses these helpers to replace the legacy selectors.
+// F-17: engine-backed item selection for the transcript Lambda. These helpers are the only
+// selection logic; the handler keeps its response contract and falls back to a deterministic
+// lifetime pass only when the engine is off or its plan cannot be built.
 
 import { computePlan, selectNextItem } from '../../shared/recommendation';
 import { getExamFormat } from '../../shared/recommendation/examFormats';
@@ -90,7 +89,7 @@ export function engineModeProgressStats(
 }
 
 /**
- * Non-recommending onboarding counts for `off`/`shadow`. Attempted items are
+ * Non-recommending onboarding counts for an `off` engine or an unavailable plan. Attempted items are
  * reported only as practiced; no legacy accuracy threshold classifies mastery.
  */
 export function neutralModeProgressStats(

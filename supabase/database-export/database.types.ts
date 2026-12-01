@@ -258,15 +258,7 @@ isOneToOne: false
                 }
           }
           Views: {
-            "question_mastery": {
-                  Row: {
-                    "attempts": number | null,"correct_count": number | null,"item_id": string,"mastered": boolean | null,"mastery_pct": number | null,"test_version": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Relationships: [
-
-                  ]
-                }
+            [_ in never]: never
           }
           Functions: {
             "get_or_create_daily_learning_session":

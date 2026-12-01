@@ -29,29 +29,6 @@ export interface ProgressReport {
   report_markdown: string;
 }
 
-export interface QuestionMastery {
-  attempts: number;
-  correctCount: number;
-  masteryPct: number;
-  mastered: boolean;
-}
-
-export async function fetchQuestionMastery(userId: string, itemId: string, testVersion: '2008' | '2020'): Promise<QuestionMastery | null> {
-  if (!userId || !itemId) return null;
-  const { data, error } = await getSupabaseClient().from('question_mastery')
-    .select('attempts,correct_count,mastery_pct,mastered')
-    .eq('user_id', userId).eq('item_id', itemId).eq('test_version', testVersion).maybeSingle();
-  if (error) {
-    logger.warn('[LiveProgress] Question mastery query error:', { error: error.message });
-    return null;
-  }
-  return data ? {
-    attempts: Number(data.attempts),
-    correctCount: Number(data.correct_count),
-    masteryPct: Number(data.mastery_pct),
-    mastered: data.mastered === true,
-  } : null;
-}
 
 interface GradedRow {
   item_id: string;

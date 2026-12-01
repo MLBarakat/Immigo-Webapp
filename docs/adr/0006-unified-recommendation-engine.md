@@ -93,3 +93,17 @@ id. Switching to `on` needs the §8 exit review.
 - `docs/features.json` and `docs/FEATURES.md` F-17 record the invariants and
   the test map. F-17 is registered as `active` in PR-01; PR-02 adds the
   characterization baseline and later PRs extend it.
+
+## Amendment (2026-11-30): legacy retired, engine on by default
+
+The owner directed that the legacy recommendation code be deleted and the engine be the only
+path, so the staged rollout described in the Decision section was not run. What changed:
+
+- `shadow` mode and its diff logging are removed. `RECOMMENDATION_ENGINE_MODE` now has two
+  values: unset or `on` (default) and `off`, a kill switch that returns an empty plan, persists
+  nothing and hides the recommendation surfaces. It never re-enables a legacy recommender.
+- The legacy free-text goal path, the client-held recommended path and the `question_mastery`
+  view (dropped by migration M5) are deleted. The first-run flow is a single three-step wizard
+  with no capability branch.
+- Residual risk: no production soak data exists. The kill switch and the neutral fallbacks are
+  the mitigation; the original shadow exit criteria were not met and are intentionally waived.
