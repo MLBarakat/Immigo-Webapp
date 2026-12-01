@@ -454,15 +454,19 @@
     "examIntroFirstFacts": "This practice interview has up to {max} civics questions. You pass with {passAt} correct answers. It ends early at {passAt} correct or {failAt} incorrect.",
     "examIntroTopics": "The questions come from the nine USCIS civics topics.",
     "examIntroEnglish": "If you pass civics, reading and writing practice follows. If you do not pass, English practice is not administered.",
-    "examIntroReady": "When you are ready, choose Ready. I will ask the first question.",
+    "examIntroGreetingMorning": "Good morning.",
+    "examIntroGreetingAfternoon": "Good afternoon.",
+    "examIntroGreetingEvening": "Good evening.",
+    "examIntroGreetingNeutral": "Hello.",
+    "examIntroOfficer": "My name is Officer {name}, and I will be conducting your interview.",
+    "examIntroResumeOfficer": "Welcome back. My name is Officer {name}, and I will be conducting your interview.",
+    "examIntroReady": "Choose Ready to begin.",
     "examIntroReturning": "Last time you answered {correct} correctly and {incorrect} incorrectly ({total} graded answers).",
     "examIntroReturningPassed": "You reached the passing threshold that time.",
     "examIntroReturningMissed": "You did not reach the passing threshold that time.",
     "examIntroReturningEndedEarly": "The interview ended early when a threshold was reached.",
     "examIntroReturningFullSet": "It used the full question set.",
-    "examIntroResume": "You have answered {answered} questions: {correct} correct and {incorrect} incorrect. You need {needed} more correct answers to pass; {remaining} more incorrect answers would end the interview.",
-    "examIntroOpener": "Welcome to your civics practice interview. I will ask questions one at a time, and you answer in your own words. Choose Ready when you are set to begin.",
-    "examIntroResumeOpener": "Welcome back to your civics practice interview. We will continue from where you left off. Choose Ready when you are set to continue."
+    "examIntroResume": "You have answered {answered} questions: {correct} correct and {incorrect} incorrect. You need {needed} more correct answers to pass; {remaining} more incorrect answers would end the interview."
   },
   "loading": {
     "title": "Initializing ImmiGO App...",

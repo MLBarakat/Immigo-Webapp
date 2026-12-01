@@ -204,7 +204,10 @@ function applyLatestSessionUpdate(): void {
   }
 }
 
-function standardInterviewStartEvent(examAction: 'new' | 'resume'): Parameters<typeof handler>[0] {
+function standardInterviewStartEvent(
+  examAction: 'new' | 'resume',
+  overrides: Record<string, unknown> = {},
+): Parameters<typeof handler>[0] {
   const event = transcribeEvent();
   return {
     ...event,
@@ -215,6 +218,8 @@ function standardInterviewStartEvent(examAction: 'new' | 'resume'): Parameters<t
       testVersion: '2020',
       examAction,
       preferredLanguage: 'en-US',
+      localHour: 9,
+      ...overrides,
     }),
   } as unknown as Parameters<typeof handler>[0];
 }
@@ -892,24 +897,28 @@ describe('transcript handler — mock exam civics phase routing', () => {
         examIntro: { kind: string; icebreaker: string; facts: string; readyPrompt: string } | null;
       };
       expect(body.examIntro?.kind).toBe('first-time');
+      expect(body.responseText).toContain('Good morning.');
+      expect(body.responseText).toContain('My name is Officer Ruth, and I will be conducting your interview.');
       expect(body.responseText).toContain('up to 20 civics questions');
       expect(body.responseText).toContain('You pass with 12 correct answers');
       expect(body.responseText).toContain('ends early at 12 correct or 9 incorrect');
       expect(body.responseText).toContain('nine USCIS civics topics');
-      expect(body.responseText).toContain('When you are ready, choose Ready.');
+      expect(body.responseText).toContain('Choose Ready to begin.');
+      expect(body.responseText).not.toContain('When you are ready, choose Ready.');
       expect(body.responseText).not.toContain(FIRST_QUESTION.question);
       expect(body.nextItemId).toBeNull();
-      expect(body.assistantSegments).toHaveLength(2);
+      expect(body.assistantSegments).toHaveLength(1);
+      expect(body.assistantSegments[0]).toBe(body.responseText);
       expect(body.assistantSegments[0]).toContain(body.examIntro?.icebreaker ?? '');
       expect(body.assistantSegments[0]).toContain('up to 20 civics questions');
       expect(body.assistantSegments[0]).toContain('nine USCIS civics topics');
-      expect(body.assistantSegments[1]).toContain('When you are ready, choose Ready.');
+      expect(body.assistantSegments[0]).toContain('Choose Ready to begin.');
       expect(body.audioData).toBe('');
       expect(mocks.pollySend).not.toHaveBeenCalled();
     }
   );
 
-  it('uses a deterministic, digit-free opener when the model is unavailable', async () => {
+  it('uses a deterministic, digit-free greeting and officer line when the model is unavailable', async () => {
     const response = await handler(standardInterviewStartEvent('new'));
 
     expect(response.statusCode).toBe(200);
@@ -917,9 +926,62 @@ describe('transcript handler — mock exam civics phase routing', () => {
       examIntro: { kind: string; icebreaker: string } | null;
     };
     expect(body.examIntro?.icebreaker).toBe(
-      'Welcome to your civics practice interview. I will ask questions one at a time, and you answer in your own words. Choose Ready when you are set to begin.'
+      'Good morning. My name is Officer Ruth, and I will be conducting your interview.'
     );
     expect(body.examIntro?.icebreaker).not.toMatch(/\d/);
+  });
+
+  it.each([
+    [0, 'Good morning.'],
+    [11, 'Good morning.'],
+    [12, 'Good afternoon.'],
+    [17, 'Good afternoon.'],
+    [18, 'Good evening.'],
+    [23, 'Good evening.'],
+  ])('greets the device-local hour %i with %s', async (localHour, greeting) => {
+    const response = await handler(standardInterviewStartEvent('new', { localHour }));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string };
+    expect(body.responseText.startsWith(greeting)).toBe(true);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['out of range', 24],
+    ['negative', -1],
+    ['fractional', 9.5],
+    ['not a number', 'nine'],
+  ])('falls back to the neutral greeting for a %s local hour', async (_label, localHour) => {
+    const response = await handler(standardInterviewStartEvent('new', { localHour }));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string };
+    expect(body.responseText.startsWith('Hello.')).toBe(true);
+  });
+
+  it('names the officer from the resolved Polly voice, including legacy aliases', async () => {
+    const matthew = await handler(standardInterviewStartEvent('new', { voiceId: 'Matthew' }));
+    expect(JSON.parse(matthew.body).responseText).toContain(
+      'My name is Officer Matthew, and I will be conducting your interview.'
+    );
+
+    const legacy = await handler(standardInterviewStartEvent('new', { voiceId: 'Joanna' }));
+    expect(JSON.parse(legacy.body).responseText).toContain(
+      'My name is Officer Ruth, and I will be conducting your interview.'
+    );
+  });
+
+  it('keeps the Standard first message English even when the UI language is not English', async () => {
+    const response = await handler(standardInterviewStartEvent('new', { preferredLanguage: 'es-ES' }));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string };
+    expect(body.responseText).toContain('My name is Officer Mía, and I will be conducting your interview.');
+    expect(body.responseText).toContain('Choose Ready to begin.');
+    expect(body.responseText).not.toContain('Me llamo');
+    expect(body.responseText).not.toContain('Elige Listo');
   });
 
   it('summarises the last completed interview before asking for Ready', async () => {
@@ -937,17 +999,22 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(response.statusCode).toBe(200);
     const body = JSON.parse(response.body) as {
       responseText: string;
+      assistantSegments: string[];
       nextItemId: string | null;
       examIntro: { kind: string; facts: string } | null;
     };
     expect(body.examIntro?.kind).toBe('returning');
+    expect(body.responseText).toContain('Good morning.');
+    expect(body.responseText).toContain('My name is Officer Ruth, and I will be conducting your interview.');
     expect(body.responseText).toContain('Last time you answered 14 correctly and 3 incorrectly (17 graded answers).');
     expect(body.responseText).toContain('You reached the passing threshold that time.');
     expect(body.responseText).toContain('The interview ended early when a threshold was reached.');
-    expect(body.responseText).toContain('When you are ready, choose Ready.');
-    expect(body.responseText).not.toContain('up to 20 civics questions');
+    expect(body.responseText).toContain('up to 20 civics questions');
+    expect(body.responseText).toContain('Choose Ready to begin.');
     expect(body.responseText).not.toMatch(/failed/i);
     expect(body.nextItemId).toBeNull();
+    expect(body.assistantSegments).toHaveLength(1);
+    expect(body.assistantSegments[0]).toBe(body.responseText);
   });
 
   it('PLAN-REC-01 PR-02 L-06 pins the exam-history mastery boundary at attempts>=3 and accuracy>0.85', async () => {
@@ -994,7 +1061,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.responseText).not.toMatch(/failed/i);
   });
 
-  it('resumes a mid-interview attempt at its current question', async () => {
+  it('resumes a mid-interview attempt with one resume intro bubble and the current question', async () => {
     const items = allItems('2020');
     mocks.state.exam = examRow({
       question_ids: [items[0].id, items[1].id],
@@ -1008,13 +1075,18 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(response.statusCode).toBe(200);
     const body = JSON.parse(response.body) as {
       responseText: string;
+      assistantSegments: string[];
       nextItemId: string | null;
       examIntro: { kind: string } | null;
     };
     expect(body.examIntro?.kind).toBe('resume');
-    expect(body.responseText).toContain('You have answered 3 questions: 2 correct and 1 incorrect.');
+    expect(body.assistantSegments).toHaveLength(2);
+    expect(body.assistantSegments[0]).toContain('Welcome back.');
+    expect(body.assistantSegments[0]).toContain('My name is Officer Ruth');
+    expect(body.assistantSegments[0]).toContain('You have answered 3 questions: 2 correct and 1 incorrect.');
+    expect(body.assistantSegments[0]).not.toContain(items[1].question);
+    expect(body.assistantSegments[1]).toBe(items[1].question);
     expect(body.nextItemId).toBe(items[1].id);
-    expect(body.responseText).toContain(items[1].question);
   });
 
   it('asks the first question only after the Ready action', async () => {

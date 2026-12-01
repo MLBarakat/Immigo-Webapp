@@ -454,15 +454,19 @@
     "examIntroFirstFacts": "تتضمن مقابلة التدريب هذه ما يصل إلى {max} سؤالًا في التربية المدنية. تنجح بـ {passAt} إجابات صحيحة. تنتهي مبكرًا عند الوصول إلى {passAt} صحيحة أو {failAt} خاطئة.",
     "examIntroTopics": "تأتي الأسئلة من موضوعات التربية المدنية التسعة لدى USCIS.",
     "examIntroEnglish": "إذا نجحت في التربية المدنية، تتبعها تدريبات القراءة والكتابة. وإذا لم تنجح، لا يُجرى تدريب اللغة الإنجليزية.",
-    "examIntroReady": "عندما تكون مستعدًا، اختر \"جاهز\". سأطرح السؤال الأول.",
+    "examIntroGreetingMorning": "صباح الخير.",
+    "examIntroGreetingAfternoon": "طاب مساؤك.",
+    "examIntroGreetingEvening": "مساء الخير.",
+    "examIntroGreetingNeutral": "مرحبًا.",
+    "examIntroOfficer": "اسمي الضابط {name} وسأجري مقابلتك.",
+    "examIntroResumeOfficer": "مرحبًا بعودتك. اسمي الضابط {name} وسأجري مقابلتك.",
+    "examIntroReady": "اختر \"جاهز\" للبدء.",
     "examIntroReturning": "في المرة الماضية أجبت عن {correct} إجابة صحيحة و{incorrect} خاطئة ({total} إجابات مصححة).",
     "examIntroReturningPassed": "لقد بلغت حد النجاح في تلك المرة.",
     "examIntroReturningMissed": "لم تبلغ حد النجاح في تلك المرة.",
     "examIntroReturningEndedEarly": "انتهت المقابلة مبكرًا عند بلوغ أحد الحدود.",
     "examIntroReturningFullSet": "استُخدمت مجموعة الأسئلة كاملة.",
-    "examIntroResume": "أجبت حتى الآن عن {answered} سؤالًا: {correct} صحيحة و{incorrect} خاطئة. تحتاج إلى {needed} إجابات صحيحة إضافية للنجاح؛ و{remaining} إجابات خاطئة إضافية ستُنهي المقابلة.",
-    "examIntroOpener": "مرحبًا بك في مقابلة التدريب على التربية المدنية. سأطرح عليك الأسئلة واحدة تلو الأخرى، وتجاوبك بلغتك الخاصة. اختر جاهز عندما تكون مستعدًا للبدء.",
-    "examIntroResumeOpener": "مرحبًا بعودتك إلى مقابلة التدريب على التربية المدنية. سنكمل من حيث توقفت. اختر جاهز عندما تكون مستعدًا للمتابعة."
+    "examIntroResume": "أجبت حتى الآن عن {answered} سؤالًا: {correct} صحيحة و{incorrect} خاطئة. تحتاج إلى {needed} إجابات صحيحة إضافية للنجاح؛ و{remaining} إجابات خاطئة إضافية ستُنهي المقابلة."
   },
   "loading": {
     "title": "جارٍ تهيئة تطبيق ImmiGO...",

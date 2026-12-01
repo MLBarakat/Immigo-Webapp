@@ -227,7 +227,7 @@ describe('ApiClient active route contracts', () => {
 
     await new ApiClient('token', 'https://api.example.test').postSessionStart(
       'session-1',
-      { simulationMode: 'practice', preferredLanguage: 'fr-FR' }
+      { simulationMode: 'practice', preferredLanguage: 'fr-FR', localHour: 14 }
     );
 
     const request = fetchMock.mock.calls[0]?.[1] as RequestInit;
@@ -235,6 +235,7 @@ describe('ApiClient active route contracts', () => {
       sessionStart: true,
       simulationMode: 'practice',
       preferredLanguage: 'fr-FR',
+      localHour: 14,
     });
   });
 

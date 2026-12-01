@@ -1398,6 +1398,53 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     });
   });
 
+  it('suppresses the generic Standard completion handoff and clears its marker when the intro starts', async () => {
+    const userId = 'user-onboard-standard';
+    const markerKey = `immigo-onboarding-handoff:${userId}`;
+    localStorage.removeItem(markerKey);
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    const { result } = renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId,
+      accountTimezone: 'UTC',
+      onboardingStatus: 'completed',
+      welcomeBannerSuppressed: true,
+    }), { wrapper });
+
+    await act(async () => {
+      result.current.beginOnboardingHandoff('standard', false);
+    });
+
+    expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({ content: expect.stringContaining('You\'re all set') }),
+    }));
+    expect(JSON.parse(localStorage.getItem(markerKey) ?? '{}')).toMatchObject({
+      mode: 'standard', skipped: false, date: '2026-10-26',
+    });
+
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: 'Good morning. Choose Ready to begin.',
+      examIntro: {
+        kind: 'first-time',
+        icebreaker: 'Good morning. My name is Officer Ruth, and I will be conducting your interview.',
+        facts: '',
+        rules: [],
+        readyPrompt: 'Choose Ready to begin.',
+      },
+    }));
+    await act(async () => {
+      await result.current.startStandardInterview('new');
+    });
+
+    expect(localStorage.getItem(markerKey)).toBeNull();
+  });
+
   it('queues the completion continuation for session start without posting it early', async () => {
     localStorage.removeItem('immigo-onboarding-handoff:user-onboard-done');
     const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -1514,6 +1561,15 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       }),
     })));
     expect(MockExamService.getLatestInProgress).toHaveBeenCalledWith('user-exam', '2020');
+    const bannerAction = mockDispatch.mock.calls
+      .map(([action]) => action)
+      .find((action): action is AssistantMessageAction =>
+        action.type === 'ADD_ASSISTANT_MESSAGE'
+        && typeof action.payload.content === 'string'
+        && action.payload.content.includes('8 civics questions are left'),
+      );
+    expect(bannerAction && 'actions' in bannerAction.payload ? bannerAction.payload.actions : undefined)
+      .toHaveLength(2);
   });
 
   it('does not offer resume for a brand-new user with no prior Standard Interview', async () => {
@@ -1548,6 +1604,15 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       && action.payload.actions.some((a: { examAction?: string }) => a.examAction === 'resume'),
     );
     expect(resumeCalls).toHaveLength(0);
+    const bannerAction = mockDispatch.mock.calls
+      .map(([action]) => action)
+      .find((action): action is AssistantMessageAction =>
+        action.type === 'ADD_ASSISTANT_MESSAGE'
+        && Array.isArray(action.payload.actions)
+        && action.payload.actions.some((a) => a.examAction === 'new'),
+      );
+    expect(bannerAction && 'actions' in bannerAction.payload ? bannerAction.payload.actions : undefined)
+      .toHaveLength(1);
   });
 
   it('PLAN-REC-01 PR-Ia replaces the legacy learn action with the server plan in on mode', async () => {
@@ -1911,6 +1976,66 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       type: 'ADD_ASSISTANT_MESSAGE',
       payload: expect.objectContaining({ content: responseText }),
     }));
+  });
+
+  it('sends the device-local hour and renders one Standard intro bubble with a persisted Ready action', async () => {
+    const introSegment = 'Good afternoon. My name is Officer Ruth, and I will be conducting your interview.\n\n'
+      + 'This practice interview has up to 20 civics questions. You pass with 12 correct answers. '
+      + 'It ends early at 12 correct or 9 incorrect.\n\n'
+      + 'The questions come from the nine USCIS civics topics.\n\n'
+      + 'Choose Ready to begin.';
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: introSegment,
+      assistantSegments: [introSegment],
+      examRunId: 'exam-intro',
+      examIntro: {
+        kind: 'first-time',
+        icebreaker: 'Good afternoon. My name is Officer Ruth, and I will be conducting your interview.',
+        facts: 'This practice interview has up to 20 civics questions.',
+        rules: ['The questions come from the nine USCIS civics topics.'],
+        readyPrompt: 'Choose Ready to begin.',
+      },
+    }));
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-standard-intro' }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.startStandardInterview('new');
+    });
+
+    expect(mockApiClient.postSessionStart).toHaveBeenCalledWith(
+      'daily-session',
+      expect.objectContaining({ localHour: expect.any(Number) }),
+    );
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({
+        content: introSegment,
+        actions: [{ kind: 'ready', label: 'Ready' }],
+      }),
+    });
+    const introDispatches = mockDispatch.mock.calls.filter(([action]) =>
+      action.type === 'ADD_ASSISTANT_MESSAGE'
+      && typeof action.payload.content === 'string'
+      && action.payload.content.includes('Officer Ruth'),
+    );
+    expect(introDispatches).toHaveLength(1);
+    await waitFor(() => expect(ChatPersistenceService.persistMessage).toHaveBeenCalledWith(
+      'daily-session',
+      'user-standard-intro',
+      'assistant',
+      introSegment,
+      [{ kind: 'ready', label: 'Ready' }],
+      expect.anything(),
+    ));
   });
 
   it('starts the Standard Interview timer after the first question, resumes elapsed time, and clears it on completion', async () => {
@@ -2795,6 +2920,71 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     await waitFor(() => {
       expect(second.result.current.conversationHistory[0]?.content)
         .toBe('Choose Ready when you are ready to begin.');
+    });
+    expect(second.result.current.conversationHistory[0]?.actions).toBeUndefined();
+  });
+
+  it('keeps the Standard Ready action while the daily session is waiting at the gate', async () => {
+    const introRow = {
+      id: 'standard-intro-message',
+      session_id: 'daily-session',
+      user_id: 'user-standard-ready',
+      role: 'assistant' as const,
+      content: 'Good morning. Choose Ready to begin.',
+      audio_url: null,
+      created_at: '2026-10-26T18:00:00.000Z',
+      actions: [{ kind: 'ready' as const, label: 'Ready' }],
+    };
+    vi.mocked(ChatPersistenceService.getOrCreateDailySession).mockResolvedValue({
+      id: 'daily-session',
+      current_item_id: null,
+      mode_goal_pending: false,
+      mode_ready_pending: false,
+      current_mode: 'standard',
+      test_version: '2020',
+      include_english_simulation: false,
+      local_date: '2026-10-26',
+      local_timezone: 'UTC',
+    });
+    vi.mocked(ChatPersistenceService.loadRecentMessages).mockResolvedValue({
+      messages: [introRow],
+      hasMore: false,
+      oldestCursor: null,
+    } as Awaited<ReturnType<typeof ChatPersistenceService.loadRecentMessages>>);
+
+    const first = renderHook(
+      () => useConversation({ apiClient: null, userId: 'user-standard-ready' }),
+      { wrapper: ConversationProvider },
+    );
+
+    await waitFor(() => {
+      expect(first.result.current.conversationHistory[0]?.actions)
+        .toEqual([{ kind: 'ready', label: 'Ready' }]);
+    });
+    first.unmount();
+
+    // Once Ready asks the first question, the gate closes and stale Ready
+    // actions must disappear from hydrated history.
+    vi.mocked(ChatPersistenceService.getOrCreateDailySession).mockResolvedValue({
+      id: 'daily-session',
+      current_item_id: 'q-first',
+      mode_goal_pending: false,
+      mode_ready_pending: false,
+      current_mode: 'standard',
+      test_version: '2020',
+      include_english_simulation: false,
+      local_date: '2026-10-26',
+      local_timezone: 'UTC',
+    });
+
+    const second = renderHook(
+      () => useConversation({ apiClient: null, userId: 'user-standard-ready' }),
+      { wrapper: ConversationProvider },
+    );
+
+    await waitFor(() => {
+      expect(second.result.current.conversationHistory[0]?.content)
+        .toBe('Good morning. Choose Ready to begin.');
     });
     expect(second.result.current.conversationHistory[0]?.actions).toBeUndefined();
   });

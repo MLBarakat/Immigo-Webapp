@@ -706,7 +706,7 @@ export class ApiClient {
   /** Select the current question; Standard Interview returns a text-only opening response. */
   async postSessionStart(
     sessionId?: string | null,
-    options: { headers?: Record<string, string>; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice' } = {}
+    options: { headers?: Record<string, string>; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; localHour?: number } = {}
   ): Promise<{
     responseText: string;
     audioData: ArrayBuffer;
@@ -735,6 +735,7 @@ export class ApiClient {
       includeEnglishSimulation: options.includeEnglishSimulation ?? false,
       ...(options.examAction ? { examAction: options.examAction } : {}),
       ...(options.inputMethod ? { inputMethod: options.inputMethod } : {}),
+      ...(options.localHour !== undefined ? { localHour: options.localHour } : {}),
       ...(options.voiceId ? { voiceId: options.voiceId } : {})
     }, options);
   }

@@ -454,15 +454,19 @@
     "examIntroFirstFacts": "Esta entrevista de práctica tiene hasta {max} preguntas de civismo. Apruebas con {passAt} respuestas correctas. Termina antes al llegar a {passAt} correctas o {failAt} incorrectas.",
     "examIntroTopics": "Las preguntas provienen de los nueve temas de civismo de USCIS.",
     "examIntroEnglish": "Si apruebas civismo, seguirás con práctica de lectura y escritura. Si no apruebas, la práctica de inglés no se realiza.",
-    "examIntroReady": "Cuando estés listo, elige Listo. Te haré la primera pregunta.",
+    "examIntroGreetingMorning": "Buenos días.",
+    "examIntroGreetingAfternoon": "Buenas tardes.",
+    "examIntroGreetingEvening": "Buenas noches.",
+    "examIntroGreetingNeutral": "Hola.",
+    "examIntroOfficer": "Me llamo {name} y seré quien realice su entrevista.",
+    "examIntroResumeOfficer": "Bienvenido de nuevo. Me llamo {name} y seré quien realice su entrevista.",
+    "examIntroReady": "Elige Listo para comenzar.",
     "examIntroReturning": "La última vez respondiste {correct} correctas y {incorrect} incorrectas ({total} respuestas calificadas).",
     "examIntroReturningPassed": "Alcanzaste el umbral de aprobación esa vez.",
     "examIntroReturningMissed": "No alcanzaste el umbral de aprobación esa vez.",
     "examIntroReturningEndedEarly": "La entrevista terminó antes al alcanzarse un umbral.",
     "examIntroReturningFullSet": "Se usó el conjunto completo de preguntas.",
-    "examIntroResume": "Has respondido {answered} preguntas: {correct} correctas y {incorrect} incorrectas. Necesitas {needed} respuestas correctas más para aprobar; {remaining} incorrectas más terminarían la entrevista.",
-    "examIntroOpener": "Bienvenido a tu entrevista de práctica de civismo. Haré preguntas una a la vez, y tú respondes con tus propias palabras. Elige Listo cuando estés listo para comenzar.",
-    "examIntroResumeOpener": "Bienvenido de nuevo a tu entrevista de práctica de civismo. Continuaremos desde donde lo dejaste. Elige Listo cuando estés listo para continuar."
+    "examIntroResume": "Has respondido {answered} preguntas: {correct} correctas y {incorrect} incorrectas. Necesitas {needed} respuestas correctas más para aprobar; {remaining} incorrectas más terminarían la entrevista."
   },
   "loading": {
     "title": "Iniciando la aplicación ImmiGO...",

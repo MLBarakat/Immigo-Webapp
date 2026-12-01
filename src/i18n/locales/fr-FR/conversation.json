@@ -454,15 +454,19 @@
     "examIntroFirstFacts": "Cet entretien d’entraînement comporte jusqu’à {max} questions de civisme. Vous réussissez avec {passAt} bonnes réponses. Il s’arrête dès {passAt} bonnes réponses ou {failAt} mauvaises réponses.",
     "examIntroTopics": "Les questions proviennent des neuf thèmes de civisme de l’USCIS.",
     "examIntroEnglish": "Si vous réussissez le civisme, la lecture et l’écriture suivent. Sinon, l’entraînement d’anglais n’est pas administré.",
-    "examIntroReady": "Quand vous êtes prêt, choisissez Prêt. Je poserai la première question.",
+    "examIntroGreetingMorning": "Bonjour.",
+    "examIntroGreetingAfternoon": "Bon après-midi.",
+    "examIntroGreetingEvening": "Bonsoir.",
+    "examIntroGreetingNeutral": "Bonjour.",
+    "examIntroOfficer": "Je m’appelle {name} et je conduirai votre entretien.",
+    "examIntroResumeOfficer": "Bon retour. Je m’appelle {name} et je conduirai votre entretien.",
+    "examIntroReady": "Choisissez Prêt pour commencer.",
     "examIntroReturning": "La dernière fois, vous avez répondu correctement à {correct} questions et incorrectement à {incorrect} ({total} réponses évaluées).",
     "examIntroReturningPassed": "Vous avez atteint le seuil de réussite cette fois-là.",
     "examIntroReturningMissed": "Vous n’avez pas atteint le seuil de réussite cette fois-là.",
     "examIntroReturningEndedEarly": "L’entretien s’est arrêté tôt lorsqu’un seuil a été atteint.",
     "examIntroReturningFullSet": "Toutes les questions ont été utilisées.",
-    "examIntroResume": "Vous avez répondu à {answered} questions : {correct} correctes et {incorrect} incorrectes. Il vous faut {needed} bonnes réponses de plus pour réussir ; {remaining} mauvaises réponses de plus mettraient fin à l’entretien.",
-    "examIntroOpener": "Bienvenue à votre entretien d’entraînement en civisme. Je poserai les questions une par une, et vous répondrez avec vos propres mots. Choisissez Prêt quand vous êtes prêt à commencer.",
-    "examIntroResumeOpener": "Bienvenue à nouveau à votre entretien d’entraînement en civisme. Nous reprendrons là où vous vous êtes arrêté. Choisissez Prêt quand vous êtes prêt à continuer."
+    "examIntroResume": "Vous avez répondu à {answered} questions : {correct} correctes et {incorrect} incorrectes. Il vous faut {needed} bonnes réponses de plus pour réussir ; {remaining} mauvaises réponses de plus mettraient fin à l’entretien."
   },
   "loading": {
     "title": "Initialisation de l’application ImmiGO...",

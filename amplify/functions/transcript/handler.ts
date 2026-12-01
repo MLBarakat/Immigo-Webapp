@@ -151,6 +151,12 @@ interface RequestBody {
    * returning visit without having to resolve the timezone server-side.
    */
   localDate?: string;
+  /**
+   * Device-local hour (0-23) when the Standard Interview starts. The very
+   * first message greets the learner with their local time of day; anything
+   * missing or invalid gets a neutral greeting.
+   */
+  localHour?: number;
   examReview?: boolean;
   examId?: string;
   postExamConversation?: boolean;
@@ -247,6 +253,14 @@ const LEGACY_VOICE_ALIASES: Record<string, string> = {
   'Andrés': 'Andres',
   'Léa': 'Lea',
   'Rémi': 'Remi',
+};
+
+/** Accented spellings shown in the interview when the voice has one. */
+const OFFICER_DISPLAY_NAMES: Record<string, string> = {
+  Mia: 'Mía',
+  Andres: 'Andrés',
+  Lea: 'Léa',
+  Remi: 'Rémi',
 };
 
 function getPollyLanguage(language?: string | null): string {
@@ -1381,21 +1395,44 @@ function completionScoreLine(
     .replace('{passedAt}', String(total));
 }
 
-async function buildStandardInterviewIntro(
+/**
+ * The Standard Interview first message is English only. The greeting uses the
+ * device-local hour supplied by the client; a missing or invalid value gets a
+ * neutral hello rather than a guessed time of day.
+ */
+function standardGreeting(localHour: unknown): string {
+  if (typeof localHour !== 'number' || !Number.isInteger(localHour) || localHour < 0 || localHour > 23) {
+    return serverCopy('examIntroGreetingNeutral', 'en-US');
+  }
+  if (localHour < 12) return serverCopy('examIntroGreetingMorning', 'en-US');
+  if (localHour < 18) return serverCopy('examIntroGreetingAfternoon', 'en-US');
+  return serverCopy('examIntroGreetingEvening', 'en-US');
+}
+
+/** Names the officer after the canonical voice that will actually speak. */
+function officerLine(voiceId: string, resumed: boolean): string {
+  return serverCopyTemplate(resumed ? 'examIntroResumeOfficer' : 'examIntroOfficer', 'en-US', {
+    name: OFFICER_DISPLAY_NAMES[voiceId] ?? voiceId,
+  });
+}
+
+function buildStandardInterviewIntro(
   start: MockExamStartResult,
-  language: 'en-US' | 'es-ES' | 'fr-FR' | 'ar-SA',
+  officerVoice: string,
   includeEnglishSimulation: boolean,
   limits: ExamLimits,
-): Promise<MockExamIntro> {
+  localHour: unknown,
+): MockExamIntro {
   const maxQuestions = limits.questionsAsked;
   const passAt = limits.passMark;
   const failAt = limits.failAtIncorrect;
+  const greeting = standardGreeting(localHour);
 
   if (start.resumed && start.answeredCount > 0) {
     return {
       kind: 'resume',
-      icebreaker: serverCopy('examIntroResumeOpener', language),
-      facts: serverCopyTemplate('examIntroResume', language, {
+      icebreaker: officerLine(officerVoice, true),
+      facts: serverCopyTemplate('examIntroResume', 'en-US', {
         answered: start.answeredCount,
         correct: start.exam.correct_count,
         incorrect: start.exam.incorrect_count,
@@ -1407,33 +1444,41 @@ async function buildStandardInterviewIntro(
     };
   }
 
-  const rules = [serverCopy('examIntroTopics', language)];
-  if (includeEnglishSimulation) rules.push(serverCopy('examIntroEnglish', language));
+  const rules = [serverCopy('examIntroTopics', 'en-US')];
+  if (includeEnglishSimulation) rules.push(serverCopy('examIntroEnglish', 'en-US'));
+  const formatFacts = serverCopyTemplate('examIntroFirstFacts', 'en-US', {
+    max: maxQuestions,
+    passAt,
+    failAt,
+  });
+  const readyPrompt = serverCopy('examIntroReady', 'en-US');
+  const icebreaker = `${greeting} ${officerLine(officerVoice, false)}`;
+
   if (start.previous) {
     const previous = start.previous.summary;
-    const facts = [
-      serverCopyTemplate('examIntroReturning', language, {
+    const previousFacts = [
+      serverCopyTemplate('examIntroReturning', 'en-US', {
         correct: previous.correct,
         incorrect: previous.incorrect,
         total: previous.total,
       }),
-      serverCopy(previous.passed ? 'examIntroReturningPassed' : 'examIntroReturningMissed', language),
-      serverCopy(previous.endedEarly ? 'examIntroReturningEndedEarly' : 'examIntroReturningFullSet', language),
+      serverCopy(previous.passed ? 'examIntroReturningPassed' : 'examIntroReturningMissed', 'en-US'),
+      serverCopy(previous.endedEarly ? 'examIntroReturningEndedEarly' : 'examIntroReturningFullSet', 'en-US'),
     ].join(' ');
     return {
       kind: 'returning',
-      icebreaker: serverCopy('examIntroResumeOpener', language),
-      facts,
-      rules: [],
-      readyPrompt: serverCopy('examIntroReady', language),
+      icebreaker,
+      facts: `${previousFacts}\n\n${formatFacts}`,
+      rules,
+      readyPrompt,
     };
   }
   return {
     kind: 'first-time',
-    icebreaker: serverCopy('examIntroOpener', language),
-    facts: serverCopyTemplate('examIntroFirstFacts', language, { max: maxQuestions, passAt, failAt }),
+    icebreaker,
+    facts: formatFacts,
     rules,
-    readyPrompt: serverCopy('examIntroReady', language),
+    readyPrompt,
   };
 }
 
@@ -2512,6 +2557,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         );
         const limits = await loadExamLimits(token, userId, testVersion, traceId);
         const exam = start.exam;
+        const officerVoice = resolvePollyVoiceId(parsedBody.voiceId, preferredLanguageCode);
         let responseText: string;
         let nextItemId: string | null;
         let nextQuestion: string;
@@ -2526,28 +2572,35 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           nextItemId = null;
           nextQuestion = prompt;
           examStage = section;
-          const intro = await buildStandardInterviewIntro(start, preferredLanguageCode, includeEnglishSimulation, limits);
-          assistantSegments = [intro.icebreaker, intro.facts, englishTaskMessage(section, prompt, promptIndex)];
+          const intro = buildStandardInterviewIntro(start, officerVoice, includeEnglishSimulation, limits, parsedBody.localHour);
+          assistantSegments = [
+            [intro.icebreaker, intro.facts].filter(Boolean).join('\n\n'),
+            englishTaskMessage(section, prompt, promptIndex),
+          ];
           responseText = assistantSegments.join('\n\n');
         } else {
           const first = getItem(exam.question_ids[exam.current_index], testVersion);
           if (!first) throw new Error('The Standard Interview has no current question.');
-          const intro = await buildStandardInterviewIntro(start, preferredLanguageCode, includeEnglishSimulation, limits);
+          const intro = buildStandardInterviewIntro(start, officerVoice, includeEnglishSimulation, limits, parsedBody.localHour);
           examIntro = intro;
           examStage = 'none';
           if (intro.kind === 'resume') {
             nextItemId = first.id;
             nextQuestion = first.question;
-            assistantSegments = [intro.icebreaker, intro.facts, first.question];
+            assistantSegments = [
+              [intro.icebreaker, intro.facts].filter(Boolean).join('\n\n'),
+              first.question,
+            ];
           } else {
             nextItemId = null;
             nextQuestion = '';
-            // One intro bubble carries the greeting, the format, and the
-            // rules. The Ready question stays a separate bubble so it reads
-            // as the learner's next action.
+            // One intro bubble carries the greeting, the officer, the format,
+            // the rules, and the Ready instruction. The Ready action persists
+            // as the only interactive element until the first question starts.
             assistantSegments = [
-              [intro.icebreaker, intro.facts, ...intro.rules].join('\n\n'),
-              intro.readyPrompt,
+              [intro.icebreaker, intro.facts, ...intro.rules, intro.readyPrompt]
+                .filter(part => part.trim().length > 0)
+                .join('\n\n'),
             ];
           }
           responseText = assistantSegments.join('\n\n');

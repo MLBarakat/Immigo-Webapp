@@ -43,6 +43,12 @@ const MIGRATED_COPY_KEYS: ServerCopyKey[] = [
   'examIntroFirstFacts',
   'examIntroTopics',
   'examIntroEnglish',
+  'examIntroGreetingMorning',
+  'examIntroGreetingAfternoon',
+  'examIntroGreetingEvening',
+  'examIntroGreetingNeutral',
+  'examIntroOfficer',
+  'examIntroResumeOfficer',
   'examIntroReady',
   'examIntroReturning',
   'examIntroReturningPassed',
@@ -50,8 +56,6 @@ const MIGRATED_COPY_KEYS: ServerCopyKey[] = [
   'examIntroReturningEndedEarly',
   'examIntroReturningFullSet',
   'examIntroResume',
-  'examIntroOpener',
-  'examIntroResumeOpener',
 ];
 
 describe('server copy catalog (F5 typed catalog with safeReplyKey)', () => {

@@ -114,6 +114,12 @@ export const SERVER_COPY: Readonly<Record<ServerCopyKey, ServerCopyEntry>> = {
   examIntroFirstFacts: entry('examIntroFirstFacts'),
   examIntroTopics: entry('examIntroTopics'),
   examIntroEnglish: entry('examIntroEnglish'),
+  examIntroGreetingMorning: entry('examIntroGreetingMorning'),
+  examIntroGreetingAfternoon: entry('examIntroGreetingAfternoon'),
+  examIntroGreetingEvening: entry('examIntroGreetingEvening'),
+  examIntroGreetingNeutral: entry('examIntroGreetingNeutral'),
+  examIntroOfficer: entry('examIntroOfficer'),
+  examIntroResumeOfficer: entry('examIntroResumeOfficer'),
   examIntroReady: entry('examIntroReady'),
   examIntroReturning: entry('examIntroReturning'),
   examIntroReturningPassed: entry('examIntroReturningPassed'),
@@ -121,8 +127,6 @@ export const SERVER_COPY: Readonly<Record<ServerCopyKey, ServerCopyEntry>> = {
   examIntroReturningEndedEarly: entry('examIntroReturningEndedEarly'),
   examIntroReturningFullSet: entry('examIntroReturningFullSet'),
   examIntroResume: entry('examIntroResume'),
-  examIntroOpener: entry('examIntroOpener'),
-  examIntroResumeOpener: entry('examIntroResumeOpener'),
 };
 
 /** Resolve a localized server copy string by key and language. */

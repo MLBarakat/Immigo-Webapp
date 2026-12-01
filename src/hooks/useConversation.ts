@@ -1155,7 +1155,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         });
       }
       if (cachedMessages !== null) {
-        const readyPendingForCache = dailySession.mode_ready_pending === true;
+        const readyPendingForCache = dailySession.mode_ready_pending === true
+          || (dailySession.current_mode === 'standard' && dailySession.current_item_id === null);
         cachedMessages = cachedMessages.map(m => {
           if (!m.actions?.length) return m;
           const actions = m.actions.filter(action => action.kind !== 'ready' || readyPendingForCache);
@@ -1195,7 +1196,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       dispatch({ type: 'SET_SESSION_ID', payload: dailySession.id });
       const payload = await ChatPersistenceService.loadRecentMessages(userId, 50);
       if (!isMounted) return;
-      const readyPendingForHistory = dailySession.mode_ready_pending === true;
+      const readyPendingForHistory = dailySession.mode_ready_pending === true
+        || (dailySession.current_mode === 'standard' && dailySession.current_item_id === null);
       const formattedMessages: Message[] = payload.messages.map(m => ({
         id: m.id,
         role: m.role,
@@ -2089,6 +2091,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       // The continuation was shown: clear the marker so it does not resurface
       // after a later refresh while no session is active.
       if (userId) clearOnboardingHandoff(userId);
+    } else if (userId && simulationModeRef.current === 'standard') {
+      // Standard suppresses the generic handoff bubble because its own intro
+      // is the first message. Clear the marker anyway, or a refresh could
+      // resurrect a bubble the learner never saw.
+      clearOnboardingHandoff(userId);
     }
     if (!continuingTextSession) analytics.track('session_started', { mode: activateVoice ? 'voice' : 'text' });
     processedTranscriptRef.current = '';
@@ -2152,6 +2159,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         testVersion: testVersionRef.current,
         includeEnglishSimulation: includeEnglishSimulationRef.current,
         examAction: nextExamActionRef.current,
+        // The Standard greeting follows the device clock, not the account
+        // timezone, so a traveller sees the hour in front of them.
+        localHour: new Date().getHours(),
       };
       try {
         return await apiClient!.postSessionStart(newSessionId, sessionOptions);
@@ -2670,6 +2680,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       || ChatPersistenceService.getSessionDate(accountTimezoneRef.current);
     writeOnboardingHandoff(userId, { mode, skipped, date: localDate });
     onboardingContinuationShownRef.current = true;
+
+    // Standard's own intro bubble is the first message, so the generic
+    // handoff would duplicate it. The marker stays for the refresh recovery
+    // path until initiateSession consumes it.
+    if (mode === 'standard' && !skipped) return;
 
     const message = buildOnboardingHandoffMessage(mode, skipped, skipped);
     if (skipped) {
