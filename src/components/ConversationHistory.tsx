@@ -203,17 +203,23 @@ export function ConversationHistory({
                 }`}
               >
                 {examReviewMatch ? (
-                  <div className="min-w-[220px] space-y-2" data-testid="mock-exam-review-card">
-                    <p className="font-semibold text-deep-navy">{t('workspace.examReview.cardTitle')}</p>
-                    <p className="text-xs text-immigo-gray-600">{t('workspace.examReview.cardDescription')}</p>
+                  <div className="flex min-w-[220px] items-center gap-2" data-testid="mock-exam-review-card">
+                    <span className="min-w-0 flex-1 truncate font-semibold text-deep-navy">
+                      {t('workspace.examReview.cardTitle')}
+                    </span>
+                    <span aria-hidden="true" className="text-immigo-gray-500">·</span>
                     <button
                       type="button"
                       onClick={() => onOpenExamReview?.(examReviewMatch[1])}
                       disabled={!onOpenExamReview}
-                      className="rounded-lg bg-art-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-art-blue-700 disabled:opacity-60"
+                      aria-describedby={`exam-review-description-${msg.id}`}
+                      className="min-h-11 shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-art-blue-700 underline-offset-2 transition hover:underline disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600"
                     >
                       {t('workspace.examReview.openReview')}
                     </button>
+                    <span id={`exam-review-description-${msg.id}`} className="sr-only">
+                      {t('workspace.examReview.cardDescription')}
+                    </span>
                   </div>
                 ) : msg.role === 'assistant' ? (
                   <div className="flex flex-col gap-1 flex-shrink-0">

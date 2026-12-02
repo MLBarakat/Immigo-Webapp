@@ -8,7 +8,6 @@ import { TranscriptionProvider } from './context/TranscriptionContext';
 import { ConversationProvider } from './context/ConversationContext';
 import { useConversation } from './hooks/useConversation';
 import { ApiClient } from './services/apiClient';
-import { MockExamService } from './services/mockExamService';
 import { ChatPersistenceService } from './services/chatPersistenceService';
 
 import { AuthProvider } from './context/AuthContext';
@@ -31,11 +30,7 @@ import { CenterPanel } from './components/CenterPanel';
 import { CardHost } from './components/cards/CardHost';
 import { RightPanel } from './components/RightPanel';
 import type { LearnerProfileUpdates } from './components/RightPanel';
-import { FeedbackModal } from './components/FeedbackModal';
 import type {
-  MockExamReview,
-  MockExamReviewDecision,
-  MockExamReviewDecisionChoice,
   RecommendationPlanResponse,
 } from './services/apiClient';
 import type { MessageAction, SimulationMode, TestVersion } from './context/conversationContextTypes';
@@ -60,6 +55,7 @@ import { useNotifications } from './hooks/useNotifications';
 import { useVoicePreview } from './hooks/useVoicePreview';
 import { useCardCoordinator } from './hooks/useCardCoordinator';
 import { useDailyBrief } from './hooks/useDailyBrief';
+import { useInterviewReport } from './hooks/useInterviewReport';
 import { setPreferredInputDeviceId, setPreferredOutputDeviceId } from './utils/audioUtils';
 import { analytics } from './analytics';
 import { normalizeAppLanguage } from './i18n';
@@ -185,19 +181,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     engineMode: manager.dailyPlanResponse?.engineMode
       ?? (dailyBrief.payload?.engineMode ?? 'unknown'),
     dailyPlan: dailyBrief.payload,
-    postExamId: null,
+    postExamId: manager.postExamId,
   });
-  const [activeExamReviewId, setActiveExamReviewId] = useState<string | null>(null);
-  const [examReviewCache, setExamReviewCache] = useState<Record<string, MockExamReview>>({});
-  const [examReviewDecisionCache, setExamReviewDecisionCache] = useState<Record<string, MockExamReviewDecision | null>>({});
-  const [examReviewProceededCache, setExamReviewProceededCache] = useState<Record<string, boolean>>({});
-  const [isExamReviewLoading, setIsExamReviewLoading] = useState(false);
-  const [examReviewError, setExamReviewError] = useState<string | null>(null);
-  const [isReviewDecisionSaving, setIsReviewDecisionSaving] = useState(false);
-  const [reviewDecisionError, setReviewDecisionError] = useState<string | null>(null);
-  /** F2: post-report finish_for_now card — shown once per exam, deduplicated by exam ID. */
-  const [showFinishCard, setShowFinishCard] = useState(false);
-  const [finishCardExamId, setFinishCardExamId] = useState<string | null>(null);
   useEffect(() => {
     if (authLoading || !user || questionBankPreferenceOwnerId === user.id) return;
     let storedVersion: string | null = null;
@@ -303,56 +288,11 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   }, [manager.dailySessionSettings]);
   const managerInitError = (manager as { initError?: string | null }).initError ?? null;
 
-  const openExamReview = async (examId: string) => {
-    setActiveExamReviewId(examId);
-    setExamReviewError(null);
-    setReviewDecisionError(null);
-    const cachedReview = examReviewCache[examId];
-    const hasCachedDecision = Object.prototype.hasOwnProperty.call(examReviewDecisionCache, examId);
-    const savedDecision = examReviewDecisionCache[examId] ?? null;
-    if (cachedReview && hasCachedDecision
-      && (savedDecision !== null || examReviewProceededCache[examId] === true)) return;
-    if (!apiClientInstance) {
-      setExamReviewError(tConversation('workspace.examReview.unavailable'));
-      return;
-    }
-    if (!user?.id) {
-      setExamReviewError(tConversation('workspace.examReview.unavailable'));
-      return;
-    }
-    setIsExamReviewLoading(true);
-    try {
-      const [review, decision, hasProceeded] = await Promise.all([
-        cachedReview
-          ? Promise.resolve(cachedReview)
-          : apiClientInstance.getMockExamFeedback(examId, currentLanguageCode),
-        hasCachedDecision
-          ? Promise.resolve(savedDecision)
-          : MockExamService.getReviewDecision(user.id, examId),
-        savedDecision
-          ? Promise.resolve(false)
-          : MockExamService.hasUserProceededAfterExam(user.id, examId),
-      ]);
-      if (!cachedReview) setExamReviewCache(previous => ({ ...previous, [examId]: review }));
-      setExamReviewDecisionCache(previous => ({ ...previous, [examId]: decision }));
-      if (!decision) {
-        setExamReviewProceededCache(previous => ({ ...previous, [examId]: hasProceeded }));
-      }
-
-      } catch (error) {
-        logger.warn('Could not generate mock exam feedback.', { examId, error: String(error) });
-        setExamReviewError(tConversation('workspace.examReview.loadFailed'));
-      } finally {
-      setIsExamReviewLoading(false);
-    }
-  };
-
   const startStandardInterview = async (action: 'new' | 'resume' = 'new') => {
     try {
       const started = await manager.startStandardInterview(action);
       if (started) {
         setSimulationMode('standard');
-        setActiveExamReviewId(null);
       }
       return started;
     } catch (error) {
@@ -367,8 +307,49 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     const changed = await manager.changeMode(mode);
     if (!changed) return false;
     setSimulationMode(mode);
-    setActiveExamReviewId(null);
     return true;
+  };
+
+  const interviewReport = useInterviewReport({
+    userId: user?.id ?? null,
+    language: currentLanguageCode,
+    apiClient: apiClientInstance,
+    t: tConversation,
+    onContinueWithGoal: continueWithGoal,
+    onStartNewInterview: () => startStandardInterview('new'),
+    onGoalRefresh: async goal => {
+      await updateUserSettings({ learning_goal: goal });
+    },
+  });
+  const { getReport, load: loadInterviewReport } = interviewReport;
+  const activeReportId = coordinator.state.activeReportExamId;
+  const activeReportView = getReport(activeReportId ?? '');
+  const reportTriggerRef = useRef<HTMLElement | null>(null);
+  const previousReportIdRef = useRef(activeReportId);
+
+  useEffect(() => {
+    if (activeReportId) void loadInterviewReport(activeReportId);
+  }, [activeReportId, loadInterviewReport]);
+
+  useEffect(() => {
+    if (previousReportIdRef.current && !activeReportId) {
+      const trigger = reportTriggerRef.current;
+      if (trigger?.isConnected) trigger.focus();
+      else document.querySelector<HTMLElement>('[data-testid="centerpanel-input"]')?.focus();
+      reportTriggerRef.current = null;
+    }
+    previousReportIdRef.current = activeReportId;
+  }, [activeReportId]);
+
+  const requestExamReview = (examId: string) => {
+    const activeElement = document.activeElement;
+    reportTriggerRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+    analytics.track('card_action', { card_type: 'interview_report', action: 'open' });
+    coordinator.send({ kind: 'report_requested', examId });
+  };
+
+  const closeExamReview = (examId: string) => {
+    coordinator.send({ kind: 'report_closed', examId });
   };
 
   const handleFocusOnboardingSubmit = async (selection: FocusAreaSelection) => {
@@ -387,93 +368,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       logger.warn('The focus choice started the first question, but the account goal could not be refreshed in memory.', {
         error: String(error),
       });
-    }
-  };
-
-  const saveExamReviewDecision = async (
-    choice: MockExamReviewDecisionChoice,
-    note: string | null,
-  ): Promise<MockExamReviewDecision | null> => {
-    if (!activeExamReviewId || !user?.id) {
-      setReviewDecisionError(tConversation('workspace.examReview.saveFailed'));
-      return null;
-    }
-    setIsReviewDecisionSaving(true);
-    setReviewDecisionError(null);
-    try {
-      const result = await MockExamService.recordReviewDecision(
-        user.id,
-        activeExamReviewId,
-        choice,
-        note,
-      );
-      setExamReviewDecisionCache(previous => ({
-        ...previous,
-        [activeExamReviewId]: result.decision,
-      }));
-      if (
-        (result.decision.choice === 'practice' || result.decision.choice === 'study')
-        && result.decision.note
-      ) {
-        try {
-          await updateUserSettings({ learning_goal: result.decision.note });
-        } catch (error) {
-          logger.warn('The saved interview decision could not refresh account settings in memory.', {
-            examId: activeExamReviewId,
-            error: String(error),
-          });
-          setReviewDecisionError(tConversation('workspace.examReview.goalRefreshFailed'));
-        }
-      }
-      if (!result.wasCreated && (result.decision.choice !== choice || result.decision.note !== note)) {
-        setReviewDecisionError(tConversation('workspace.examReview.alreadyDecided'));
-      }
-      // F2: after a successful finish_for_now, show the post-report card so the
-      // learner can start the recommended learning path. Deduplicated by exam ID.
-      if (result.decision.choice === 'finish_for_now' && result.wasCreated) {
-        setFinishCardExamId(activeExamReviewId);
-        setShowFinishCard(true);
-      }
-      if (result.wasCreated) {
-        const recommendedChoice = examReviewCache[activeExamReviewId]?.feedback.recommendedChoice;
-        if (recommendedChoice) {
-          void MockExamService.recordRecommendationEventForDecision(
-            user.id,
-            result.decision.choice,
-            recommendedChoice,
-          );
-        }
-      }
-      return result.decision;
-    } catch (error) {
-      logger.error('Could not save the Standard Interview decision.', undefined, {
-        examId: activeExamReviewId,
-        error: String(error),
-      });
-      setReviewDecisionError(tConversation('workspace.examReview.saveFailed'));
-      return null;
-    } finally {
-      setIsReviewDecisionSaving(false);
-    }
-  };
-
-  const continueWithReviewDecision = async (decision: MockExamReviewDecision): Promise<boolean> => {
-    try {
-      if (decision.choice === 'practice' || decision.choice === 'study') {
-        if (!decision.note) return false;
-        return await continueWithGoal(decision.note, decision.choice);
-      }
-      if (decision.choice === 'new_interview') {
-        return await startStandardInterview('new');
-      }
-      return false;
-    } catch (error) {
-      logger.error('Could not continue with the saved interview decision.', undefined, {
-        examId: activeExamReviewId,
-        choice: decision.choice,
-        error: String(error),
-      });
-      return false;
     }
   };
 
@@ -516,32 +410,11 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     try {
       const started = await manager.chooseWelcomeAction(action.examAction, messageId);
       if (started) {
-        setActiveExamReviewId(null);
+        if (activeReportId) closeExamReview(activeReportId);
         setSimulationMode('standard');
       }
     } catch (error) {
       logger.error('Could not start the Standard Interview from the welcome card.', undefined, { error: String(error) });
-    }
-  };
-
-  /** F2: start the recommended learning path from the post-report finish_for_now card. */
-  const continueFinishCard = async () => {
-    if (!activeExamReviewId || !user?.id) return;
-    const review = examReviewCache[activeExamReviewId];
-    if (!review?.feedback?.recommendedMode) return;
-    const suggested = review.suggestedFocus ?? [];
-    const mode = review.feedback.recommendedMode;
-    const focusIds = suggested.map(item => item.id);
-    const allFocusAreas = suggested.length === 0;
-    setSimulationMode(mode);
-    const started = await manager.startSession(true, false);
-    if (started) {
-      await manager.submitFocusOnboarding({ selectedIds: focusIds, allFocusAreas });
-    }
-    if (started) {
-      setShowFinishCard(false);
-      setFinishCardExamId(null);
-      setActiveExamReviewId(null);
     }
   };
 
@@ -583,8 +456,14 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       onRetryResumeLookup={() => { void manager.refreshStandardInterviewLookup(); }}
       onDismissDailyBrief={dismissDailyBrief}
       onDismissResume={dismissResumeInterview}
+      report={activeReportView}
+      onCloseReport={closeExamReview}
+      onSaveReportDecision={interviewReport.saveDecision}
+      onContinueReportDecision={interviewReport.continueDecision}
+      onRetryReport={examId => { void interviewReport.load(examId); }}
     />
   );
+  const reportSheetVisible = coordinator.cards.sheet?.type === 'interview_report';
   const visibleDailyBriefId = coordinator.cards.banner?.type === 'daily_brief'
     ? coordinator.cards.banner.id
     : null;
@@ -602,7 +481,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   const handleSimulationModeChange = (mode: SimulationMode): void => {
     if (mode === simulationMode) return;
     setSimulationMode(mode);
-    setActiveExamReviewId(null);
+    if (activeReportId) closeExamReview(activeReportId);
     // Controls is the persistent way to change modes: keep preferred_mode in
     // sync so the next daily session seeds from the learner's latest choice.
     void updateUserSettings({ preferred_mode: mode }).catch(error => {
@@ -1133,9 +1012,9 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           learningGoal={userSettings.learning_goal}
           testVersion={testVersion}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
-          onOpenExamReview={openExamReview}
-          bannerCard={cardHost}
-          sheetCard={null}
+          onOpenExamReview={requestExamReview}
+          bannerCard={reportSheetVisible ? null : cardHost}
+          sheetCard={reportSheetVisible ? cardHost : null}
               onMessageAction={handleWelcomeAction}
               onDismissMessageAction={(messageId, action) => {
                 void manager.dismissRecommendedAction(messageId, action);
@@ -1213,54 +1092,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           </button>
         </nav>
         <Footer />
-        <FeedbackModal
-          key={activeExamReviewId ?? 'no-exam-review'}
-          isOpen={Boolean(activeExamReviewId)}
-          examId={activeExamReviewId ?? ''}
-          onClose={() => setActiveExamReviewId(null)}
-          isLoading={isExamReviewLoading}
-          review={activeExamReviewId ? examReviewCache[activeExamReviewId] ?? null : null}
-          decision={activeExamReviewId ? examReviewDecisionCache[activeExamReviewId] ?? null : null}
-          showNextStep={!activeExamReviewId
-            || Boolean(examReviewDecisionCache[activeExamReviewId])
-            || examReviewProceededCache[activeExamReviewId] !== true}
-          decisionSaving={isReviewDecisionSaving}
-          decisionError={reviewDecisionError}
-          error={examReviewError}
-          onSaveDecision={saveExamReviewDecision}
-          onContinueDecision={continueWithReviewDecision}
-          onRetry={() => { if (activeExamReviewId) void openExamReview(activeExamReviewId); }}
-        />
-        {showFinishCard && finishCardExamId === activeExamReviewId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl max-w-md w-full p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                {tConversation('workspace.examReview.cardTitle')}
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                {tConversation('workspace.examReview.finishCardDescription', {
-                  mode: examReviewCache[activeExamReviewId!]?.feedback?.recommendedMode === 'practice'
-                    ? tConversation('workspace.right.practice.label')
-                    : tConversation('workspace.right.study.label'),
-                })}
-              </p>
-              <button
-                type="button"
-                onClick={continueFinishCard}
-                className="w-full btn-primary"
-              >
-                {tConversation('workspace.examReview.startRecommendedPath')}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setShowFinishCard(false); setFinishCardExamId(null); }}
-                className="w-full mt-2 btn-secondary"
-              >
-                {tConversation('workspace.examReview.maybeLater')}
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     );
   }
@@ -1383,9 +1214,9 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           learningGoal={userSettings.learning_goal}
           testVersion={testVersion}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
-          onOpenExamReview={openExamReview}
-          bannerCard={cardHost}
-          sheetCard={null}
+          onOpenExamReview={requestExamReview}
+          bannerCard={reportSheetVisible ? null : cardHost}
+          sheetCard={reportSheetVisible ? cardHost : null}
           onMessageAction={handleWelcomeAction}
           onDismissMessageAction={(messageId, action) => {
             void manager.dismissRecommendedAction(messageId, action);
@@ -1436,24 +1267,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
 
       <Footer />
 
-      <FeedbackModal
-        key={activeExamReviewId ?? 'no-exam-review'}
-        isOpen={Boolean(activeExamReviewId)}
-        examId={activeExamReviewId ?? ''}
-        onClose={() => setActiveExamReviewId(null)}
-        isLoading={isExamReviewLoading}
-        review={activeExamReviewId ? examReviewCache[activeExamReviewId] ?? null : null}
-        decision={activeExamReviewId ? examReviewDecisionCache[activeExamReviewId] ?? null : null}
-        showNextStep={!activeExamReviewId
-          || Boolean(examReviewDecisionCache[activeExamReviewId])
-          || examReviewProceededCache[activeExamReviewId] !== true}
-        decisionSaving={isReviewDecisionSaving}
-        decisionError={reviewDecisionError}
-        error={examReviewError}
-        onSaveDecision={saveExamReviewDecision}
-        onContinueDecision={continueWithReviewDecision}
-        onRetry={() => { if (activeExamReviewId) void openExamReview(activeExamReviewId); }}
-      />
     </div>
   );
 }

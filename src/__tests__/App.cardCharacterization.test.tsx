@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   authValue: null as unknown,
   manager: null as unknown,
   isDesktop: true,
-  useAuth: vi.fn(),
   getReview: vi.fn(),
   getReviewDecision: vi.fn(),
   hasProceeded: vi.fn(),
@@ -18,12 +17,13 @@ const mocks = vi.hoisted(() => ({
   changeMode: vi.fn(),
   startStandardInterview: vi.fn(),
   startSession: vi.fn(),
+  translate: (key: string) => key,
 }));
 
 vi.mock('aws-amplify', () => ({ Amplify: { configure: vi.fn() } }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: mocks.translate,
     i18n: { language: 'en-US', changeLanguage: vi.fn() },
   }),
 }));
@@ -90,59 +90,22 @@ vi.mock('../utils/audioUtils', () => ({
 vi.mock('../components/CenterPanel', async () => {
   const ReactModule = await import('react');
   return {
-    CenterPanel: ({ onOpenExamReview }: { onOpenExamReview: (examId: string) => void }) =>
+    CenterPanel: ({
+      onOpenExamReview,
+      sheetCard,
+    }: {
+      onOpenExamReview: (examId: string) => void;
+      sheetCard?: React.ReactNode;
+    }) => ReactModule.createElement(
+      'div',
+      null,
       ReactModule.createElement(
         'button',
         { type: 'button', onClick: () => onOpenExamReview('exam-1') },
         'open exam report',
       ),
-  };
-});
-vi.mock('../components/FeedbackModal', async () => {
-  const ReactModule = await import('react');
-  return {
-    FeedbackModal: (props: {
-      isOpen: boolean;
-      showNextStep: boolean;
-      decisionError: string | null;
-      onSaveDecision: (choice: string, note: string | null) => Promise<unknown>;
-      onContinueDecision: (decision: { choice: string; note: string | null; decidedAt: string }) => Promise<boolean>;
-    }) => props.isOpen
-      ? ReactModule.createElement('section', null,
-        ReactModule.createElement('span', { 'data-testid': 'next-step-visible' }, String(props.showNextStep)),
-        ReactModule.createElement('span', { 'data-testid': 'decision-error' }, props.decisionError ?? ''),
-        ReactModule.createElement('button', {
-          type: 'button',
-          'data-testid': 'save-finish',
-          onClick: () => { void props.onSaveDecision('finish_for_now', null); },
-        }, 'save finish'),
-        ReactModule.createElement('button', {
-          type: 'button',
-          'data-testid': 'continue-practice',
-          onClick: () => { void props.onContinueDecision({ choice: 'practice', note: 'Symbols', decidedAt: '2026-12-01T00:00:00Z' }); },
-        }, 'continue practice'),
-        ReactModule.createElement('button', {
-          type: 'button',
-          'data-testid': 'continue-study',
-          onClick: () => { void props.onContinueDecision({ choice: 'study', note: 'Symbols', decidedAt: '2026-12-01T00:00:00Z' }); },
-        }, 'continue study'),
-        ReactModule.createElement('button', {
-          type: 'button',
-          'data-testid': 'continue-new-interview',
-          onClick: () => { void props.onContinueDecision({ choice: 'new_interview', note: null, decidedAt: '2026-12-01T00:00:00Z' }); },
-        }, 'continue new interview'),
-        ReactModule.createElement('button', {
-          type: 'button',
-          'data-testid': 'continue-finish',
-          onClick: () => { void props.onContinueDecision({ choice: 'finish_for_now', note: null, decidedAt: '2026-12-01T00:00:00Z' }); },
-        }, 'continue finish'),
-        ReactModule.createElement('button', {
-          type: 'button',
-          'data-testid': 'continue-review',
-          onClick: () => { void props.onContinueDecision({ choice: 'review_answers', note: null, decidedAt: '2026-12-01T00:00:00Z' }); },
-        }, 'continue review'),
-      )
-      : null,
+      sheetCard,
+    ),
   };
 });
 vi.mock('../components/Header', () => ({ Header: () => null }));
@@ -251,8 +214,8 @@ function makeManager() {
   return manager;
 }
 
-function setupApp(isDesktop = true) {
-  mocks.isDesktop = isDesktop;
+function setupApp() {
+  mocks.isDesktop = true;
   mocks.authValue = {
     user: { id: 'user-1', email: 'learner@example.test' },
     profile: null,
@@ -283,14 +246,11 @@ function setupApp(isDesktop = true) {
   };
   const manager = makeManager();
   mocks.manager = manager;
-  render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'open exam report' }));
-  return manager;
+  const view = render(<App />);
+  return { manager, rerender: view.rerender };
 }
 
 beforeEach(() => {
-  mocks.isDesktop = true;
-  mocks.useAuth.mockImplementation(() => mocks.authValue);
   mocks.getReview.mockResolvedValue(review);
   mocks.getReviewDecision.mockResolvedValue(null);
   mocks.hasProceeded.mockResolvedValue(true);
@@ -308,135 +268,37 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  localStorage.clear();
 });
 
-describe('App interview-report characterization', () => {
-  it('uses the cached report, decision, and proceeded state when the marker is opened again', async () => {
-    setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-    expect(screen.getByTestId('next-step-visible').textContent).toBe('false');
+describe('App interview-report integration', () => {
+  it('auto-opens once after assistant audio settles and does not reopen the same exam', async () => {
+    const { manager, rerender } = setupApp();
+    manager.appStatus = 'speaking';
+    manager.postExamId = 'exam-1';
+    rerender(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'open exam report' }));
+    expect(screen.queryByTestId('interview-report-card')).toBeNull();
 
+    manager.appStatus = 'idle';
+    rerender(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('interview-report-card')).toBeDefined();
+    });
     expect(mocks.getReview).toHaveBeenCalledOnce();
     expect(mocks.getReviewDecision).toHaveBeenCalledOnce();
-    expect(mocks.hasProceeded).toHaveBeenCalledOnce();
-  });
 
-  it('keeps the next-step choices available when the learner has not proceeded', async () => {
-    mocks.hasProceeded.mockResolvedValue(false);
-    setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-
-    expect(screen.getByTestId('next-step-visible').textContent).toBe('true');
-  });
-
-  it('short-circuits from a cached saved decision without checking proceeded state', async () => {
-    mocks.getReviewDecision.mockResolvedValue({
-      choice: 'study',
-      note: 'Symbols',
-      decidedAt: '2026-12-01T00:00:00Z',
+    fireEvent.click(screen.getByRole('button', { name: 'workspace.examReview.close' }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('interview-report-card')).toBeNull();
     });
-    setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-    expect(mocks.getReviewDecision).toHaveBeenCalledOnce();
-    expect(mocks.hasProceeded).toHaveBeenCalledOnce();
 
-    fireEvent.click(screen.getByRole('button', { name: 'open exam report' }));
+    manager.postExamId = null;
+    rerender(<App />);
+    manager.postExamId = 'exam-1';
+    rerender(<App />);
 
-    expect(mocks.getReview).toHaveBeenCalledOnce();
-    expect(mocks.getReviewDecision).toHaveBeenCalledOnce();
-    expect(mocks.hasProceeded).toHaveBeenCalledOnce();
-  });
-
-  it('rechecks proceeded state when a cached review has no saved decision and the learner has not proceeded', async () => {
-    mocks.hasProceeded.mockResolvedValue(false);
-    setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-
-    fireEvent.click(screen.getByRole('button', { name: 'open exam report' }));
-
-    await waitFor(() => expect(mocks.hasProceeded).toHaveBeenCalledTimes(2));
-    expect(mocks.getReview).toHaveBeenCalledOnce();
-    expect(mocks.getReviewDecision).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    { layout: 'mobile', isDesktop: false, finishPromptVisible: true },
-    { layout: 'desktop', isDesktop: true, finishPromptVisible: false },
-  ])('shows the legacy finish prompt only in the $layout tree', async ({ isDesktop, finishPromptVisible }) => {
-    setupApp(isDesktop);
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-
-    fireEvent.click(screen.getByTestId('save-finish'));
-
-    await waitFor(() => expect(mocks.recordDecision).toHaveBeenCalledOnce());
-    expect(mocks.recordRecommendationEvent).toHaveBeenCalledOnce();
-    expect(mocks.recordRecommendationEvent).toHaveBeenCalledWith('user-1', 'finish_for_now', 'practice');
-    expect(screen.queryByText('workspace.examReview.startRecommendedPath') !== null).toBe(finishPromptVisible);
-  });
-
-  it('keeps an existing decision authoritative and reports a conflicting save without recording an event', async () => {
-    mocks.recordDecision.mockResolvedValue({
-      wasCreated: false,
-      decision: { choice: 'study', note: 'Symbols', decidedAt: '2026-12-01T00:00:00Z' },
-    });
-    setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-
-    fireEvent.click(screen.getByTestId('save-finish'));
-
-    await waitFor(() => expect(screen.getByTestId('decision-error').textContent).toBe('workspace.examReview.alreadyDecided'));
-    expect(mocks.recordRecommendationEvent).not.toHaveBeenCalled();
-  });
-
-  it('does not record a recommendation event for an already-saved matching decision', async () => {
-    mocks.recordDecision.mockResolvedValue({
-      wasCreated: false,
-      decision: { choice: 'finish_for_now', note: null, decidedAt: '2026-12-01T00:00:00Z' },
-    });
-    setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-
-    fireEvent.click(screen.getByTestId('save-finish'));
-
-    await waitFor(() => expect(mocks.recordDecision).toHaveBeenCalledOnce());
-    expect(screen.getByTestId('decision-error').textContent).toBe('');
-    expect(mocks.recordRecommendationEvent).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    { action: 'continue-practice', mode: 'practice' },
-    { action: 'continue-study', mode: 'study' },
-  ])('continues a saved $mode choice through the shared mode handler', async ({ action, mode }) => {
-    setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-
-    fireEvent.click(screen.getByTestId(action));
-
-    await waitFor(() => expect(mocks.changeMode).toHaveBeenCalledWith(mode));
-  });
-
-  it('starts a new Standard Interview only for the new-interview decision', async () => {
-    setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-
-    fireEvent.click(screen.getByTestId('continue-new-interview'));
-
-    await waitFor(() => expect(mocks.startStandardInterview).toHaveBeenCalledWith('new'));
-    expect(mocks.changeMode).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    { action: 'continue-finish', choice: 'finish-for-now' },
-    { action: 'continue-review', choice: 'review-answers' },
-  ])('does not start a session for the $choice decision', async ({ action }) => {
-    const manager = setupApp();
-    await waitFor(() => expect(mocks.getReview).toHaveBeenCalledOnce());
-
-    fireEvent.click(screen.getByTestId(action));
-
-    await waitFor(() => expect(manager.startStandardInterview).not.toHaveBeenCalled());
-    expect(manager.changeMode).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('interview-report-card')).toBeNull();
   });
 });

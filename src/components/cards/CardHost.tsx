@@ -1,7 +1,10 @@
 import type { ResolvedCards } from '../../utils/cards/cardTypes';
 import type { RecommendationMessageAction } from '../../context/conversationContextTypes';
+import type { InterviewReportView } from '../../hooks/useInterviewReport';
+import type { MockExamReviewDecision, MockExamReviewDecisionChoice } from '../../services/apiClient';
 import { DailyBriefCard } from './DailyBriefCard';
 import { ResumeInterviewCard } from './ResumeInterviewCard';
+import { InterviewReportCard } from './InterviewReportCard';
 
 interface CardHostProps {
   cards: ResolvedCards;
@@ -13,10 +16,41 @@ interface CardHostProps {
   onRetryResumeLookup: () => void;
   onDismissDailyBrief: () => void;
   onDismissResume: () => void;
+  report: InterviewReportView;
+  onCloseReport: (examId: string) => void;
+  onSaveReportDecision: (
+    examId: string,
+    choice: MockExamReviewDecisionChoice,
+    note: string | null,
+  ) => Promise<MockExamReviewDecision | null>;
+  onContinueReportDecision: (
+    examId: string,
+    decision: MockExamReviewDecision,
+  ) => Promise<boolean>;
+  onRetryReport: (examId: string) => void;
 }
 
 export function CardHost(props: CardHostProps): JSX.Element | null {
   const { cards } = props;
+  if (cards.sheet?.type === 'interview_report') {
+    const examId = cards.sheet.payload.examId;
+    return (
+      <InterviewReportCard
+        examId={examId}
+        onClose={() => props.onCloseReport(examId)}
+        isLoading={props.report.isLoading}
+        review={props.report.review}
+        error={props.report.error}
+        decision={props.report.decision}
+        showNextStep={props.report.showNextStep}
+        decisionSaving={props.report.decisionSaving}
+        decisionError={props.report.decisionError}
+        onSaveDecision={(choice, note) => props.onSaveReportDecision(examId, choice, note)}
+        onContinueDecision={decision => props.onContinueReportDecision(examId, decision)}
+        onRetry={() => props.onRetryReport(examId)}
+      />
+    );
+  }
   if (!cards.banner) return null;
 
   switch (cards.banner.type) {

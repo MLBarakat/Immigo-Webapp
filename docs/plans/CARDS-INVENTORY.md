@@ -12,7 +12,7 @@ files are changed in this inventory.
 | `FocusOnboardingCard` | Blocking Practice/Study focus gate | Retain | Keep; it suppresses banner cards while pending. |
 | `[[MOCK_EXAM_REVIEW:id]]` history marker | Persisted assistant message opens the report | Retain data; restyle row (PR-C2) | Preserve persistence and `data-testid="mock-exam-review-card"`; make it the reload path to the report sheet. |
 | `FeedbackModal` | Structured report, question outcomes, saved decision, focus selection and continuation | Migrate, then retire (PR-C2) | Move behavior into `useInterviewReport` and `InterviewReportCard`; migrate its tests before deleting the modal. |
-| Mobile `showFinishCard` overlay | Follow-up prompt after `finish_for_now`; only present in the mobile tree | Retire (PR-C2) | Save and close with inline confirmation (D-2); do not port its start-path behavior. |
+| Mobile `showFinishCard` overlay | Follow-up prompt after `finish_for_now`; only present in the mobile tree | Retire (PR-C2) | A successful `finish_for_now` save closes the report automatically; do not show inline confirmation or port its start-path behavior (D-2). |
 | App-level exam-review caches and handlers | Cached report/decision/proceeded state; immutable decision save; choice-specific continuation; recommendation event on newly created decisions | Move (PR-C2) | Move behavior into `useInterviewReport` without changing persistence or service contracts. |
 | `ProgressActivityCard` | Ephemeral `presentation: 'progress'` activity; silent and not persisted | Retain; out of scope | Keep outside the workspace-card migration. |
 | Right-panel recommendation progress | Compact view of validated server-plan facts | Retain | Keep as the supporting view; the Daily Brief becomes the primary daily surface. |
@@ -38,7 +38,7 @@ failure behavior.
 | Onboarding pending and handoff replay precedence | `src/hooks/__tests__/useConversation.test.tsx` — onboarding suppression and persisted-handoff tests |
 | Resume copy and actions; lookup failure/retry | `src/hooks/__tests__/useConversation.test.tsx` — unfinished Standard Interview banner and lookup-failure tests |
 | RightPanel cancel/resume/start-new/error choices | `src/components/__tests__/RightPanel.test.tsx` — PR-C0 unfinished-interview dialog tests |
-| Structured report UI and decision controls | `src/components/__tests__/FeedbackModal.test.tsx` |
+| Structured report UI and decision controls | `src/components/cards/__tests__/InterviewReportCard.test.tsx`, `src/hooks/__tests__/useInterviewReport.test.tsx` |
 
 ## Owner defaults applied for PR-C0
 

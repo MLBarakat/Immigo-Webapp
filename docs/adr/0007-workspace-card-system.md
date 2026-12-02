@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for staged implementation. F-04/F-17 spec deltas are included in PR-C1 for owner approval.
+Accepted for staged implementation. F-04/F-17/F-19 spec deltas are approved for staged implementation.
 
 ## Context
 
@@ -18,6 +18,8 @@ The returning-learner welcome effect in `useConversation` combined onboarding-ha
 - Record Daily Brief recommendation events with the existing `welcome_banner` surface and actual snapshot/action identifiers. A missing snapshot produces no event.
 - Keep card actions routed through existing application and recommendation handlers. Cards do not add chat messages, initiate recommendation-plan generation, or request microphone access.
 - Leave Interview Briefing out of Release 1. The Interview Report card and finish-for-now behavior are staged for PR-C2; F-19 remains `active` in PR-C1 and is promoted in PR-C3.
+- Present the Interview Report in the shared sheet slot. A live completion opens it once per exam after assistant audio settles; the persisted marker row remains the manual reopen path after reload. Report decisions stay immutable and use the existing services.
+- `finish_for_now` saves the decision and closes the report automatically; there is no inline confirmation or second prompt.
 
 ## Owner defaults applied
 
@@ -30,12 +32,14 @@ The returning-learner welcome effect in `useConversation` combined onboarding-ha
 | D-5 | The Daily Brief may appear when earlier messages exist. |
 | D-6 | F-19 is `active` in PR-C1 and is promoted to `protected` in PR-C3. |
 
+The D-2 default was explicitly selected for PR-C2: automatically close after a successful save, with no confirmation prompt. D-3 is applied as stated above.
+
 ## Consequences
 
 - Existing history remains unchanged; the Daily Brief and Resume are not conversation messages.
 - Existing plan and transcript APIs, database schema, and runtime dependencies remain unchanged.
 - Day-state is browser-local and account-scoped; a different device does not share the presentation marker.
-- Report presentation and decisions are implemented in PR-C2 without changing the card coordinator's API or introducing a second report surface.
+- Report presentation and decisions use the shared sheet without changing the card coordinator's API, `/transcript` or `/recommendations` contracts, or database schema.
 
 ## Alternatives considered
 

@@ -1,0 +1,39 @@
+{
+  "generatedOnPlatform": "win32",
+  "projectType": "webapp",
+  "setup": [],
+  "assertions": [
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "npm",
+      "args": ["test"],
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 900
+    },
+    {
+      "name": "typescript-build-check",
+      "kind": "process",
+      "command": "npx",
+      "args": ["tsc", "-p", "tsconfig.build.json", "--noEmit"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "dev-server-serves-home",
+      "kind": "http-probe",
+      "startCommand": "node",
+      "startArgs": [
+        "--input-type=module",
+        "-e",
+        "import { createServer } from 'vite'; const server = await createServer({ cacheDir: '.tsupgrader/runtime-validation/vite-cache-probe', server: { host: '127.0.0.1', port: 4175, strictPort: true } }); await server.listen();"
+      ],
+      "url": "http://127.0.0.1:4175/",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    }
+  ]
+}

@@ -93,6 +93,28 @@ describe('ConversationHistory', () => {
     );
   });
 
+  it('renders the persisted Interview Report marker as a compact open row', () => {
+    const onOpenExamReview = vi.fn();
+    const examId = '11111111-2222-3333-4444-555555555555';
+    render(
+      <ConversationHistory
+        messages={[{
+          ...message('report', '2025-01-01T12:00:00.000Z'),
+          content: `[[MOCK_EXAM_REVIEW:${examId}]]`,
+        }]}
+        displayUser={displayUser}
+        interimTranscript=""
+        onOpenExamReview={onOpenExamReview}
+      />
+    );
+
+    expect(screen.getByTestId('mock-exam-review-card').className).toContain('items-center');
+    expect(screen.getByText('Your Interview Report is ready')).toBeTruthy();
+    expect(screen.getByText('See your score, review each answer, and choose one next step.').className).toContain('sr-only');
+    fireEvent.click(screen.getByRole('button', { name: 'Review this exam' }));
+    expect(onOpenExamReview).toHaveBeenCalledWith(examId);
+  });
+
   it('PLAN-REC-01 PR-Ia lets the learner dismiss a recommended action', () => {
     const onDismissMessageAction = vi.fn();
     const action = {

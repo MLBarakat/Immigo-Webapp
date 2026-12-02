@@ -1209,10 +1209,45 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     await waitFor(() => {
       expect(result.current.conversationHistory).toHaveLength(2);
     });
+
     expect(result.current.conversationHistory.map(message => message.id)).toEqual([
       'db-user-1',
       'db-assistant-1',
     ]);
+  });
+
+  it('restores a report marker without signaling a live completion', async () => {
+    const marker = {
+      id: 'report-marker',
+      session_id: 'session-cache',
+      user_id: 'user-cache',
+      role: 'assistant' as const,
+      content: '[[MOCK_EXAM_REVIEW:11111111-2222-3333-4444-555555555555]]',
+      audio_url: null,
+      created_at: '2026-10-26T18:00:00.000Z',
+    };
+    vi.mocked(ChatPersistenceService.loadRecentMessages).mockResolvedValueOnce({
+      messages: [marker],
+      hasMore: false,
+      oldestCursor: marker.created_at,
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    const { result } = renderHook(
+      () => useConversation({ apiClient: null, userId: 'user-cache' }),
+      { wrapper },
+    );
+
+    await waitFor(() => {
+      expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+        type: 'LOAD_HISTORICAL_MESSAGES',
+      }));
+    });
+    expect(result.current.postExamId).toBeNull();
   });
 
   it('fetches the daily plan only once when StrictMode double-mounts the effect', async () => {

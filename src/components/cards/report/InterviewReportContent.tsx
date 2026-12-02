@@ -1,0 +1,287 @@
+import { useEffect, useRef, useState } from 'react';
+import { Loader2, Sparkles, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import {
+  MAX_FOCUS_CATEGORIES,
+  serializeLearningGoal,
+} from '../../../constants/focusCategories';
+import type { FocusAreaSelection } from '../../FocusAreaCombobox';
+import type {
+  MockExamReview,
+  MockExamReviewDecision,
+  MockExamReviewDecisionChoice,
+} from '../../../services/apiClient';
+import { ReportDecision } from './ReportDecision';
+import { ReportOutcomes } from './ReportOutcomes';
+import { ReportScorecard } from './ReportScorecard';
+import { ReportStrengths } from './ReportStrengths';
+import { ReportSummary } from './ReportSummary';
+
+export interface InterviewReportContentProps {
+  examId: string;
+  onClose: () => void;
+  isLoading: boolean;
+  review: MockExamReview | null;
+  error: string | null;
+  decision: MockExamReviewDecision | null;
+  showNextStep?: boolean;
+  decisionSaving: boolean;
+  decisionError: string | null;
+  onSaveDecision: (
+    choice: MockExamReviewDecisionChoice,
+    note: string | null,
+  ) => Promise<MockExamReviewDecision | null>;
+  onContinueDecision: (decision: MockExamReviewDecision) => Promise<boolean>;
+  onRetry: () => void;
+  onCardAction?: (action: string) => void;
+  onCardError?: (stage: 'load' | 'save' | 'continue') => void;
+  onQuestionExpand?: () => void;
+}
+
+export function InterviewReportContent({
+  examId,
+  onClose,
+  isLoading,
+  review,
+  error,
+  decision,
+  showNextStep = true,
+  decisionSaving,
+  decisionError,
+  onSaveDecision,
+  onContinueDecision,
+  onRetry,
+  onCardAction,
+  onCardError,
+  onQuestionExpand,
+}: InterviewReportContentProps): JSX.Element {
+  const { t, i18n } = useTranslation('conversation');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [pendingChoice, setPendingChoice] = useState<MockExamReviewDecisionChoice | null>(null);
+  const [selectedFocusIds, setSelectedFocusIds] = useState<string[]>([]);
+  const [allFocusAreas, setAllFocusAreas] = useState(true);
+  const [locallySavedDecision, setLocallySavedDecision] = useState<MockExamReviewDecision | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [continuing, setContinuing] = useState(false);
+  const [continueError, setContinueError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const currentDecision = decision ?? locallySavedDecision;
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  const resetFocusForm = () => {
+    setSelectedFocusIds([]);
+    setAllFocusAreas(true);
+  };
+
+  const close = (afterSave = false) => {
+    if (!afterSave && (saving || decisionSaving || continuing)) return;
+    onCardAction?.('close');
+    setPendingChoice(null);
+    resetFocusForm();
+    setLocalError(null);
+    setContinueError(null);
+    onClose();
+  };
+
+  const choose = (choice: MockExamReviewDecisionChoice) => {
+    setPendingChoice(choice);
+    resetFocusForm();
+    setLocalError(null);
+    setContinueError(null);
+  };
+
+  const handleFocusSelection = (selection: FocusAreaSelection) => {
+    setSelectedFocusIds(selection.selectedIds);
+    setAllFocusAreas(selection.allFocusAreas);
+    if (selection.allFocusAreas) setSelectedFocusIds([]);
+  };
+
+  const applySuggestedFocus = () => {
+    const suggestedIds = (review?.suggestedFocus ?? []).map(item => item.id);
+    if (suggestedIds.length === 0) return;
+    setSelectedFocusIds(suggestedIds.slice(0, MAX_FOCUS_CATEGORIES));
+    setAllFocusAreas(false);
+  };
+
+  const confirmChoiceFor = (choice: MockExamReviewDecisionChoice): string => {
+    switch (choice) {
+      case 'practice':
+        return t('workspace.examReview.confirmChoicePractice');
+      case 'study':
+        return t('workspace.examReview.confirmChoiceStudy');
+      case 'new_interview':
+        return t('workspace.examReview.confirmChoiceNewInterview');
+      case 'finish_for_now':
+        return t('workspace.examReview.confirmChoiceFinishForNow');
+      default:
+        return t('workspace.examReview.confirmChoice');
+    }
+  };
+
+  const continueWithSavedDecision = async (
+    savedDecision: MockExamReviewDecision | null = currentDecision,
+  ): Promise<boolean> => {
+    if (!savedDecision || continuing) return false;
+    setContinuing(true);
+    setContinueError(null);
+    try {
+      const continued = await onContinueDecision(savedDecision);
+      if (!continued) {
+        onCardError?.('continue');
+        setContinueError(t('workspace.examReview.continueFailed'));
+      }
+      return continued;
+    } catch {
+      onCardError?.('continue');
+      setContinueError(t('workspace.examReview.continueFailed'));
+      return false;
+    } finally {
+      setContinuing(false);
+    }
+  };
+
+  const saveChoice = async () => {
+    if (!pendingChoice || saving || decisionSaving) return;
+    const needsGoal = pendingChoice === 'practice' || pendingChoice === 'study';
+    const note = needsGoal
+      ? serializeLearningGoal(
+          selectedFocusIds,
+          '',
+          review?.scorecard.testVersion ?? '2020',
+          allFocusAreas,
+        )
+      : null;
+    if (needsGoal && (!note || note.length > 300)) return;
+
+    setSaving(true);
+    setLocalError(null);
+    onCardAction?.(pendingChoice);
+    try {
+      const saved = await onSaveDecision(pendingChoice, note);
+      if (!saved) {
+        onCardError?.('save');
+        setLocalError(t('workspace.examReview.saveFailed'));
+        return;
+      }
+      setLocallySavedDecision(saved);
+      setPendingChoice(null);
+      resetFocusForm();
+
+      if (saved.choice === 'finish_for_now') {
+        close(true);
+        return;
+      }
+      if (saved.choice === 'practice' || saved.choice === 'study' || saved.choice === 'new_interview') {
+        const continued = await continueWithSavedDecision(saved);
+        if (continued) close(true);
+      }
+    } catch {
+      onCardError?.('save');
+      setLocalError(t('workspace.examReview.saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section
+      tabIndex={-1}
+      role="region"
+      aria-labelledby="exam-review-title"
+      aria-busy={isLoading || decisionSaving || saving || continuing}
+      dir={i18n.language === 'ar-SA' ? 'rtl' : 'ltr'}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && !saving && !decisionSaving && !continuing) close();
+      }}
+      className="flex w-full flex-col rounded-2xl bg-star-white text-start shadow-sm dark:bg-gray-900"
+      data-testid="interview-report-card"
+    >
+      <header className="flex flex-shrink-0 items-center justify-between border-b border-immigo-gray-200 bg-gradient-to-r from-blue-50 to-white p-4 dark:border-gray-700 dark:from-blue-950/40 dark:to-gray-900 sm:p-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-art-blue-100 text-art-blue-700 dark:bg-blue-900/60 dark:text-blue-200">
+            <Sparkles className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2
+              ref={headingRef}
+              id="exam-review-title"
+              tabIndex={-1}
+              className="text-xl font-bold text-deep-navy outline-none dark:text-white sm:text-2xl"
+            >
+              {t('workspace.examReview.title')}
+            </h2>
+            <p className="mt-0.5 text-sm text-immigo-gray-600 dark:text-gray-300">
+              {t('workspace.examReview.subtitle')}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => close()}
+          disabled={saving || decisionSaving}
+          aria-label={t('workspace.examReview.close')}
+          className="ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-immigo-gray-600 transition hover:bg-immigo-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600 dark:text-gray-300 dark:hover:bg-gray-700"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </header>
+
+      <main className="flex-1 space-y-5 p-4 sm:space-y-6 sm:p-7">
+        {isLoading ? (
+          <div className="flex min-h-56 flex-col items-center justify-center text-center text-immigo-gray-600 dark:text-gray-300" role="status">
+            <Loader2 className="mb-4 h-10 w-10 animate-spin text-art-blue-600" aria-hidden="true" />
+            <p className="font-semibold">{t('workspace.examReview.loadingTitle')}</p>
+            <p className="mt-1 text-sm">{t('workspace.examReview.loadingBody')}</p>
+          </div>
+        ) : !review ? (
+          <div className="rounded-2xl border border-art-red-200 bg-art-red-50 p-4 text-sm text-art-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200" role="alert">
+            <p className="font-semibold">{t('workspace.examReview.errorTitle')}</p>
+            <p className="mt-1">{error ?? t('workspace.examReview.loadFailed')}</p>
+            <button type="button" onClick={onRetry} className="mt-3 min-h-11 rounded-xl border border-art-red-300 px-4 py-2 font-semibold hover:bg-art-red-100 dark:border-red-800 dark:hover:bg-red-950/50">
+              {t('workspace.examReview.retry')}
+            </button>
+          </div>
+        ) : (
+          <>
+            <ReportSummary review={review} />
+            <ReportScorecard review={review} />
+            <ReportOutcomes
+              outcomes={review.questionOutcomes}
+              onExpand={onQuestionExpand}
+            />
+            <ReportStrengths feedback={review.feedback} />
+            <ReportDecision
+              examId={examId}
+              review={review}
+              showNextStep={showNextStep}
+              currentDecision={currentDecision}
+              pendingChoice={pendingChoice}
+              selectedFocusIds={selectedFocusIds}
+              allFocusAreas={allFocusAreas}
+              decisionSaving={decisionSaving}
+              decisionError={decisionError}
+              localError={localError}
+              continuing={continuing}
+              continueError={continueError}
+              saving={saving}
+              onChoose={choose}
+              onApplySuggestedFocus={applySuggestedFocus}
+              onFocusSelection={handleFocusSelection}
+              onConfirmChoiceFor={confirmChoiceFor}
+              onSaveChoice={() => { void saveChoice(); }}
+              onContinueWithSavedDecision={() => { void continueWithSavedDecision(); }}
+              onBack={() => {
+                setPendingChoice(null);
+                resetFocusForm();
+                setLocalError(null);
+              }}
+            />
+          </>
+        )}
+      </main>
+    </section>
+  );
+}

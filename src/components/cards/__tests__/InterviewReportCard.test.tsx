@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FeedbackModal } from '../FeedbackModal';
-import type { MockExamReview, MockExamReviewDecision } from '../../services/apiClient';
+import { InterviewReportCard } from '../InterviewReportCard';
+import type { MockExamReview, MockExamReviewDecision } from '../../../services/apiClient';
 
 const review: MockExamReview = {
   report: '# Detailed interview report',
@@ -44,7 +44,6 @@ const makeDecision = (
 });
 
 const makeProps = () => ({
-  isOpen: true,
   examId: 'exam-1',
   onClose: vi.fn(),
   isLoading: false,
@@ -74,9 +73,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('FeedbackModal', () => {
+describe('InterviewReportCard', () => {
   it('renders the structured interview report with recorded score and question outcomes', () => {
-    render(<FeedbackModal {...makeProps()} />);
+    render(<InterviewReportCard {...makeProps()} />);
 
     expect(screen.getByRole('heading', { name: 'Interview Report' })).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Overview' })).toBeDefined();
@@ -97,12 +96,26 @@ describe('FeedbackModal', () => {
     expect(screen.getByText('Good recall of the three branches')).toBeDefined();
   });
 
+  it('falls back to the report when the structured summary is empty', () => {
+    render(
+      <InterviewReportCard
+        {...makeProps()}
+        review={{
+          ...review,
+          feedback: { ...review.feedback, summary: '   ' },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('# Detailed interview report')).toBeDefined();
+  });
+
   it('highlights the engine recommended choice without applying its focus automatically', () => {
     const recommendedReview: MockExamReview = {
       ...review,
       feedback: { ...review.feedback, recommendedChoice: 'study' },
     };
-    render(<FeedbackModal {...makeProps()} review={recommendedReview} showNextStep />);
+    render(<InterviewReportCard {...makeProps()} review={recommendedReview} showNextStep />);
 
     expect(screen.getByText('Recommended for you')).toBeDefined();
     const studyCard = screen.getByRole('button', { name: /Study a focus/ });
@@ -128,7 +141,7 @@ describe('FeedbackModal', () => {
         },
       },
     };
-    render(<FeedbackModal {...makeProps()} review={passedReview} />);
+    render(<InterviewReportCard {...makeProps()} review={passedReview} />);
 
     expect(screen.getByText('You reached the passing threshold (12 correct answers).')).toBeDefined();
     expect(screen.getByText('Passing threshold: 12 correct answers')).toBeDefined();
@@ -151,7 +164,7 @@ describe('FeedbackModal', () => {
         english: { included: true, readingPassed: null, writingPassed: null },
       },
     };
-    render(<FeedbackModal {...makeProps()} review={notAdministeredReview} />);
+    render(<InterviewReportCard {...makeProps()} review={notAdministeredReview} />);
 
     expect(screen.getByText('Reading practice: not administered')).toBeDefined();
     expect(screen.getByText('Writing practice: not administered')).toBeDefined();
@@ -159,7 +172,7 @@ describe('FeedbackModal', () => {
 
   it('offers the suggested focus without applying it until the learner asks', () => {
     const props = makeProps();
-    render(<FeedbackModal {...props} />);
+    render(<InterviewReportCard {...props} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Practice a focus/ }));
 
@@ -181,7 +194,7 @@ describe('FeedbackModal', () => {
 
   it('defaults to All focus areas so the report has a complete goal', async () => {
     const props = makeProps();
-    render(<FeedbackModal {...props} />);
+    render(<InterviewReportCard {...props} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Study a focus/ }));
     expect(screen.getByText('All focus areas')).toBeDefined();
@@ -194,7 +207,7 @@ describe('FeedbackModal', () => {
 
   it('limits focus choices to three and saves the selected categories', async () => {
     const props = makeProps();
-    render(<FeedbackModal {...props} />);
+    render(<InterviewReportCard {...props} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Study a focus/ }));
     const categories = [
@@ -223,7 +236,7 @@ describe('FeedbackModal', () => {
 
   it('returns to the choice cards with Back and discards unsaved focus edits', () => {
     const props = makeProps();
-    render(<FeedbackModal {...props} />);
+    render(<InterviewReportCard {...props} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Practice a focus/ }));
     chooseFocus('Symbols');
@@ -238,7 +251,7 @@ describe('FeedbackModal', () => {
   });
 
   it('does not offer question review or the detailed report from the scorecard', () => {
-    render(<FeedbackModal {...makeProps()} />);
+    render(<InterviewReportCard {...makeProps()} />);
 
     expect(screen.queryByRole('button', { name: /Review question-by-question/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open question review' })).toBeNull();
@@ -248,7 +261,7 @@ describe('FeedbackModal', () => {
 
   it('does not save a decision when the report is dismissed', () => {
     const props = makeProps();
-    render(<FeedbackModal {...props} />);
+    render(<InterviewReportCard {...props} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close report' }));
 
@@ -260,7 +273,7 @@ describe('FeedbackModal', () => {
     const props = makeProps();
     const savedDecision = makeDecision('new_interview', null);
     props.onSaveDecision.mockResolvedValue(savedDecision);
-    render(<FeedbackModal {...props} />);
+    render(<InterviewReportCard {...props} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Begin another Standard Interview/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -272,7 +285,7 @@ describe('FeedbackModal', () => {
   });
 
   it('offers Save and Back before committing finish-for-now', () => {
-    render(<FeedbackModal {...makeProps()} />);
+    render(<InterviewReportCard {...makeProps()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Save this as your next step and close the report/ }));
 
@@ -280,15 +293,28 @@ describe('FeedbackModal', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeDefined();
   });
 
+  it('closes the report after finish-for-now is saved without continuing a session', async () => {
+    const props = makeProps();
+    render(<InterviewReportCard {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Save this as your next step and close the report/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(props.onClose).toHaveBeenCalledOnce();
+    });
+    expect(props.onContinueDecision).not.toHaveBeenCalled();
+  });
+
   it('hides the next-step section after the learner proceeds without saving a choice', () => {
-    render(<FeedbackModal {...makeProps()} showNextStep={false} />);
+    render(<InterviewReportCard {...makeProps()} showNextStep={false} />);
 
     expect(screen.queryByRole('heading', { name: /choose your next step/i })).toBeNull();
   });
 
   it('shows an existing decision without offering another immutable choice', () => {
     const props = makeProps();
-    render(<FeedbackModal {...props} decision={makeDecision('finish_for_now', null)} />);
+    render(<InterviewReportCard {...props} decision={makeDecision('finish_for_now', null)} />);
 
     expect(screen.getByText(/You chose to finish for now/)).toBeDefined();
     expect(screen.queryByRole('button', { name: /Practice a focus/ })).toBeNull();

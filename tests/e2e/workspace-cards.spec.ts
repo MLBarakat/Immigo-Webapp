@@ -3,6 +3,7 @@ import { ensureAuthenticated } from './fixtures/auth';
 
 type LookupMode = 'empty' | 'unfinished' | 'error';
 type EngineMode = 'on' | 'off';
+type Locale = 'en' | 'ar';
 
 const unfinishedInterview = {
   id: 'card-e2e-exam',
@@ -30,14 +31,32 @@ async function setupCards(
     engine?: EngineMode;
     timezone?: string;
     clock?: string;
+    locale?: Locale;
+    completeInterview?: boolean;
+    failFirstReportLoad?: boolean;
+    failSecondInterviewStart?: boolean;
   } = {},
-): Promise<{ recommendationRequests: Record<string, unknown>[]; welcomeDates: string[]; transcriptRequests: Record<string, unknown>[] }> {
+): Promise<{
+  recommendationRequests: Record<string, unknown>[];
+  welcomeDates: string[];
+  transcriptRequests: Record<string, unknown>[];
+  reportRequests: Record<string, unknown>[];
+  recordedDecisions: Record<string, unknown>[];
+  persistedMessages: Record<string, unknown>[];
+}> {
   const lookup = options.lookup ?? 'empty';
   const engine = options.engine ?? 'on';
   const timezone = options.timezone ?? 'UTC';
+  const locale = options.locale ?? 'en';
   const recommendationRequests: Record<string, unknown>[] = [];
   const welcomeDates: string[] = [];
   const transcriptRequests: Record<string, unknown>[] = [];
+  const reportRequests: Record<string, unknown>[] = [];
+  const recordedDecisions: Record<string, unknown>[] = [];
+  const persistedMessages: Record<string, unknown>[] = [];
+  let savedDecision: Record<string, unknown> | null = null;
+  let interviewStartCount = 0;
+  let messageId = 0;
 
   if (options.clock) await page.clock.install({ time: new Date(options.clock) });
 
@@ -73,6 +92,76 @@ async function setupCards(
   await page.route('**/transcript', async route => {
     const body = requestObject(route);
     transcriptRequests.push(body);
+    if (body.examReview === true) {
+      reportRequests.push(body);
+      if (options.failFirstReportLoad && reportRequests.length === 1) {
+        await route.fulfill({ status: 503, json: { error: 'Review unavailable' } });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        json: {
+          report: 'A complete practice interview report.',
+          feedback: {
+            summary: 'A concise interview summary.',
+            strengths: ['Strong recall'],
+            suggestions: ['Review the Bill of Rights'],
+            recommendedMode: 'practice',
+            recommendationReason: 'Practice will reinforce the weaker areas.',
+            recommendedChoice: 'practice',
+          },
+          scorecard: {
+            testVersion: '2020',
+            civics: { correct: 8, incorrect: 2, total: 10, accuracyPercent: 80, passAt: 12, thresholdReached: false },
+            english: { included: false, readingPassed: null, writingPassed: null },
+          },
+          questionOutcomes: [
+            { question: 'What is the supreme law of the land?', verdict: 'correct', acceptableAnswers: ['The Constitution'] },
+          ],
+          suggestedFocus: [{ id: 'rights-and-responsibilities', label: 'Rights and Responsibilities' }],
+        },
+      });
+      return;
+    }
+    if (body.sessionStart === true) {
+      interviewStartCount += 1;
+      if (options.failSecondInterviewStart && (interviewStartCount === 2 || interviewStartCount === 3)) {
+        await route.fulfill({ status: 503, json: { error: 'Interview start unavailable' } });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        json: {
+          responseText: 'Your interview is ready.',
+          audioData: '',
+          nextItemId: 'card-e2e-question',
+          examRunId: 'card-e2e-exam',
+          examCompleted: false,
+          examStage: 'none',
+          needsConfirmation: false,
+          modeGoalPending: false,
+          modeReadyPending: false,
+        },
+      });
+      return;
+    }
+    if (options.completeInterview && typeof body.transcript === 'string') {
+      await route.fulfill({
+        status: 200,
+        json: {
+          responseText: 'Your interview is complete.',
+          audioData: '',
+          nextItemId: null,
+          examRunId: null,
+          examCompleted: true,
+          examReviewId: 'card-e2e-exam',
+          examStage: 'complete',
+          modeGoalPending: false,
+          modeReadyPending: false,
+        },
+      });
+      return;
+    }
     if (body.welcomeBanner === true) {
       if (typeof body.localDate === 'string') welcomeDates.push(body.localDate);
       await route.fulfill({
@@ -101,7 +190,7 @@ async function setupCards(
     if (table === 'profiles') {
       await route.fulfill({
         status: 200,
-        json: { id: 'e2e-card-user', full_name: 'Card Test Learner', language: 'en' },
+        json: { id: 'e2e-card-user', full_name: 'Card Test Learner', language: locale },
       });
       return;
     }
@@ -115,13 +204,73 @@ async function setupCards(
           preferred_mode: 'practice',
           question_bank_test_version: '2020',
           theme: 'light',
-          language: 'en',
+          language: locale,
           font_size: 'medium',
         },
       });
       return;
     }
+    if (url.pathname.endsWith('/rpc/get_or_create_daily_learning_session')) {
+      await route.fulfill({
+        status: 200,
+        json: [{
+          id: 'card-e2e-session',
+          current_item_id: null,
+          mode_goal_pending: false,
+          mode_ready_pending: false,
+          current_mode: 'standard',
+          test_version: '2020',
+          include_english_simulation: false,
+          local_date: '2026-11-29',
+          local_timezone: timezone,
+        }],
+      });
+      return;
+    }
+    if (url.pathname.endsWith('/rpc/record_mock_exam_review_decision')) {
+      const request = requestObject(route);
+      recordedDecisions.push(request);
+      savedDecision = {
+        review_decision: request.p_decision,
+        review_decision_note: request.p_note || null,
+        review_decision_at: '2026-11-29T12:00:00.000Z',
+      };
+      await route.fulfill({ status: 200, json: [{ saved: true, ...savedDecision }] });
+      return;
+    }
+    if (table === 'messages' && route.request().method() === 'POST') {
+      const request = requestObject(route);
+      const row = {
+        ...request,
+        id: `card-e2e-message-${++messageId}`,
+        created_at: `2026-11-29T12:00:${String(messageId).padStart(2, '0')}.000Z`,
+      };
+      persistedMessages.push(row);
+      await route.fulfill({ status: 201, json: row });
+      return;
+    }
+    if (table === 'messages') {
+      const hasAfterExamFilter = url.searchParams.has('created_at') && url.searchParams.get('created_at')?.startsWith('gt.');
+      await route.fulfill({
+        status: 200,
+        json: hasAfterExamFilter ? [] : [...persistedMessages].reverse(),
+      });
+      return;
+    }
     if (table === 'mock_exams') {
+      if (url.searchParams.get('id')?.includes('card-e2e-exam')) {
+        await route.fulfill({
+          status: 200,
+          json: {
+            session_id: 'card-e2e-session',
+            completed_at: '2026-11-29T12:05:00.000Z',
+            review_decision: savedDecision?.review_decision ?? null,
+            review_decision_note: savedDecision?.review_decision_note ?? null,
+            review_decision_at: savedDecision?.review_decision_at ?? null,
+          },
+        });
+        return;
+      }
       if (lookup === 'error') {
         await route.fulfill({ status: 500, json: { message: 'Lookup unavailable' } });
       } else {
@@ -132,11 +281,64 @@ async function setupCards(
       }
       return;
     }
+    if (table === 'learner_progress_snapshots') {
+      await route.fulfill({
+        status: 200,
+        json: [{
+          id: 'card-e2e-completion-snapshot',
+          plan: {
+            primary: { id: 'practice-focus', type: 'start_mode', params: { mode: 'practice' } },
+            secondary: [],
+          },
+        }],
+      });
+      return;
+    }
     await route.fulfill({ status: 200, json: [] });
   });
 
   await ensureAuthenticated(context, page);
-  return { recommendationRequests, welcomeDates, transcriptRequests };
+  return {
+    recommendationRequests,
+    welcomeDates,
+    transcriptRequests,
+    reportRequests,
+    recordedDecisions,
+    persistedMessages,
+  };
+}
+
+async function completeInterview(page: Page): Promise<void> {
+  await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+  await page.getByTestId('centerpanel-input').fill('The Constitution');
+  await page.getByTestId('centerpanel-send').click();
+  await expect(page.getByTestId('interview-report-card')).toBeVisible();
+}
+
+async function chooseAndSaveReportDecision(page: Page, choice: RegExp): Promise<void> {
+  const report = page.getByTestId('interview-report-card');
+  await report.getByRole('button', { name: choice }).click();
+  await report.getByRole('button', { name: 'Save', exact: true }).click();
+}
+
+async function focusByKeyboard(page: Page, target: ReturnType<Page['getByRole']>): Promise<void> {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    await page.keyboard.press('Tab');
+    if (await target.evaluate(element => element === document.activeElement)) return;
+  }
+  throw new Error('The requested control was not reachable with Tab.');
+}
+
+async function completeInterviewByKeyboard(page: Page): Promise<void> {
+  const startButton = page.getByTestId('daily-brief-card').getByRole('button').first();
+  await focusByKeyboard(page, startButton);
+  await page.keyboard.press('Enter');
+  const input = page.getByTestId('centerpanel-input');
+  await expect(input).toBeEnabled();
+  await focusByKeyboard(page, input);
+  await page.keyboard.type('The Constitution');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('interview-report-card')).toBeVisible();
 }
 
 test.describe('F-19 workspace cards', () => {
@@ -219,5 +421,180 @@ test.describe('F-19 workspace cards', () => {
     await expect(resumeCard.getByRole('alert')).toBeVisible();
     await expect(resumeCard.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(page.getByTestId('daily-brief-card')).toBeHidden();
+  });
+
+  test('E9 live completion opens the report after audio settles and keeps the marker row', async ({ context, page }) => {
+    const { reportRequests, persistedMessages } = await setupCards(context, page, {
+      engine: 'off',
+      completeInterview: true,
+    });
+
+    await completeInterview(page);
+
+    await expect(page.getByTestId('mock-exam-review-card')).toBeVisible();
+    await expect(page.getByTestId('interview-report-card')).toContainText('A concise interview summary.');
+    await expect.poll(() => reportRequests).toHaveLength(1);
+    await expect.poll(() => persistedMessages.some(message =>
+      message.content === '[[MOCK_EXAM_REVIEW:card-e2e-exam]]',
+    )).toBe(true);
+  });
+
+  test('E10 reload does not auto-open; the persisted marker opens the saved report', async ({ context, page }) => {
+    const { recordedDecisions } = await setupCards(context, page, {
+      engine: 'off',
+      completeInterview: true,
+    });
+
+    await completeInterview(page);
+    await chooseAndSaveReportDecision(page, /Finish for now/);
+    await expect(page.getByTestId('interview-report-card')).toBeHidden();
+    await expect.poll(() => recordedDecisions).toHaveLength(1);
+
+    await page.reload();
+    await expect(page.getByTestId('interview-report-card')).toBeHidden();
+    const marker = page.getByTestId('mock-exam-review-card');
+    await expect(marker).toBeVisible();
+    await marker.getByRole('button', { name: 'Review this exam' }).click();
+    await expect(page.getByTestId('interview-report-card')).toContainText('A concise interview summary.');
+    await expect(page.getByTestId('interview-report-card')).toContainText('Finish for now');
+  });
+
+  test('E11 expands question outcomes inside the report', async ({ context, page }) => {
+    await setupCards(context, page, { engine: 'off', completeInterview: true });
+    await completeInterview(page);
+
+    const report = page.getByTestId('interview-report-card');
+    await report.getByText('Question-by-question').click();
+    await expect(report).toContainText('What is the supreme law of the land?');
+    await expect(report).toContainText('The Constitution');
+  });
+
+  test('E12 saves a Practice decision with the selected focus', async ({ context, page }) => {
+    const { recordedDecisions } = await setupCards(context, page, { engine: 'off', completeInterview: true });
+    await completeInterview(page);
+    await chooseAndSaveReportDecision(page, /Practice a focus/);
+
+    await expect.poll(() => recordedDecisions).toHaveLength(1);
+    expect(recordedDecisions[0].p_decision).toBe('practice');
+    expect(recordedDecisions[0].p_note).toBe('All focus areas');
+  });
+
+  test('E12 saves a Study decision with the selected focus', async ({ context, page }) => {
+    const { recordedDecisions } = await setupCards(context, page, { engine: 'off', completeInterview: true });
+    await completeInterview(page);
+    await chooseAndSaveReportDecision(page, /Study a focus/);
+
+    await expect.poll(() => recordedDecisions).toHaveLength(1);
+    expect(recordedDecisions[0].p_decision).toBe('study');
+    expect(recordedDecisions[0].p_note).toBe('All focus areas');
+  });
+
+  test('E12 saves a New interview decision and starts the next interview', async ({ context, page }) => {
+    const { recordedDecisions, transcriptRequests } = await setupCards(context, page, {
+      engine: 'off',
+      completeInterview: true,
+    });
+    await completeInterview(page);
+    await chooseAndSaveReportDecision(page, /Start a new interview/);
+
+    await expect.poll(() => recordedDecisions).toHaveLength(1);
+    await expect(page.getByTestId('interview-report-card')).toBeHidden();
+    expect(recordedDecisions[0].p_decision).toBe('new_interview');
+    expect(transcriptRequests.filter(request => request.sessionStart === true)).toHaveLength(2);
+  });
+
+  test('E12 saves Finish for now and closes without another prompt', async ({ context, page }) => {
+    const { recordedDecisions, transcriptRequests } = await setupCards(context, page, {
+      engine: 'off',
+      completeInterview: true,
+    });
+    await completeInterview(page);
+    await chooseAndSaveReportDecision(page, /Finish for now/);
+
+    await expect.poll(() => recordedDecisions).toHaveLength(1);
+    await expect(page.getByTestId('interview-report-card')).toBeHidden();
+    expect(recordedDecisions[0].p_decision).toBe('finish_for_now');
+    expect(transcriptRequests.filter(request => request.sessionStart === true)).toHaveLength(1);
+  });
+
+  test('E13 report failure offers retry and then displays the report', async ({ context, page }) => {
+    const { reportRequests } = await setupCards(context, page, {
+      engine: 'off',
+      completeInterview: true,
+      failFirstReportLoad: true,
+    });
+    await completeInterview(page);
+
+    const report = page.getByTestId('interview-report-card');
+    await expect(report.getByRole('alert')).toContainText('Your exam report is still in the chat');
+    await report.getByRole('button', { name: 'Try again' }).click();
+    await expect(report).toContainText('A concise interview summary.');
+    await expect.poll(() => reportRequests).toHaveLength(2);
+  });
+
+  test('E14 preserves a saved New interview decision when continuation fails and retries', async ({ context, page }) => {
+    const { recordedDecisions, transcriptRequests } = await setupCards(context, page, {
+      engine: 'off',
+      completeInterview: true,
+      failSecondInterviewStart: true,
+    });
+    await completeInterview(page);
+    await chooseAndSaveReportDecision(page, /Start a new interview/);
+
+    const report = page.getByTestId('interview-report-card');
+    await expect(report).toContainText('You chose to start a new interview');
+    await expect(report.getByRole('alert')).toBeVisible();
+    await report.getByRole('button', { name: 'Try again' }).click();
+    await expect(report).toBeHidden();
+    expect(recordedDecisions).toHaveLength(1);
+    expect(transcriptRequests.filter(request => request.sessionStart === true)).toHaveLength(4);
+  });
+
+  test('E15 keeps the single report card consistent across desktop and mobile', async ({ context, page }) => {
+    await setupCards(context, page, { engine: 'off', completeInterview: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await completeInterview(page);
+    await expect(page.getByTestId('interview-report-card')).toHaveCount(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId('interview-report-card')).toHaveCount(1);
+    await expect(page.getByTestId('interview-report-card')).toContainText('A concise interview summary.');
+
+    await chooseAndSaveReportDecision(page, /Finish for now/);
+    await expect(page.getByTestId('interview-report-card')).toBeHidden();
+  });
+
+  test('E16 Arabic cards are RTL and their controls are reachable by keyboard', async ({ context, page }) => {
+    await setupCards(context, page, { engine: 'off', locale: 'ar' });
+    const dailyBrief = page.getByTestId('daily-brief-card');
+    await expect(dailyBrief).toHaveAttribute('dir', 'rtl');
+    await focusByKeyboard(page, dailyBrief.getByRole('button').first());
+    await expect(dailyBrief.getByRole('button').first()).toBeFocused();
+
+    const resumePage = await context.newPage();
+    await setupCards(context, resumePage, { lookup: 'unfinished', locale: 'ar' });
+    const resumeCard = resumePage.getByTestId('resume-interview-card');
+    await expect(resumeCard).toHaveAttribute('dir', 'rtl');
+    for (let index = 0; index < await resumeCard.getByRole('button').count(); index += 1) {
+      const button = resumeCard.getByRole('button').nth(index);
+      await focusByKeyboard(resumePage, button);
+      await expect(button).toBeFocused();
+    }
+
+    const reportPage = await context.newPage();
+    await setupCards(context, reportPage, {
+      engine: 'off',
+      locale: 'ar',
+      completeInterview: true,
+    });
+    await completeInterviewByKeyboard(reportPage);
+    const report = reportPage.getByTestId('interview-report-card');
+    await expect(report).toHaveAttribute('dir', 'rtl');
+    for (let index = 0; index < await report.getByRole('button').count(); index += 1) {
+      const button = report.getByRole('button').nth(index);
+      await focusByKeyboard(reportPage, button);
+      await expect(button).toBeFocused();
+    }
+    await reportPage.keyboard.press('Escape');
+    await expect(report).toBeHidden();
   });
 });

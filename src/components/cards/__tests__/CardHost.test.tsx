@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CardHost } from '../CardHost';
 import type { DailyBriefPayload, ResumePayload } from '../../../utils/cards/cardTypes';
+import type { InterviewReportView } from '../../../hooks/useInterviewReport';
 
 type CardHostProps = ComponentProps<typeof CardHost>;
 
@@ -46,6 +47,17 @@ const resume: ResumePayload = {
   remaining: 1,
 };
 
+const report: InterviewReportView = {
+  review: null,
+  decision: null,
+  proceeded: false,
+  showNextStep: true,
+  isLoading: false,
+  error: null,
+  decisionSaving: false,
+  decisionError: null,
+};
+
 function hostProps(overrides: Partial<CardHostProps> = {}): CardHostProps {
   return {
     cards: {
@@ -60,6 +72,11 @@ function hostProps(overrides: Partial<CardHostProps> = {}): CardHostProps {
     onRetryResumeLookup: vi.fn(),
     onDismissDailyBrief: vi.fn(),
     onDismissResume: vi.fn(),
+    report,
+    onCloseReport: vi.fn(),
+    onSaveReportDecision: vi.fn().mockResolvedValue(null),
+    onContinueReportDecision: vi.fn().mockResolvedValue(false),
+    onRetryReport: vi.fn(),
     ...overrides,
   };
 }
@@ -143,5 +160,25 @@ describe('CardHost', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Start new' })).toBeNull();
+  });
+
+  it('renders the Interview Report in the sheet slot and closes without saving a decision', () => {
+    const onCloseReport = vi.fn();
+    render(<CardHost {...hostProps({
+      cards: {
+        banner: null,
+        sheet: {
+          type: 'interview_report',
+          id: 'report:exam-1',
+          payload: { examId: 'exam-1' },
+        },
+      },
+      onCloseReport,
+    })} />);
+
+    expect(screen.getByTestId('interview-report-card')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Close report' }));
+
+    expect(onCloseReport).toHaveBeenCalledWith('exam-1');
   });
 });

@@ -76,9 +76,9 @@ The turn modules are the safest place to change grading behavior. The handler is
 
 ### 5.1 Workspace cards
 
-F-19 uses `src/hooks/useCardCoordinator.ts` for card precedence and day/session state, `src/hooks/useDailyBrief.ts` for Daily Brief data and events, and `src/components/cards/` for presentation. `App.tsx` passes one `CardHost` into the `CenterPanel` banner and sheet slots used by both responsive layouts.
+F-19 uses `src/hooks/useCardCoordinator.ts` for card precedence and day/session state, `src/hooks/useDailyBrief.ts` for Daily Brief data and events, and `src/components/cards/` for presentation. `src/hooks/useInterviewReport.ts` owns the report cache, saved decision, proceeded state, and existing report service calls. `App.tsx` passes one `CardHost` into the `CenterPanel` banner and sheet slots used by both responsive layouts.
 
-The Daily Brief consumes the existing `daily_first_open` recommendation response; it does not request a plan. Its coach note is fetched only when the Brief is eligible to appear. The Resume card consumes the existing unfinished-interview lookup. Both remain outside conversation history and use existing API/service contracts.
+The Daily Brief consumes the existing `daily_first_open` recommendation response; it does not request a plan. Its coach note is fetched only when the Brief is eligible to appear. The Resume card consumes the existing unfinished-interview lookup. Both remain outside conversation history and use existing API/service contracts. The Interview Report renders in the sheet after a live completion once assistant audio settles; its persisted history marker reopens the same sheet after reload. Report decisions use existing service calls and introduce no API or schema changes.
 
 ## 6. API contracts
 

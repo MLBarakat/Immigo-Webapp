@@ -86,7 +86,7 @@ No generic cards table, CMS, global event bus, new state library, new dependency
 | ID | Question | Default | Protected behavior touched |
 |---|---|---|---|
 | D-1 | Ship Interview Briefing? | **No** in R1. Build PR-C4 only if the owner names content the intro bubble + Ready gate + Controls do not already cover. | none |
-| D-2 | After `finish_for_now`: keep the mobile-only "start recommended path" prompt, or save-and-close? | **Save and close** with an inline confirmation; the learner can start the recommended path from the Daily Brief or Controls. | F-04 / F-17 report decision UX (spec delta) |
+| D-2 | After `finish_for_now`: keep the mobile-only "start recommended path" prompt, or save-and-close? | **Automatically save and close the report**; no inline confirmation or second prompt. The learner can start the recommended path from the Daily Brief or Controls. | F-04 / F-17 report decision UX (spec delta) |
 | D-3 | Auto-open the report when a live interview completes? | **Yes**, once per exam, only after assistant audio has finished (`appStatus` leaves `speaking`/`processing`). Reload never auto-opens; the marker row always can. | F-04 (spec delta) |
 | D-4 | Daily Brief event surface: keep `next_step_card` (continuity with current analytics) or `welcome_banner` (semantic, already whitelisted)? | **`welcome_banner`.** `[UNKNOWN → needs: any dashboard/SQL grouping recommendation_events by surface]` — owner check; trivial to flip. | F-17 |
 | D-5 | Should the Brief appear when earlier messages exist in the transcript? | **Yes** (follow the F-04 invariant); suppressed only by an active session, onboarding, handoff replay, or a sheet. | F-04 (spec delta) |
@@ -409,7 +409,7 @@ account tz → accountDate ─────────────────�
 
 **6.3.4 States.** Loading (skeleton + live region), load error with Retry (message says the report is still in the chat), saved decision (read-only with "Continue" only if a continuation is still pending), saving (disabled controls, `aria-busy`), continuation failed (saved choice kept, retry button).
 
-**6.3.5 `finish_for_now` (D-2).** After a successful save show an inline confirmation ("Saved. Your next step is waiting on your Daily Brief.") and a **Close** button. No second prompt. Remove `showFinishCard`, `finishCardExamId`, `continueFinishCard` and the keys listed in §8.
+**6.3.5 `finish_for_now` (D-2).** After a successful save, close the report sheet automatically. Do not show an inline confirmation, finish overlay, or second prompt. The learner can start the recommended path from the Daily Brief or Controls. Remove `showFinishCard`, `finishCardExamId`, `continueFinishCard` and the keys listed in §8.
 
 **6.3.6 Placement and focus.** Renders in the `sheet` slot of `CenterPanel` over the panel body (header and status pill stay). On open: move focus to the card heading (`tabIndex={-1}`); on close: restore focus to the triggering marker button if it still exists, else the composer/start control. `Escape` closes unless saving. Not `aria-modal`; the rest of the app stays reachable.
 

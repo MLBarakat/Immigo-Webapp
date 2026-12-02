@@ -1166,7 +1166,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         const cachedReviewId = findLatestMockExamReviewId(cachedMessages);
         if (cachedReviewId) {
           completedExamIdRef.current = cachedReviewId;
-          setPostExamId(cachedReviewId);
         }
         skipNextHistoryCacheWriteRef.current = true;
         dispatch({
@@ -1214,7 +1213,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       const persistedReviewId = findLatestMockExamReviewId(formattedMessages);
       if (persistedReviewId) {
         completedExamIdRef.current = persistedReviewId;
-        setPostExamId(persistedReviewId);
       }
       // The database page is authoritative for the window it covers. When a
       // cache painted first, replace it instead of appending the same rows
