@@ -1221,6 +1221,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
         resolveBanner = resolve;
       })
     );
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <React.StrictMode>
@@ -1230,9 +1231,13 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       </React.StrictMode>
     );
 
-    renderHook(
-      () => useConversation({ apiClient: mockApiClient, userId: 'user-welcome', accountTimezone: 'UTC' }),
-      { wrapper }
+    const { rerender } = renderHook(
+      ({ timezone }: { timezone: string }) => useConversation({
+        apiClient: mockApiClient,
+        userId: 'user-welcome',
+        accountTimezone: timezone,
+      }),
+      { wrapper, initialProps: { timezone: 'UTC' } },
     );
 
     // The deployed bundle has shipped React's development runtime, so
@@ -1241,6 +1246,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     // producing a second POST 1 ms after the first.
     await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalledTimes(1));
     expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalledTimes(1);
+    rerender({ timezone: 'America/Los_Angeles' });
+    expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       resolveBanner({ message: 'Welcome back!', isNewUser: true });
@@ -1248,6 +1255,10 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     });
 
     expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ trigger: 'daily_first_open' }),
+    );
     expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
       type: 'ADD_ASSISTANT_MESSAGE',
       payload: expect.objectContaining({ content: 'Welcome back!' }),
@@ -1570,6 +1581,92 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       );
     expect(bannerAction && 'actions' in bannerAction.payload ? bannerAction.payload.actions : undefined)
       .toHaveLength(2);
+  });
+
+  it('uses the unfinished interview English-stage resume copy', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-english',
+      test_version: '2020',
+      current_index: 5,
+      question_ids: Array.from({ length: 20 }, (_, index) => `q-${index}`),
+      correct_count: 4,
+      incorrect_count: 1,
+      include_english_simulation: true,
+      english_stage: 'reading',
+    });
+    localStorage.removeItem('welcome-banner-shown:user-exam-english:2026-10-26');
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-exam-english', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({
+        content: expect.stringContaining('ready to continue with English reading practice'),
+        actions: expect.arrayContaining([expect.objectContaining({ examAction: 'resume' })]),
+      }),
+    })));
+  });
+
+  it('withholds welcome-banner actions when unfinished-interview lookup fails', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockRejectedValueOnce(new Error('Database unavailable'));
+    localStorage.removeItem('welcome-banner-shown:user-exam-lookup-error:2026-10-26');
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-exam-lookup-error', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({ content: 'Welcome back!' }),
+    })));
+    const bannerAction = mockDispatch.mock.calls
+      .map(([action]) => action)
+      .find((action): action is AssistantMessageAction =>
+        action.type === 'ADD_ASSISTANT_MESSAGE'
+        && action.payload.assistantMessageId.startsWith('banner-'),
+      );
+    expect(bannerAction && 'actions' in bannerAction.payload ? bannerAction.payload.actions : undefined).toBeUndefined();
+  });
+
+  it('keeps the welcome available and applies the null plan fallback when plan loading fails', async () => {
+    localStorage.removeItem('welcome-banner-shown:user-plan-error:2026-10-26');
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.postRecommendationPlan = vi.fn().mockRejectedValue(new Error('Plan unavailable'));
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-plan-error', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({ content: 'Welcome back!' }),
+    })));
+    expect(result.current.recommendationEngineMode).toBe('off');
+    expect(result.current.recommendationPanel).toBeNull();
   });
 
   it('does not offer resume for a brand-new user with no prior Standard Interview', async () => {

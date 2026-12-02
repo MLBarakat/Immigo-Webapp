@@ -675,7 +675,6 @@
       "status": "active",
       "summary": "One deterministic, server-authoritative engine producing mode, focus, next-question, next-action, pacing and readiness recommendations from a persisted learner profile and graded-answer evidence. Registered in PR-01; PR-16a through PR-16c retire the duplicate server-side recommendation logic and freeze legacy parity behavior in fixtures.",
       "entryPoints": [
-        "docs/plans/PLAN-REC-01.md",
         "src/services/apiClient.ts",
         "src/utils/recommendationActions.ts",
         "src/hooks/useConversation.ts",

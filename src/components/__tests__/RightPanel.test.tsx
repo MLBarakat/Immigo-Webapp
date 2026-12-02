@@ -180,6 +180,56 @@ describe('RightPanel learning goals', () => {
     expect(screen.queryByText(/Pause this Standard Interview/i)).toBeNull();
     expect(onSimulationModeChange).toHaveBeenCalledWith('practice');
   });
+
+  it('lets the learner cancel the unfinished-interview choice without starting a session', () => {
+    const onResumeStandardInterview = vi.fn();
+    const onStartNewStandardInterview = vi.fn();
+    renderPanel({
+      hasUnfinishedStandardInterview: true,
+      onResumeStandardInterview,
+      onStartNewStandardInterview,
+    });
+
+    fireEvent.click(screen.getByRole('radio', { name: /Standard Interview/ }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onResumeStandardInterview).not.toHaveBeenCalled();
+    expect(onStartNewStandardInterview).not.toHaveBeenCalled();
+  });
+
+  it('resumes an unfinished interview and closes the choice on success', async () => {
+    const onResumeStandardInterview = vi.fn().mockResolvedValue(true);
+    renderPanel({
+      hasUnfinishedStandardInterview: true,
+      onResumeStandardInterview,
+    });
+
+    fireEvent.click(screen.getByRole('radio', { name: /Standard Interview/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Resume interview' }));
+
+    await waitFor(() => expect(onResumeStandardInterview).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('requires an explicit start-new choice and shows an error when that action fails', async () => {
+    const onStartNewStandardInterview = vi.fn().mockResolvedValue(false);
+    renderPanel({
+      hasUnfinishedStandardInterview: true,
+      onStartNewStandardInterview,
+    });
+
+    fireEvent.click(screen.getByRole('radio', { name: /Standard Interview/ }));
+    expect(onStartNewStandardInterview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Start new' }));
+
+    await waitFor(() => expect(onStartNewStandardInterview).toHaveBeenCalledOnce());
+    expect(screen.getByRole('alert').textContent).toBe(
+      "We couldn't update the interview. Your current mode and progress are unchanged. Please try again.",
+    );
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
 });
 
 describe('RightPanel recommendation progress', () => {
