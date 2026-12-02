@@ -243,6 +243,10 @@ function makeManager() {
     transitionError: null,
     confirmModeFocus: vi.fn(),
     confirmReady: vi.fn(),
+    unfinishedStandardInterview: null,
+    dailyPlanResponse: null,
+    recordRecommendationEvent: vi.fn().mockResolvedValue(undefined),
+    isOnboardingHandoffPending: false,
   };
   return manager;
 }

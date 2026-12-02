@@ -5,6 +5,7 @@ import { UserProfile } from '../types/profile';
 import { DEFAULT_USER_SETTINGS, UserSettings } from '../types/settings';
 import { applyFontSize, getStoredFontSize } from '../utils/fontSize';
 import { analytics } from '../analytics';
+import { clearDailyBriefRecords } from '../utils/cards/dailyBriefState';
 import { logger } from '../logger';
 import { AuthContext, SignUpPayload } from './authContextTypes';
 import { UserSettingsService, userSettingsRowToSettings } from '../services/userSettingsService';
@@ -470,20 +471,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     if (!supabase) throw new Error("Supabase client not initialized.");
     const currentUserId = user?.id;
     if (currentUserId) {
-      try {
-        // Clear per-day welcome banner flags (today and yesterday) so the
-        // next login always shows a fresh personalised greeting, regardless
-        // of the user’s timezone offset.
-        const today = new Date();
-        const yesterday = new Date(today);
-        yesterday.setDate(today.getDate() - 1);
-        const toDateStr = (d: Date) =>
-          `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        localStorage.removeItem(`welcome-banner-shown:${currentUserId}:${toDateStr(today)}`);
-        localStorage.removeItem(`welcome-banner-shown:${currentUserId}:${toDateStr(yesterday)}`);
-      } catch {
-        // Storage access may fail in restricted contexts; ignore.
-      }
+      clearDailyBriefRecords(currentUserId);
     }
     const { error } = await supabase.auth.signOut();
     if (error) throw error;

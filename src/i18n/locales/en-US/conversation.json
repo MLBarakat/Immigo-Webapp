@@ -273,6 +273,27 @@
         "study": "Study Mode"
       }
     },
+    "cards": {
+      "dailyEyebrow": "Daily brief · {{date}}",
+      "dailyTitle": "Your daily brief",
+      "degraded": "Based on limited data.",
+      "coverage": "{{seen}} of {{poolSize}} civics questions seen",
+      "weeklyProgress": "{{answered}} of {{target}} graded answers this week",
+      "applyFailed": "We couldn't start that activity. Try again.",
+      "continue": "Continue",
+      "startStandard": "Start a Standard Interview",
+      "notNow": "Not now",
+      "resumeEyebrow": "Pick up where you left off",
+      "resumeTitle": "Unfinished Standard Interview",
+      "resumeSummary": "{{answered}} answered · {{remaining}} remaining",
+      "resume": "Resume",
+      "startNew": "Start new",
+      "confirmStartNew": "Starting new closes the unfinished interview without a report. Continue?",
+      "cancel": "Cancel",
+      "lookupError": "We couldn't check for an unfinished interview.",
+      "retry": "Try again",
+      "startFailed": "We couldn't update the interview. Your progress is unchanged. Try again."
+    },
     "welcome": {
       "resumeCivics": "You have an unfinished {{version}} Standard Interview. {{remaining}} civics questions are left. How would you like to continue?",
       "resumeEnglish": "You have an unfinished {{version}} Standard Interview that is ready to continue with English {{stage}} practice. How would you like to continue?",

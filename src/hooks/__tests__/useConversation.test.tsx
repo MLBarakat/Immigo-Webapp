@@ -11,6 +11,7 @@ import { ChatPersistenceService } from '../../services/chatPersistenceService';
 import { fetchDailyProgressStats } from '../../services/liveProgressService';
 import { MockExamService } from '../../services/mockExamService';
 import { analytics } from '../../analytics';
+import { buildRecommendedActions } from '../../utils/recommendationActions';
 
 type TranscriptResponse = Awaited<ReturnType<ApiClient['postTranscript']>>;
 type ConversationAction = Parameters<typeof conversationReducer>[1];
@@ -192,6 +193,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       postSessionStart: vi.fn(),
       postSilenceNudge: vi.fn(),
       postModeTransition: vi.fn(),
+      postRecommendationPlan: vi.fn().mockResolvedValue(serverPlanResponse('off')),
+      postRecommendationEvent: vi.fn().mockResolvedValue({ recorded: true }),
       synthesizeSpeechText: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
       completeSession: vi.fn().mockResolvedValue({
         date: '2026-10-12',
@@ -1212,15 +1215,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     ]);
   });
 
-  it('fetches the welcome banner only once when StrictMode double-mounts the effect', async () => {
-    const storageKey = 'welcome-banner-shown:user-welcome:2026-10-26';
-    localStorage.removeItem(storageKey);
-    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
-    mockApiClient.fetchWelcomeBanner = vi.fn(
-      () => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
-        resolveBanner = resolve;
-      })
-    );
+  it('fetches the daily plan only once when StrictMode double-mounts the effect', async () => {
+    mockApiClient.fetchWelcomeBanner = vi.fn();
     mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -1240,39 +1236,25 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       { wrapper, initialProps: { timezone: 'UTC' } },
     );
 
-    // The deployed bundle has shipped React's development runtime, so
-    // StrictMode's setup -> cleanup -> setup cycle is real in the field. The
-    // hydration layout effect used to clear the one-shot guard in between,
-    // producing a second POST 1 ms after the first.
-    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalledTimes(1));
-    expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1));
     rerender({ timezone: 'America/Los_Angeles' });
-    expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      resolveBanner({ message: 'Welcome back!', isNewUser: true });
-      await Promise.resolve();
-    });
-
-    expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalledTimes(1);
     expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1);
     expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledWith(
       expect.objectContaining({ trigger: 'daily_first_open' }),
     );
-    expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
+    expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({
       type: 'ADD_ASSISTANT_MESSAGE',
       payload: expect.objectContaining({ content: 'Welcome back!' }),
     }));
-    expect(localStorage.getItem(storageKey)).toBe('done');
   });
 
-  it('does not fetch or show the welcome banner when conversation history already exists (F1 guard)', async () => {
-    const storageKey = 'welcome-banner-shown:user-welcome-history:2026-10-26';
-    localStorage.removeItem(storageKey);
+  it('fetches the daily plan but not a coach note when conversation history already exists', async () => {
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
       message: 'Welcome back today!',
       isNewUser: false,
     });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
     mockContextValue.state = {
       ...mockContextValue.state,
       conversationHistory: [{
@@ -1293,6 +1275,10 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       { wrapper }
     );
 
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1));
+    expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ trigger: 'daily_first_open' }),
+    );
     await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled());
     expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({
       type: 'ADD_ASSISTANT_MESSAGE',
@@ -1300,11 +1286,43 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     }));
   });
 
-  it('does not fetch the returning-user banner while onboarding is not_started', async () => {
-    localStorage.removeItem('welcome-banner-shown:user-onboard-new:2026-10-26');
+  it('fetches the daily plan but not a coach note while a session is active', async () => {
+    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
+      message: 'Welcome back today!',
+      isNewUser: false,
+    });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
+    mockContextValue.state = {
+      ...mockContextValue.state,
+      isSessionActive: true,
+    };
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+
+    renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-welcome-active', accountTimezone: 'UTC' }),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1));
+    expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ trigger: 'daily_first_open' }),
+    );
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
+    expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({ content: 'Welcome back today!' }),
+    }));
+  });
+
+  it('fetches the daily plan but not a coach note while onboarding is not_started', async () => {
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
       message: 'Welcome back!', isNewUser: false,
     });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
         {children}
@@ -1319,14 +1337,15 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       welcomeBannerSuppressed: true,
     }), { wrapper });
 
-    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled());
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1));
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
   });
 
-  it('does not fetch the returning-user banner while onboarding is in_progress', async () => {
-    localStorage.removeItem('welcome-banner-shown:user-onboard-progress:2026-10-26');
+  it('fetches the daily plan but not a coach note while onboarding is in_progress', async () => {
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
       message: 'Welcome back!', isNewUser: false,
     });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
         {children}
@@ -1340,18 +1359,18 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       onboardingStatus: 'in_progress',
     }), { wrapper });
 
-    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled());
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1));
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
   });
 
   it('replays a persisted skipped handoff instead of fetching the returning-user banner', async () => {
-    const storageKey = 'welcome-banner-shown:user-onboard-refresh:2026-10-26';
-    localStorage.removeItem(storageKey);
     localStorage.setItem('immigo-onboarding-handoff:user-onboard-refresh', JSON.stringify({
       mode: 'standard', skipped: true, date: '2026-10-26',
     }));
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
       message: 'Welcome back!', isNewUser: false,
     });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
         {children}
@@ -1374,7 +1393,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     })));
     expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
     expect(localStorage.getItem('immigo-onboarding-handoff:user-onboard-refresh')).toBeNull();
-    expect(localStorage.getItem(storageKey)).toBe('done');
+    expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1);
   });
 
   it('posts the skipped continuation with an explicit Standard start action', async () => {
@@ -1536,7 +1555,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(mockDispatch).toHaveBeenCalledWith(continuation);
   });
 
-  it('offers continue/new exam choices in the welcome banner instead of a pop-up', async () => {
+  it('exposes an unfinished interview for the Resume card without adding a chat message', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-1',
       test_version: '2020',
@@ -1547,43 +1566,30 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       include_english_simulation: false,
       english_stage: 'none',
     });
-    const storageKey = 'welcome-banner-shown:user-exam:2026-10-26';
-    localStorage.removeItem(storageKey);
-    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.fetchWelcomeBanner = vi.fn();
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
         {children}
       </ConversationContext.Provider>
     );
-    renderHook(
+    const { result } = renderHook(
       () => useConversation({ apiClient: mockApiClient, userId: 'user-exam', accountTimezone: 'UTC' }),
       { wrapper }
     );
 
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'ADD_ASSISTANT_MESSAGE',
-      payload: expect.objectContaining({
-        content: expect.stringContaining('8 civics questions are left'),
-        actions: expect.arrayContaining([
-          expect.objectContaining({ examAction: 'resume', label: 'Resume interview' }),
-          expect.objectContaining({ examAction: 'new', label: 'Start a new interview' }),
-        ]),
-      }),
-    })));
+    await waitFor(() => expect(result.current.unfinishedStandardInterview?.id).toBe('exam-1'));
     expect(MockExamService.getLatestInProgress).toHaveBeenCalledWith('user-exam', '2020');
-    const bannerAction = mockDispatch.mock.calls
-      .map(([action]) => action)
-      .find((action): action is AssistantMessageAction =>
-        action.type === 'ADD_ASSISTANT_MESSAGE'
-        && typeof action.payload.content === 'string'
-        && action.payload.content.includes('8 civics questions are left'),
-      );
-    expect(bannerAction && 'actions' in bannerAction.payload ? bannerAction.payload.actions : undefined)
-      .toHaveLength(2);
+    expect(result.current.unfinishedStandardInterview?.current_index).toBe(12);
+    expect(result.current.unfinishedStandardInterview?.question_ids.length).toBe(20);
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
+    expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({ content: expect.stringContaining('8 civics questions are left') }),
+    }));
   });
 
-  it('uses the unfinished interview English-stage resume copy', async () => {
+  it('retains the English stage needed by the Resume card', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-english',
       test_version: '2020',
@@ -1594,8 +1600,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       include_english_simulation: true,
       english_stage: 'reading',
     });
-    localStorage.removeItem('welcome-banner-shown:user-exam-english:2026-10-26');
-    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.fetchWelcomeBanner = vi.fn();
     mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
@@ -1603,24 +1608,18 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       </ConversationContext.Provider>
     );
 
-    renderHook(
+    const { result } = renderHook(
       () => useConversation({ apiClient: mockApiClient, userId: 'user-exam-english', accountTimezone: 'UTC' }),
       { wrapper },
     );
 
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'ADD_ASSISTANT_MESSAGE',
-      payload: expect.objectContaining({
-        content: expect.stringContaining('ready to continue with English reading practice'),
-        actions: expect.arrayContaining([expect.objectContaining({ examAction: 'resume' })]),
-      }),
-    })));
+    await waitFor(() => expect(result.current.unfinishedStandardInterview?.english_stage).toBe('reading'));
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
   });
 
-  it('withholds welcome-banner actions when unfinished-interview lookup fails', async () => {
+  it('keeps the unfinished-interview lookup error distinct from an empty lookup', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockRejectedValueOnce(new Error('Database unavailable'));
-    localStorage.removeItem('welcome-banner-shown:user-exam-lookup-error:2026-10-26');
-    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+    mockApiClient.fetchWelcomeBanner = vi.fn();
     mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
@@ -1628,27 +1627,18 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       </ConversationContext.Provider>
     );
 
-    renderHook(
+    const { result } = renderHook(
       () => useConversation({ apiClient: mockApiClient, userId: 'user-exam-lookup-error', accountTimezone: 'UTC' }),
       { wrapper },
     );
 
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'ADD_ASSISTANT_MESSAGE',
-      payload: expect.objectContaining({ content: 'Welcome back!' }),
-    })));
-    const bannerAction = mockDispatch.mock.calls
-      .map(([action]) => action)
-      .find((action): action is AssistantMessageAction =>
-        action.type === 'ADD_ASSISTANT_MESSAGE'
-        && action.payload.assistantMessageId.startsWith('banner-'),
-      );
-    expect(bannerAction && 'actions' in bannerAction.payload ? bannerAction.payload.actions : undefined).toBeUndefined();
+    await waitFor(() => expect(result.current.standardInterviewLookupFailed).toBe(true));
+    expect(result.current.unfinishedStandardInterview).toBeNull();
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
   });
 
-  it('keeps the welcome available and applies the null plan fallback when plan loading fails', async () => {
-    localStorage.removeItem('welcome-banner-shown:user-plan-error:2026-10-26');
-    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
+  it('applies the null recommendation fallback when plan loading fails without adding chat content', async () => {
+    mockApiClient.fetchWelcomeBanner = vi.fn();
     mockApiClient.postRecommendationPlan = vi.fn().mockRejectedValue(new Error('Plan unavailable'));
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
@@ -1661,60 +1651,39 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       { wrapper },
     );
 
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'ADD_ASSISTANT_MESSAGE',
-      payload: expect.objectContaining({ content: 'Welcome back!' }),
-    })));
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1));
     expect(result.current.recommendationEngineMode).toBe('off');
     expect(result.current.recommendationPanel).toBeNull();
+    expect(result.current.dailyPlanResponse).toBeNull();
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
+    expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: expect.objectContaining({ content: 'Welcome back!' }),
+    }));
   });
 
-  it('does not offer resume for a brand-new user with no prior Standard Interview', async () => {
+  it('exposes no resume payload for a brand-new user with no prior Standard Interview', async () => {
     // Brand-new user: no prior in-progress interview at all.
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
-    const storageKey = 'welcome-banner-shown:user-new:2026-10-26';
-    localStorage.removeItem(storageKey);
-    mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome!', isNewUser: false });
+    mockApiClient.fetchWelcomeBanner = vi.fn();
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
         {children}
       </ConversationContext.Provider>
     );
-    renderHook(
+    const { result } = renderHook(
       () => useConversation({ apiClient: mockApiClient, userId: 'user-new', accountTimezone: 'UTC' }),
       { wrapper }
     );
 
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'ADD_ASSISTANT_MESSAGE',
-      payload: expect.objectContaining({
-        actions: expect.arrayContaining([
-          expect.objectContaining({ examAction: 'new', label: 'Start a Standard Interview' }),
-        ]),
-      }),
-    })));
-    // No resume action is offered to a brand-new user.
-    const resumeCalls = mockDispatch.mock.calls.filter(([action]) =>
-      action.type === 'ADD_ASSISTANT_MESSAGE'
-      && Array.isArray(action.payload.actions)
-      && action.payload.actions.some((a: { examAction?: string }) => a.examAction === 'resume'),
-    );
-    expect(resumeCalls).toHaveLength(0);
-    const bannerAction = mockDispatch.mock.calls
-      .map(([action]) => action)
-      .find((action): action is AssistantMessageAction =>
-        action.type === 'ADD_ASSISTANT_MESSAGE'
-        && Array.isArray(action.payload.actions)
-        && action.payload.actions.some((a) => a.examAction === 'new'),
-      );
-    expect(bannerAction && 'actions' in bannerAction.payload ? bannerAction.payload.actions : undefined)
-      .toHaveLength(1);
+    await waitFor(() => expect(result.current.isCheckingStandardInterview).toBe(false));
+    expect(result.current.unfinishedStandardInterview).toBeNull();
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
   });
 
-  it('never appends the daily welcome banner after the Standard intro starts', async () => {
+  it('fetches the plan without fetching a coach note or appending a welcome message after a session starts', async () => {
     const userId = 'user-standard-banner-race';
-    localStorage.removeItem(`welcome-banner-shown:${userId}:2026-10-26`);
     // The just-created Standard exam is already "in progress" at the Ready
     // gate, so the banner would otherwise offer Resume/Start on top of the
     // intro the learner is looking at.
@@ -1728,10 +1697,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       include_english_simulation: false,
       english_stage: 'none',
     });
-    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
-    mockApiClient.fetchWelcomeBanner = vi.fn(() => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
-      resolveBanner = resolve;
-    }));
+    mockApiClient.fetchWelcomeBanner = vi.fn();
     mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('off'));
 
     const introSegment = 'Good morning. My name is Officer Ruth, and I will be conducting your interview.\n\n'
@@ -1758,31 +1724,22 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       { wrapper },
     );
 
-    // The banner request is already in flight when the Standard intro starts.
-    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
+    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledTimes(1));
     await act(async () => {
       await result.current.startStandardInterview('new');
     });
-    await act(async () => {
-      resolveBanner({ message: 'Welcome back!', isNewUser: false });
-    });
-    await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalled());
 
     const bannerCalls = mockDispatch.mock.calls.filter(([action]) =>
       action.type === 'ADD_ASSISTANT_MESSAGE'
       && action.payload.assistantMessageId.startsWith('banner-'),
     );
     expect(bannerCalls).toHaveLength(0);
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
   });
 
-  it('PLAN-REC-01 PR-Ia replaces the legacy learn action with the server plan in on mode', async () => {
+  it('PLAN-REC-01 PR-Ia exposes the server plan without adding a recommendation chat message', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
-    localStorage.removeItem('welcome-banner-shown:user-reco-on:2026-10-26');
-    localStorage.removeItem('recommendation-shown:snapshot-on-1');
-    let resolveBanner!: (value: { message: string; isNewUser: boolean }) => void;
-    mockApiClient.fetchWelcomeBanner = vi.fn(() => new Promise<{ message: string; isNewUser: boolean }>((resolve) => {
-      resolveBanner = resolve;
-    }));
+    mockApiClient.fetchWelcomeBanner = vi.fn();
     mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue({
       plan: {
         engineVersion: 'reco-1.0.0',
@@ -1813,54 +1770,26 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
         {children}
       </ConversationContext.Provider>
     );
-    renderHook(
+    const { result } = renderHook(
       () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-on', accountTimezone: 'UTC' }),
       { wrapper },
     );
 
-    await waitFor(() => expect(mockApiClient.fetchWelcomeBanner).toHaveBeenCalled());
-    await act(async () => {
-      resolveBanner({ message: 'Welcome back!', isNewUser: false });
-    });
     await waitFor(() => expect(mockApiClient.postRecommendationPlan).toHaveBeenCalledWith(
       expect.objectContaining({ trigger: 'daily_first_open' }),
     ));
-
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+    await waitFor(() => expect(result.current.dailyPlanResponse?.snapshotId).toBe('snapshot-on-1'));
+    expect(result.current.dailyPlanResponse?.plan.primary.id).toBe('start_mode:practice');
+    expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({
       type: 'ADD_ASSISTANT_MESSAGE',
-      payload: expect.objectContaining({
-        actions: expect.arrayContaining([
-          expect.objectContaining({
-            kind: 'recommendation',
-            actionId: 'start_mode:practice',
-            actionType: 'start_mode',
-            snapshotId: 'snapshot-on-1',
-            variant: 'primary',
-          }),
-          expect.objectContaining({ kind: 'recommendation', actionType: 'take_mock_interview', variant: 'secondary' }),
-        ]),
-      }),
-    })));
-    const bannerCall = mockDispatch.mock.calls.find(([action]) =>
-      action.type === 'ADD_ASSISTANT_MESSAGE'
-      && Array.isArray(action.payload.actions)
-      && action.payload.actions.some((candidate: { kind: string }) => candidate.kind === 'recommendation'));
-    const bannerPayload = bannerCall?.[0] as Extract<ConversationAction, { type: 'ADD_ASSISTANT_MESSAGE' }> | undefined;
-    const renderedActions = bannerPayload?.payload.actions ?? [];
-    expect(renderedActions).toHaveLength(2);
-    expect(renderedActions.some((candidate: { kind: string }) => candidate.kind === 'learn')).toBe(false);
-    expect(mockApiClient.postRecommendationEvent).toHaveBeenCalledTimes(1);
-    expect(mockApiClient.postRecommendationEvent).toHaveBeenCalledWith(expect.objectContaining({
-      event: 'shown',
-      actionId: 'start_mode:practice',
-      snapshotId: 'snapshot-on-1',
-      surface: 'next_step_card',
+      payload: expect.objectContaining({ content: expect.stringContaining('Welcome back!') }),
     }));
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
+    expect(mockApiClient.postRecommendationEvent).not.toHaveBeenCalled();
   });
 
   it('PLAN-REC-01 PR-Ib exposes validated right-panel facts only when the engine is on', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
-    localStorage.removeItem('welcome-banner-shown:user-reco-panel-on:2026-10-26');
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
     mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(panelPlanResponse('on'));
 
@@ -1884,7 +1813,6 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
 
   it('PLAN-REC-01 PR-Ib reads the unchanged full server plan without a progress wrapper', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
-    localStorage.removeItem('welcome-banner-shown:user-reco-server-plan:2026-10-26');
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
     mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(serverPlanResponse('on'));
 
@@ -1908,7 +1836,6 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
 
   it('PLAN-REC-01 PR-Ib leaves right-panel facts absent when the engine is off', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
-    localStorage.removeItem('welcome-banner-shown:user-reco-panel-shadow:2026-10-26');
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({ message: 'Welcome back!', isNewUser: false });
     mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue(panelPlanResponse('off'));
 
@@ -2386,14 +2313,27 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(result.current.isVoiceSessionActive).toBe(true);
   });
 
-  it('shows the AI opening after a welcome-card decision (F1: fresh user, no prior history)', async () => {
-    localStorage.removeItem('welcome-banner-shown:user-welcome-decision:2026-10-26');
-    // F1: welcome banner only appears before the session day's first turn,
-    // so no prior conversation history is loaded here.
+  it('shows the AI opening after a Daily Brief server action without creating a welcome chat message', async () => {
     const responseText = "Let's begin your Standard Interview.\n\nQuestion one?";
     mockApiClient.fetchWelcomeBanner = vi.fn().mockResolvedValue({
       message: 'Welcome back!',
       isNewUser: false,
+    });
+    mockApiClient.postRecommendationPlan = vi.fn().mockResolvedValue({
+      plan: {
+        engineVersion: 'reco-1.0.0',
+        generatedAt: '2026-11-29T00:00:00.000Z',
+        degraded: false,
+        degradedReasons: [],
+        primary: {
+          id: 'take_mock_interview:daily',
+          type: 'take_mock_interview',
+          params: { includeEnglish: false },
+        },
+        secondary: [],
+      },
+      snapshotId: 'snapshot-daily-interview',
+      engineMode: 'on',
     });
     mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
       responseText,
@@ -2407,14 +2347,11 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       { wrapper: ConversationProvider }
     );
 
-    await waitFor(() => expect(
-      result.current.conversationHistory.some(message => message.actions?.length)
-    ).toBe(true));
-    const welcome = result.current.conversationHistory.find(message => message.actions?.length);
-    expect(welcome).toBeDefined();
+    await waitFor(() => expect(result.current.dailyPlanResponse?.snapshotId).toBe('snapshot-daily-interview'));
+    const action = buildRecommendedActions(result.current.dailyPlanResponse, key => key)[0];
 
     await act(async () => {
-      await result.current.chooseWelcomeAction('new', welcome!.id);
+      await result.current.applyRecommendedAction(action, undefined, 'welcome_banner');
     });
 
     await waitFor(() => expect(
@@ -2422,6 +2359,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     ).toBe(true));
     expect(result.current.isVoiceSessionActive).toBe(false);
     expect(mockStartRecording).not.toHaveBeenCalled();
+    expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
+    expect(result.current.conversationHistory.some(message => message.content.includes('Welcome back!'))).toBe(false);
   });
 
   it('persists new text conversation turns in the current browser tab', async () => {

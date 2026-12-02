@@ -9,6 +9,7 @@ import { ConversationProvider } from './context/ConversationContext';
 import { useConversation } from './hooks/useConversation';
 import { ApiClient } from './services/apiClient';
 import { MockExamService } from './services/mockExamService';
+import { ChatPersistenceService } from './services/chatPersistenceService';
 
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
@@ -27,6 +28,7 @@ import { InviteFriendsModal } from './components/InviteFriendsModal';
 import { NotificationsPanel } from './components/NotificationsPanel';
 import { LeftPanel } from './components/LeftPanel';
 import { CenterPanel } from './components/CenterPanel';
+import { CardHost } from './components/cards/CardHost';
 import { RightPanel } from './components/RightPanel';
 import type { LearnerProfileUpdates } from './components/RightPanel';
 import { FeedbackModal } from './components/FeedbackModal';
@@ -56,6 +58,8 @@ import useMediaQuery from './hooks/useMediaQuery';
 import { useFocusTrap } from './hooks/useFocusTrap';
 import { useNotifications } from './hooks/useNotifications';
 import { useVoicePreview } from './hooks/useVoicePreview';
+import { useCardCoordinator } from './hooks/useCardCoordinator';
+import { useDailyBrief } from './hooks/useDailyBrief';
 import { setPreferredInputDeviceId, setPreferredOutputDeviceId } from './utils/audioUtils';
 import { analytics } from './analytics';
 import { normalizeAppLanguage } from './i18n';
@@ -130,6 +134,58 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     onboardingStatus,
     welcomeBannerSuppressed: showWelcomeModal,
     onRecommendedUiIntent: intent => recommendationUiIntentHandlerRef.current(intent),
+  });
+  const accountDate = ChatPersistenceService.getSessionDate(userSettings.account_timezone || 'UTC');
+  const unfinishedExam = manager.unfinishedStandardInterview;
+  const resumePayload = unfinishedExam
+    ? {
+        exam: unfinishedExam,
+        answered: unfinishedExam.current_index,
+        remaining: Math.max(0, unfinishedExam.question_ids.length - unfinishedExam.current_index),
+      }
+    : null;
+  const lookupState = manager.isCheckingStandardInterview
+    ? 'checking'
+    : manager.standardInterviewLookupFailed
+      ? 'error'
+      : 'ready';
+  const canPresentDailyBrief = Boolean(
+    user
+    && !authLoading
+    && (onboardingStatus === 'completed' || onboardingStatus === 'skipped')
+    && !showWelcomeModal
+    && !manager.isOnboardingHandoffPending
+    && !manager.isSessionActive
+    && !manager.focusOnboarding
+    && lookupState === 'ready'
+    && !resumePayload,
+  );
+  const dailyBrief = useDailyBrief({
+    userId: user?.id ?? null,
+    accountDate,
+    accountTimezone: userSettings.account_timezone || 'UTC',
+    apiClient: apiClientInstance,
+    planResponse: manager.dailyPlanResponse,
+    weeklyTarget: userSettings.weekly_graded_answer_target,
+    eligibleToPresent: canPresentDailyBrief,
+    recordRecommendationEvent: manager.recordRecommendationEvent,
+  });
+  const coordinator = useCardCoordinator({
+    userId: user?.id ?? null,
+    accountTimezone: userSettings.account_timezone || 'UTC',
+    authReady: !authLoading && Boolean(user),
+    onboardingTerminal: (onboardingStatus === 'completed' || onboardingStatus === 'skipped')
+      && !showWelcomeModal,
+    onboardingHandoffPending: manager.isOnboardingHandoffPending,
+    isSessionActive: manager.isSessionActive,
+    isAssistantBusy: manager.appStatus === 'processing' || manager.appStatus === 'speaking',
+    focusGatePending: Boolean(manager.focusOnboarding),
+    lookup: lookupState,
+    unfinished: resumePayload,
+    engineMode: manager.dailyPlanResponse?.engineMode
+      ?? (dailyBrief.payload?.engineMode ?? 'unknown'),
+    dailyPlan: dailyBrief.payload,
+    postExamId: null,
   });
   const [activeExamReviewId, setActiveExamReviewId] = useState<string | null>(null);
   const [examReviewCache, setExamReviewCache] = useState<Record<string, MockExamReview>>({});
@@ -488,6 +544,56 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       setActiveExamReviewId(null);
     }
   };
+
+  const markDailyBriefActed = () => {
+    dailyBrief.markActed();
+    coordinator.send({ kind: 'daily_acted' });
+  };
+
+  const applyDailyBriefAction = async (action: Parameters<typeof manager.applyRecommendedAction>[0]) => {
+    const applied = await manager.applyRecommendedAction(action, undefined, 'welcome_banner');
+    if (applied) markDailyBriefActed();
+    return applied;
+  };
+
+  const startFromDailyBrief = async () => {
+    const started = await startStandardInterview('new');
+    if (started) markDailyBriefActed();
+    return started;
+  };
+
+  const dismissDailyBrief = () => {
+    void dailyBrief.dismiss();
+    coordinator.send({ kind: 'banner_dismissed', card: 'daily_brief' });
+  };
+
+  const dismissResumeInterview = () => {
+    analytics.track('card_dismissed', { card_type: 'resume_interview' });
+    coordinator.send({ kind: 'banner_dismissed', card: 'resume_interview' });
+  };
+
+  const cardHost = (
+    <CardHost
+      cards={coordinator.cards}
+      accountDate={accountDate}
+      onApplyRecommendation={applyDailyBriefAction}
+      onStartStandard={startFromDailyBrief}
+      onResumeInterview={() => startStandardInterview('resume')}
+      onStartNewInterview={() => startStandardInterview('new')}
+      onRetryResumeLookup={() => { void manager.refreshStandardInterviewLookup(); }}
+      onDismissDailyBrief={dismissDailyBrief}
+      onDismissResume={dismissResumeInterview}
+    />
+  );
+  const visibleDailyBriefId = coordinator.cards.banner?.type === 'daily_brief'
+    ? coordinator.cards.banner.id
+    : null;
+  const { markPresented: markDailyBriefPresented, recordShown: recordDailyBriefShown } = dailyBrief;
+  useEffect(() => {
+    if (!visibleDailyBriefId) return;
+    markDailyBriefPresented();
+    void recordDailyBriefShown();
+  }, [markDailyBriefPresented, recordDailyBriefShown, visibleDailyBriefId]);
 
   const handleSendTextMessage = (text: string) => {
     void manager.sendTextMessage(text);
@@ -1028,6 +1134,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           testVersion={testVersion}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={openExamReview}
+          bannerCard={cardHost}
+          sheetCard={null}
               onMessageAction={handleWelcomeAction}
               onDismissMessageAction={(messageId, action) => {
                 void manager.dismissRecommendedAction(messageId, action);
@@ -1276,6 +1384,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           testVersion={testVersion}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={openExamReview}
+          bannerCard={cardHost}
+          sheetCard={null}
           onMessageAction={handleWelcomeAction}
           onDismissMessageAction={(messageId, action) => {
             void manager.dismissRecommendedAction(messageId, action);

@@ -1,6 +1,7 @@
 import { Maximize2, Minimize2, Send } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, KeyboardEvent, ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
 import { ConversationHistory } from './ConversationHistory';
 import { VoiceHub } from './VoiceHub';
 import { FocusOnboardingCard } from './FocusOnboardingCard';
@@ -45,6 +46,8 @@ interface CenterPanelProps {
   onFocusOnboardingSubmit?: (selection: FocusAreaSelection) => void;
   transitionError?: string | null;
   onClearTransitionError?: () => void;
+  bannerCard?: ReactNode;
+  sheetCard?: ReactNode;
 }
 
 const STATUS_COLORS: Record<AppStatus, string> = {
@@ -117,6 +120,8 @@ export function CenterPanel({
   onFocusOnboardingSubmit,
   transitionError = null,
   onClearTransitionError,
+  bannerCard,
+  sheetCard,
 }: CenterPanelProps) {
   const [message, setMessage] = useState('');
   const [isStatusVisible, setIsStatusVisible] = useState(true);
@@ -281,6 +286,7 @@ export function CenterPanel({
       )}
 
       {/* Conversation Area */}
+      {bannerCard}
       <div className="flex-1 overflow-hidden min-h-0">
         {conversationHistory.length > 0 || interimTranscript ? (
           <ConversationHistory
@@ -306,6 +312,11 @@ export function CenterPanel({
           </div>
         )}
       </div>
+      {sheetCard && (
+        <div className="absolute inset-x-0 bottom-20 top-12 z-20 overflow-y-auto bg-immigo-gray-50/95 dark:bg-gray-900/95">
+          {sheetCard}
+        </div>
+      )}
 
       {/* Input Area. While Practice/Study onboarding is pending, the card
           replaces the composer so no text or voice turn can skip the choice. */}

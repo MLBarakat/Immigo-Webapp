@@ -30,7 +30,6 @@ import {
   writeOnboardingHandoff,
 } from '../utils/onboardingHandoff';
 import {
-  buildRecommendedActions,
   buildRecommendationPanel,
   focusFromRecommendedAction,
   modeFromRecommendedAction,
@@ -180,12 +179,17 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const [isGeneratingProgressReport, setIsGeneratingProgressReport] = useState(false);
   const [dailySessionSettings, setDailySessionSettings] = useState<{ mode: SimulationMode; testVersion: TestVersion; includeEnglishSimulation: boolean } | null>(null);
   const [postExamId, setPostExamId] = useState<string | null>(null);
-  // F-17 PR-Ia: `shown` is emitted at most once per persisted plan snapshot.
-  const recommendationShownRef = useRef<Set<string>>(new Set());
   // F-17 PR-Ib: the panel consumes the same response; an off engine keeps a null
   // view so no legacy UI is replaced while the engine is inert.
   const [recommendationEngineMode, setRecommendationEngineMode] = useState<RecommendationEngineMode>('off');
   const [recommendationPanel, setRecommendationPanel] = useState<RecommendationPanelState | null>(null);
+  const [dailyPlanResponse, setDailyPlanResponse] = useState<RecommendationPlanResponse | null>(null);
+  const [isOnboardingHandoffPending, setIsOnboardingHandoffPending] = useState(() => Boolean(
+    userId && readOnboardingHandoff(
+      userId,
+      ChatPersistenceService.getSessionDate(accountTimezone || 'UTC'),
+    ),
+  ));
   const onRecommendedUiIntentRef = useRef(onRecommendedUiIntent);
   useEffect(() => {
     onRecommendedUiIntentRef.current = onRecommendedUiIntent;
@@ -406,20 +410,13 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const assistantRequestGenerationRef = useRef(0);
   const progressReportGenerationRef = useRef(false);
   const pendingProgressReportSessionRef = useRef<string | null>(null);
-  // Guards the on-screen welcome banner fetch to exactly once per app load —
-  // it is independent of starting/ending a practice session (no audio, no
-  // recording side effects), so it must not re-fire on every render or on
-  // every session start/end.
-  const hasFetchedWelcomeBannerRef = useRef(false);
-  // The welcome banner is once per authenticated user, not once per effect
-  // run. Tracking the owner lets a different user get a fresh banner without
-  // resetting the guard on incidental re-runs (timezone sync, StrictMode's
-  // mount -> cleanup -> mount cycle), which previously fired duplicate POSTs.
-  const welcomeBannerUserIdRef = useRef<string | null>(null);
-  // A session start owns the chat from that point on. An in-flight daily
-  // banner must not land after the mode's first message, and a start that
-  // races the banner fetch must not fetch it at all.
-  const dailyBannerBlockedRef = useRef(false);
+  // Fetches the daily recommendation plan once per authenticated user on this
+  // app load, independent of history or session state.
+  const hasFetchedDailyPlanRef = useRef(false);
+  // Tracking the owner lets a different user get a fresh plan without
+  // duplicating POSTs on incidental effect runs or StrictMode remounts.
+  const recommendationOwnerUserIdRef = useRef<string | null>(userId ?? null);
+  const onboardingHandoffPendingRef = useRef(isOnboardingHandoffPending);
   // First-run handoff: the deterministic continuation is dispatched once per
   // page load. The localStorage marker survives a refresh so a failed or
   // abandoned mode start can recover the same continuation.
@@ -2039,10 +2036,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
 
   const initiateSession = useCallback(async (forceSessionStart = false, activateVoice = true): Promise<boolean> => {
     const sessionStartGeneration = ++sessionStartGenerationRef.current;
-    // The daily banner belongs only before the day's first turn. Mark the
-    // start synchronously so a banner request already in flight cannot append
-    // its Resume/Start card after this mode's first message.
-    dailyBannerBlockedRef.current = true;
     // Unlock audible playback while still inside the Start-tap gesture.
     if (activateVoice) {
       unlockAudioPlayback();
@@ -2099,11 +2092,15 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       // The continuation was shown: clear the marker so it does not resurface
       // after a later refresh while no session is active.
       if (userId) clearOnboardingHandoff(userId);
+      onboardingHandoffPendingRef.current = false;
+      setIsOnboardingHandoffPending(false);
     } else if (userId && simulationModeRef.current === 'standard') {
       // Standard suppresses the generic handoff bubble because its own intro
       // is the first message. Clear the marker anyway, or a refresh could
       // resurrect a bubble the learner never saw.
       clearOnboardingHandoff(userId);
+      onboardingHandoffPendingRef.current = false;
+      setIsOnboardingHandoffPending(false);
     }
     if (!continuingTextSession) analytics.track('session_started', { mode: activateVoice ? 'voice' : 'text' });
     processedTranscriptRef.current = '';
@@ -2683,7 +2680,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     // Claim the banner owner here. App persists onboarding_status after this
     // call; without this, the first terminal render looks like a user change
     // and clears the queued continuation before the session starts.
-    welcomeBannerUserIdRef.current = userId;
+    recommendationOwnerUserIdRef.current = userId;
+    onboardingHandoffPendingRef.current = true;
+    setIsOnboardingHandoffPending(true);
     const localDate = localSessionDateRef.current
       || ChatPersistenceService.getSessionDate(accountTimezoneRef.current);
     writeOnboardingHandoff(userId, { mode, skipped, date: localDate });
@@ -2714,8 +2713,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   /** F-17: events are server-validated and non-fatal to the learner. */
   const recordRecommendationEvent = useCallback(async (
     action: RecommendationMessageAction,
-    event: 'shown' | 'accepted' | 'dismissed',
-    surface: 'next_step_card' | 'right_panel' = 'next_step_card',
+    event: 'shown' | 'accepted' | 'dismissed' | 'overridden' | 'completed',
+    surface: 'next_step_card' | 'right_panel' | 'welcome_banner' | 'exam_review' = 'next_step_card',
   ): Promise<void> => {
     if (!apiClient || !action.snapshotId) return;
     try {
@@ -2747,7 +2746,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         trigger: 'profile_change',
         testVersion: testVersionRef.current,
       });
-      if (welcomeBannerUserIdRef.current !== userId) return;
+      if (recommendationOwnerUserIdRef.current !== userId) return;
       applyRecommendationResponse(response);
     } catch (error) {
       logger.warn('Recommendation plan refresh failed (non-fatal).', {
@@ -2756,242 +2755,81 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     }
   }, [apiClient, userId, applyRecommendationResponse]);
 
-  // On-screen welcome banner (TEXT ONLY, never spoken): fetched once when the
-  // app loads, independent of tapping the microphone. Displayed as a plain
-  // chat message — no audio, no mute-gate, no recording side effects at all.
-  // F1 guard: only before the session day's first turn — never after a session
-  // starts or once any conversation history exists. Hydration is respected via
-  // historyChangedBeforeHydrationRef; one fetch per load; no retry after failure.
   useEffect(() => {
-    if (!apiClient || !userId || isCheckingStandardInterview) return;
+    if (recommendationOwnerUserIdRef.current === userId) return;
+    recommendationOwnerUserIdRef.current = userId ?? null;
+    hasFetchedDailyPlanRef.current = false;
+    onboardingContinuationShownRef.current = false;
+    pendingOnboardingContinuationRef.current = null;
+    onboardingHandoffPendingRef.current = false;
+    setIsOnboardingHandoffPending(false);
+    setDailyPlanResponse(null);
+    setRecommendationEngineMode('off');
+    setRecommendationPanel(null);
+  }, [userId]);
 
-    // First-run onboarding owns the chat until it is finished or skipped; the
-    // daily AI banner must never compete with the welcome flow.
-    if (welcomeBannerSuppressed) return;
-    if (onboardingStatus === 'not_started' || onboardingStatus === 'in_progress') return;
-
-    // F1: drop the banner if a session has already started or any turn has
-    // been exchanged — it belongs only before the day's first turn.
-    if (conversationState.isSessionActive || conversationState.conversationHistory.length > 0) return;
-
-    // A different authenticated user owns a different banner. Reset only on a
-    // genuine user change — never on an incidental re-run (timezone sync, auth
-    // re-render, or StrictMode's mount -> cleanup -> mount cycle), each of
-    // which used to fire a duplicate POST before the first one resolved.
-    if (welcomeBannerUserIdRef.current !== userId) {
-      welcomeBannerUserIdRef.current = userId;
-      hasFetchedWelcomeBannerRef.current = false;
-      dailyBannerBlockedRef.current = false;
-      onboardingContinuationShownRef.current = false;
-      pendingOnboardingContinuationRef.current = null;
-      setRecommendationEngineMode('off');
-      setRecommendationPanel(null);
-    }
-
-    // Key by user + calendar date (in the account timezone) so the banner
-    // shows at most once per day, even across tabs and page refreshes.
-    // On logout, AuthContext clears this key so the next login gets a fresh banner.
-    const localDate = localSessionDateRef.current || ChatPersistenceService.getSessionDate(accountTimezoneRef.current);
-    const storageKey = `welcome-banner-shown:${userId}:${localDate}`;
-
-    // A completed/skipped handoff from earlier in this account-local day gets
-    // the same deterministic continuation instead of the returning-user AI
-    // banner. This is the refresh and failed-start recovery path.
+  useEffect(() => {
+    if (!userId) return;
+    const localDate = localSessionDateRef.current
+      || ChatPersistenceService.getSessionDate(accountTimezoneRef.current);
     const handoff = readOnboardingHandoff(userId, localDate);
-    if (handoff) {
-      if (!onboardingContinuationShownRef.current) {
-        onboardingContinuationShownRef.current = true;
-        const message = buildOnboardingHandoffMessage(handoff.mode, handoff.skipped, true);
-        historyChangedBeforeHydrationRef.current = true;
-        dispatch({
-          type: 'ADD_ASSISTANT_MESSAGE',
-          payload: {
-            assistantMessageId: `onboarding-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-            content: message.content,
-            ...(message.actions?.length ? { actions: message.actions } : {}),
-            speaker: 'system',
-          },
-        });
-        clearOnboardingHandoff(userId);
-        try {
-          localStorage.setItem(storageKey, 'done');
-        } catch {
-          // Best-effort only.
-        }
-      }
-      hasFetchedWelcomeBannerRef.current = true;
+    const pending = Boolean(handoff);
+    onboardingHandoffPendingRef.current = pending;
+    setIsOnboardingHandoffPending(pending);
+    if (
+      !handoff
+      || welcomeBannerSuppressed
+      || onboardingStatus === 'not_started'
+      || onboardingStatus === 'in_progress'
+      || onboardingContinuationShownRef.current
+    ) {
       return;
     }
 
-    if (dailyBannerBlockedRef.current) return;
-    if (hasFetchedWelcomeBannerRef.current) return;
-    let shouldFetchBanner = true;
-    try {
-      if (localStorage.getItem(storageKey) === 'done') shouldFetchBanner = false;
-    } catch {
-      // Storage unavailable — fall through to in-memory guard only.
-    }
-    hasFetchedWelcomeBannerRef.current = true;
-
-    // Deliberately no cleanup/cancel flag: StrictMode mounts this effect twice,
-    // and cancelling the first request would either suppress the banner or
-    // force the second mount to fetch again. The one-shot ref above is the
-    // authority; the userId check prevents a stale response crossing accounts.
-    void (async () => {
-      let bannerMessage: string | null = null;
-      let bannerFetched = false;
-      let planResponse: RecommendationPlanResponse | null = null;
-      let recommendedActions: RecommendationMessageAction[] = [];
-
-      if (shouldFetchBanner) {
-        try {
-          const { message } = await apiClient.fetchWelcomeBanner({ localDate });
-          if (welcomeBannerUserIdRef.current !== userId) return;
-          bannerMessage = message;
-          bannerFetched = true;
-        } catch (error: unknown) {
-          if (welcomeBannerUserIdRef.current !== userId) return;
-          // Non-fatal: the welcome banner is a nice-to-have, not required to
-          // start practicing. No retry after failure (F1). Log and move on.
-          logger.error('Welcome banner fetch failed (non-fatal).', undefined, {
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-      }
-
-      // One server-owned plan per app open. The response carries the mode gate;
-      // An off engine never reaches buildRecommendedActions' on-only branch.
-      try {
-        planResponse = await apiClient.postRecommendationPlan({
-          trigger: 'daily_first_open',
-          testVersion: testVersionRef.current,
-        });
-        if (welcomeBannerUserIdRef.current !== userId) return;
-        recommendedActions = buildRecommendedActions(planResponse, key => t(key));
-        applyRecommendationResponse(planResponse);
-      } catch (error) {
-        if (welcomeBannerUserIdRef.current !== userId) return;
-        logger.warn('Recommendation plan fetch failed (non-fatal).', {
-          error: error instanceof Error ? error.message : String(error),
-        });
-        applyRecommendationResponse(null);
-      }
-
-      const unfinishedExam = standardInterviewLookupMatches
-        ? standardInterviewLookup?.exam ?? null
-        : null;
-      if (welcomeBannerUserIdRef.current !== userId) return;
-      let content = bannerMessage;
-      let actions: MessageAction[] | undefined;
-
-      if (unfinishedExam) {
-        const remaining = Math.max(0, unfinishedExam.question_ids.length - unfinishedExam.current_index);
-        const summary = unfinishedExam.english_stage === 'reading' || unfinishedExam.english_stage === 'writing'
-          ? t('workspace.welcome.resumeEnglish', {
-              version: unfinishedExam.test_version,
-              stage: unfinishedExam.english_stage,
-            })
-          : t('workspace.welcome.resumeCivics', {
-              version: unfinishedExam.test_version,
-              remaining,
-            });
-        content = content ? `${content}\n\n${summary}` : summary;
-        actions = [
-          {
-            kind: 'exam',
-            examAction: 'resume',
-            label: t('workspace.welcome.continueExam'),
-            variant: 'primary',
-          },
-          {
-            kind: 'exam',
-            examAction: 'new',
-            label: t('workspace.welcome.startNewExam'),
-            variant: 'secondary',
-          },
-        ];
-      } else if (bannerFetched && !standardInterviewLookupFailed) {
-        if (recommendedActions.length > 0) {
-          // F-17 S-02: in on mode the server plan owns the next-step card.
-          actions = recommendedActions;
-        } else {
-          const examAction: MessageAction = {
-            kind: 'exam',
-            examAction: 'new',
-            label: t('workspace.welcome.startMockExam'),
-            variant: 'primary',
-          };
-          actions = [examAction];
-        }
-      }
-
-      if (!content) {
-        // Nothing to show. F1: no retry after failure — the one-shot guard
-        // stays set so a failed fetch is not retried on a later mount.
-        return;
-      }
-
-      // A session may have started while this fetch was in flight. The banner
-      // belongs only before the first turn, so never append it afterwards.
-      if (dailyBannerBlockedRef.current || latestConversationHistoryRef.current.length > 0) {
-        return;
-      }
-
-      // Keep this message when hydration settles: without this flag a database
-      // replace can wipe the banner card immediately after it appears.
-      historyChangedBeforeHydrationRef.current = true;
-      const assistantMessageId = `banner-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      dispatch({
-        type: 'ADD_ASSISTANT_MESSAGE',
-        payload: { assistantMessageId, content, ...(actions?.length ? { actions } : {}), speaker: 'system' },
-      });
-      if (recommendedActions.length > 0) {
-        const primary = recommendedActions[0];
-        const shownKey = `recommendation-shown:${primary.snapshotId ?? 'anonymous'}`;
-        let alreadyShown = recommendationShownRef.current.has(shownKey);
-        if (!alreadyShown) {
-          try {
-            alreadyShown = localStorage.getItem(shownKey) === 'done';
-          } catch {
-            // Storage unavailable — in-memory dedupe still applies.
-          }
-        }
-        if (!alreadyShown) {
-          recommendationShownRef.current.add(shownKey);
-          try {
-            localStorage.setItem(shownKey, 'done');
-          } catch {
-            // Best-effort only.
-          }
-          void recordRecommendationEvent(primary, 'shown');
-        }
-      }
-      if (bannerFetched) {
-        try {
-          localStorage.setItem(storageKey, 'done');
-        } catch {
-          // Best-effort only.
-        }
-      }
-    })();
+    onboardingContinuationShownRef.current = true;
+    const message = buildOnboardingHandoffMessage(handoff.mode, handoff.skipped, true);
+    historyChangedBeforeHydrationRef.current = true;
+    dispatch({
+      type: 'ADD_ASSISTANT_MESSAGE',
+      payload: {
+        assistantMessageId: `onboarding-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        content: message.content,
+        ...(message.actions?.length ? { actions: message.actions } : {}),
+        speaker: 'system',
+      },
+    });
+    clearOnboardingHandoff(userId);
+    onboardingHandoffPendingRef.current = false;
+    setIsOnboardingHandoffPending(false);
   }, [
-    apiClient,
     userId,
-    dispatch,
-    conversationState.conversationHistory.length,
-    conversationState.isSessionActive,
     accountTimezone,
-    t,
-    isCheckingStandardInterview,
-    standardInterviewLookupMatches,
-    standardInterviewLookup,
-    standardInterviewLookupFailed,
     onboardingStatus,
     welcomeBannerSuppressed,
     buildOnboardingHandoffMessage,
-    recordRecommendationEvent,
-    applyRecommendationResponse,
+    dispatch,
   ]);
+
+  useEffect(() => {
+    if (!apiClient || !userId || hasFetchedDailyPlanRef.current) return;
+    hasFetchedDailyPlanRef.current = true;
+    const requestUserId = userId;
+    void apiClient.postRecommendationPlan({
+      trigger: 'daily_first_open',
+      testVersion: testVersionRef.current,
+    }).then(response => {
+      if (recommendationOwnerUserIdRef.current !== requestUserId) return;
+      setDailyPlanResponse(response);
+      applyRecommendationResponse(response);
+    }).catch((error: unknown) => {
+      if (recommendationOwnerUserIdRef.current !== requestUserId) return;
+      logger.warn('Recommendation plan fetch failed (non-fatal).', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      setDailyPlanResponse(null);
+      applyRecommendationResponse(null);
+    });
+  }, [apiClient, userId, applyRecommendationResponse]);
 
   const stopRecordingRef = useRef(stopRecording);
   useEffect(() => {
@@ -3471,7 +3309,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const applyRecommendedAction = useCallback(async (
     action: RecommendationMessageAction,
     messageId?: string,
-    surface: 'next_step_card' | 'right_panel' = 'next_step_card',
+    surface: 'next_step_card' | 'right_panel' | 'welcome_banner' | 'exam_review' = 'next_step_card',
   ): Promise<boolean> => {
     void recordRecommendationEvent(action, 'accepted', surface);
     let applied = false;
@@ -3534,6 +3372,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     postExamId,
     currentItemId,
     hasUnfinishedStandardInterview,
+    unfinishedStandardInterview: standardInterviewLookupMatches
+      && standardInterviewLookup?.status === 'ready'
+      ? standardInterviewLookup.exam
+      : null,
     isCheckingStandardInterview,
     standardInterviewLookupFailed,
     refreshStandardInterviewLookup,
@@ -3581,7 +3423,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     dismissRecommendedAction,
     recommendationEngineMode,
     recommendationPanel,
+    dailyPlanResponse,
     refreshRecommendationPlan,
+    recordRecommendationEvent,
+    isOnboardingHandoffPending,
     beginOnboardingHandoff,
   };
 }

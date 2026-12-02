@@ -74,6 +74,12 @@ The turn modules are the safest place to change grading behavior. The handler is
 | Services | `src/services/` | Typed API calls, error propagation, no silent failures |
 | Observability | `src/logger.ts`, `src/ErrorBoundary.tsx` | Structured context, no PII/secrets |
 
+### 5.1 Workspace cards
+
+F-19 uses `src/hooks/useCardCoordinator.ts` for card precedence and day/session state, `src/hooks/useDailyBrief.ts` for Daily Brief data and events, and `src/components/cards/` for presentation. `App.tsx` passes one `CardHost` into the `CenterPanel` banner and sheet slots used by both responsive layouts.
+
+The Daily Brief consumes the existing `daily_first_open` recommendation response; it does not request a plan. Its coach note is fetched only when the Brief is eligible to appear. The Resume card consumes the existing unfinished-interview lookup. Both remain outside conversation history and use existing API/service contracts.
+
 ## 6. API contracts
 
 The frontend `ApiClient` and backend handlers share these contracts:
@@ -107,5 +113,6 @@ Contract changes require:
 - `docs/adr/0003-server-authoritative-grading.md` — grading is server-side.
 - `docs/adr/0004-verification-and-release-policy.md` — `npm run verify` gate and feature contracts.
 - `docs/adr/0005-supabase-baseline-and-db-governance.md` — schema baseline, security hardening, and database governance.
+- `docs/adr/0007-workspace-card-system.md` — workspace card ownership, precedence, daily state, and event surface.
 
 Do not reverse an accepted ADR without a new ADR and explicit approval.

@@ -273,6 +273,27 @@
         "study": "Modo estudio"
       }
     },
+    "cards": {
+      "dailyEyebrow": "Resumen diario · {{date}}",
+      "dailyTitle": "Tu resumen diario",
+      "degraded": "Basado en datos limitados.",
+      "coverage": "{{seen}} de {{poolSize}} preguntas de civismo vistas",
+      "weeklyProgress": "{{answered}} de {{target}} respuestas calificadas esta semana",
+      "applyFailed": "No pudimos iniciar esa actividad. Inténtalo de nuevo.",
+      "continue": "Continuar",
+      "startStandard": "Iniciar una entrevista estándar",
+      "notNow": "Ahora no",
+      "resumeEyebrow": "Continúa donde lo dejaste",
+      "resumeTitle": "Entrevista estándar sin terminar",
+      "resumeSummary": "{{answered}} respondidas · {{remaining}} restantes",
+      "resume": "Continuar entrevista",
+      "startNew": "Empezar una nueva",
+      "confirmStartNew": "Al empezar una nueva, se cerrará la entrevista sin terminar y no se generará un informe. ¿Quieres continuar?",
+      "cancel": "Cancelar",
+      "lookupError": "No pudimos comprobar si hay una entrevista sin terminar.",
+      "retry": "Intentar de nuevo",
+      "startFailed": "No pudimos actualizar la entrevista. Tu progreso no ha cambiado. Inténtalo de nuevo."
+    },
     "welcome": {
       "resumeCivics": "Tienes una entrevista estándar {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
       "resumeEnglish": "Tienes una entrevista estándar {{version}} sin terminar y lista para continuar con la práctica de inglés {{stage}}. ¿Cómo quieres continuar?",

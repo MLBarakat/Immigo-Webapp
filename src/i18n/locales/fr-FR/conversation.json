@@ -273,6 +273,27 @@
         "study": "Mode étude"
       }
     },
+    "cards": {
+      "dailyEyebrow": "Point quotidien · {{date}}",
+      "dailyTitle": "Votre point quotidien",
+      "degraded": "Basé sur des données limitées.",
+      "coverage": "{{seen}} questions de civisme vues sur {{poolSize}}",
+      "weeklyProgress": "{{answered}} réponses évaluées sur {{target}} cette semaine",
+      "applyFailed": "Impossible de lancer cette activité. Réessayez.",
+      "continue": "Continuer",
+      "startStandard": "Commencer un entretien standard",
+      "notNow": "Pas maintenant",
+      "resumeEyebrow": "Reprenez là où vous en étiez",
+      "resumeTitle": "Entretien standard inachevé",
+      "resumeSummary": "{{answered}} traitées · {{remaining}} restantes",
+      "resume": "Reprendre l’entretien",
+      "startNew": "Commencer un nouvel entretien",
+      "confirmStartNew": "Un nouvel entretien fermera l’entretien inachevé sans produire de rapport. Voulez-vous continuer ?",
+      "cancel": "Annuler",
+      "lookupError": "Impossible de vérifier si un entretien est inachevé.",
+      "retry": "Réessayer",
+      "startFailed": "Impossible de mettre à jour l’entretien. Votre progression n’a pas changé. Réessayez."
+    },
     "welcome": {
       "resumeCivics": "Vous avez un entretien standard {{version}} inachevé. Il reste {{remaining}} questions de civisme. Comment souhaitez-vous continuer ?",
       "resumeEnglish": "Vous avez un entretien standard {{version}} inachevé, prêt à reprendre l’entraînement d’anglais ({{stage}}). Comment souhaitez-vous continuer ?",
