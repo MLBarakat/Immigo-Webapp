@@ -199,7 +199,6 @@
       "englishStatus": "{{section}}: {{status}}",
       "passed": "passed",
       "needsReview": "needs review",
-      "notRecorded": "not recorded",
       "notAdministered": "not administered",
       "scoreDisclaimer": "These are practice measurements, not an official USCIS result.",
       "questionByQuestion": "Question-by-question",
@@ -215,8 +214,6 @@
       "focusAreas": "What to strengthen",
       "nextTitle": "Choose the next step",
       "immutableChoiceNotice": "Your confirmed choice is saved for this interview and cannot be changed. Closing the report without choosing does not save a decision.",
-      "goalLabel": "What would you like to focus on?",
-      "goalPlaceholder": "For example, review the Bill of Rights.",
       "focusCategoriesLabel": "Choose up to three focus areas",
       "allFocusAreas": "All focus areas",
       "focusSearchPlaceholder": "Search focus areas",
@@ -225,9 +222,6 @@
       "suggestedFocusTitle": "Suggested focus",
       "suggestedFocusDescription": "These categories had the most missed answers in this interview.",
       "useSuggestedFocus": "Use this focus",
-      "editSuggestedFocus": "Edit",
-      "otherFocusLabel": "Other focus",
-      "otherFocusPlaceholder": "For example, practice with my neighbor.",
       "confirmChoice": "Review your choice before saving it. The learning focus will also become your account goal.",
       "confirmChoicePractice": "Review your Practice choice before saving it. The learning focus will also become your account goal.",
       "confirmChoiceStudy": "Review your Study choice before saving it. The learning focus will also become your account goal.",
@@ -235,8 +229,6 @@
       "confirmChoiceFinishForNow": "Review your choice to finish for now before saving it.",
       "save": "Save",
       "back": "Back",
-      "saveChoice": "Save my choice",
-      "cancelChoice": "Cancel",
       "saveFailed": "Your choice could not be saved. Nothing has been recorded; please try again.",
       "alreadyDecided": "A decision was already saved for this interview, so it remains unchanged.",
       "goalRefreshFailed": "Your choice and goal were saved. Reload the page if your account settings do not update.",
@@ -249,9 +241,6 @@
         "review_answers": "You chose to review the answers in this report.",
         "finish_for_now": "You chose to finish for now."
       },
-      "continueInMode": "Continue in {{mode}}",
-      "startNewInterview": "Start a new Standard Interview",
-      "closeReport": "Close report",
       "choices": {
         "practiceTitle": "Practice a focus",
         "practiceDescription": "Choose a topic to reinforce in Practice Mode.",
@@ -262,13 +251,7 @@
         "finishTitle": "Finish for now",
         "finishDescription": "Save this as your next step and close the report."
       },
-      "finishCardTitle": "You've finished for now",
-      "recommendedForYou": "Recommended for you",
-      "modes": {
-        "standard": "Standard Interview",
-        "practice": "Practice Mode",
-        "study": "Study Mode"
-      }
+      "recommendedForYou": "Recommended for you"
     },
     "cards": {
       "dailyEyebrow": "Daily brief · {{date}}",
@@ -295,8 +278,6 @@
       "resumeCivics": "You have an unfinished {{version}} Standard Interview. {{remaining}} civics questions are left. How would you like to continue?",
       "resumeEnglish": "You have an unfinished {{version}} Standard Interview that is ready to continue with English {{stage}} practice. How would you like to continue?",
       "startMockExam": "Start a Standard Interview",
-      "startLearningPath": "Start {{mode}}: {{focus}}",
-      "startLearningPathAll": "Start {{mode}} (All focus areas)",
       "onboarding": {
         "continuing": "You're all set. Let's begin your {{mode}}.",
         "skipped": "No problem — I've set you up with the {{mode}}. Start whenever you're ready. You can switch modes anytime in Controls.",

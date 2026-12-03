@@ -1,14 +1,47 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { createReadStream, existsSync } from 'fs';
 import { resolve } from 'path';
+
+/**
+ * Vite 6 rewrites dynamic imports with runtime URLs to `import(url?import)` so
+ * the dev server can transform them. onnxruntime-web resolves its WASM glue
+ * from `public/assets/js/` at runtime, so that rewrite points at a public file
+ * and Vite throws "This file is in /public ... should not be imported from
+ * source code" — which kills voice/model setup and leaves the dev error
+ * overlay over the whole app.
+ *
+ * Serve those public glue modules as-is in dev. Production is unaffected: the
+ * files are copied verbatim and imported without the query.
+ */
+function servePublicOrtGlue(): Plugin {
+  const publicDir = resolve(__dirname, 'public');
+  return {
+    name: 'immigo:serve-public-ort-glue',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const requestUrl = request.url ?? '';
+        if (!requestUrl.includes('?import')) return next();
+        const pathname = requestUrl.split('?')[0];
+        if (!/^\/assets\/js\/ort-wasm-[\w.-]+\.mjs$/.test(pathname)) return next();
+        const filePath = resolve(publicDir, `.${pathname}`);
+        if (!filePath.startsWith(publicDir) || !existsSync(filePath)) return next();
+        response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+        response.setHeader('Cache-Control', 'no-cache');
+        createReadStream(filePath).pipe(response);
+      });
+    },
+  };
+}
 
 /**
  * Authoritative Application Bundling Engine & Production Tuning Definition.
  * Hardened to handle multi-threaded WebAssembly matrices, background Workers, and split asset loads.
  */
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), servePublicOrtGlue()],
 
   resolve: {
     alias: {

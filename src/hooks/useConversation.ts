@@ -158,6 +158,16 @@ function findLatestMockExamReviewId(messages: readonly Message[]): string | null
   return null;
 }
 
+/**
+ * Report markers are deterministic per exam, so the cached copy and the
+ * persisted row are the same logical message even when their timestamps
+ * differ. Used to stop a refresh from rendering two report cards.
+ */
+function mockExamReviewIdOf(content: string): string | null {
+  const match = /^\[\[MOCK_EXAM_REVIEW:([0-9a-f-]+)\]\]$/i.exec(content.trim());
+  return match ? match[1].toLowerCase() : null;
+}
+
 export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent }: UseConversationManagerProps) {
   const { t, i18n } = useTranslation('conversation');
   const context = useContext(ConversationContext);
@@ -1231,8 +1241,18 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           Number.NEGATIVE_INFINITY
         );
         const dbKeys = new Set(formattedMessages.map(dedupeKey));
+        const dbMarkerIds = new Set(
+          formattedMessages
+            .map(message => mockExamReviewIdOf(message.content))
+            .filter((id): id is string => id !== null)
+        );
         const pendingTail = latestConversationHistoryRef.current
-          .filter(m => !dbKeys.has(dedupeKey(m)) && +new Date(m.timestamp) > newestDbTime)
+          .filter(m => {
+            if (dbKeys.has(dedupeKey(m))) return false;
+            const markerId = mockExamReviewIdOf(m.content);
+            if (markerId && dbMarkerIds.has(markerId)) return false;
+            return +new Date(m.timestamp) > newestDbTime;
+          })
           .sort((a, b) => +new Date(a.timestamp) - +new Date(b.timestamp));
         dispatch({
           type: 'LOAD_HISTORICAL_MESSAGES',

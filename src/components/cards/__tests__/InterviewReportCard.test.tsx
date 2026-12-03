@@ -284,6 +284,29 @@ describe('InterviewReportCard', () => {
     });
   });
 
+  it('closes the report when a failed continuation succeeds on retry', async () => {
+    const props = makeProps();
+    const savedDecision = makeDecision('new_interview', null);
+    props.onSaveDecision.mockResolvedValue(savedDecision);
+    props.onContinueDecision = vi.fn()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    render(<InterviewReportCard {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Begin another Standard Interview/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(props.onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(retry);
+
+    await waitFor(() => {
+      expect(props.onContinueDecision).toHaveBeenCalledTimes(2);
+      expect(props.onClose).toHaveBeenCalledOnce();
+    });
+  });
+
   it('offers Save and Back before committing finish-for-now', () => {
     render(<InterviewReportCard {...makeProps()} />);
 

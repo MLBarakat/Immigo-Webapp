@@ -807,7 +807,7 @@
     {
       "id": "F-19",
       "title": "Workspace Card System",
-      "status": "active",
+      "status": "protected",
       "summary": "A shared card coordinator and banner/sheet host present the Daily Brief, unfinished Standard Interview Resume flow, and Interview Report without adding chat messages or changing API contracts. Live report completion auto-opens once after assistant audio settles; the persisted marker reopens it after reload, and finish_for_now saves and closes automatically.",
       "entryPoints": [
         "src/utils/cards/cardTypes.ts",

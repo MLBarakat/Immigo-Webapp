@@ -199,7 +199,6 @@
       "englishStatus": "{{section}} : {{status}}",
       "passed": "réussi",
       "needsReview": "à revoir",
-      "notRecorded": "non renseigné",
       "notAdministered": "non administré",
       "scoreDisclaimer": "Ces mesures concernent un exercice et ne constituent pas un résultat officiel de l’USCIS.",
       "questionByQuestion": "Détail question par question",
@@ -215,8 +214,6 @@
       "focusAreas": "À renforcer",
       "nextTitle": "Choisissez l’étape suivante",
       "immutableChoiceNotice": "Votre choix confirmé sera enregistré pour cet entretien et ne pourra pas être modifié. Fermer le rapport sans choisir n’enregistre aucune décision.",
-      "goalLabel": "Sur quoi souhaitez-vous vous concentrer ?",
-      "goalPlaceholder": "Par exemple, revoir la Déclaration des droits.",
       "focusCategoriesLabel": "Choisissez jusqu’à trois axes de travail",
       "allFocusAreas": "Tous les axes de travail",
       "focusSearchPlaceholder": "Rechercher des axes de travail",
@@ -225,9 +222,6 @@
       "suggestedFocusTitle": "Axe suggéré",
       "suggestedFocusDescription": "Ces catégories ont eu le plus de réponses manquées lors de cet entretien.",
       "useSuggestedFocus": "Utiliser cet axe",
-      "editSuggestedFocus": "Modifier",
-      "otherFocusLabel": "Autre axe",
-      "otherFocusPlaceholder": "Par exemple, m’entraîner avec mon voisin.",
       "confirmChoice": "Vérifiez votre choix avant de l’enregistrer. Votre axe de travail deviendra aussi votre objectif d’apprentissage.",
       "confirmChoicePractice": "Vérifiez votre choix de pratique avant de l’enregistrer. Votre axe de travail deviendra aussi votre objectif d’apprentissage.",
       "confirmChoiceStudy": "Vérifiez votre choix d’étude avant de l’enregistrer. Votre axe de travail deviendra aussi votre objectif d’apprentissage.",
@@ -235,8 +229,6 @@
       "confirmChoiceFinishForNow": "Vérifiez votre choix de terminer pour le moment avant de l’enregistrer.",
       "save": "Enregistrer",
       "back": "Retour",
-      "saveChoice": "Enregistrer mon choix",
-      "cancelChoice": "Annuler",
       "saveFailed": "Impossible d’enregistrer votre choix. Rien n’a été enregistré ; veuillez réessayer.",
       "alreadyDecided": "Un choix a déjà été enregistré pour cet entretien et restera inchangé.",
       "goalRefreshFailed": "Votre choix et votre objectif sont enregistrés. Rechargez la page si les paramètres du compte ne se mettent pas à jour.",
@@ -249,9 +241,6 @@
         "review_answers": "Vous avez choisi de revoir les réponses de ce rapport.",
         "finish_for_now": "Vous avez choisi de terminer pour le moment."
       },
-      "continueInMode": "Continuer en {{mode}}",
-      "startNewInterview": "Commencer un nouvel entretien standard",
-      "closeReport": "Fermer le rapport",
       "choices": {
         "practiceTitle": "S’entraîner sur un sujet",
         "practiceDescription": "Choisissez un sujet à renforcer en mode pratique.",
@@ -262,13 +251,7 @@
         "finishTitle": "Terminer pour le moment",
         "finishDescription": "Enregistrer cette étape et fermer le rapport."
       },
-      "finishCardTitle": "Vous avez terminé pour le moment",
-      "recommendedForYou": "Recommandé pour vous",
-      "modes": {
-        "standard": "Entretien standard",
-        "practice": "Mode pratique",
-        "study": "Mode étude"
-      }
+      "recommendedForYou": "Recommandé pour vous"
     },
     "cards": {
       "dailyEyebrow": "Point quotidien · {{date}}",
@@ -295,8 +278,6 @@
       "resumeCivics": "Vous avez un entretien standard {{version}} inachevé. Il reste {{remaining}} questions de civisme. Comment souhaitez-vous continuer ?",
       "resumeEnglish": "Vous avez un entretien standard {{version}} inachevé, prêt à reprendre l’entraînement d’anglais ({{stage}}). Comment souhaitez-vous continuer ?",
       "startMockExam": "Commencer un entretien standard",
-      "startLearningPath": "Commencer {{mode}} : {{focus}}",
-      "startLearningPathAll": "Commencer {{mode}} (Tous les axes de travail)",
       "onboarding": {
         "continuing": "Tout est prêt. Commençons votre {{mode}}.",
         "skipped": "Pas de problème : vous êtes configuré avec le {{mode}}. Commencez quand vous êtes prêt. Vous pouvez changer de mode à tout moment dans Commandes.",

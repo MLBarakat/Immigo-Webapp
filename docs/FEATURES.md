@@ -46,7 +46,7 @@ This registry is the contract between the product, the tests, and every AI codin
 | F-16 | Observability and error handling | active | `src/logger.ts` |
 | F-17 | Learner profile and unified recommendation engine | active | `amplify/functions/shared/recommendation/index.ts` (engine live; server-side legacy retired in PR-16a–c) |
 | F-18 | Installable app shell (PWA) | protected | `public/sw.js` |
-| F-19 | Workspace Card System | active | `src/hooks/useCardCoordinator.ts` |
+| F-19 | Workspace Card System | protected | `src/hooks/useCardCoordinator.ts` |
 
 ---
 
@@ -519,9 +519,9 @@ If a feature cannot be tested at the unit level, document the integration or E2E
 
 ---
 
-## F-19 — Workspace Card System
+## F-19 - Workspace Card System
 
-**Status:** active
+**Status:** protected
 **Entry points:** `src/utils/cards/cardTypes.ts`, `src/utils/cards/cardPolicy.ts`, `src/utils/cards/dailyBriefState.ts`, `src/hooks/useCardCoordinator.ts`, `src/hooks/useDailyBrief.ts`, `src/hooks/useInterviewReport.ts`, `src/components/cards/`, `src/components/CenterPanel.tsx`, `src/components/ConversationHistory.tsx`, `src/App.tsx`, `src/context/AuthContext.tsx`
 
 **Invariants**

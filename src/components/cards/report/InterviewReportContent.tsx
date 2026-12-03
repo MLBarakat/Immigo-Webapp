@@ -272,7 +272,11 @@ export function InterviewReportContent({
               onFocusSelection={handleFocusSelection}
               onConfirmChoiceFor={confirmChoiceFor}
               onSaveChoice={() => { void saveChoice(); }}
-              onContinueWithSavedDecision={() => { void continueWithSavedDecision(); }}
+              onContinueWithSavedDecision={() => {
+                void continueWithSavedDecision().then(continued => {
+                  if (continued) close(true);
+                });
+              }}
               onBack={() => {
                 setPendingChoice(null);
                 resetFocusForm();

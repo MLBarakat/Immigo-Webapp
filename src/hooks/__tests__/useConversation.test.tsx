@@ -1216,6 +1216,41 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     ]);
   });
 
+  it('keeps a single report marker when the cached copy is newer than the database row', async () => {
+    const markerContent = '[[MOCK_EXAM_REVIEW:11111111-2222-3333-4444-555555555555]]';
+    sessionStorage.setItem(
+      'immigo_conversation_user-marker_2026-10-26',
+      JSON.stringify([{
+        id: 'asst-local-marker',
+        role: 'assistant' as const,
+        content: markerContent,
+        timestamp: '2026-10-26T18:00:02.000Z',
+        speaker: 'officer' as const,
+      }])
+    );
+    vi.mocked(ChatPersistenceService.loadRecentMessages).mockResolvedValueOnce({
+      messages: [{
+        id: 'db-marker',
+        role: 'assistant',
+        content: markerContent,
+        created_at: '2026-10-26T18:00:01.000Z',
+        speaker: 'report',
+      }],
+      hasMore: false,
+      oldestCursor: null,
+    } as Awaited<ReturnType<typeof ChatPersistenceService.loadRecentMessages>>);
+
+    const { result } = renderHook(
+      () => useConversation({ apiClient: null, userId: 'user-marker' }),
+      { wrapper: ConversationProvider }
+    );
+
+    await waitFor(() => {
+      expect(result.current.conversationHistory).toHaveLength(1);
+    });
+    expect(result.current.conversationHistory[0].id).toBe('db-marker');
+  });
+
   it('restores a report marker without signaling a live completion', async () => {
     const marker = {
       id: 'report-marker',

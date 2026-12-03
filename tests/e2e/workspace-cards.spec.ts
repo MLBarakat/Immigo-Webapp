@@ -3,10 +3,15 @@ import { ensureAuthenticated } from './fixtures/auth';
 
 type LookupMode = 'empty' | 'unfinished' | 'error';
 type EngineMode = 'on' | 'off';
-type Locale = 'en' | 'ar';
+// The app only accepts the full supported codes; anything else normalizes to en-US.
+type Locale = 'en-US' | 'ar-SA';
+
+// Production only recognizes report markers whose exam id is hex/UUID-shaped
+// (`/^\[\[MOCK_EXAM_REVIEW:([0-9a-f-]+)\]\]$/i`), so the fixture must be too.
+const examId = 'cade2e00-0000-4000-8000-000000000001';
 
 const unfinishedInterview = {
-  id: 'card-e2e-exam',
+  id: examId,
   test_version: '2020',
   current_index: 3,
   question_ids: ['q1', 'q2', 'q3', 'q4'],
@@ -47,7 +52,7 @@ async function setupCards(
   const lookup = options.lookup ?? 'empty';
   const engine = options.engine ?? 'on';
   const timezone = options.timezone ?? 'UTC';
-  const locale = options.locale ?? 'en';
+  const locale = options.locale ?? 'en-US';
   const recommendationRequests: Record<string, unknown>[] = [];
   const welcomeDates: string[] = [];
   const transcriptRequests: Record<string, unknown>[] = [];
@@ -136,7 +141,7 @@ async function setupCards(
           responseText: 'Your interview is ready.',
           audioData: '',
           nextItemId: 'card-e2e-question',
-          examRunId: 'card-e2e-exam',
+          examRunId: examId,
           examCompleted: false,
           examStage: 'none',
           needsConfirmation: false,
@@ -155,7 +160,7 @@ async function setupCards(
           nextItemId: null,
           examRunId: null,
           examCompleted: true,
-          examReviewId: 'card-e2e-exam',
+          examReviewId: examId,
           examStage: 'complete',
           modeGoalPending: false,
           modeReadyPending: false,
@@ -258,10 +263,14 @@ async function setupCards(
     }
     if (table === 'messages' && route.request().method() === 'POST') {
       const request = requestObject(route);
+      const sequence = ++messageId;
       const row = {
         ...request,
-        id: `card-e2e-message-${++messageId}`,
-        created_at: `2026-11-29T12:00:${String(messageId).padStart(2, '0')}.000Z`,
+        id: `card-e2e-message-${sequence}`,
+        // Real inserts land at/after the client's optimistic render. A fixed
+        // past date made the per-tab cache look newer than the DB rows, which
+        // duplicated assistant messages on reload.
+        created_at: new Date(Date.now() + sequence).toISOString(),
       };
       persistedMessages.push(row);
       await route.fulfill({ status: 201, json: row });
@@ -276,7 +285,7 @@ async function setupCards(
       return;
     }
     if (table === 'mock_exams') {
-      if (url.searchParams.get('id')?.includes('card-e2e-exam')) {
+      if (url.searchParams.get('id')?.includes(examId)) {
         await route.fulfill({
           status: 200,
           json: {
@@ -372,12 +381,15 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 
 test.describe('F-19 workspace cards', () => {
   test('E1 returning learner sees one Daily Brief without a chat message', async ({ context, page }) => {
-    const { recommendationRequests } = await setupCards(context, page);
+    const { recommendationRequests, persistedMessages } = await setupCards(context, page);
     const brief = page.getByTestId('daily-brief-card');
 
     await expect(brief).toBeVisible();
     await expect(brief).toContainText('A short daily note.');
-    await expect(page.getByTestId('conversation-history-log')).toHaveText('');
+    // ConversationHistory only mounts once a message exists, so absence of the
+    // log plus zero persisted rows is the exact "no chat message" assertion.
+    await expect(page.getByTestId('conversation-history-log')).toHaveCount(0);
+    expect(persistedMessages).toHaveLength(0);
     await expect(brief).toHaveCount(1);
     expect(recommendationRequests.filter(request => request.action === 'plan')).toHaveLength(1);
   });
@@ -417,10 +429,11 @@ test.describe('F-19 workspace cards', () => {
   });
 
   test('E5 unfinished interview takes precedence and does not add a chat message', async ({ context, page }) => {
-    await setupCards(context, page, { lookup: 'unfinished' });
+    const { persistedMessages } = await setupCards(context, page, { lookup: 'unfinished' });
     await expect(page.getByTestId('resume-interview-card')).toBeVisible();
     await expect(page.getByTestId('daily-brief-card')).toBeHidden();
-    await expect(page.getByTestId('conversation-history-log')).toHaveText('');
+    await expect(page.getByTestId('conversation-history-log')).toHaveCount(0);
+    expect(persistedMessages).toHaveLength(0);
   });
 
   test('E6 Resume restores the unfinished interview', async ({ context, page }) => {
@@ -464,7 +477,7 @@ test.describe('F-19 workspace cards', () => {
     await expect(page.getByTestId('interview-report-card')).toContainText('A concise interview summary.');
     await expect.poll(() => reportRequests).toHaveLength(1);
     await expect.poll(() => persistedMessages.some(message =>
-      message.content === '[[MOCK_EXAM_REVIEW:card-e2e-exam]]',
+      message.content === `[[MOCK_EXAM_REVIEW:${examId}]]`,
     )).toBe(true);
   });
 
@@ -485,7 +498,7 @@ test.describe('F-19 workspace cards', () => {
     await expect(marker).toBeVisible();
     await marker.getByRole('button', { name: 'Review this exam' }).click();
     await expect(page.getByTestId('interview-report-card')).toContainText('A concise interview summary.');
-    await expect(page.getByTestId('interview-report-card')).toContainText('Finish for now');
+    await expect(page.getByTestId('interview-report-card')).toContainText('You chose to finish for now');
   });
 
   test('E11 expands question outcomes inside the report', async ({ context, page }) => {
@@ -555,7 +568,7 @@ test.describe('F-19 workspace cards', () => {
     await completeInterview(page);
 
     const report = page.getByTestId('interview-report-card');
-    await expect(report.getByRole('alert')).toContainText('Your exam report is still in the chat');
+    await expect(report.getByRole('alert')).toContainText('your exam report is still in the chat');
     await report.getByRole('button', { name: 'Try again' }).click();
     await expect(report).toContainText('A concise interview summary.');
     await expect.poll(() => reportRequests).toHaveLength(2);
@@ -571,7 +584,7 @@ test.describe('F-19 workspace cards', () => {
     await chooseAndSaveReportDecision(page, /Start a new interview/);
 
     const report = page.getByTestId('interview-report-card');
-    await expect(report).toContainText('You chose to start a new interview');
+    await expect(report).toContainText('You chose to start a new Standard Interview');
     await expect(report.getByRole('alert')).toBeVisible();
     await report.getByRole('button', { name: 'Try again' }).click();
     await expect(report).toBeHidden();
@@ -593,14 +606,14 @@ test.describe('F-19 workspace cards', () => {
   });
 
   test('E16 Arabic cards are RTL and their controls are reachable by keyboard', async ({ context, page }) => {
-    await setupCards(context, page, { engine: 'off', locale: 'ar' });
+    await setupCards(context, page, { engine: 'off', locale: 'ar-SA' });
     const dailyBrief = page.getByTestId('daily-brief-card');
     await expect(dailyBrief).toHaveAttribute('dir', 'rtl');
     await focusByKeyboard(page, dailyBrief.getByRole('button').first());
     await expect(dailyBrief.getByRole('button').first()).toBeFocused();
 
     const resumePage = await context.newPage();
-    await setupCards(context, resumePage, { lookup: 'unfinished', locale: 'ar' });
+    await setupCards(context, resumePage, { lookup: 'unfinished', locale: 'ar-SA' });
     const resumeCard = resumePage.getByTestId('resume-interview-card');
     await expect(resumeCard).toHaveAttribute('dir', 'rtl');
     for (let index = 0; index < await resumeCard.getByRole('button').count(); index += 1) {
@@ -612,7 +625,7 @@ test.describe('F-19 workspace cards', () => {
     const reportPage = await context.newPage();
     await setupCards(context, reportPage, {
       engine: 'off',
-      locale: 'ar',
+      locale: 'ar-SA',
       completeInterview: true,
     });
     await completeInterviewByKeyboard(reportPage);

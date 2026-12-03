@@ -199,7 +199,6 @@
       "englishStatus": "{{section}}: {{status}}",
       "passed": "اجتاز",
       "needsReview": "بحاجة إلى مراجعة",
-      "notRecorded": "غير مسجل",
       "notAdministered": "لم يتم تقديمه",
       "scoreDisclaimer": "هذه نتائج تدريبية وليست نتيجة رسمية من دائرة خدمات المواطنة والهجرة الأمريكية USCIS.",
       "questionByQuestion": "مراجعة الأسئلة واحدًا تلو الآخر",
@@ -215,8 +214,6 @@
       "focusAreas": "ما الذي يحتاج إلى تعزيز",
       "nextTitle": "اختر الخطوة التالية",
       "immutableChoiceNotice": "سيُحفظ اختيارك المؤكد لهذه المقابلة ولن تتمكن من تغييره. إغلاق التقرير دون اختيار لا يحفظ أي قرار.",
-      "goalLabel": "على ماذا تود التركيز؟",
-      "goalPlaceholder": "مثلًا: مراجعة وثيقة الحقوق.",
       "focusCategoriesLabel": "اختر حتى ثلاثة مجالات تركيز",
       "allFocusAreas": "جميع مجالات التركيز",
       "focusSearchPlaceholder": "ابحث في مجالات التركيز",
@@ -225,9 +222,6 @@
       "suggestedFocusTitle": "تركيز مقترح",
       "suggestedFocusDescription": "سجّلت هذه الفئات أكبر عدد من الإجابات الخاطئة في هذه المقابلة.",
       "useSuggestedFocus": "استخدم هذا التركيز",
-      "editSuggestedFocus": "تعديل",
-      "otherFocusLabel": "تركيز آخر",
-      "otherFocusPlaceholder": "مثلًا: التدرب مع جاري.",
       "confirmChoice": "راجع اختيارك قبل حفظه. وسيُحفظ مجال التركيز أيضًا كهدف تعلّم لحسابك.",
       "confirmChoicePractice": "راجع اختيارك لممارسة التركيز قبل حفظه. وسيُحفظ مجال التركيز أيضًا كهدف تعلّم لحسابك.",
       "confirmChoiceStudy": "راجع اختيارك للدراسة قبل حفظه. وسيُحفظ مجال التركيز أيضًا كهدف تعلّم لحسابك.",
@@ -235,8 +229,6 @@
       "confirmChoiceFinishForNow": "راجع اختيارك لإنهاء الجلسة الآن قبل حفظه.",
       "save": "حفظ",
       "back": "رجوع",
-      "saveChoice": "احفظ اختياري",
-      "cancelChoice": "إلغاء",
       "saveFailed": "تعذّر حفظ اختيارك. لم يتم تسجيل أي شيء؛ حاول مرة أخرى.",
       "alreadyDecided": "سبق حفظ قرار لهذه المقابلة، وسيظل كما هو دون تغيير.",
       "goalRefreshFailed": "تم حفظ اختيارك وهدفك. أعد تحميل الصفحة إذا لم تُحدّث إعدادات حسابك.",
@@ -249,9 +241,6 @@
         "review_answers": "اخترت مراجعة إجابات هذا التقرير.",
         "finish_for_now": "اخترت الانتهاء الآن."
       },
-      "continueInMode": "المتابعة في {{mode}}",
-      "startNewInterview": "ابدأ مقابلة قياسية جديدة",
-      "closeReport": "إغلاق التقرير",
       "choices": {
         "practiceTitle": "تدرّب على مجال محدد",
         "practiceDescription": "اختر موضوعًا لتعزيزه في وضع التدريب.",
@@ -262,13 +251,7 @@
         "finishTitle": "الانتهاء الآن",
         "finishDescription": "احفظ هذه الخطوة وأغلق التقرير."
       },
-      "finishCardTitle": "لقد انتهيت الآن",
-      "recommendedForYou": "موصى به لك",
-      "modes": {
-        "standard": "المقابلة القياسية",
-        "practice": "وضع التدريب",
-        "study": "وضع الدراسة"
-      }
+      "recommendedForYou": "موصى به لك"
     },
     "cards": {
       "dailyEyebrow": "ملخص يومي · {{date}}",
@@ -295,8 +278,6 @@
       "resumeCivics": "لديك مقابلة قياسية {{version}} غير مكتملة. بقيت {{remaining}} أسئلة مدنية. كيف تود المتابعة؟",
       "resumeEnglish": "لديك مقابلة قياسية {{version}} غير مكتملة وجاهزة لمتابعة تدريب الإنجليزية {{stage}}. كيف تود المتابعة؟",
       "startMockExam": "بدء مقابلة قياسية",
-      "startLearningPath": "بدء {{mode}}: {{focus}}",
-      "startLearningPathAll": "بدء {{mode}} (جميع مجالات التركيز)",
       "onboarding": {
         "continuing": "أنت جاهز. لنبدأ وضع {{mode}} الخاص بك.",
         "skipped": "لا مشكلة: لقد أعددناك لوضع {{mode}}. ابدأ عندما تكون مستعدًا. يمكنك تغيير الأوضاع في أي وقت من عناصر التحكم.",

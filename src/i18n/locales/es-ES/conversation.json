@@ -199,7 +199,6 @@
       "englishStatus": "{{section}}: {{status}}",
       "passed": "aprobada",
       "needsReview": "por revisar",
-      "notRecorded": "sin registrar",
       "notAdministered": "no administrado",
       "scoreDisclaimer": "Estas son mediciones de práctica, no un resultado oficial de USCIS.",
       "questionByQuestion": "Revisión pregunta por pregunta",
@@ -215,8 +214,6 @@
       "focusAreas": "Qué puedes reforzar",
       "nextTitle": "Elige el siguiente paso",
       "immutableChoiceNotice": "Tu elección confirmada quedará guardada para esta entrevista y no se podrá cambiar. Si cierras el informe sin elegir, no se guardará ninguna decisión.",
-      "goalLabel": "¿En qué te gustaría enfocarte?",
-      "goalPlaceholder": "Por ejemplo, repasar la Declaración de Derechos.",
       "focusCategoriesLabel": "Elige hasta tres áreas de enfoque",
       "allFocusAreas": "Todas las áreas de enfoque",
       "focusSearchPlaceholder": "Buscar áreas de enfoque",
@@ -225,9 +222,6 @@
       "suggestedFocusTitle": "Enfoque sugerido",
       "suggestedFocusDescription": "Estas categorías tuvieron más respuestas incorrectas en esta entrevista.",
       "useSuggestedFocus": "Usar este enfoque",
-      "editSuggestedFocus": "Editar",
-      "otherFocusLabel": "Otro enfoque",
-      "otherFocusPlaceholder": "Por ejemplo, practicar con mi vecino.",
       "confirmChoice": "Revisa tu elección antes de guardarla. El enfoque también se guardará como tu objetivo de aprendizaje.",
       "confirmChoicePractice": "Revisa tu elección de práctica antes de guardarla. El enfoque también se guardará como tu objetivo de aprendizaje.",
       "confirmChoiceStudy": "Revisa tu elección de estudio antes de guardarla. El enfoque también se guardará como tu objetivo de aprendizaje.",
@@ -235,8 +229,6 @@
       "confirmChoiceFinishForNow": "Revisa tu elección de terminar por ahora antes de guardarla.",
       "save": "Guardar",
       "back": "Volver",
-      "saveChoice": "Guardar mi elección",
-      "cancelChoice": "Cancelar",
       "saveFailed": "No se pudo guardar tu elección. No se registró nada; inténtalo de nuevo.",
       "alreadyDecided": "Ya se guardó una decisión para esta entrevista y no se modificará.",
       "goalRefreshFailed": "Tu elección y tu objetivo se guardaron. Recarga la página si no se actualizan los ajustes de tu cuenta.",
@@ -249,9 +241,6 @@
         "review_answers": "Elegiste revisar las respuestas de este informe.",
         "finish_for_now": "Elegiste terminar por ahora."
       },
-      "continueInMode": "Continuar en {{mode}}",
-      "startNewInterview": "Empezar una nueva entrevista estándar",
-      "closeReport": "Cerrar informe",
       "choices": {
         "practiceTitle": "Practicar un tema",
         "practiceDescription": "Elige un tema para reforzar en el Modo práctica.",
@@ -262,13 +251,7 @@
         "finishTitle": "Terminar por ahora",
         "finishDescription": "Guarda este paso y cierra el informe."
       },
-      "finishCardTitle": "Has terminado por ahora",
-      "recommendedForYou": "Recomendado para ti",
-      "modes": {
-        "standard": "Entrevista estándar",
-        "practice": "Modo práctica",
-        "study": "Modo estudio"
-      }
+      "recommendedForYou": "Recomendado para ti"
     },
     "cards": {
       "dailyEyebrow": "Resumen diario · {{date}}",
@@ -295,8 +278,6 @@
       "resumeCivics": "Tienes una entrevista estándar {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
       "resumeEnglish": "Tienes una entrevista estándar {{version}} sin terminar y lista para continuar con la práctica de inglés {{stage}}. ¿Cómo quieres continuar?",
       "startMockExam": "Empezar una entrevista estándar",
-      "startLearningPath": "Iniciar {{mode}}: {{focus}}",
-      "startLearningPathAll": "Iniciar {{mode}} (Todas las áreas de enfoque)",
       "onboarding": {
         "continuing": "Ya está todo listo. Comencemos tu {{mode}}.",
         "skipped": "No hay problema: ya estás configurado con el {{mode}}. Empieza cuando estés listo. Puedes cambiar de modo en cualquier momento desde Controles.",
