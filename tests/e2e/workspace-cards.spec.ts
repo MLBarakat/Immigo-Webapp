@@ -55,6 +55,7 @@ async function setupCards(
   const recordedDecisions: Record<string, unknown>[] = [];
   const persistedMessages: Record<string, unknown>[] = [];
   let savedDecision: Record<string, unknown> | null = null;
+  let activeDeviceId: string | null = null;
   let interviewStartCount = 0;
   let messageId = 0;
 
@@ -187,6 +188,23 @@ async function setupCards(
   await page.route('**/rest/v1/**', async route => {
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').pop();
+    if (table === 'active_user_sessions') {
+      if (route.request().method() === 'POST') {
+        const request = requestObject(route);
+        if (typeof request.device_id !== 'string') {
+          await route.fulfill({ status: 400, json: { message: 'device_id is required' } });
+          return;
+        }
+        activeDeviceId = request.device_id;
+        await route.fulfill({ status: 201, json: [] });
+      } else {
+        await route.fulfill({
+          status: 200,
+          json: activeDeviceId ? [{ device_id: activeDeviceId }] : [],
+        });
+      }
+      return;
+    }
     if (table === 'profiles') {
       await route.fulfill({
         status: 200,
