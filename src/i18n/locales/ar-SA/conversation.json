@@ -263,10 +263,7 @@
         "finishDescription": "احفظ هذه الخطوة وأغلق التقرير."
       },
       "finishCardTitle": "لقد انتهيت الآن",
-      "finishCardDescription": "ابدأ {{mode}} لممارسة ما راجعته.",
-      "startRecommendedPath": "ابدأ المسار الموصى به",
       "recommendedForYou": "موصى به لك",
-      "maybeLater": "في وقت لاحق",
       "modes": {
         "standard": "المقابلة القياسية",
         "practice": "وضع التدريب",
@@ -297,8 +294,6 @@
     "welcome": {
       "resumeCivics": "لديك مقابلة قياسية {{version}} غير مكتملة. بقيت {{remaining}} أسئلة مدنية. كيف تود المتابعة؟",
       "resumeEnglish": "لديك مقابلة قياسية {{version}} غير مكتملة وجاهزة لمتابعة تدريب الإنجليزية {{stage}}. كيف تود المتابعة؟",
-      "continueExam": "متابعة المقابلة",
-      "startNewExam": "بدء مقابلة جديدة",
       "startMockExam": "بدء مقابلة قياسية",
       "startLearningPath": "بدء {{mode}}: {{focus}}",
       "startLearningPathAll": "بدء {{mode}} (جميع مجالات التركيز)",

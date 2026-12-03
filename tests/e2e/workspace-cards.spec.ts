@@ -341,6 +341,17 @@ async function completeInterviewByKeyboard(page: Page): Promise<void> {
   await expect(page.getByTestId('interview-report-card')).toBeVisible();
 }
 
+async function expectNoHorizontalOverflow(page: Page): Promise<void> {
+  const width = await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+    return {
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+    };
+  });
+  expect(width.content, 'workspace content should fit within the viewport').toBeLessThanOrEqual(width.viewport);
+}
+
 test.describe('F-19 workspace cards', () => {
   test('E1 returning learner sees one Daily Brief without a chat message', async ({ context, page }) => {
     const { recommendationRequests } = await setupCards(context, page);
@@ -596,5 +607,24 @@ test.describe('F-19 workspace cards', () => {
     }
     await reportPage.keyboard.press('Escape');
     await expect(report).toBeHidden();
+  });
+
+  test('E17 all three cards fit at 320px with 200% font size', async ({ context, page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await setupCards(context, page, { engine: 'off' });
+    await expect(page.getByTestId('daily-brief-card')).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    const resumePage = await context.newPage();
+    await resumePage.setViewportSize({ width: 320, height: 844 });
+    await setupCards(context, resumePage, { engine: 'off', lookup: 'unfinished' });
+    await expect(resumePage.getByTestId('resume-interview-card')).toBeVisible();
+    await expectNoHorizontalOverflow(resumePage);
+
+    const reportPage = await context.newPage();
+    await reportPage.setViewportSize({ width: 320, height: 844 });
+    await setupCards(context, reportPage, { engine: 'off', completeInterview: true });
+    await completeInterview(reportPage);
+    await expectNoHorizontalOverflow(reportPage);
   });
 });

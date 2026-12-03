@@ -263,10 +263,7 @@
         "finishDescription": "Save this as your next step and close the report."
       },
       "finishCardTitle": "You've finished for now",
-      "finishCardDescription": "Start {{mode}} to keep practicing what you reviewed.",
-      "startRecommendedPath": "Start recommended path",
       "recommendedForYou": "Recommended for you",
-      "maybeLater": "Maybe later",
       "modes": {
         "standard": "Standard Interview",
         "practice": "Practice Mode",
@@ -297,8 +294,6 @@
     "welcome": {
       "resumeCivics": "You have an unfinished {{version}} Standard Interview. {{remaining}} civics questions are left. How would you like to continue?",
       "resumeEnglish": "You have an unfinished {{version}} Standard Interview that is ready to continue with English {{stage}} practice. How would you like to continue?",
-      "continueExam": "Resume interview",
-      "startNewExam": "Start a new interview",
       "startMockExam": "Start a Standard Interview",
       "startLearningPath": "Start {{mode}}: {{focus}}",
       "startLearningPathAll": "Start {{mode}} (All focus areas)",

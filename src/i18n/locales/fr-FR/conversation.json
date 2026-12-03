@@ -263,10 +263,7 @@
         "finishDescription": "Enregistrer cette étape et fermer le rapport."
       },
       "finishCardTitle": "Vous avez terminé pour le moment",
-      "finishCardDescription": "Commencez {{mode}} pour continuer à pratiquer ce que vous avez révisé.",
-      "startRecommendedPath": "Commencer le parcours recommandé",
       "recommendedForYou": "Recommandé pour vous",
-      "maybeLater": "Peut-être plus tard",
       "modes": {
         "standard": "Entretien standard",
         "practice": "Mode pratique",
@@ -297,8 +294,6 @@
     "welcome": {
       "resumeCivics": "Vous avez un entretien standard {{version}} inachevé. Il reste {{remaining}} questions de civisme. Comment souhaitez-vous continuer ?",
       "resumeEnglish": "Vous avez un entretien standard {{version}} inachevé, prêt à reprendre l’entraînement d’anglais ({{stage}}). Comment souhaitez-vous continuer ?",
-      "continueExam": "Reprendre l’entretien",
-      "startNewExam": "Commencer un nouvel entretien",
       "startMockExam": "Commencer un entretien standard",
       "startLearningPath": "Commencer {{mode}} : {{focus}}",
       "startLearningPathAll": "Commencer {{mode}} (Tous les axes de travail)",

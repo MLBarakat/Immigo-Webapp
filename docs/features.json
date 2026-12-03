@@ -818,6 +818,7 @@
         "src/hooks/useInterviewReport.ts",
         "src/components/cards/",
         "src/components/CenterPanel.tsx",
+        "src/components/ConversationHistory.tsx",
         "src/App.tsx",
         "src/context/AuthContext.tsx"
       ],

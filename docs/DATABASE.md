@@ -538,6 +538,8 @@ Indexes:
 
 - `CREATE UNIQUE INDEX user_settings_pkey ON public.user_settings USING btree (user_id)`
 
+## Views
+
 ## Functions
 
 | Function | Returns | Security | search_path | anon EXECUTE | authenticated EXECUTE |
