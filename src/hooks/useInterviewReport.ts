@@ -62,6 +62,7 @@ export function useInterviewReport(options: UseInterviewReportOptions) {
   });
   const cacheRef = useRef(cache);
   const savingExamIdsRef = useRef(new Set<string>());
+  const loadRequestIdRef = useRef(0);
 
   const updateReport = useCallback((
     examId: string,
@@ -102,6 +103,7 @@ export function useInterviewReport(options: UseInterviewReportOptions) {
   }, [cache, userId]);
 
   const load = useCallback(async (examId: string): Promise<void> => {
+    const requestId = ++loadRequestIdRef.current;
     const current = getCachedReport(examId);
     if (current.review && current.decisionLoaded
       && (current.decision !== null || current.proceeded)) {
@@ -132,6 +134,8 @@ export function useInterviewReport(options: UseInterviewReportOptions) {
           ? Promise.resolve(false)
           : MockExamService.hasUserProceededAfterExam(userId, examId),
       ]);
+      // Ignore results from a stale request: a newer load call has since started.
+      if (requestId !== loadRequestIdRef.current) return;
       updateReport(examId, {
         review,
         decision,
@@ -141,6 +145,7 @@ export function useInterviewReport(options: UseInterviewReportOptions) {
         error: null,
       });
     } catch (error) {
+      if (requestId !== loadRequestIdRef.current) return;
       logger.warn('Could not generate mock exam feedback.', { examId, error: String(error) });
       updateReport(examId, {
         isLoading: false,

@@ -182,12 +182,12 @@ export function useDailyBrief({
       // The in-memory set still prevents duplicate events during this load.
     }
     if (alreadyShown) return;
+    await recordRecommendationEvent(primary, 'shown', 'welcome_banner');
     try {
       localStorage.setItem(shownKey, 'done');
     } catch {
       // Best effort only; the in-memory set remains authoritative for this load.
     }
-    await recordRecommendationEvent(primary, 'shown', 'welcome_banner');
     analytics.track('card_shown', { card_type: 'daily_brief', slot: 'banner' });
   }, [actions, recordRecommendationEvent, snapshotId, userId]);
 

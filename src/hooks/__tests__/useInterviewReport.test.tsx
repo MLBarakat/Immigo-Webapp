@@ -85,6 +85,56 @@ afterEach(() => {
 });
 
 describe('useInterviewReport', () => {
+  it('T4: older slower report load cannot overwrite a newer request', async () => {
+    // Deferred promises to make the first request slow
+    let resolveFirstReview!: (r: MockExamReview) => void;
+    let resolveFirstDecision!: (d: MockExamReviewDecision | null) => void;
+    let resolveFirstProceeded!: (p: boolean) => void;
+    const firstReview = new Promise<MockExamReview>((resolve) => { resolveFirstReview = resolve; });
+    const firstDecision = new Promise<MockExamReviewDecision | null>((resolve) => { resolveFirstDecision = resolve; });
+    const firstProceeded = new Promise<boolean>((resolve) => { resolveFirstProceeded = resolve; });
+
+    getReview.mockImplementationOnce(() => firstReview);
+    getReviewDecision.mockImplementationOnce(() => firstDecision);
+    hasProceeded.mockImplementationOnce(() => firstProceeded);
+
+    // Fast values consumed by the second request after the once-mocks are exhausted
+    getReview.mockResolvedValue(review);
+    getReviewDecision.mockResolvedValue(makeDecision('practice', 'Symbols'));
+    hasProceeded.mockResolvedValue(true);
+
+    const { result } = renderHook(() => useInterviewReport(options()));
+
+    let firstLoadPromise: Promise<void>;
+    act(() => {
+      firstLoadPromise = result.current.load('exam-1');
+    });
+    expect(result.current.getReport('exam-1').isLoading).toBe(true);
+
+    // Start the second (fast) load immediately
+    await act(async () => {
+      await result.current.load('exam-1');
+    });
+
+    // Second request completed first
+    expect(result.current.getReport('exam-1').isLoading).toBe(false);
+    expect(result.current.getReport('exam-1').review).toEqual(review);
+    expect(result.current.getReport('exam-1').decision).toEqual(makeDecision('practice', 'Symbols'));
+
+    // Resolve the stale first request - it must be ignored
+    await act(async () => {
+      resolveFirstReview(review);
+      resolveFirstDecision(null);
+      resolveFirstProceeded(true);
+      await firstLoadPromise;
+    });
+
+    // Report must not have been overwritten by the stale request
+    expect(result.current.getReport('exam-1').review).toEqual(review);
+    expect(result.current.getReport('exam-1').decision).toEqual(makeDecision('practice', 'Symbols'));
+    expect(result.current.getReport('exam-1').isLoading).toBe(false);
+  });
+
   it('caches the report and saved decision when reopening the same exam', async () => {
     getReviewDecision.mockResolvedValue(makeDecision('study', 'Symbols'));
     const { result } = renderHook(() => useInterviewReport(options()));

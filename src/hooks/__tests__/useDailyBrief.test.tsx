@@ -79,6 +79,41 @@ describe('useDailyBrief', () => {
     expect(localStorage.getItem(`recommendation-shown:${response.snapshotId}`)).toBe('done');
   });
 
+  it('T1: does not set the shown flag when the shown event rejects', async () => {
+    const props = options({
+      userId: 'daily-brief-t1-user',
+      recordRecommendationEvent: vi.fn().mockRejectedValue(new Error('event failed')),
+    });
+    localStorage.removeItem(`recommendation-shown:${response.snapshotId}`);
+    const { result } = renderHook(() => useDailyBrief(props));
+
+    await waitFor(() => expect(result.current.payload?.coachNote).toBe('A short daily note.'));
+
+    await expect(result.current.recordShown()).rejects.toThrow('event failed');
+    expect(localStorage.getItem(`recommendation-shown:${response.snapshotId}`)).not.toBe('done');
+  });
+
+  it('T2: sends shown once across remount after success', async () => {
+    const props = options({
+      userId: 'daily-brief-t2-user',
+    });
+    localStorage.removeItem(`recommendation-shown:${response.snapshotId}`);
+    const { result, rerender } = renderHook(() => useDailyBrief(props));
+
+    await waitFor(() => expect(result.current.payload?.coachNote).toBe('A short daily note.'));
+
+    await act(async () => {
+      await result.current.recordShown();
+    });
+    expect(props.recordRecommendationEvent).toHaveBeenCalledTimes(1);
+
+    rerender({ ...props });
+    await act(async () => {
+      await result.current.recordShown();
+    });
+    expect(props.recordRecommendationEvent).toHaveBeenCalledTimes(1);
+  });
+
   it('persists dismissal before awaiting the recommendation event', async () => {
     let resolveEvent!: () => void;
     const props = options({

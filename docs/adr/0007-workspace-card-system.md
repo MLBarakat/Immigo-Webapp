@@ -32,6 +32,13 @@ The returning-learner welcome effect in `useConversation` combined onboarding-ha
 | D-5 | The Daily Brief may appear when earlier messages exist. |
 | D-6 | F-19 is `active` in PR-C1 and is promoted to `protected` in PR-C3. |
 
+## Persistence and transition ownership (PR-1 D6)
+
+- `useDailyBrief` owns the persisted Daily Brief record in `dailyBriefState` (localStorage with in-memory fallback). It writes `recommendation-shown:{snapshotId}` only after the `shown` recommendation event resolves.
+- The reducer `daily` owns presentation state (`idle` | `presented` | `acted` | `dismissed` | `superseded`) in `cardPolicy.ts`.
+- The card coordinator (`useCardCoordinator`) is the only writer of reducer transitions: it dispatches `daily_presented`, `daily_acted`, `banner_dismissed`, `day_changed`, `session_started`, and `user_changed`.
+- `useDailyBrief` and the coordinator must not disagree: after present → act → dismiss → day rollover, `state.daily` and `readDailyBriefRecord(...).status` reflect the same status for the current account-local day.
+
 The D-2 default was explicitly selected for PR-C2: automatically close after a successful save, with no confirmation prompt. D-3 is applied as stated above.
 
 ## Consequences

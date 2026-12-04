@@ -59,7 +59,11 @@ export function cardReducer(
         autoOpenedExamIds: [...state.autoOpenedExamIds, signal.examId],
       };
     case 'report_requested':
-      return { ...state, activeReportExamId: signal.examId };
+      return {
+        ...state,
+        pendingAutoReportExamId: null,
+        activeReportExamId: signal.examId,
+      };
     case 'report_closed':
       return state.activeReportExamId === signal.examId
         ? { ...state, activeReportExamId: null }

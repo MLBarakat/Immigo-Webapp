@@ -5,6 +5,7 @@ import {
   dailyBriefStorageKey,
   readDailyBriefRecord,
   writeDailyBriefRecord,
+  clearDailyBriefRecords,
 } from '../../utils/cards/dailyBriefState';
 import type { DailyBriefRecord } from '../../utils/cards/dailyBriefState';
 import type { DailyBriefPayload } from '../../utils/cards/cardTypes';
@@ -110,5 +111,43 @@ describe('useCardCoordinator', () => {
     });
 
     expect(result.current.state.accountDate).toBe('2026-11-30');
+  });
+
+  it('T8: coordinator and dailyBrief record agree after present → act → dismiss → rollover', async () => {
+    clearDailyBriefRecords('coordinator-user');
+    vi.spyOn(ChatPersistenceService, 'getSessionDate').mockReturnValue('2026-11-29');
+    const { result } = renderHook(() => useCardCoordinator(options()));
+
+    // Banner auto-presents: coordinator state moves to 'presented'
+    await waitFor(() => expect(result.current.state.daily).toBe('presented'));
+    // useDailyBrief.markPresented() would persist this; simulate it:
+    writeDailyBriefRecord('coordinator-user', '2026-11-29', record('presented'));
+    expect(readDailyBriefRecord('coordinator-user', '2026-11-29')?.status).toBe('presented');
+    expect(result.current.state.daily).toBe(readDailyBriefRecord('coordinator-user', '2026-11-29')?.status);
+
+    // Act on the brief
+    act(() => {
+      result.current.send({ kind: 'daily_acted' });
+    });
+    writeDailyBriefRecord('coordinator-user', '2026-11-29', record('acted'));
+    expect(result.current.state.daily).toBe('acted');
+    expect(result.current.state.daily).toBe(readDailyBriefRecord('coordinator-user', '2026-11-29')?.status);
+
+    // Dismiss the brief
+    act(() => {
+      result.current.send({ kind: 'banner_dismissed', card: 'daily_brief' });
+    });
+    writeDailyBriefRecord('coordinator-user', '2026-11-29', record('dismissed'));
+    expect(result.current.state.daily).toBe('dismissed');
+    expect(result.current.state.daily).toBe(readDailyBriefRecord('coordinator-user', '2026-11-29')?.status);
+
+    // Day rollover: coordinator moves to the new day; no carried-over record
+    let accountDate = '2026-11-29';
+    vi.spyOn(ChatPersistenceService, 'getSessionDate').mockImplementation(() => accountDate);
+    accountDate = '2026-11-30';
+    act(() => window.dispatchEvent(new Event('focus')));
+    await waitFor(() => expect(result.current.state.accountDate).toBe('2026-11-30'));
+    // New day: no persisted record carried over from the previous day
+    expect(readDailyBriefRecord('coordinator-user', '2026-11-30')).toBeNull();
   });
 });

@@ -3329,7 +3329,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     messageId?: string,
     surface: 'next_step_card' | 'right_panel' | 'welcome_banner' | 'exam_review' = 'next_step_card',
   ): Promise<boolean> => {
-    void recordRecommendationEvent(action, 'accepted', surface);
     let applied = false;
     switch (action.actionType) {
       case 'start_mode':
@@ -3360,6 +3359,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           applied = true;
         }
       }
+    }
+    // Record `accepted` only after the start resolves successfully. On failure
+    // record nothing; the caller surfaces cards.applyFailed via the false return.
+    if (applied) {
+      await recordRecommendationEvent(action, 'accepted', surface);
     }
     if (applied && messageId) {
       dispatch({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId } });

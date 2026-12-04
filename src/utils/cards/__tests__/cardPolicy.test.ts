@@ -126,6 +126,24 @@ describe('card policy', () => {
     expect(completedAgain.pendingAutoReportExamId).toBeNull();
   });
 
+  it('T5: report_requested clears pending auto-report and replaces the active exam', () => {
+    const initial = createInitialCardState('user-1', '2026-11-29');
+    const withPending = cardReducer(
+      initial,
+      { kind: 'exam_completed', examId: 'exam-old' },
+      context(),
+    );
+    expect(withPending.pendingAutoReportExamId).toBe('exam-old');
+
+    const requested = cardReducer(
+      withPending,
+      { kind: 'report_requested', examId: 'exam-new' },
+      context(),
+    );
+    expect(requested.pendingAutoReportExamId).toBeNull();
+    expect(requested.activeReportExamId).toBe('exam-new');
+  });
+
   it('tracks daily actions, dismissals, supersession, and one-load resume dismissal', () => {
     const initial = createInitialCardState('user-1', '2026-11-29');
     const acted = cardReducer(initial, { kind: 'daily_acted' }, context());

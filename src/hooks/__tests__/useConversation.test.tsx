@@ -1923,6 +1923,41 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(result.current.recommendationPanel).toBeNull();
   });
 
+  it('T3: does not record accepted when the start fails; records once on success', async () => {
+    mockApiClient.postRecommendationEvent = vi.fn().mockResolvedValue({ recorded: true });
+    vi.mocked(mockApiClient.postSessionStart).mockRejectedValueOnce(new Error('start failed'));
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reco-t3', accountTimezone: 'UTC' }),
+      { wrapper },
+    );
+
+    const action = {
+      kind: 'recommendation' as const,
+      actionId: 'start_mode:practice',
+      actionType: 'start_mode',
+      params: { mode: 'practice', focusCategoryIds: ['geography'], allFocusAreas: false },
+      titleKey: 'recommendation.action.start_mode.practice.title',
+      ctaKey: 'recommendation.action.start_mode.cta',
+      reasons: [],
+      snapshotId: 'snapshot-apply-t3',
+      label: 'Practice',
+      variant: 'primary' as const,
+    };
+    await act(async () => {
+      expect(await result.current.applyRecommendedAction(action)).toBe(false);
+    });
+
+    expect(mockApiClient.postSessionStart).toHaveBeenCalled();
+    expect(mockApiClient.postRecommendationEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'accepted', actionId: 'start_mode:practice' }),
+    );
+  });
+
   it('PLAN-REC-01 PR-Ia applies a recommended mode action and records accepted', async () => {
     mockApiClient.postRecommendationEvent = vi.fn().mockResolvedValue({ recorded: true });
     vi.mocked(mockApiClient.postSessionStart).mockResolvedValue(transcriptResponse({

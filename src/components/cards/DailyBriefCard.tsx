@@ -5,6 +5,20 @@ import type { RecommendationMessageAction } from '../../context/conversationCont
 import type { DailyBriefPayload } from '../../utils/cards/cardTypes';
 import { CardFrame } from './CardFrame';
 
+/** Parse YYYY-MM-DD as a local date (avoid timezone shifts from new Date(iso)). */
+function parseLocalDate(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month! - 1, day!);
+}
+
+/** Format an account-local date for display, using ASCII digits in ar-SA. */
+function formatAccountDate(iso: string, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    dateStyle: 'medium',
+    ...(language === 'ar-SA' ? { numberingSystem: 'latn' } : {}),
+  }).format(parseLocalDate(iso));
+}
+
 interface DailyBriefCardProps {
   payload: DailyBriefPayload;
   accountDate: string;
@@ -37,6 +51,7 @@ export function DailyBriefCard({
   const applyGuardRef = useRef(false);
   const primary = payload.actions[0];
   const secondary = payload.actions[1];
+  const formattedDate = formatAccountDate(accountDate, i18n.language);
   const title = payload.engineMode === 'off'
     ? t('workspace.cards.dailyTitle')
     : primary?.titleKey
@@ -72,7 +87,7 @@ export function DailyBriefCard({
   return (
     <CardFrame
       id="daily-brief-card"
-      eyebrow={t('workspace.cards.dailyEyebrow', { date: accountDate })}
+      eyebrow={t('workspace.cards.dailyEyebrow', { date: formattedDate })}
       title={title}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
