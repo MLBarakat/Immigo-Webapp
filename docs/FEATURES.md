@@ -535,6 +535,7 @@ If a feature cannot be tested at the unit level, document the integration or E2E
 - Dismissing the Interview Report saves no decision. Decisions remain immutable; a successful `finish_for_now` save closes the sheet without a second prompt, and a failed continuation preserves the saved choice for retry.
 - Resume shows existing unfinished-interview facts only; Start new requires explicit confirmation. A failed lookup offers retry and withholds the Daily Brief.
 - Cards render only typed data available to their source services; they do not derive readiness or other unprovided metrics.
+- The report sheet uses the card layer above the status island; modal dialogs remain above cards.
 - All visible copy is localized; controls remain keyboard-accessible and layout supports RTL.
 
 **Tests:** `src/utils/cards/__tests__/cardPolicy.test.ts`, `src/utils/cards/__tests__/dailyBriefState.test.ts`, `src/hooks/__tests__/useCardCoordinator.test.tsx`, `src/hooks/__tests__/useDailyBrief.test.tsx`, `src/hooks/__tests__/useInterviewReport.test.tsx`, `src/hooks/__tests__/useConversation.test.tsx`, `src/components/cards/__tests__/CardHost.test.tsx`, `src/components/cards/__tests__/InterviewReportCard.test.tsx`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/__tests__/App.cardCharacterization.test.tsx`, `tests/e2e/workspace-cards.spec.ts`

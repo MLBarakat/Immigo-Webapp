@@ -838,6 +838,7 @@
         "src/components/cards/__tests__/InterviewReportCard.test.tsx",
         "src/components/cards/__tests__/ReasonChips.test.tsx",
         "src/components/__tests__/ConversationHistory.test.tsx",
+        "src/components/__tests__/ViewportAndInput.test.tsx",
         "src/__tests__/App.cardCharacterization.test.tsx",
         "tests/e2e/workspace-cards.spec.ts"
       ],
@@ -855,7 +856,8 @@
         "Resume presents existing unfinished-interview facts only; Start new requires explicit confirmation. A failed lookup offers retry and withholds the Daily Brief.",
         "A user-chosen new Standard Interview with an unfinished interview requires confirmation before starting (origin-based challenge); recommended-origin and resume-origin starts are never challenged.",
         "Cards render only typed data available to their source services and do not derive readiness or other unprovided metrics.",
-        "Visible copy is localized, keyboard-accessible, and directionally correct for RTL locales."
+        "Visible copy is localized, keyboard-accessible, and directionally correct for RTL locales.",
+        "The report sheet uses the card layer (z-40), above the status island (z-30); modal dialogs remain above cards."
       ]
     }
   ]

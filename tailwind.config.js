@@ -29,6 +29,11 @@ export default {
       },
       zIndex: {
         panelHeader: '10',
+        island: '30',
+        card: '40',
+        modal: '50',
+        popover: '60',
+        toast: '70',
       },
       fontFamily: {
         sans: ['"Inter"', 'sans-serif'],

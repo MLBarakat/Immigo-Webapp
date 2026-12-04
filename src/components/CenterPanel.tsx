@@ -9,6 +9,7 @@ import type { FocusAreaSelection } from './FocusAreaCombobox';
 import { AppStatus, Message, MessageAction, RecommendationMessageAction, TestVersion } from '../context/conversationContextTypes';
 import type { FocusOnboardingState } from '../types/focus';
 import { DisplayUser } from '../types/user';
+import { useDirection } from '../hooks/useDirection';
 
 interface CenterPanelProps {
   conversationHistory: readonly Message[];
@@ -127,6 +128,7 @@ export function CenterPanel({
   const [isStatusVisible, setIsStatusVisible] = useState(true);
   const previousStatusRef = useRef(appStatus);
   const { t, i18n } = useTranslation('conversation');
+  const direction = useDirection();
   const isReadyStatus = appStatus === 'idle' || appStatus === 'connecting';
   const statusLabelKeys: Record<AppStatus, string> = {
     idle: 'workspace.center.status.ready',
@@ -199,7 +201,7 @@ export function CenterPanel({
         data-testid="app-status-island-wrapper"
         data-visible={isStatusVisible}
         aria-hidden={!isStatusVisible}
-        className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-center px-4 transition-transform duration-[800ms] ease-in-out motion-reduce:transition-none sm:px-6 transform-gpu will-change-transform ${
+        className={`pointer-events-none absolute inset-x-0 top-0 z-island flex flex-col items-center px-4 transition-transform duration-[800ms] ease-in-out motion-reduce:transition-none sm:px-6 transform-gpu will-change-transform ${
           isStatusVisible ? 'translate-y-3' : '-translate-y-full'
         }`}
       >
@@ -260,7 +262,7 @@ export function CenterPanel({
         <button
           type="button"
           onClick={onToggleFocus}
-          className="absolute end-4 top-3 z-30 hidden items-center gap-1.5 rounded-full border border-white/60 bg-white/50 px-3 py-1.5 text-xs font-semibold text-immigo-gray-600 shadow-sm ring-1 ring-inset ring-white/40 backdrop-blur-xl transition-colors hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:border-white/10 dark:bg-gray-900/50 dark:text-gray-300 dark:ring-white/10 dark:hover:bg-gray-800/70 sm:end-6 md:flex"
+          className="absolute end-4 top-3 z-island hidden items-center gap-1.5 rounded-full border border-white/60 bg-white/50 px-3 py-1.5 text-xs font-semibold text-immigo-gray-600 shadow-sm ring-1 ring-inset ring-white/40 backdrop-blur-xl transition-colors hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:border-white/10 dark:bg-gray-900/50 dark:text-gray-300 dark:ring-white/10 dark:hover:bg-gray-800/70 sm:end-6 md:flex"
           aria-label={t(isFocusMode ? 'workspace.center.exitFocusAria' : 'workspace.center.enterFocusAria')}
           title={t('workspace.center.focusTitle')}
         >
@@ -313,7 +315,7 @@ export function CenterPanel({
         )}
       </div>
       {sheetCard && (
-        <div className="absolute inset-x-0 bottom-20 top-12 z-20 overflow-y-auto bg-immigo-gray-50/95 dark:bg-gray-900/95">
+        <div data-testid="card-sheet-overlay" className="absolute inset-x-0 bottom-20 top-12 z-card overflow-y-auto bg-immigo-gray-50/95 dark:bg-gray-900/95">
           {sheetCard}
         </div>
       )}
@@ -335,7 +337,7 @@ export function CenterPanel({
         </div>
       ) : (
       <div
-        className="shrink-0 bg-star-white dark:bg-gray-800 border-t border-immigo-gray-200 dark:border-gray-700"
+        className="shrink-0 bg-star-white dark:bg-gray-800 border-t border-immigo-gray-200 dark:border-gray-700 pb-[env(safe-area-inset-bottom)]"
         onPointerDown={revealStatusIsland}
         onFocusCapture={revealStatusIsland}
       >
@@ -344,7 +346,8 @@ export function CenterPanel({
             <div className="relative min-h-[68px] rounded-xl border-2 border-immigo-gray-200 dark:border-gray-600 bg-star-white dark:bg-gray-800 transition-colors duration-150 focus-within:border-art-blue-500">
               <textarea
                 rows={2}
-                className="block w-full min-h-[64px] px-4 py-3 pr-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-sm text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400"
+                dir={direction}
+                className="block w-full min-h-[64px] px-4 py-3 pr-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-base text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400 sm:text-sm"
                 style={{ maxHeight: '120px', overflowY: 'hidden' }}
                 placeholder={t('workspace.center.inputPlaceholder')}
                 value={message}

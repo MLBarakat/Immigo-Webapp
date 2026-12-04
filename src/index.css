@@ -60,9 +60,15 @@ html[data-font-size="extra-large"] {
 #root {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   width: 100%;
-  overflow-x: hidden;
+}
+
+@media (max-width: 639px) {
+  #root :is(input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="tel"], input[type="url"], input[type="date"], input[type="time"], textarea, select) {
+    font-size: max(16px, 1rem) !important;
+  }
 }
 
 /* Base animation classes */

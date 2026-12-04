@@ -30,8 +30,8 @@ F-19 is `protected`. Its E2E gate passed on 2026-12-03 (20 scenarios), per D-6 i
 |---|---|
 | Policy and daily state | `src/utils/cards/__tests__/cardPolicy.test.ts`, `src/utils/cards/__tests__/dailyBriefState.test.ts` |
 | Hooks and conversation wiring | `src/hooks/__tests__/useCardCoordinator.test.tsx`, `src/hooks/__tests__/useDailyBrief.test.tsx`, `src/hooks/__tests__/useInterviewReport.test.tsx`, `src/hooks/__tests__/useConversation.test.tsx` |
-| Card host, report, history marker, and App wiring | `src/components/cards/__tests__/CardHost.test.tsx`, `src/components/cards/__tests__/InterviewReportCard.test.tsx`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/__tests__/App.cardCharacterization.test.tsx` |
-| Browser flows | `tests/e2e/workspace-cards.spec.ts` (E1-E17; 20 scenarios) |
+| Card host, report, history marker, viewport, and App wiring | `src/components/cards/__tests__/CardHost.test.tsx`, `src/components/cards/__tests__/InterviewReportCard.test.tsx`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/components/__tests__/ViewportAndInput.test.tsx`, `src/__tests__/App.cardCharacterization.test.tsx` |
+| Browser flows | `tests/e2e/workspace-cards.spec.ts` (E-A1, E-A2, E1-E17) |
 
 F-19 is protected: changes to card policy, slot precedence, copy, or report decisions must keep this map green.
 

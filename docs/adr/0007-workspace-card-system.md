@@ -54,6 +54,7 @@ The D-2 default was explicitly selected for PR-C2: automatically close after a s
 - Existing plan and transcript APIs, database schema, and runtime dependencies remain unchanged.
 - Day-state is browser-local and account-scoped; a different device does not share the presentation marker.
 - Report presentation and decisions use the shared sheet without changing the card coordinator's API, `/transcript` or `/recommendations` contracts, or database schema.
+- Workspace layering uses shared z-index tokens: the floating status island is `z-island` (30) and card sheets are `z-card` (40), so a report sheet stays above the island. Modal dialogs such as microphone consent and application settings remain at z-index 50 or above the card layer by design.
 
 ## Alternatives considered
 

@@ -1,6 +1,7 @@
 import { useState, KeyboardEvent, ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Send } from 'lucide-react';
+import { useDirection } from '../hooks/useDirection';
 
 interface ChatInputProps {
   readonly onSendMessage: (message: string) => void;
@@ -9,6 +10,7 @@ interface ChatInputProps {
 
 export function ChatInput({ onSendMessage, disabled }: ChatInputProps): JSX.Element {
   const { t } = useTranslation('conversation');
+  const direction = useDirection();
   const [message, setMessage] = useState<string>('');
 
   const handleSendMessage = (): void => {
@@ -38,7 +40,8 @@ export function ChatInput({ onSendMessage, disabled }: ChatInputProps): JSX.Elem
       <div className="relative">
         <textarea
           rows={2}
-          className="w-full p-3 pr-14 border-2 border-immigo-gray-300 rounded-lg resize-none focus:outline-none focus:border-art-blue-600 disabled:bg-immigo-gray-100 disabled:cursor-not-allowed text-sm text-deep-navy placeholder-immigo-gray-400"
+          dir={direction}
+          className="w-full p-3 pr-14 border-2 border-immigo-gray-300 rounded-lg resize-none focus:outline-none focus:border-art-blue-600 disabled:bg-immigo-gray-100 disabled:cursor-not-allowed text-base text-deep-navy placeholder-immigo-gray-400 sm:text-sm"
           placeholder={disabled ? t('chatInput.disabledPlaceholder') : t('chatInput.placeholder')}
           value={message}
           onChange={handleTextareaChange}

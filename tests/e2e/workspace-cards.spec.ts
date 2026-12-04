@@ -463,6 +463,40 @@ test.describe('F-19 workspace cards', () => {
     }
   });
 
+  test('E-A2 keeps cards above the status island and prevents mobile input zoom', async ({ context, page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await setupCards(context, page, { completeInterview: true });
+    await completeInterviewByKeyboard(page);
+
+    const desktopLayout = await page.evaluate(() => ({
+      viewportHeight: document.documentElement.clientHeight,
+      documentHeight: document.documentElement.scrollHeight,
+      viewportWidth: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      panelScrollers: Array.from(document.querySelectorAll('aside')).map(aside => {
+        const scroller = aside.querySelector(':scope > div.overflow-y-auto');
+        return scroller ? getComputedStyle(scroller).overflowY : null;
+      }),
+      cardLayer: getComputedStyle(document.querySelector('[data-testid="card-sheet-overlay"]')!).zIndex,
+      islandLayer: getComputedStyle(document.querySelector('[data-testid="app-status-island-wrapper"]')!).zIndex,
+    }));
+    expect(desktopLayout.documentHeight).toBeLessThanOrEqual(desktopLayout.viewportHeight);
+    expect(desktopLayout.documentWidth).toBeLessThanOrEqual(desktopLayout.viewportWidth);
+    expect(desktopLayout.panelScrollers).toEqual(['auto', 'auto']);
+    expect(Number(desktopLayout.cardLayer)).toBeGreaterThan(Number(desktopLayout.islandLayer));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const input = page.getByTestId('centerpanel-input');
+    await input.fill('mobile zoom check');
+    await expect(input).toBeFocused();
+    const mobileInput = await page.evaluate(() => ({
+      fontSize: Number.parseFloat(getComputedStyle(document.activeElement!).fontSize),
+      viewportScale: window.visualViewport?.scale ?? 1,
+    }));
+    expect(mobileInput.fontSize).toBeGreaterThanOrEqual(16);
+    expect(mobileInput.viewportScale).toBe(1);
+  });
+
   test('E1 returning learner sees one Daily Brief without a chat message', async ({ context, page }) => {
     const { recommendationRequests, persistedMessages } = await setupCards(context, page);
     const brief = page.getByTestId('daily-brief-card');
