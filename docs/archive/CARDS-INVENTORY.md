@@ -19,8 +19,29 @@ files are changed in this inventory.
 | Right-panel unfinished-interview dialog | Resume, start-new, cancel, and error handling | Retain | Keep the dialog and callbacks; Resume card and Controls share the same App start callbacks. |
 | Daily Brief (`daily_brief`) | New surface | Add (PR-C1) | One account-local-day card, driven by the existing plan response, using `welcome_banner` for recommendation events (D-4). It may appear despite earlier conversation history (D-5), but not during an active session, onboarding/handoff, focus gate, or sheet. |
 | Resume Interview (`resume_interview`) | New surface | Add (PR-C1) | Use confirmed unfinished-interview data; require explicit confirmation before replacing an unfinished interview; emit no recommendation events. |
-| Interview Report (`interview_report`) | New sheet surface | Add (PR-C2) | Auto-open once after live completion and settled assistant audio; after reload, open only from the persisted marker row (D-3). |
-| Interview Briefing | Not present | Exclude from Release 1 (D-1) | PR-C4 is conditional on owner approval and distinct content beyond the existing intro, Ready gate, and Controls. |
+| Interview Report (`interview_report`) | New sheet surface | Add (PR-C2) | Auto-open once after live completion and settled assistant audio; after reload, open only from the persisted marker row (D-3). | Updated (Phase 2 PR-4): sticky header, close button, focus management, Escape close, safe-area padding, content reordered (outcome → score → strengths → decision → details). |
+| Interview Briefing | Not present | Exclude from Release 1 (D-1) | PR-C4 is conditional on owner approval and distinct content beyond the existing intro, Ready gate, and Controls. | Unchanged (Phase 2 A3). |
+
+## Phase 2 additions (PR-0 through PR-5)
+
+| Surface | Change | PR | Notes |
+|---|---|---|---|
+| `useDailyBrief` | `recommendation-shown:{snapshotId}` written only after `shown` event resolves | PR-1 D1 | Retry-safe event recording |
+| `applyRecommendedAction` | `accepted` recorded only after start resolves | PR-1 D2 | Failure surfaces `cards.applyFailed` |
+| `useInterviewReport.load` | Monotonic request id; stale results ignored | PR-1 D3 | Prevents stale overwrite |
+| `cardReducer` | `report_requested` clears `pendingAutoReportExamId`; replaces active report | PR-1 D4 | Deterministic report replacement |
+| `DailyBriefCard` | `Intl.DateTimeFormat` per locale; ar-SA `numberingSystem: 'latn'`; local date parse | PR-1 D5 | No raw ISO, no timezone shift |
+| ADR-0007 | Ownership model documented (useDailyBrief owns record; reducer owns presentation; coordinator writes transitions) | PR-1 D6 | |
+| `useDirection` | Returns `'rtl'` only for `ar-SA` | PR-1 D7 | Used by all card components |
+| `CardFrame` | New props: `tone`, `icon`, `dismiss`, `compact` | PR-2 | Brief: art-blue; Resume: accent-cyan; Report: art-blue-700/neutral |
+| `CardActions` | New component: primary → secondary → dismiss; stacked mobile / row sm+ | PR-2 | 44px touch targets, logical utilities |
+| `CardSkeleton` | New component: pulse placeholder | PR-2 | Same min-height as loaded card |
+| `ReasonChips` | New component: renders `recommendation.reason.<code>` chips only when i18n key exists | PR-2 | Unknown codes omitted |
+| `DailyBriefCard` | Redesign: CardFrame tone=brief, ReasonChips, CardActions, formatted date | PR-2 | Compact at mobile, expanded at sm+ |
+| `startStandardInterview` | `{ origin }` option; user-origin challenged when unfinished interview exists | PR-3 | Recommended/resume origins never challenged |
+| `ResumeInterviewCard` | CardFrame tone=resume; `resumeSummary` prominent | PR-4 | Continue primary, Start new secondary |
+| `InterviewReportCard` | Sticky header, close button, focus management, Escape close, safe-area padding, overscroll-contain | PR-4 | Content reordered: outcome → score → strengths → decision → details |
+| E2E spec | E19–E24 added; project matrix for 390×844 and 1280×800; ar-SA run | PR-5 | |
 
 ## PR-C0 characterization map
 

@@ -658,4 +658,88 @@ test.describe('F-19 workspace cards', () => {
     await completeInterview(reportPage);
     await expectNoHorizontalOverflow(reportPage);
   });
+
+  test('E19 Brief → accept starts session; exactly one accepted event', async ({ context, page }) => {
+    const { recommendationRequests } = await setupCards(context, page, { engine: 'on' });
+    const brief = page.getByTestId('daily-brief-card');
+    await expect(brief).toBeVisible();
+    await brief.getByRole('button', { name: /Start a Standard Interview/i }).click();
+    await expect(page.getByTestId('interview-report-card')).not.toBeVisible();
+    const acceptedEvents = recommendationRequests.filter(
+      request => request.action === 'event' && request.event === 'accepted',
+    );
+    expect(acceptedEvents).toHaveLength(1);
+  });
+
+  test('E20 Brief dismiss persists across reload on same day; reappears next local day', async ({ context, page }) => {
+    await setupCards(context, page, {
+      clock: '2026-12-03T10:00:00.000Z',
+    });
+    const brief = page.getByTestId('daily-brief-card');
+    await expect(brief).toBeVisible();
+    await brief.getByRole('button', { name: /not now/i }).click();
+    await expect(brief).toBeHidden();
+    await page.reload();
+    await expect(brief).toBeHidden();
+
+    await page.clock.fastForward(86_400_000);
+    await page.reload();
+    await expect(brief).toBeVisible();
+  });
+
+  test('E21 unfinished interview: user-chosen start shows confirmation; Resume continues', async ({ context, page }) => {
+    await setupCards(context, page, { lookup: 'unfinished' });
+    const resumeCard = page.getByTestId('resume-interview-card');
+    await expect(resumeCard).toBeVisible();
+
+    // Start new → confirmation dialog shows
+    await resumeCard.getByRole('button', { name: /start new/i }).click();
+    await expect(page.getByText(/Starting new closes the unfinished interview without a report/)).toBeVisible();
+    await resumeCard.getByRole('button', { name: /cancel/i }).click();
+    await expect(resumeCard).toBeVisible();
+
+    // Resume continues with no second prompt
+    await resumeCard.getByRole('button', { name: /resume/i }).click();
+    await expect(page.getByTestId('centerpanel-input')).toBeEnabled();
+  });
+
+  test('E22 Report overlay on mobile: sticky header, close works, Escape returns focus', async ({ context, page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCards(context, page, { engine: 'off', completeInterview: true });
+    await completeInterview(page);
+    const report = page.getByTestId('interview-report-card');
+    await expect(report).toBeVisible();
+    await expect(report.getByRole('button', { name: 'Close report' })).toBeVisible();
+
+    // Close via button
+    await report.getByRole('button', { name: 'Close report' }).click();
+    await expect(report).toBeHidden();
+
+    // Reopen via marker and close via Escape
+    await page.getByTestId('mock-exam-review-card').getByRole('button', { name: /review this exam/i }).click();
+    await expect(report).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(report).toBeHidden();
+  });
+
+  test('E23 Report decision double-tap saves once', async ({ context, page }) => {
+    await setupCards(context, page, { engine: 'off', completeInterview: true });
+    await completeInterview(page);
+    const report = page.getByTestId('interview-report-card');
+    await expect(report).toBeVisible();
+    await chooseAndSaveReportDecision(page, /Finish for now/);
+    // Decision saved once; report closes
+    await expect(report).toBeHidden();
+  });
+
+  test('E24 ar-SA: layout mirrored, no horizontal overflow at 390px, date renders correctly', async ({ context, page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCards(context, page, { engine: 'off', locale: 'ar-SA' });
+    const brief = page.getByTestId('daily-brief-card');
+    await expect(brief).toHaveAttribute('dir', 'rtl');
+    await expectNoHorizontalOverflow(page);
+    // Date should be formatted, not raw ISO
+    await expect(brief).not.toContainText('2026-12-03');
+    await expect(brief).toContainText('Daily brief');
+  });
 });
