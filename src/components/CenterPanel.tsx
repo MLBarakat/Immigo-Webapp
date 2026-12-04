@@ -288,9 +288,23 @@ export function CenterPanel({
       )}
 
       {/* Conversation Area */}
-      {bannerCard}
-      <div className="flex-1 overflow-hidden min-h-0">
-        {conversationHistory.length > 0 || interimTranscript ? (
+      {sheetCard ? (
+        <div data-testid="card-sheet-overlay" className="relative z-card flex-1 min-h-0 overflow-y-auto overscroll-contain bg-immigo-gray-50/95 pt-12 dark:bg-gray-900/95">
+          {sheetCard}
+        </div>
+      ) : (
+        <>
+      {bannerCard && (
+        <div
+          data-testid="card-banner-slot"
+          data-compact={conversationHistory.length > 0 || Boolean(interimTranscript)}
+          className={conversationHistory.length > 0 || interimTranscript ? 'shrink-0 min-h-0' : 'flex-1 min-h-0'}
+        >
+          {bannerCard}
+        </div>
+      )}
+      {(conversationHistory.length > 0 || interimTranscript) ? (
+        <div className="flex-1 overflow-hidden min-h-0">
           <ConversationHistory
             messages={conversationHistory}
             displayUser={displayUser}
@@ -302,7 +316,9 @@ export function CenterPanel({
             onMessageAction={onMessageAction}
             onDismissMessageAction={onDismissMessageAction}
           />
-        ) : (
+        </div>
+      ) : !bannerCard ? (
+        <div className="flex-1 min-h-0">
           <div className="flex flex-col items-center justify-center h-full text-center p-8">
             <div className="w-16 h-16 rounded-full bg-art-blue-50 border-2 border-art-blue-100 flex items-center justify-center mb-4">
               <span className="text-2xl">🏛</span>
@@ -312,12 +328,9 @@ export function CenterPanel({
               {t('workspace.center.readyDescription')}
             </p>
           </div>
-        )}
-      </div>
-      {sheetCard && (
-        <div data-testid="card-sheet-overlay" className="absolute inset-x-0 bottom-20 top-12 z-card overflow-y-auto bg-immigo-gray-50/95 dark:bg-gray-900/95">
-          {sheetCard}
         </div>
+      ) : null}
+        </>
       )}
 
       {/* Input Area. While Practice/Study onboarding is pending, the card

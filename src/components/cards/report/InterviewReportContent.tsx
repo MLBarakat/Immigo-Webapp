@@ -16,9 +16,11 @@ import { ReportOutcomes } from './ReportOutcomes';
 import { ReportScorecard } from './ReportScorecard';
 import { ReportStrengths } from './ReportStrengths';
 import { ReportSummary } from './ReportSummary';
+import { useDirection } from '../../../hooks/useDirection';
 
 export interface InterviewReportContentProps {
   examId: string;
+  direction?: 'ltr' | 'rtl';
   onClose: () => void;
   isLoading: boolean;
   review: MockExamReview | null;
@@ -40,6 +42,7 @@ export interface InterviewReportContentProps {
 
 export function InterviewReportContent({
   examId,
+  direction: requestedDirection,
   onClose,
   isLoading,
   review,
@@ -55,7 +58,9 @@ export function InterviewReportContent({
   onCardError,
   onQuestionExpand,
 }: InterviewReportContentProps): JSX.Element {
-  const { t, i18n } = useTranslation('conversation');
+  const { t } = useTranslation('conversation');
+  const currentDirection = useDirection();
+  const direction = requestedDirection ?? currentDirection;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const [pendingChoice, setPendingChoice] = useState<MockExamReviewDecisionChoice | null>(null);
@@ -197,7 +202,7 @@ export function InterviewReportContent({
       role="region"
       aria-labelledby="exam-review-title"
       aria-busy={isLoading || decisionSaving || saving || continuing}
-      dir={i18n.language === 'ar-SA' ? 'rtl' : 'ltr'}
+      dir={direction}
       onKeyDown={event => {
         if (event.key === 'Escape' && !saving && !decisionSaving && !continuing) close();
       }}

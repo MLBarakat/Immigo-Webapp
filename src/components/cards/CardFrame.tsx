@@ -1,10 +1,11 @@
 import type { ComponentType, ReactNode } from 'react';
+import { useDirection } from '../../hooks/useDirection';
 
 interface CardFrameProps {
   id: string;
   eyebrow: string;
   title: string;
-  dir: 'ltr' | 'rtl';
+  dir?: 'ltr' | 'rtl';
   children: ReactNode;
   /** Visual accent tone: 'brief' (art-blue), 'resume' (accent-cyan), 'report' (art-blue-700/neutral). */
   tone?: 'brief' | 'resume' | 'report';
@@ -48,15 +49,17 @@ export function CardFrame({
   dismiss,
   compact = false,
 }: CardFrameProps): JSX.Element {
+  const currentDirection = useDirection();
+  const direction = dir ?? currentDirection;
   const toneConfig = TONE_CLASSES[tone] ?? TONE_CLASSES.brief;
-const { border, eyebrow: eyebrowClass, title: titleClass } = toneConfig;
+  const { border, eyebrow: eyebrowClass, title: titleClass } = toneConfig;
 
   return (
     <section
       role="region"
       aria-labelledby={`${id}-title`}
-      dir={dir}
-      className={`mx-4 my-3 rounded-2xl p-4 shadow-sm sm:mx-6 ${border} bg-star-white dark:bg-gray-800 ${compact ? 'max-w-sm' : ''}`}
+      dir={direction}
+      className={`mx-auto my-3 flex w-full max-w-3xl flex-col rounded-2xl border p-4 shadow-md ${border} bg-star-white dark:bg-gray-800 ${compact ? 'max-sm:my-1 max-sm:p-3 max-sm:pt-16' : 'max-sm:min-h-full max-sm:justify-center'}`}
       data-testid={id}
     >
       <div className="flex items-start gap-2 mb-1">

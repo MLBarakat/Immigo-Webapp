@@ -49,6 +49,18 @@ const conversation = [{
 }];
 
 describe('CenterPanel text interview flow', () => {
+  it('expands an empty-history banner and marks it compact when messages exist', () => {
+    renderCenterPanel({ bannerCard: <div data-testid="test-banner">Daily brief</div> });
+    const emptySlot = screen.getByTestId('card-banner-slot');
+    expect(emptySlot.className).toContain('flex-1');
+    expect(emptySlot.className).toContain('min-h-0');
+    expect(screen.queryByText('Ready to Practice')).toBeNull();
+
+    cleanup();
+    renderCenterPanel({ bannerCard: <div data-testid="test-banner">Daily brief</div>, conversationHistory: conversation });
+    expect(screen.getByTestId('card-banner-slot').getAttribute('data-compact')).toBe('true');
+  });
+
   it('removes the old title/subtitle header in favour of the floating status island', () => {
     renderCenterPanel();
 

@@ -56,6 +56,7 @@ import { useVoicePreview } from './hooks/useVoicePreview';
 import { useCardCoordinator } from './hooks/useCardCoordinator';
 import { useDailyBrief } from './hooks/useDailyBrief';
 import { useInterviewReport } from './hooks/useInterviewReport';
+import { useDirection } from './hooks/useDirection';
 import { setPreferredInputDeviceId, setPreferredOutputDeviceId } from './utils/audioUtils';
 import { analytics } from './analytics';
 import { normalizeAppLanguage } from './i18n';
@@ -77,9 +78,10 @@ interface ConversationWorkspaceProps {
 
 function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps): JSX.Element {
   const { user, profile, logout, loading: authLoading, userSettings, updateUserSettings, updateUserLanguage } = useAuth();
-  const { t: tConversation, i18n } = useTranslation('conversation');
+  const { t: tConversation } = useTranslation('conversation');
   const { t: tCommon } = useTranslation('common');
-  const isArabic = i18n.language === 'ar-SA';
+  const direction = useDirection();
+  const isArabic = direction === 'rtl';
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [mobileWorkspace, setMobileWorkspace] = useState<'interview' | 'resources' | 'controls'>('interview');
   const [simulationMode, setSimulationMode] = useState<SimulationMode>('standard');
@@ -448,6 +450,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   const cardHost = (
     <CardHost
       cards={coordinator.cards}
+      direction={direction}
+      compactBanner={manager.conversationHistory.length > 0}
       accountDate={accountDate}
       onApplyRecommendation={applyDailyBriefAction}
       onStartStandard={startFromDailyBrief}

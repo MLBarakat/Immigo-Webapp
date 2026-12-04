@@ -497,6 +497,92 @@ test.describe('F-19 workspace cards', () => {
     expect(mobileInput.viewportScale).toBe(1);
   });
 
+  test('E-A3 captures centered card surfaces and responsive banner/sheet layouts', async ({ browser, context, page }, testInfo) => {
+    testInfo.setTimeout(600000);
+    for (const locale of ['en-US', 'ar-SA'] as const) {
+      for (const theme of ['light', 'dark'] as const) {
+        for (const viewport of [
+          { name: 'desktop', width: 1280, height: 800 },
+          { name: 'mobile', width: 390, height: 844 },
+        ]) {
+          const scenarioPage = locale === 'en-US' && theme === 'light' && viewport.name === 'desktop'
+            ? page
+            : await (await browser.newContext({ storageState: 'test-results/e2e-auth-state.json' })).newPage();
+          const scenarioContext = scenarioPage === page ? context : scenarioPage.context();
+          await scenarioPage.addInitScript(() => {
+            for (const key of Object.keys(localStorage)) {
+              if (key.startsWith('immigo.cards.daily:')) localStorage.removeItem(key);
+            }
+          });
+          await scenarioPage.setViewportSize({ width: viewport.width, height: viewport.height });
+          await setupCards(scenarioContext, scenarioPage, { locale, theme, completeInterview: true });
+
+          const banner = scenarioPage.getByTestId('daily-brief-card');
+          const bannerSlot = scenarioPage.getByTestId('card-banner-slot');
+          await expect(banner).toBeVisible();
+          await expect(banner).toHaveAttribute('dir', locale === 'ar-SA' ? 'rtl' : 'ltr');
+          await expect(scenarioPage.getByTestId('card-host')).toHaveAttribute('dir', locale === 'ar-SA' ? 'rtl' : 'ltr');
+          await expect(bannerSlot).toHaveAttribute('data-compact', 'false');
+          if (viewport.name === 'mobile') {
+            await expect(bannerSlot).toHaveClass(/flex-1 min-h-0/);
+            await expect(banner).toHaveClass(/max-sm:min-h-full/);
+          }
+          if (viewport.name === 'desktop') {
+            const [cardBounds, slotBounds] = await Promise.all([banner.boundingBox(), bannerSlot.boundingBox()]);
+            expect(cardBounds).not.toBeNull();
+            expect(slotBounds).not.toBeNull();
+            expect(cardBounds!.width).toBeLessThanOrEqual(768);
+            expect(Math.abs((cardBounds!.x + cardBounds!.width / 2) - (slotBounds!.x + slotBounds!.width / 2))).toBeLessThanOrEqual(1);
+          }
+          await scenarioPage.screenshot({
+            path: testInfo.outputPath(`a3-${locale}-${theme}-${viewport.name}-banner.png`),
+            fullPage: false,
+          });
+
+          await completeInterviewByKeyboard(scenarioPage);
+          const sheet = scenarioPage.getByTestId('card-sheet-overlay');
+          await expect(sheet).toHaveClass(/overflow-y-auto overscroll-contain/);
+          await expect(scenarioPage.getByTestId('interview-report-card')).toBeVisible();
+          const reportCard = scenarioPage.getByTestId('interview-report-card');
+          await expect(reportCard).toHaveAttribute('dir', locale === 'ar-SA' ? 'rtl' : 'ltr');
+          if (viewport.name === 'desktop') {
+            const bounds = await reportCard.boundingBox();
+            expect(bounds).not.toBeNull();
+            expect(bounds!.width).toBeLessThanOrEqual(768);
+          }
+          await scenarioPage.screenshot({
+            path: testInfo.outputPath(`a3-${locale}-${theme}-${viewport.name}-sheet.png`),
+            fullPage: false,
+          });
+
+          if (scenarioContext !== context) await scenarioContext.close();
+        }
+      }
+    }
+
+    const compactContext = await browser.newContext({ storageState: 'test-results/e2e-auth-state.json' });
+    const compactPage = await compactContext.newPage();
+    await compactPage.addInitScript(() => {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('immigo.cards.daily:')) localStorage.removeItem(key);
+      }
+    });
+    await compactPage.setViewportSize({ width: 390, height: 844 });
+    await setupCards(compactContext, compactPage, { locale: 'en-US', theme: 'light' });
+    const banner = compactPage.getByTestId('daily-brief-card');
+    const bannerSlot = compactPage.getByTestId('card-banner-slot');
+    await compactPage.getByTestId('centerpanel-input').fill('I have a question.');
+    await compactPage.getByTestId('centerpanel-send').click();
+    await expect(compactPage.getByTestId('conversation-history-log')).toBeVisible();
+    await expect(bannerSlot).toHaveAttribute('data-compact', 'true');
+    await expect(banner).toHaveClass(/max-sm:my-1/);
+    await compactPage.screenshot({
+      path: testInfo.outputPath('a3-en-US-light-mobile-compact-banner.png'),
+      fullPage: false,
+    });
+    await compactContext.close();
+  });
+
   test('E1 returning learner sees one Daily Brief without a chat message', async ({ context, page }) => {
     const { recommendationRequests, persistedMessages } = await setupCards(context, page);
     const brief = page.getByTestId('daily-brief-card');

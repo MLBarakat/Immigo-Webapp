@@ -6,6 +6,7 @@ import type { DailyBriefPayload } from '../../utils/cards/cardTypes';
 import { CardActions } from './CardActions';
 import { CardFrame } from './CardFrame';
 import { ReasonChips } from './ReasonChips';
+import { useDirection } from '../../hooks/useDirection';
 
 /** Parse YYYY-MM-DD as a local date (avoid timezone shifts from new Date(iso)). */
 function parseLocalDate(iso: string): Date {
@@ -27,6 +28,7 @@ interface DailyBriefCardProps {
   onApply: (action: RecommendationMessageAction) => Promise<boolean>;
   onStartStandard: () => Promise<boolean>;
   onDismiss: () => void;
+  compact?: boolean;
 }
 
 
@@ -36,9 +38,10 @@ export function DailyBriefCard({
   onApply,
   onStartStandard,
   onDismiss,
+  compact = false,
 }: DailyBriefCardProps): JSX.Element {
   const { t, i18n } = useTranslation('conversation');
-  const isArabic = i18n.language === 'ar-SA';
+  const direction = useDirection();
   const [applyingActionId, setApplyingActionId] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const applyGuardRef = useRef(false);
@@ -107,8 +110,9 @@ export function DailyBriefCard({
       id="daily-brief-card"
       eyebrow={t('workspace.cards.dailyEyebrow', { date: formattedDate })}
       title={title}
-      dir={isArabic ? 'rtl' : 'ltr'}
+      dir={direction}
       tone="brief"
+      compact={compact}
       dismiss={{ label: t('workspace.cards.notNow'), onDismiss }}
     >
       {payload.coachNote && <p className="whitespace-pre-wrap">{payload.coachNote}</p>}
@@ -143,7 +147,7 @@ export function DailyBriefCard({
         primary={payload.engineMode === 'off' ? startStandardAction : primaryAction}
         secondary={payload.engineMode === 'off' ? undefined : secondaryAction}
         dismiss={dismissAction}
-        dir={isArabic ? 'rtl' : 'ltr'}
+        dir={direction}
       />
     </CardFrame>
   );

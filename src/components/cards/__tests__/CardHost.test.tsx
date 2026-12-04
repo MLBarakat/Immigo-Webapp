@@ -60,6 +60,8 @@ const report: InterviewReportView = {
 
 function hostProps(overrides: Partial<CardHostProps> = {}): CardHostProps {
   return {
+    direction: 'ltr',
+    compactBanner: false,
     cards: {
       banner: { type: 'daily_brief', id: 'daily_brief:user-1:2026-11-29', payload: brief },
       sheet: null,

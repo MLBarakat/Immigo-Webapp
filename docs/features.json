@@ -833,11 +833,13 @@
         "src/hooks/__tests__/useDirection.test.tsx",
         "src/hooks/__tests__/useInterviewReport.test.tsx",
         "src/components/cards/__tests__/CardActions.test.tsx",
+        "src/components/cards/__tests__/CardFrame.test.tsx",
         "src/components/cards/__tests__/CardHost.test.tsx",
         "src/components/cards/__tests__/DailyBriefCard.test.tsx",
         "src/components/cards/__tests__/InterviewReportCard.test.tsx",
         "src/components/cards/__tests__/ReasonChips.test.tsx",
         "src/components/__tests__/ConversationHistory.test.tsx",
+        "src/components/__tests__/CenterPanel.test.tsx",
         "src/components/__tests__/ViewportAndInput.test.tsx",
         "src/__tests__/App.cardCharacterization.test.tsx",
         "tests/e2e/workspace-cards.spec.ts"
@@ -857,7 +859,8 @@
         "A user-chosen new Standard Interview with an unfinished interview requires confirmation before starting (origin-based challenge); recommended-origin and resume-origin starts are never challenged.",
         "Cards render only typed data available to their source services and do not derive readiness or other unprovided metrics.",
         "Visible copy is localized, keyboard-accessible, and directionally correct for RTL locales.",
-        "The report sheet uses the card layer (z-40), above the status island (z-30); modal dialogs remain above cards."
+        "The report sheet uses the card layer (z-40), above the status island (z-30); modal dialogs remain above cards.",
+        "Desktop cards are centered within a 768px maximum width. On mobile, an empty-history banner fills the available chat area, a banner above messages stays compact, and the report sheet fills the space above the composer with its own scroll container."
       ]
     }
   ]

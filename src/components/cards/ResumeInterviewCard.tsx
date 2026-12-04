@@ -6,6 +6,7 @@ import type {
   ResumePayload,
 } from '../../utils/cards/cardTypes';
 import { CardFrame } from './CardFrame';
+import { useDirection } from '../../hooks/useDirection';
 
 interface ResumeInterviewCardProps {
   payload: ResumePayload | ResumeErrorPayload;
@@ -13,6 +14,7 @@ interface ResumeInterviewCardProps {
   onStartNew: () => Promise<boolean>;
   onRetry: () => void;
   onDismiss: () => void;
+  compact?: boolean;
 }
 
 export function ResumeInterviewCard({
@@ -21,9 +23,11 @@ export function ResumeInterviewCard({
   onStartNew,
   onRetry,
   onDismiss,
+  compact = false,
 }: ResumeInterviewCardProps): JSX.Element {
-  const { t, i18n } = useTranslation('conversation');
-  const isArabic = i18n.language === 'ar-SA';
+  const { t } = useTranslation('conversation');
+  const direction = useDirection();
+  const isRtl = direction === 'rtl';
   const [confirmingNew, setConfirmingNew] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -59,8 +63,9 @@ export function ResumeInterviewCard({
       id="resume-interview-card"
       eyebrow={t('workspace.cards.resumeEyebrow')}
       title={title}
-      dir={isArabic ? 'rtl' : 'ltr'}
+      dir={direction}
       tone="resume"
+      compact={compact}
     >
       {isLookupError ? (
         <>
@@ -77,7 +82,7 @@ export function ResumeInterviewCard({
       ) : confirmingNew ? (
         <>
           <p>{t('workspace.cards.confirmStartNew')}</p>
-          <div className={`flex flex-wrap gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+          <div className={`flex flex-wrap gap-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
             <button
               type="button"
               className="min-h-11 rounded-lg bg-art-blue-600 px-4 py-2 font-semibold text-white focus:outline-none focus:ring-2 focus:ring-art-blue-500 disabled:opacity-60"
@@ -102,7 +107,7 @@ export function ResumeInterviewCard({
             answered: payload.answered,
             remaining: payload.remaining,
           })}</p>
-          <div className={`flex flex-wrap gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+          <div className={`flex flex-wrap gap-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
             <button
               type="button"
               className="min-h-11 rounded-lg bg-art-blue-600 px-4 py-2 font-semibold text-white focus:outline-none focus:ring-2 focus:ring-art-blue-500 disabled:opacity-60"
