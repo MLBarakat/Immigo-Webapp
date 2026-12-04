@@ -343,4 +343,32 @@ describe('InterviewReportCard', () => {
     expect(screen.queryByRole('button', { name: /Practice a focus/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Study a focus/ })).toBeNull();
   });
+
+  it('T17: focus moves to heading on open; Escape closes; focus returns to opener; close button present', () => {
+    const opener = document.createElement('button');
+    opener.textContent = 'Open report';
+    document.body.appendChild(opener);
+    opener.focus();
+
+    const onClose = vi.fn();
+    render(
+      <InterviewReportCard {...makeProps()} onClose={onClose} />,
+    );
+
+    // Close button (lucide X) present and reachable
+    const closeBtn = screen.getByRole('button', { name: 'Close report' });
+    expect(closeBtn).toBeDefined();
+
+    // Heading receives focus on open
+    const heading = screen.getByRole('heading', { name: 'Interview Report' });
+    expect(document.activeElement).toBe(heading);
+
+    // Escape closes and returns focus to opener
+    const sheet = screen.getByTestId('interview-report-card');
+    fireEvent.keyDown(sheet, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(opener);
+
+    document.body.removeChild(opener);
+  });
 });

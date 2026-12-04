@@ -57,6 +57,7 @@ export function InterviewReportContent({
 }: InterviewReportContentProps): JSX.Element {
   const { t, i18n } = useTranslation('conversation');
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const [pendingChoice, setPendingChoice] = useState<MockExamReviewDecisionChoice | null>(null);
   const [selectedFocusIds, setSelectedFocusIds] = useState<string[]>([]);
   const [allFocusAreas, setAllFocusAreas] = useState(true);
@@ -68,6 +69,7 @@ export function InterviewReportContent({
   const currentDecision = decision ?? locallySavedDecision;
 
   useEffect(() => {
+    openerRef.current = document.activeElement as HTMLElement;
     headingRef.current?.focus();
   }, []);
 
@@ -84,6 +86,9 @@ export function InterviewReportContent({
     setLocalError(null);
     setContinueError(null);
     onClose();
+    // Return focus to the element that opened the sheet, if still present.
+    openerRef.current?.focus({ preventScroll: true });
+    openerRef.current = null;
   };
 
   const choose = (choice: MockExamReviewDecisionChoice) => {
@@ -196,7 +201,7 @@ export function InterviewReportContent({
       onKeyDown={event => {
         if (event.key === 'Escape' && !saving && !decisionSaving && !continuing) close();
       }}
-      className="flex w-full flex-col rounded-2xl bg-star-white text-start shadow-sm dark:bg-gray-900"
+      className="flex w-full flex-col rounded-2xl bg-star-white text-start shadow-sm dark:bg-gray-900 overscroll-contain pb-[env(safe-area-inset-bottom)]"
       data-testid="interview-report-card"
     >
       <header className="flex flex-shrink-0 items-center justify-between border-b border-immigo-gray-200 bg-gradient-to-r from-blue-50 to-white p-4 dark:border-gray-700 dark:from-blue-950/40 dark:to-gray-900 sm:p-6">
@@ -246,12 +251,11 @@ export function InterviewReportContent({
           </div>
         ) : (
           <>
-            <ReportSummary review={review} />
-            <ReportScorecard review={review} />
             <ReportOutcomes
               outcomes={review.questionOutcomes}
               onExpand={onQuestionExpand}
             />
+            <ReportScorecard review={review} />
             <ReportStrengths feedback={review.feedback} />
             <ReportDecision
               examId={examId}
@@ -283,6 +287,7 @@ export function InterviewReportContent({
                 setLocalError(null);
               }}
             />
+            <ReportSummary review={review} />
           </>
         )}
       </main>

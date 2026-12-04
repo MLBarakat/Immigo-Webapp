@@ -60,6 +60,7 @@ export function ResumeInterviewCard({
       eyebrow={t('workspace.cards.resumeEyebrow')}
       title={title}
       dir={isArabic ? 'rtl' : 'ltr'}
+      tone="resume"
     >
       {isLookupError ? (
         <>
