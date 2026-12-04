@@ -64,3 +64,73 @@ describe('DailyBriefCard eyebrow', () => {
     cleanup();
   });
 });
+
+describe('DailyBriefCard reason chips (T16)', () => {
+  it('renders a reason chip only when its i18n key exists', async () => {
+    await i18n.changeLanguage('en-US');
+    const briefWithReasons: DailyBriefPayload = {
+      ...payload,
+      actions: [
+        {
+          id: 'action-1',
+          type: 'start_mode',
+          actionId: 'start_mode:practice',
+          actionType: 'start_mode',
+          params: { mode: 'practice' },
+          titleKey: 'recommendation.action.start_mode.practice.title',
+          ctaKey: 'recommendation.action.start_mode.cta',
+          reasons: [
+            { code: 'PROFILE_NEW_TO_CIVICS', params: {} },
+            { code: 'NONEXISTENT_REASON_CODE', params: {} },
+          ],
+          snapshotId: 'snap-1',
+          label: 'Practice',
+          variant: 'primary',
+        } as never,
+      ],
+    };
+
+    render(
+      <DailyBriefCard
+        payload={briefWithReasons}
+        accountDate="2026-12-03"
+        onApply={vi.fn().mockResolvedValue(true)}
+        onStartStandard={vi.fn().mockResolvedValue(true)}
+        onDismiss={vi.fn()}
+      />,
+    );
+
+    const chips = screen.getAllByRole('button');
+    // Only the existing-reason chip should render
+    expect(chips.some(c => c.textContent?.includes("You told us civics is new for you."))).toBe(true);
+    expect(chips.some(c => c.textContent?.includes("NONEXISTENT_REASON_CODE"))).toBe(false);
+
+    cleanup();
+  });
+
+  it('engine-off without coachNote renders no body content', async () => {
+    await i18n.changeLanguage('en-US');
+    const engineOffPayload: DailyBriefPayload = {
+      ...payload,
+      engineMode: 'off',
+      coachNote: undefined,
+    };
+
+    render(
+      <DailyBriefCard
+        payload={engineOffPayload}
+        accountDate="2026-12-03"
+        onApply={vi.fn().mockResolvedValue(true)}
+        onStartStandard={vi.fn().mockResolvedValue(true)}
+        onDismiss={vi.fn()}
+      />,
+    );
+
+    const card = screen.getByTestId('daily-brief-card');
+    // No coach note paragraph, no degraded line, no reason lines
+    expect(card.querySelector('p[class*="whitespace-pre-wrap"]')).toBeNull();
+    expect(card.querySelector('[role="alert"]')).toBeNull();
+
+    cleanup();
+  });
+});

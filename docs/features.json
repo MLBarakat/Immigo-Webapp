@@ -830,9 +830,11 @@
         "src/hooks/__tests__/useConversation.test.tsx",
         "src/hooks/__tests__/useDirection.test.tsx",
         "src/hooks/__tests__/useInterviewReport.test.tsx",
+        "src/components/cards/__tests__/CardActions.test.tsx",
         "src/components/cards/__tests__/CardHost.test.tsx",
         "src/components/cards/__tests__/DailyBriefCard.test.tsx",
         "src/components/cards/__tests__/InterviewReportCard.test.tsx",
+        "src/components/cards/__tests__/ReasonChips.test.tsx",
         "src/components/__tests__/ConversationHistory.test.tsx",
         "src/__tests__/App.cardCharacterization.test.tsx",
         "tests/e2e/workspace-cards.spec.ts"
