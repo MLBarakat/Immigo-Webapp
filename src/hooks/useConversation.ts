@@ -2570,9 +2570,28 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
    * Welcome-card choice: explicitly resume today's unfinished exam or abandon
    * it in favour of a fresh one. This is the only path that changes exam
    * identity; the microphone never does.
+   *
+   * `origin` governs whether a user-chosen new start is challenged when an
+   * unfinished Standard Interview exists:
+   *   - 'user' (default, fail-safe): challenged; does not start, signals
+   *     the Resume card's inline 'start new' confirmation.
+   *   - 'recommended': never challenged (the server already considered the
+   *     unfinished interview).
+   *   - 'resume': never challenged (the learner explicitly chose resume).
    */
-  const startStandardInterview = useCallback(async (examAction: MockExamAction): Promise<boolean> => {
+  const startStandardInterview = useCallback(async (
+    examAction: MockExamAction,
+    options: { origin?: 'user' | 'recommended' | 'resume' } = {},
+  ): Promise<boolean> => {
+    const origin = options.origin ?? 'user';
     if (!apiClient || !userId) return false;
+
+    // A user-chosen new Standard Interview must not silently abandon an
+    // unfinished one. Recommended and resume starts are never challenged.
+    if (origin === 'user' && hasUnfinishedStandardInterview) {
+      return false;
+    }
+
     pauseStandardInterviewTimer();
     // Capturing the resume/new decision must never change the user's chosen
     // input mode: a text conversation stays text, an active voice session
@@ -2604,10 +2623,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       nextExamActionRef.current = undefined;
       throw error;
     }
-  }, [apiClient, userId, standardInterviewLookup, initiateSession, refreshStandardInterviewLookup, pauseStandardInterviewTimer]);
+  }, [apiClient, userId, standardInterviewLookup, hasUnfinishedStandardInterview, initiateSession, refreshStandardInterviewLookup, pauseStandardInterviewTimer]);
 
   const chooseWelcomeAction = useCallback(async (examAction: MockExamAction, messageId: string): Promise<boolean> => {
-    const started = await startStandardInterview(examAction);
+    const started = await startStandardInterview(examAction, { origin: 'user' });
     if (started) dispatch({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId } });
     return started;
   }, [dispatch, startStandardInterview]);
@@ -3338,18 +3357,18 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         break;
       }
       case 'take_mock_interview':
-        applied = await startStandardInterview('new');
+        applied = await startStandardInterview('new', { origin: 'recommended' });
         break;
       case 'resume_mock_interview': {
         const examId = action.params?.examId;
-        applied = await startStandardInterview(typeof examId === 'string' && examId ? 'resume' : 'new');
+        applied = await startStandardInterview(typeof examId === 'string' && examId ? 'resume' : 'new', { origin: 'resume' });
         break;
       }
       case 'practice_english': {
         // Affects this session immediately and asks the app to mirror the flag.
         includeEnglishSimulationRef.current = true;
         onRecommendedUiIntentRef.current?.({ kind: 'enable_english' });
-        applied = await startStandardInterview('new');
+        applied = await startStandardInterview('new', { origin: 'recommended' });
         break;
       }
       default: {

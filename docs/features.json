@@ -851,6 +851,7 @@
         "`report_requested` clears `pendingAutoReportExamId` and replaces an active report deterministically (new id wins).",
         "Dismissing the Interview Report saves no decision. Decisions remain immutable; a successful finish_for_now save closes the sheet without a second prompt, and a failed continuation preserves the saved choice for retry.",
         "Resume presents existing unfinished-interview facts only; Start new requires explicit confirmation. A failed lookup offers retry and withholds the Daily Brief.",
+        "A user-chosen new Standard Interview with an unfinished interview requires confirmation before starting (origin-based challenge); recommended-origin and resume-origin starts are never challenged.",
         "Cards render only typed data available to their source services and do not derive readiness or other unprovided metrics.",
         "Visible copy is localized, keyboard-accessible, and directionally correct for RTL locales."
       ]

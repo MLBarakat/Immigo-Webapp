@@ -556,7 +556,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     const progressReadsBeforeAnswers = vi.mocked(fetchDailyProgressStats).mock.calls.length;
 
     await act(async () => {
-      await result.current.startStandardInterview('resume');
+      await result.current.startStandardInterview('resume', { origin: 'resume' });
     });
     await act(async () => {
       await result.current.sendTextMessage('Answer nine');
@@ -2280,7 +2280,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
 
     try {
       await act(async () => {
-        await result.current.startStandardInterview('new');
+        await result.current.startStandardInterview('new', { origin: 'recommended' });
       });
       expect(result.current.standardInterviewElapsedSeconds).toBeNull();
 
@@ -2301,7 +2301,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       expect(localStorage.getItem(timerKey)).toMatch(/"elapsedMs":\d+/);
 
       await act(async () => {
-        await result.current.startStandardInterview('resume');
+        await result.current.startStandardInterview('resume', { origin: 'resume' });
       });
       expect(result.current.standardInterviewElapsedSeconds).toBe(2);
 
@@ -2362,7 +2362,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     mockAudioInstance.play.mockClear();
 
     await act(async () => {
-      await result.current.startStandardInterview('resume');
+      await result.current.startStandardInterview('resume', { origin: 'resume' });
     });
 
     // The decision captured the mode it found: voice stays voice, the mic is
@@ -2384,6 +2384,105 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       openingResponse: false,
       inputMethod: 'voice',
     }));
+  });
+
+  it('T9: user-origin new start with unfinished interview → confirmation, no start', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-unfinished',
+      test_version: '2020',
+      current_index: 3,
+      question_ids: ['q-1', 'q-2', 'q-3', 'q-4'],
+      correct_count: 2,
+      incorrect_count: 1,
+      include_english_simulation: false,
+      english_stage: 'none',
+    });
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: 'Question one?',
+      nextItemId: 'q-1',
+      nextQuestion: 'Question one?',
+    }));
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-t9-unfinished' }),
+      { wrapper: ConversationProvider }
+    );
+
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+
+    await act(async () => {
+      await result.current.startStandardInterview('new', { origin: 'user' });
+    });
+
+    // Should NOT start a new interview
+    expect(mockApiClient.postSessionStart).not.toHaveBeenCalled();
+    expect(result.current.isVoiceSessionActive).toBe(false);
+  });
+
+  it('T10: recommended-origin start with unfinished interview → no challenge, starts', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-unfinished-10',
+      test_version: '2020',
+      current_index: 3,
+      question_ids: ['q-1', 'q-2', 'q-3', 'q-4'],
+      correct_count: 2,
+      incorrect_count: 1,
+      include_english_simulation: false,
+      english_stage: 'none',
+    });
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: 'Question one?',
+      nextItemId: 'q-1',
+      nextQuestion: 'Question one?',
+    }));
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-t10-recommended' }),
+      { wrapper: ConversationProvider }
+    );
+
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+
+    await act(async () => {
+      await result.current.startStandardInterview('new', { origin: 'recommended' });
+    });
+
+    // Should start despite unfinished interview
+    expect(mockApiClient.postSessionStart).toHaveBeenCalled();
+  });
+
+  it('T11: resume-origin never challenged; default origin (omitted) behaves as user', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-unfinished-11',
+      test_version: '2020',
+      current_index: 3,
+      question_ids: ['q-1', 'q-2', 'q-3', 'q-4'],
+      correct_count: 2,
+      incorrect_count: 1,
+      include_english_simulation: false,
+      english_stage: 'none',
+    });
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: 'Question one?',
+      nextItemId: 'q-1',
+      nextQuestion: 'Question one?',
+    }));
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-t11-default' }),
+      { wrapper: ConversationProvider }
+    );
+
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+
+    // resume-origin: starts despite unfinished
+    await act(async () => {
+      await result.current.startStandardInterview('resume', { origin: 'resume' });
+    });
+    expect(mockApiClient.postSessionStart).toHaveBeenCalledTimes(1);
+
+    // default origin (omitted) behaves as user: does NOT start
+    await act(async () => {
+      await result.current.startStandardInterview('new');
+    });
+    expect(mockApiClient.postSessionStart).toHaveBeenCalledTimes(1);
   });
 
   it('shows the full AI opening in voice mode when greeting playback fails', async () => {

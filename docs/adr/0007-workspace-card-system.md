@@ -39,6 +39,13 @@ The returning-learner welcome effect in `useConversation` combined onboarding-ha
 - The card coordinator (`useCardCoordinator`) is the only writer of reducer transitions: it dispatches `daily_presented`, `daily_acted`, `banner_dismissed`, `day_changed`, `session_started`, and `user_changed`.
 - `useDailyBrief` and the coordinator must not disagree: after present → act → dismiss → day rollover, `state.daily` and `readDailyBriefRecord(...).status` reflect the same status for the current account-local day.
 
+## Unfinished-interview guard (PR-3)
+
+- `startStandardInterview` accepts an `origin` option (`'user'` | `'recommended'` | `'resume'`, default `'user'`).
+- A user-chosen new Standard Interview (`origin === 'user'`) is challenged when an unfinished Standard Interview exists: it does not start and signals the Resume card's inline 'start new' confirmation instead.
+- Recommended-origin starts (`take_mock_interview`, `practice_english`) are never challenged — the server already considered the unfinished interview. Resume-origin starts are never challenged.
+- Every call site of `startStandardInterview` is assigned an origin in the PR description: `applyRecommendedAction` → `'recommended'` for `take_mock_interview`/`practice_english`, `'resume'` for `resume_mock_interview`, `'user'` for `chooseWelcomeAction`/welcome-card callbacks.
+
 The D-2 default was explicitly selected for PR-C2: automatically close after a successful save, with no confirmation prompt. D-3 is applied as stated above.
 
 ## Consequences
