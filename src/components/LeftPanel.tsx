@@ -15,8 +15,9 @@ import {
   Video,
 } from 'lucide-react';
 import { LiveSessionStats, SimulationMode } from '../context/conversationContextTypes';
-import { fetchProgressReports, fetchWeeklyProgressStats, ProgressReport } from '../services/liveProgressService';
+import { fetchProgressReports, ProgressReport } from '../services/liveProgressService';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useDirection } from '../hooks/useDirection';
 import { logger } from '../logger';
 
 interface LeftPanelProps {
@@ -90,9 +91,7 @@ export function LeftPanel({
   liveStats,
   conversationLength,
   userId,
-  accountTimezone = 'UTC',
   learningGoal,
-  weeklyGradedAnswerTarget,
   simulationMode = 'standard',
   canApplySavedFocus = false,
   onApplySavedFocus,
@@ -100,61 +99,22 @@ export function LeftPanel({
   isMobile = false,
 }: LeftPanelProps) {
   const { t, i18n } = useTranslation('conversation');
-  const isArabic = i18n.language === 'ar-SA';
+  const direction = useDirection();
+  const isRtl = direction === 'rtl';
   const [knowledgeBankOpen, setKnowledgeBankOpen] = useState(true);
   const [performanceOpen, setPerformanceOpen] = useState(true);
-  const [studyBankOpen, setStudyBankOpen] = useState(true);
-  const [mediaOpen, setMediaOpen] = useState(true);
-  const [reportsOpen, setReportsOpen] = useState(true);
+  const [studyBankOpen, setStudyBankOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [reportsOpen, setReportsOpen] = useState(false);
   const [reports, setReports] = useState<ProgressReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(Boolean(userId));
   const [reportsError, setReportsError] = useState<string | null>(null);
   const [selectedReport, setSelectedReport] = useState<ProgressReport | null>(null);
   const reportModalRef = useFocusTrap(Boolean(selectedReport));
-  const [weeklyStats, setWeeklyStats] = useState<{ userId: string; stats: LiveSessionStats } | null>(null);
-  const [weeklyLoading, setWeeklyLoading] = useState(Boolean(userId));
-  const [weeklyError, setWeeklyError] = useState(false);
-  const [weeklyRetry, setWeeklyRetry] = useState(0);
   const [savedFocusConfirmationOpen, setSavedFocusConfirmationOpen] = useState(false);
   const [applyingSavedFocus, setApplyingSavedFocus] = useState(false);
   const [savedFocusApplyFailed, setSavedFocusApplyFailed] = useState(false);
   const focusConfirmationRef = useFocusTrap(savedFocusConfirmationOpen);
-  const visibleWeeklyStats = weeklyStats && userId && weeklyStats.userId === userId
-    ? weeklyStats.stats
-    : null;
-  const weeklyProgressLoading = weeklyLoading || (Boolean(userId) && !visibleWeeklyStats && !weeklyError);
-
-  useEffect(() => {
-    if (!userId) return;
-
-    let isMounted = true;
-    const refreshWeeklyProgress = async () => {
-      setWeeklyLoading(true);
-      setWeeklyError(false);
-      try {
-        const stats = await fetchWeeklyProgressStats(userId, accountTimezone);
-        if (isMounted) setWeeklyStats({ userId, stats });
-      } catch (error) {
-        logger.error('Could not load weekly learning progress.', { error: String(error) });
-        if (isMounted) setWeeklyError(true);
-      } finally {
-        if (isMounted) setWeeklyLoading(false);
-      }
-    };
-    const handleVisibilityChange = () => {
-      if (!document.hidden) void refreshWeeklyProgress();
-    };
-
-    void refreshWeeklyProgress();
-    const refreshTimer = window.setInterval(() => void refreshWeeklyProgress(), 30_000);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      isMounted = false;
-      window.clearInterval(refreshTimer);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [userId, accountTimezone, weeklyRetry]);
-
   useEffect(() => {
     if (!selectedReport) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -249,7 +209,7 @@ export function LeftPanel({
       character === '&' ? '&amp;' : character === '<' ? '&lt;' : '&gt;'
     ));
     const reportTitle = t('workspace.left.reportTitle');
-    printWindow.document.write(`<!doctype html><html lang="${i18n.language}" dir="ltr"><head><meta charset="utf-8"><title>ImmiGO - ${reportTitle} - ${safeDate}</title><style>body{font-family:Arial,sans-serif;color:#172b4d;margin:40px;line-height:1.6}h1{font-size:22px}pre{font:14px/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>ImmiGO - ${reportTitle}</h1><p>${safeDate}</p><pre>${safeContent}</pre></body></html>`);
+    printWindow.document.write(`<!doctype html><html lang="${i18n.language}" dir="${direction}"><head><meta charset="utf-8"><title>ImmiGO - ${reportTitle} - ${safeDate}</title><style>body{font-family:Arial,sans-serif;color:#172b4d;margin:40px;line-height:1.6}h1{font-size:22px}pre{font:14px/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>ImmiGO - ${reportTitle}</h1><p>${safeDate}</p><pre>${safeContent}</pre></body></html>`);
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
@@ -275,17 +235,17 @@ export function LeftPanel({
           <ChevronRight className="w-5 h-5" />
         </button>
         <div className="flex flex-col items-center gap-4 mt-2">
-          <button type="button" onClick={() => { setKnowledgeBankOpen(true); setStudyBankOpen(true); onToggleCollapse(); }} title={t('workspace.left.knowledgeBank')} aria-label={t('workspace.left.openKnowledgeBank')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
+          <button type="button" onClick={() => { setPerformanceOpen(true); onToggleCollapse(); }} title={t('workspace.left.analytics')} aria-label={t('workspace.left.openAnalytics')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
+            <BarChart2 className="w-5 h-5" />
+          </button>
+          <button type="button" onClick={() => { setPerformanceOpen(true); setReportsOpen(true); onToggleCollapse(); }} title={t('workspace.left.dailyProgressReports')} aria-label={t('workspace.left.openDailyProgressReports')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
+            <FileText className="w-5 h-5" />
+          </button>
+          <button type="button" onClick={() => { setKnowledgeBankOpen(true); setStudyBankOpen(true); onToggleCollapse(); }} title={t('workspace.left.studyBank')} aria-label={t('workspace.left.openKnowledgeBank')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
             <BookOpen className="w-5 h-5" />
           </button>
           <button type="button" onClick={() => { setKnowledgeBankOpen(true); setMediaOpen(true); onToggleCollapse(); }} title={t('workspace.left.officialMedia')} aria-label={t('workspace.left.openMedia')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
             <Video className="w-5 h-5" />
-          </button>
-          <button type="button" onClick={() => { setPerformanceOpen(true); onToggleCollapse(); }} title={t('workspace.left.analytics')} aria-label={t('workspace.left.openAnalytics')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
-            <BarChart2 className="w-5 h-5" />
-          </button>
-          <button type="button" onClick={() => { setPerformanceOpen(true); setReportsOpen(true); onToggleCollapse(); }} title={t('workspace.left.previousReports')} aria-label={t('workspace.left.openReports')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
-            <FileText className="w-5 h-5" />
           </button>
         </div>
       </aside>
@@ -301,8 +261,8 @@ export function LeftPanel({
     >
       {/* The mobile tab bar already names this workspace, so only desktop keeps the panel title. */}
       {!isMobile && (
-        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-10 ${isArabic ? 'flex-row-reverse' : ''}`}>
-          <div className={`flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-10 ${isRtl ? 'flex-row-reverse' : ''}`}>
+          <div className={`flex items-center gap-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
             <BookOpen className="w-4 h-4 text-art-blue-600" />
             <span className="text-sm font-bold text-deep-navy dark:text-gray-100 tracking-tight">{t('workspace.left.title')}</span>
           </div>
@@ -312,97 +272,17 @@ export function LeftPanel({
             aria-label={t('workspace.left.collapse')}
             title={t('workspace.left.collapse')}
           >
-            {isArabic ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {isRtl ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>
         </div>
       )}
 
-      <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-        {/* ── Section 1: USCIS Knowledge Bank ── */}
-        <section className="flex min-h-0 flex-[0.9] flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        {/* ── Section 1: Performance and Exports ── */}
+        <section className="shrink-0">
           <button
-            className={`w-full shrink-0 flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-immigo-gray-600 hover:bg-immigo-gray-50 transition-colors ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}
-            onClick={() => setKnowledgeBankOpen(p => !p)}
-            aria-expanded={knowledgeBankOpen}
-          >
-            <span>{t('workspace.left.knowledgeBank')}</span>
-            {knowledgeBankOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-
-          {knowledgeBankOpen && (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-2">
-              {/* Study Bank */}
-              <div className="flex min-h-0 flex-1 flex-col">
-                <button type="button" onClick={() => setStudyBankOpen(p => !p)} aria-expanded={studyBankOpen} className={`w-full shrink-0 flex items-center justify-between px-1 py-1.5 ${isArabic ? 'text-right flex-row-reverse' : 'text-left'}`}>
-                  <span className={`flex items-center gap-1.5 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
-                  <GraduationCap className="w-3.5 h-3.5 text-art-blue-600" />
-                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.studyBank')}</span>
-                  </span>
-                  {studyBankOpen ? <ChevronUp className="w-3 h-3 text-immigo-gray-500" /> : <ChevronDown className="w-3 h-3 text-immigo-gray-500" />}
-                </button>
-                {studyBankOpen && (
-                <ul className="min-h-0 flex-1 overflow-y-auto space-y-1">
-                  {STUDY_MATERIALS.map(item => {
-                    const material = t(`workspace.left.materials.${item.id}`, { returnObjects: true }) as { title: string; subtitle: string; badge: string };
-                    return (
-                    <li key={item.id}>
-                      <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`${material.title} — ${material.subtitle}`} className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-art-blue-50 border border-transparent hover:border-art-blue-100 transition-all group text-start">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-deep-navy truncate group-hover:text-art-blue-700">{material.title}</p>
-                          <p className="text-[10px] text-immigo-gray-500 truncate">{material.subtitle}</p>
-                        </div>
-                        <div className="flex items-center gap-1 ms-2 flex-shrink-0">
-                          <span className="text-[9px] font-bold text-art-blue-600 bg-art-blue-50 border border-art-blue-200 rounded px-1 py-0.5">{material.badge}</span>
-                          <Download aria-hidden="true" className="w-3 h-3 text-immigo-gray-400 group-hover:text-art-blue-600" />
-                        </div>
-                      </a>
-                    </li>
-                    );
-                  })}
-                </ul>
-                )}
-              </div>
-
-              {/* Official USCIS Media */}
-              <div className="flex min-h-0 flex-1 flex-col">
-                <button type="button" onClick={() => setMediaOpen(p => !p)} aria-expanded={mediaOpen} className="w-full shrink-0 flex items-center justify-between px-1 py-1.5 text-start">
-                  <span className="flex items-center gap-1.5">
-                  <Play className="w-3.5 h-3.5 text-art-blue-600" />
-                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.officialMedia')}</span>
-                  </span>
-                  {mediaOpen ? <ChevronUp className="w-3 h-3 text-immigo-gray-500" /> : <ChevronDown className="w-3 h-3 text-immigo-gray-500" />}
-                </button>
-                {mediaOpen && (
-                <ul className="min-h-0 flex-1 overflow-y-auto space-y-1">
-                  {USCIS_MEDIA.map(item => (
-                    <li key={item.id}>
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-2 rounded-lg hover:bg-art-blue-50 border border-transparent hover:border-art-blue-100 transition-all group"
-                      >
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-deep-navy truncate group-hover:text-art-blue-700">{t(`workspace.left.media.${item.id}.title`)}</p>
-                          <span className="text-[10px] text-immigo-gray-500">{t(`workspace.left.media.${item.id}.type`)}</span>
-                        </div>
-                        <ExternalLink className="w-3 h-3 text-immigo-gray-400 group-hover:text-art-blue-600 flex-shrink-0 ms-2" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-
-        <div className="mx-3 shrink-0 border-t border-immigo-gray-200" />
-
-        {/* ── Section 2: Performance and Exports ── */}
-        <section className="flex min-h-0 flex-[1.1] flex-col overflow-hidden">
-          <button
-            className={`w-full shrink-0 flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-immigo-gray-600 hover:bg-immigo-gray-50 transition-colors ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}
+            type="button"
+            className={`sticky top-0 z-panelHeader w-full shrink-0 flex items-center justify-between bg-star-white px-4 py-2 text-xs font-bold uppercase tracking-widest text-immigo-gray-600 hover:bg-immigo-gray-50 transition-colors dark:bg-gray-800 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}
             onClick={() => setPerformanceOpen(p => !p)}
             aria-expanded={performanceOpen}
           >
@@ -411,11 +291,11 @@ export function LeftPanel({
           </button>
 
           {performanceOpen && (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-2">
+            <div className="flex flex-col px-3 pb-2">
               {/* Session Analytics */}
               <div className="shrink-0 pb-2">
                 <div className="flex items-center justify-between px-1 py-1.5">
-                  <span className={`flex items-center gap-1.5 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+                  <span className={`flex items-center gap-1.5 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
                   <BarChart2 className="w-3.5 h-3.5 text-art-blue-600" />
                   <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.analytics')}</span>
                   </span>
@@ -446,82 +326,37 @@ export function LeftPanel({
                 )}
               </div>
 
-              {userId && (
-                <section className="shrink-0 border-t border-immigo-gray-200 px-1 py-2" aria-labelledby="weekly-learning-progress-title">
-                <div className={`flex items-center justify-between gap-2 ${isArabic ? 'flex-row-reverse' : ''}`}>
-                  <h3 id="weekly-learning-progress-title" className="text-xs font-semibold text-deep-navy">
-                    {t('workspace.left.weeklyProgress.title')}
-                  </h3>
-                </div>
-                {weeklyProgressLoading && <p className="py-1 text-[11px] text-immigo-gray-500" role="status">{t('workspace.left.weeklyProgress.loading')}</p>}
-                {weeklyError && (
-                  <div className="py-1" role="alert">
-                    <p className="text-[11px] text-art-red-600">{t('workspace.left.weeklyProgress.error')}</p>
-                    <button type="button" onClick={() => setWeeklyRetry((attempt) => attempt + 1)} className="text-[11px] font-semibold text-art-blue-700 underline">
-                      {t('workspace.left.tryAgain')}
+              {learningGoal?.trim() && simulationMode !== 'standard' && canApplySavedFocus && onApplySavedFocus && (
+                <div className="shrink-0 border-t border-immigo-gray-200 px-1 py-2">
+                  <div className={`flex items-center justify-between gap-2 ${isRtl ? 'flex-row-reverse' : ''}`}>
+                    <p className="min-w-0 flex-1 truncate text-[11px] text-immigo-gray-600" title={learningGoal}>
+                      {t('workspace.left.savedFocus')}: {learningGoal}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSavedFocusApplyFailed(false);
+                        setSavedFocusConfirmationOpen(true);
+                      }}
+                      className="text-[10px] font-semibold text-art-blue-700 underline"
+                    >
+                      {t('workspace.left.applySavedFocus')}
                     </button>
                   </div>
-                )}
-                {!weeklyProgressLoading && !weeklyError && visibleWeeklyStats && (
-                  <>
-                    <p className="py-1 text-[11px] text-immigo-gray-600">
-                      {weeklyGradedAnswerTarget
-                        ? t('workspace.left.weeklyProgress.countWithTarget', {
-                          count: visibleWeeklyStats.answered,
-                          target: weeklyGradedAnswerTarget,
-                        })
-                        : t('workspace.left.weeklyProgress.countWithoutTarget', { count: visibleWeeklyStats.answered })}
-                    </p>
-                    {weeklyGradedAnswerTarget && (
-                      <div
-                        role="progressbar"
-                        aria-label={t('workspace.left.weeklyProgress.title')}
-                        aria-valuemin={0}
-                        aria-valuemax={weeklyGradedAnswerTarget}
-                        aria-valuenow={Math.min(visibleWeeklyStats.answered, weeklyGradedAnswerTarget)}
-                        className="h-2 overflow-hidden rounded-full bg-immigo-gray-200"
-                      >
-                        <div
-                          className="h-full rounded-full bg-art-blue-600 transition-all"
-                          style={{ width: `${Math.min(100, (visibleWeeklyStats.answered / weeklyGradedAnswerTarget) * 100)}%` }}
-                        />
-                      </div>
-                    )}
-                  </>
-                )}
-                {learningGoal?.trim() && (
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                    <p className="min-w-0 flex-1 truncate text-[11px] text-immigo-gray-600" title={learningGoal}>
-                      {t('workspace.left.weeklyProgress.savedFocus')}: {learningGoal}
-                    </p>
-                    {simulationMode !== 'standard' && canApplySavedFocus && onApplySavedFocus && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSavedFocusApplyFailed(false);
-                          setSavedFocusConfirmationOpen(true);
-                        }}
-                        className="text-[10px] font-semibold text-art-blue-700 underline"
-                      >
-                        {t('workspace.left.weeklyProgress.applyFocus')}
-                      </button>
-                    )}
-                  </div>
-                )}
-                </section>
+                </div>
               )}
 
               {/* Previous Progress Reports */}
-              <div className="flex min-h-0 flex-1 flex-col border-t border-immigo-gray-200 pt-1">
-                <button type="button" onClick={() => setReportsOpen(p => !p)} aria-expanded={reportsOpen} className={`w-full shrink-0 flex items-center justify-between px-1 py-1.5 ${isArabic ? 'text-right flex-row-reverse' : 'text-left'}`}>
-                  <span className={`flex items-center gap-1.5 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+              <div className="shrink-0 border-t border-immigo-gray-200 pt-1">
+                <button type="button" onClick={() => setReportsOpen(p => !p)} aria-expanded={reportsOpen} className={`sticky top-0 z-panelHeader w-full shrink-0 flex items-center justify-between bg-star-white px-1 py-1.5 dark:bg-gray-800 ${isRtl ? 'flex-row-reverse' : ''}`}>
+                  <span className={`flex items-center gap-1.5 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
                   <FileText className="w-3.5 h-3.5 text-art-blue-600" />
-                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.previousReports')}</span>
+                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.dailyProgressReports')}</span>
                   </span>
                   {reportsOpen ? <ChevronUp className="w-3 h-3 text-immigo-gray-500" /> : <ChevronDown className="w-3 h-3 text-immigo-gray-500" />}
                 </button>
                 {reportsOpen && (
-                  <div className="min-h-0 flex-1 overflow-y-auto">
+                  <div className="pb-2">
                     {reportsLoading && <p className="text-[11px] text-immigo-gray-500 px-1 py-2" role="status">{t('workspace.left.reportsLoading')}</p>}
                     {reportsError && (
                       <div className="px-1 py-2" role="alert">
@@ -551,6 +386,87 @@ export function LeftPanel({
             </div>
           )}
         </section>
+
+        {/* ── Section 2: USCIS Knowledge Bank ── */}
+        <section className="shrink-0">
+          <button
+            type="button"
+            className={`sticky top-0 z-panelHeader w-full shrink-0 flex items-center justify-between bg-star-white px-4 py-2 text-xs font-bold uppercase tracking-widest text-immigo-gray-600 hover:bg-immigo-gray-50 transition-colors dark:bg-gray-800 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}
+            onClick={() => setKnowledgeBankOpen(p => !p)}
+            aria-expanded={knowledgeBankOpen}
+          >
+            <span>{t('workspace.left.knowledgeBank')}</span>
+            {knowledgeBankOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+
+          {knowledgeBankOpen && (
+            <div className="flex flex-col px-3 pb-2">
+              {/* Study Bank */}
+              <div className="flex flex-col">
+                <button type="button" onClick={() => setStudyBankOpen(p => !p)} aria-expanded={studyBankOpen} className={`sticky top-0 z-10 w-full shrink-0 flex items-center justify-between bg-star-white px-1 py-1.5 text-start dark:bg-gray-800 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
+                  <span className={`flex items-center gap-1.5 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
+                  <GraduationCap className="w-3.5 h-3.5 text-art-blue-600" />
+                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.studyBank')}</span>
+                  </span>
+                  {studyBankOpen ? <ChevronUp className="w-3 h-3 text-immigo-gray-500" /> : <ChevronDown className="w-3 h-3 text-immigo-gray-500" />}
+                </button>
+                {studyBankOpen && (
+                <ul className="space-y-1">
+                  {STUDY_MATERIALS.map(item => {
+                    const material = t(`workspace.left.materials.${item.id}`, { returnObjects: true }) as { title: string; subtitle: string; badge: string };
+                    return (
+                    <li key={item.id}>
+                      <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`${material.title} — ${material.subtitle}`} className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-art-blue-50 border border-transparent hover:border-art-blue-100 transition-all group text-start">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-deep-navy truncate group-hover:text-art-blue-700">{material.title}</p>
+                          <p className="text-[10px] text-immigo-gray-500 truncate">{material.subtitle}</p>
+                        </div>
+                        <div className="flex items-center gap-1 ms-2 flex-shrink-0">
+                          <span className="text-[9px] font-bold text-art-blue-600 bg-art-blue-50 border border-art-blue-200 rounded px-1 py-0.5">{material.badge}</span>
+                          <Download aria-hidden="true" className="w-3 h-3 text-immigo-gray-400 group-hover:text-art-blue-600" />
+                        </div>
+                      </a>
+                    </li>
+                    );
+                  })}
+                </ul>
+                )}
+              </div>
+
+              {/* Official USCIS Media */}
+              <div className="flex flex-col">
+                <button type="button" onClick={() => setMediaOpen(p => !p)} aria-expanded={mediaOpen} className="sticky top-0 z-10 w-full shrink-0 flex items-center justify-between bg-star-white px-1 py-1.5 text-start dark:bg-gray-800">
+                  <span className="flex items-center gap-1.5">
+                  <Play className="w-3.5 h-3.5 text-art-blue-600" />
+                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.officialMedia')}</span>
+                  </span>
+                  {mediaOpen ? <ChevronUp className="w-3 h-3 text-immigo-gray-500" /> : <ChevronDown className="w-3 h-3 text-immigo-gray-500" />}
+                </button>
+                {mediaOpen && (
+                <ul className="space-y-1">
+                  {USCIS_MEDIA.map(item => (
+                    <li key={item.id}>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-2 rounded-lg hover:bg-art-blue-50 border border-transparent hover:border-art-blue-100 transition-all group"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-deep-navy truncate group-hover:text-art-blue-700">{t(`workspace.left.media.${item.id}.title`)}</p>
+                          <span className="text-[10px] text-immigo-gray-500">{t(`workspace.left.media.${item.id}.type`)}</span>
+                        </div>
+                        <ExternalLink className="w-3 h-3 text-immigo-gray-400 group-hover:text-art-blue-600 flex-shrink-0 ms-2" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+
       </div>
       {savedFocusConfirmationOpen && learningGoal?.trim() && (
         <div
@@ -566,7 +482,7 @@ export function LeftPanel({
           <section
             ref={focusConfirmationRef}
             tabIndex={-1}
-            dir={isArabic ? 'rtl' : 'ltr'}
+            dir={direction}
             role="dialog"
             aria-modal="true"
             aria-labelledby="saved-focus-confirmation-title"
@@ -616,7 +532,7 @@ export function LeftPanel({
       )}
       {selectedReport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-navy/50 p-4" role="presentation" onClick={() => setSelectedReport(null)}>
-          <section ref={reportModalRef} tabIndex={-1} dir={isArabic ? 'rtl' : 'ltr'} role="dialog" aria-modal="true" aria-labelledby="progress-report-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl bg-star-white shadow-xl outline-none" onClick={event => event.stopPropagation()}>
+          <section ref={reportModalRef} tabIndex={-1} dir={direction} role="dialog" aria-modal="true" aria-labelledby="progress-report-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl bg-star-white shadow-xl outline-none" onClick={event => event.stopPropagation()}>
             <header className="flex items-center justify-between border-b border-immigo-gray-200 px-5 py-4">
               <div>
                 <h2 id="progress-report-title" className="font-bold text-deep-navy">{t('workspace.left.reportTitle')}</h2>

@@ -20,7 +20,6 @@
       "openKnowledgeBank": "Abrir banco de conocimientos de USCIS",
       "openMedia": "Abrir contenido multimedia de USCIS",
       "openAnalytics": "Abrir análisis de sesión",
-      "openReports": "Abrir informes de progreso",
       "knowledgeBank": "Banco de conocimientos de USCIS",
       "studyBank": "Banco de estudio de USCIS",
       "materials": {
@@ -85,7 +84,6 @@
           "standard": "Entrevista estándar"
         }
       },
-      "previousReports": "Informes de progreso anteriores",
       "reportsLoading": "Cargando informes…",
       "reportsLoadError": "No se pudieron cargar los informes de progreso.",
       "tryAgain": "Intentar de nuevo",
@@ -95,7 +93,11 @@
       "printBlocked": "El navegador bloqueó la ventana del informe. Permite las ventanas emergentes e inténtalo de nuevo.",
       "reportTitle": "Informe de progreso",
       "close": "Cerrar",
-      "printSavePdf": "Imprimir / Guardar como PDF"
+      "printSavePdf": "Imprimir / Guardar como PDF",
+      "dailyProgressReports": "Informes diarios de progreso",
+      "openDailyProgressReports": "Abrir informes diarios de progreso",
+      "savedFocus": "Enfoque guardado",
+      "applySavedFocus": "Aplicar enfoque guardado"
     },
     "center": {
       "title": "Entrevista de naturalización",

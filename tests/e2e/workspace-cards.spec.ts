@@ -4,7 +4,8 @@ import { ensureAuthenticated } from './fixtures/auth';
 type LookupMode = 'empty' | 'unfinished' | 'error';
 type EngineMode = 'on' | 'off';
 // The app only accepts the full supported codes; anything else normalizes to en-US.
-type Locale = 'en-US' | 'ar-SA';
+type Locale = 'en-US' | 'es-ES' | 'fr-FR' | 'ar-SA';
+type Theme = 'light' | 'dark';
 
 // Production only recognizes report markers whose exam id is hex/UUID-shaped
 // (`/^\[\[MOCK_EXAM_REVIEW:([0-9a-f-]+)\]\]$/i`), so the fixture must be too.
@@ -37,6 +38,7 @@ async function setupCards(
     timezone?: string;
     clock?: string;
     locale?: Locale;
+    theme?: Theme;
     completeInterview?: boolean;
     failFirstReportLoad?: boolean;
     failSecondInterviewStart?: boolean;
@@ -53,6 +55,7 @@ async function setupCards(
   const engine = options.engine ?? 'on';
   const timezone = options.timezone ?? 'UTC';
   const locale = options.locale ?? 'en-US';
+  const theme = options.theme ?? 'light';
   const recommendationRequests: Record<string, unknown>[] = [];
   const welcomeDates: string[] = [];
   const transcriptRequests: Record<string, unknown>[] = [];
@@ -226,7 +229,7 @@ async function setupCards(
           account_timezone: timezone,
           preferred_mode: 'practice',
           question_bank_test_version: '2020',
-          theme: 'light',
+          theme,
           language: locale,
           font_size: 'medium',
         },
@@ -380,6 +383,86 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 }
 
 test.describe('F-19 workspace cards', () => {
+  test('E-A1 left panel order, collapsed defaults, keyboard toggles, and visual states', async ({ context, page }, testInfo) => {
+    const locales = {
+      'en-US': {
+        library: 'Library',
+        performance: 'Performance & Exports',
+        knowledgeBank: 'USCIS Knowledge Bank',
+        studyBank: 'USCIS Study Bank',
+        media: 'Official USCIS Media',
+        reports: 'Daily Progress Reports',
+      },
+      'ar-SA': {
+        library: 'المكتبة',
+        performance: 'الأداء والتصدير',
+        knowledgeBank: 'بنك معارف USCIS',
+        studyBank: 'مواد الدراسة من USCIS',
+        media: 'وسائط USCIS الرسمية',
+        reports: 'تقارير التقدم اليومية',
+      },
+    } as const;
+
+    for (const locale of ['en-US', 'ar-SA'] as const) {
+      for (const theme of ['light', 'dark'] as const) {
+        for (const viewport of [
+          { name: 'desktop', width: 1280, height: 800 },
+          { name: 'mobile', width: 390, height: 844 },
+        ]) {
+          const scenarioPage = locale === 'en-US' && theme === 'light' && viewport.name === 'desktop'
+            ? page
+            : await context.newPage();
+          await scenarioPage.setViewportSize({ width: viewport.width, height: viewport.height });
+          await setupCards(context, scenarioPage, { locale, theme });
+
+          if (viewport.name === 'mobile') {
+            await scenarioPage.getByRole('button', { name: locales[locale].library }).click();
+          }
+
+          const performance = scenarioPage.getByRole('button', { name: locales[locale].performance });
+          const knowledgeBank = scenarioPage.getByRole('button', { name: locales[locale].knowledgeBank });
+          const studyBank = scenarioPage.getByRole('button', { name: locales[locale].studyBank });
+          const media = scenarioPage.getByRole('button', { name: locales[locale].media });
+          const reports = scenarioPage.getByRole('button', { name: locales[locale].reports });
+          await expect(performance).toHaveAttribute('aria-expanded', 'true');
+          await expect(knowledgeBank).toHaveAttribute('aria-expanded', 'true');
+          await expect(studyBank).toHaveAttribute('aria-expanded', 'false');
+          await expect(media).toHaveAttribute('aria-expanded', 'false');
+          await expect(reports).toHaveAttribute('aria-expanded', 'false');
+
+          const screenshotPath = testInfo.outputPath(`a1-${locale}-${theme}-${viewport.name}.png`);
+          await scenarioPage.screenshot({ path: screenshotPath, fullPage: false });
+
+          if (locale === 'en-US' && theme === 'light' && viewport.name === 'desktop') {
+            await scenarioPage.setViewportSize({ width: 1280, height: 768 });
+            await performance.focus();
+            await scenarioPage.keyboard.press('Enter');
+            await expect(performance).toHaveAttribute('aria-expanded', 'false');
+            await expect(performance).toBeFocused();
+            await scenarioPage.keyboard.press('Space');
+            await expect(performance).toHaveAttribute('aria-expanded', 'true');
+
+            await performance.click();
+            await knowledgeBank.click();
+            const headerBounds = await Promise.all([
+              performance.boundingBox(),
+              knowledgeBank.boundingBox(),
+            ]);
+            expect(headerBounds[0]).not.toBeNull();
+            expect(headerBounds[1]).not.toBeNull();
+            expect(Math.abs(headerBounds[1]!.y - (headerBounds[0]!.y + headerBounds[0]!.height))).toBeLessThanOrEqual(1);
+            const leftPanel = scenarioPage.getByRole('complementary').filter({ has: performance });
+            await expect(leftPanel.locator(':scope > .overflow-y-auto')).toHaveCount(1);
+            await expect(performance).toHaveClass(/sticky top-0 z-panelHeader/);
+            await expect(knowledgeBank).toHaveClass(/sticky top-0 z-panelHeader/);
+          }
+
+          if (scenarioPage !== page) await scenarioPage.close();
+        }
+      }
+    }
+  });
+
   test('E1 returning learner sees one Daily Brief without a chat message', async ({ context, page }) => {
     const { recommendationRequests, persistedMessages } = await setupCards(context, page);
     const brief = page.getByTestId('daily-brief-card');

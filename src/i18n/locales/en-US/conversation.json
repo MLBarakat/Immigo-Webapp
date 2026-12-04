@@ -20,7 +20,6 @@
       "openKnowledgeBank": "Open USCIS Knowledge Bank",
       "openMedia": "Open USCIS Media",
       "openAnalytics": "Open Session Analytics",
-      "openReports": "Open Progress Reports",
       "knowledgeBank": "USCIS Knowledge Bank",
       "studyBank": "USCIS Study Bank",
       "materials": {
@@ -85,7 +84,6 @@
           "standard": "Standard Interview"
         }
       },
-      "previousReports": "Previous Progress Reports",
       "reportsLoading": "Loading reports…",
       "reportsLoadError": "Progress reports could not be loaded.",
       "tryAgain": "Try again",
@@ -95,7 +93,11 @@
       "printBlocked": "Your browser blocked the report window. Allow pop-ups, then try again.",
       "reportTitle": "Progress Report",
       "close": "Close",
-      "printSavePdf": "Print / Save as PDF"
+      "printSavePdf": "Print / Save as PDF",
+      "dailyProgressReports": "Daily Progress Reports",
+      "openDailyProgressReports": "Open Daily Progress Reports",
+      "savedFocus": "Saved focus",
+      "applySavedFocus": "Apply saved focus"
     },
     "center": {
       "title": "Naturalization Interview",

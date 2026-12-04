@@ -27,6 +27,9 @@ export default {
           700: 'rgb(var(--immigo-gray-700) / <alpha-value>)',
         }
       },
+      zIndex: {
+        panelHeader: '10',
+      },
       fontFamily: {
         sans: ['"Inter"', 'sans-serif'],
         display: ['"Inter"', 'sans-serif'],

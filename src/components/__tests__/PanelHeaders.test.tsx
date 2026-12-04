@@ -34,6 +34,64 @@ const leftPanelProps = {
 };
 
 describe('workspace panel headers', () => {
+  it('orders left-panel sections and starts nested sections collapsed', () => {
+    render(<LeftPanel {...leftPanelProps} />);
+
+    const performance = screen.getByRole('button', { name: 'Performance & Exports' });
+    const knowledgeBank = screen.getByRole('button', { name: 'USCIS Knowledge Bank' });
+    const studyBank = screen.getByRole('button', { name: 'USCIS Study Bank' });
+    const media = screen.getByRole('button', { name: 'Official USCIS Media' });
+    const reports = screen.getByRole('button', { name: 'Daily Progress Reports' });
+
+    expect(performance.compareDocumentPosition(knowledgeBank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(performance.getAttribute('aria-expanded')).toBe('true');
+    expect(knowledgeBank.getAttribute('aria-expanded')).toBe('true');
+    expect(studyBank.getAttribute('aria-expanded')).toBe('false');
+    expect(media.getAttribute('aria-expanded')).toBe('false');
+    expect(reports.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps section headers in one scroll container and removes the weekly progress summary', () => {
+    const { container } = render(<LeftPanel {...leftPanelProps} userId="user-1" />);
+
+    const body = container.querySelector('aside > .flex.flex-1.min-h-0.flex-col');
+    expect(body?.className).toContain('overflow-y-auto');
+    expect(body?.className).toContain('overscroll-contain');
+    expect(body?.querySelectorAll('.overflow-y-auto')).toHaveLength(0);
+    expect(screen.queryByText('Weekly learning goal')).toBeNull();
+    expect(screen.queryByText('7 of 10 graded answers')).toBeNull();
+  });
+
+  it('keeps focus on a section button when toggled', () => {
+    render(<LeftPanel {...leftPanelProps} />);
+
+    const performance = screen.getByRole('button', { name: 'Performance & Exports' });
+    performance.focus();
+    fireEvent.click(performance);
+
+    expect(document.activeElement).toBe(performance);
+    expect(performance.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('orders collapsed-rail shortcuts by section and opens the selected section', () => {
+    const props = { ...leftPanelProps, isCollapsed: true };
+    const { rerender } = render(<LeftPanel {...props} />);
+    const shortcuts = screen.getAllByRole('button').filter((button) => button.hasAttribute('aria-label'));
+
+    expect(shortcuts.slice(1).map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Open Session Analytics',
+      'Open Daily Progress Reports',
+      'Open USCIS Knowledge Bank',
+      'Open USCIS Media',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Daily Progress Reports' }));
+    rerender(<LeftPanel {...props} isCollapsed={false} />);
+
+    expect(screen.getByRole('button', { name: 'Performance & Exports' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Daily Progress Reports' }).getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('labels English clarity and response completeness as not measured yet', () => {
     render(
       <LeftPanel
@@ -179,7 +237,7 @@ describe('workspace panel headers', () => {
     expect(screen.getByText('Learning & Resources')).toBeDefined();
   });
 
-  it('shows weekly progress and confirms before applying a saved focus in Study Mode', async () => {
+  it('keeps saved-focus confirmation without showing the weekly progress summary', async () => {
     const onApplySavedFocus = vi.fn().mockResolvedValue(true);
     render(
       <LeftPanel
@@ -194,7 +252,9 @@ describe('workspace panel headers', () => {
       />
     );
 
-    await waitFor(() => expect(screen.getByText('7 of 20 graded answers')).toBeDefined());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Apply saved focus' })).toBeDefined());
+    expect(screen.queryByText('Weekly learning goal')).toBeNull();
+    expect(screen.queryByText('7 of 20 graded answers')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Apply saved focus' }));
     expect(screen.getByRole('dialog', { name: 'Use your saved focus?' })).toBeDefined();
     expect(onApplySavedFocus).not.toHaveBeenCalled();
@@ -217,28 +277,10 @@ describe('workspace panel headers', () => {
     expect(screen.queryByRole('button', { name: 'Apply saved focus' })).toBeNull();
   });
 
-  it('shows a weekly-progress error and retries the account-local query', async () => {
-    vi.mocked(fetchWeeklyProgressStats)
-      .mockRejectedValueOnce(new Error('database unavailable'))
-      .mockResolvedValueOnce({
-        answered: 3,
-        correct: 2,
-        incorrect: 1,
-        partial: 0,
-        accuracyPct: 67,
-        missedItemIds: ['q3'],
-      });
-    render(
-      <LeftPanel
-        {...leftPanelProps}
-        userId="user-1"
-        accountTimezone="America/Chicago"
-      />
-    );
+  it('does not fetch weekly progress for the left panel', () => {
+    render(<LeftPanel {...leftPanelProps} userId="user-1" accountTimezone="America/Chicago" />);
 
-    expect(await screen.findByText('Weekly progress could not be loaded.')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.getByText('3 graded answers this week')).toBeDefined());
+    expect(fetchWeeklyProgressStats).not.toHaveBeenCalled();
   });
 
   it('keeps focus confirmation open and reports when the saved focus cannot be applied', async () => {

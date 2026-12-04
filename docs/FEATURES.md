@@ -234,12 +234,13 @@ This registry is the contract between the product, the tests, and every AI codin
 - Practice and Study show a silent, full-width, one-line activity card only at every ten-answer milestone, based only on recorded account-day grading counts; there is no per-answer running commentary.
 - The silent activity card and the silent detailed report share the same ten-answer milestone.
 - The activity card, the Practice progress answer, and the left-panel counters all use the same account-day daily stats.
+- The left panel places Performance and Exports before USCIS Knowledge Bank, uses one panel-body scroller with sticky section headers, and keeps the weekly target in Learning Goals rather than a duplicate left-panel summary. Study Bank, Official USCIS Media, and Daily Progress Reports start collapsed; saved-focus confirmation remains available in Practice and Study.
 - The activity card is never spoken, persisted, exported, or included in the LLM conversation window.
 - Mastery means at least three graded attempts with more than 85% correct, counting every graded answer including Standard Interview answers.
 - Practice and Study returning onboarding reports per-version mastered, practiced-but-not-mastered, and not-yet-practiced counts from authoritative graded answers, plus the same counts for the selected focus subset; this copy is deterministic and never model-generated.
 - Suggested focus is derived from structured signals only: question mastery, previous exam misses, and recent graded answers by category. Qualitative report prose is never read by a model to produce it.
 
-**Tests:** `src/services/__tests__/liveProgressService.test.ts`, `src/hooks/__tests__/useConversation.test.tsx`, `src/components/__tests__/PanelHeaders.test.tsx`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `eval/reports/__tests__/reports-eval.test.ts`, `tests/e2e/network-chaos.spec.ts`
+**Tests:** `src/services/__tests__/liveProgressService.test.ts`, `src/hooks/__tests__/useConversation.test.tsx`, `src/components/__tests__/PanelHeaders.test.tsx`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `eval/reports/__tests__/reports-eval.test.ts`, `tests/e2e/network-chaos.spec.ts`, `tests/e2e/workspace-cards.spec.ts` (E-A1 left-panel structure)
 
 ---
 

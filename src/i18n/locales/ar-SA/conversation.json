@@ -20,7 +20,6 @@
       "openKnowledgeBank": "فتح بنك معارف USCIS",
       "openMedia": "فتح وسائط USCIS",
       "openAnalytics": "فتح تحليلات الجلسة",
-      "openReports": "فتح تقارير التقدم",
       "knowledgeBank": "بنك معارف USCIS",
       "studyBank": "مواد الدراسة من USCIS",
       "materials": {
@@ -85,7 +84,6 @@
           "standard": "مقابلة قياسية"
         }
       },
-      "previousReports": "تقارير التقدم السابقة",
       "reportsLoading": "جارٍ تحميل التقارير…",
       "reportsLoadError": "تعذّر تحميل تقارير التقدم.",
       "tryAgain": "حاول مرة أخرى",
@@ -95,7 +93,11 @@
       "printBlocked": "حظر المتصفح نافذة التقرير. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.",
       "reportTitle": "تقرير التقدم",
       "close": "إغلاق",
-      "printSavePdf": "طباعة / حفظ بصيغة PDF"
+      "printSavePdf": "طباعة / حفظ بصيغة PDF",
+      "dailyProgressReports": "تقارير التقدم اليومية",
+      "openDailyProgressReports": "فتح تقارير التقدم اليومية",
+      "savedFocus": "مجال التركيز المحفوظ",
+      "applySavedFocus": "تطبيق مجال التركيز المحفوظ"
     },
     "center": {
       "title": "مقابلة التجنّس",

@@ -20,7 +20,6 @@
       "openKnowledgeBank": "Ouvrir la banque de connaissances de l’USCIS",
       "openMedia": "Ouvrir les médias de l’USCIS",
       "openAnalytics": "Ouvrir les statistiques de session",
-      "openReports": "Ouvrir les rapports de progression",
       "knowledgeBank": "Banque de connaissances de l’USCIS",
       "studyBank": "Banque d’étude de l’USCIS",
       "materials": {
@@ -85,7 +84,6 @@
           "standard": "Entretien standard"
         }
       },
-      "previousReports": "Rapports de progression précédents",
       "reportsLoading": "Chargement des rapports…",
       "reportsLoadError": "Impossible de charger les rapports de progression.",
       "tryAgain": "Réessayer",
@@ -95,7 +93,11 @@
       "printBlocked": "Votre navigateur a bloqué la fenêtre du rapport. Autorisez les fenêtres contextuelles, puis réessayez.",
       "reportTitle": "Rapport de progression",
       "close": "Fermer",
-      "printSavePdf": "Imprimer / Enregistrer en PDF"
+      "printSavePdf": "Imprimer / Enregistrer en PDF",
+      "dailyProgressReports": "Rapports de progression quotidiens",
+      "openDailyProgressReports": "Ouvrir les rapports de progression quotidiens",
+      "savedFocus": "Axe enregistré",
+      "applySavedFocus": "Appliquer l’axe enregistré"
     },
     "center": {
       "title": "Entretien de naturalisation",
