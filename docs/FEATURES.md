@@ -211,7 +211,7 @@ This registry is the contract between the product, the tests, and every AI codin
 ## F-06 — Progress reports and daily learning
 
 **Status:** protected  
-**Entry points:** `amplify/functions/aggregateSession/handler.ts`, `amplify/functions/aggregateSession/reportFormat.ts`, `src/services/liveProgressService.ts`, `src/hooks/useConversation.ts`, `src/components/LeftPanel.tsx`, `src/App.tsx`
+**Entry points:** `amplify/functions/aggregateSession/handler.ts`, `amplify/functions/aggregateSession/reportFormat.ts`, `src/services/liveProgressService.ts`, `src/services/sessionEvaluationService.ts`, `src/hooks/useSessionEvaluation.ts`, `src/hooks/useConversation.ts`, `src/components/analytics/SessionAnalytics.tsx`, `src/components/analytics/MetricTile.tsx`, `src/components/analytics/BankProgressBar.tsx`, `src/components/LeftPanel.tsx`, `src/App.tsx`
 
 **Invariants**
 
@@ -220,8 +220,9 @@ This registry is the contract between the product, the tests, and every AI codin
 - All report numbers are rendered from recorded grading facts; Bedrock supplies qualitative commentary only.
 - Category ratings are not inferred from transcript prose or copied forward as scores.
 - A report's displayed date and grading facts refer to the account-local session date.
-- English Clarity is planned as transcript-only grammar, word-choice, and coherence feedback; its numeric score stays hidden until calibrated.
-- Response Completeness is planned against explicit question-specific criteria, independently of correctness, and remains unscored until validated.
+- Live civics analytics use committed `graded_answers`; accuracy is `correct / (correct + incorrect + partial)` and completeness is `correct / (correct + partial)`. Missing evidence is shown as “Not measured,” and completeness is not labeled mastery.
+- Daily bank progress counts each item once using its latest committed verdict for the active test version; retries remain visible as attempts, and coverage is not labeled mastery.
+- English reading and writing practice metrics use committed `mock_exam_english_answers`; uncertain attempts are shown separately and excluded from the scored denominator. No English Clarity or LLM language score is displayed.
 - A session with no messages and no graded answers returns an empty report without calling Bedrock.
 - The report includes the educational disclaimer and is upserted by `(user_id, date)`.
 - Bedrock or database failures return a typed error, not a fabricated report.

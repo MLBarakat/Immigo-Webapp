@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { getSupabaseClient } from '../../supabaseClient';
-import { computeLiveStats, fetchWeeklyProgressStats, getAccountWeekRange, getUtcDayBounds } from '../liveProgressService';
+import { computeLiveStats, fetchSessionEvaluation, fetchWeeklyProgressStats, getAccountWeekRange, getUtcDayBounds } from '../liveProgressService';
 
 vi.mock('../../supabaseClient', () => ({ getSupabaseClient: vi.fn() }));
 
@@ -112,6 +112,37 @@ describe('getUtcDayBounds', () => {
       start: '2026-10-13T00:00:00.000Z',
       end: '2026-10-14T00:00:00.000Z',
     });
+  });
+});
+
+describe('fetchSessionEvaluation', () => {
+  it('reads only the selected user, session, version, and owner-scoped English exam rows', async () => {
+    const civics = makeQuery({ data: [
+      { item_id: 'q-001', test_version: '2020', verdict: 'correct', created_at: '2026-12-04T10:00:00Z' },
+    ], error: null });
+    const exams = makeQuery({ data: [{ id: 'exam-1' }], error: null });
+    const english = makeQuery({ data: [{ section: 'reading', verdict: 'uncertain' }], error: null });
+    const from = vi.fn((table: string) => ({
+      graded_answers: civics.query,
+      mock_exams: exams.query,
+      mock_exam_english_answers: english.query,
+    }[table]));
+    vi.mocked(getSupabaseClient).mockReturnValue({ from } as never);
+
+    const evaluation = await fetchSessionEvaluation('user-1', 'session-1', '2020');
+
+    expect(from).toHaveBeenCalledWith('graded_answers');
+    expect(from).toHaveBeenCalledWith('mock_exams');
+    expect(from).toHaveBeenCalledWith('mock_exam_english_answers');
+    expect(civics.calls).toContainEqual(['eq', 'user_id', 'user-1']);
+    expect(civics.calls).toContainEqual(['eq', 'session_id', 'session-1']);
+    expect(civics.calls).toContainEqual(['eq', 'test_version', '2020']);
+    expect(exams.calls).toContainEqual(['eq', 'user_id', 'user-1']);
+    expect(exams.calls).toContainEqual(['eq', 'session_id', 'session-1']);
+    expect(exams.calls).toContainEqual(['eq', 'test_version', '2020']);
+    expect(english.calls).toContainEqual(['eq', 'user_id', 'user-1']);
+    expect(english.calls).toContainEqual(['in', 'exam_id', ['exam-1']]);
+    expect(evaluation.english.reading.uncertain).toBe(1);
   });
 });
 

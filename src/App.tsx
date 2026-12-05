@@ -975,6 +975,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               liveStats={manager.liveStats}
               conversationLength={manager.conversationHistory.length}
               userId={user?.id}
+                sessionId={manager.sessionId}
+                testVersion={testVersion}
               accountTimezone={userSettings.account_timezone || 'UTC'}
               learningGoal={userSettings.learning_goal}
               weeklyGradedAnswerTarget={userSettings.weekly_graded_answer_target}
@@ -1177,6 +1179,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           liveStats={manager.liveStats}
           conversationLength={manager.conversationHistory.length}
           userId={user?.id}
+            sessionId={manager.sessionId}
+            testVersion={testVersion}
           accountTimezone={userSettings.account_timezone || 'UTC'}
           learningGoal={userSettings.learning_goal}
           weeklyGradedAnswerTarget={userSettings.weekly_graded_answer_target}

@@ -19,6 +19,9 @@ import { fetchProgressReports, ProgressReport } from '../services/liveProgressSe
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useDirection } from '../hooks/useDirection';
 import { logger } from '../logger';
+import type { TestVersion } from '../services/sessionEvaluationService';
+import { SessionAnalytics } from './analytics/SessionAnalytics';
+import { useSessionEvaluation } from '../hooks/useSessionEvaluation';
 
 interface LeftPanelProps {
   isCollapsed: boolean;
@@ -26,6 +29,8 @@ interface LeftPanelProps {
   liveStats: LiveSessionStats | null;
   conversationLength: number;
   userId?: string;
+  sessionId?: string | null;
+  testVersion?: TestVersion;
   accountTimezone?: string;
   learningGoal?: string | null;
   weeklyGradedAnswerTarget?: number | null;
@@ -34,43 +39,6 @@ interface LeftPanelProps {
   onApplySavedFocus?: (goal: string) => Promise<boolean>;
   isGeneratingProgressReport?: boolean;
   isMobile?: boolean;
-}
-
-// Circular progress ring component
-function CircularProgress({ pct, color, label, notMeasuredLabel }: {
-  pct: number | null;
-  color: string;
-  label: string;
-  notMeasuredLabel: string;
-}) {
-  const r = 20;
-  const circ = 2 * Math.PI * r;
-  const offset = pct === null ? circ : circ - (pct / 100) * circ;
-
-  return (
-    <div className="flex items-center gap-3">
-      <div className="relative w-12 h-12 flex-shrink-0">
-        <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r={r} fill="none" stroke="#E5E7EB" strokeWidth="4" />
-          <circle
-            cx="24" cy="24" r={r} fill="none"
-            stroke={pct === null ? '#D1D5DB' : color} strokeWidth="4"
-            strokeDasharray={circ}
-            strokeDashoffset={offset}
-            strokeLinecap="round"
-            style={{ transition: 'stroke-dashoffset 0.6s ease' }}
-          />
-        </svg>
-        <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-deep-navy">
-          {pct === null ? '—' : `${pct}%`}
-        </span>
-      </div>
-      <span className="text-xs text-immigo-gray-600 leading-tight">
-        {label}
-        {pct === null && <span className="mt-0.5 block text-[10px] text-immigo-gray-400">{notMeasuredLabel}</span>}
-      </span>
-    </div>
-  );
 }
 
 const STUDY_MATERIALS = [
@@ -89,8 +57,9 @@ export function LeftPanel({
   isCollapsed,
   onToggleCollapse,
   liveStats,
-  conversationLength,
   userId,
+  sessionId = null,
+  testVersion = '2020',
   learningGoal,
   simulationMode = 'standard',
   canApplySavedFocus = false,
@@ -114,7 +83,10 @@ export function LeftPanel({
   const [savedFocusConfirmationOpen, setSavedFocusConfirmationOpen] = useState(false);
   const [applyingSavedFocus, setApplyingSavedFocus] = useState(false);
   const [savedFocusApplyFailed, setSavedFocusApplyFailed] = useState(false);
+  const { evaluation: sessionEvaluation, status: evaluationStatus, updatedAt: evaluationUpdatedAt } =
+    useSessionEvaluation(userId, sessionId, testVersion, liveStats);
   const focusConfirmationRef = useFocusTrap(savedFocusConfirmationOpen);
+
   useEffect(() => {
     if (!selectedReport) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -215,10 +187,6 @@ export function LeftPanel({
     printWindow.print();
   };
 
-  const accuracy = liveStats ? Math.round(liveStats.accuracyPct) : 0;
-  const questionsAnswered = liveStats ? liveStats.answered : 0;
-  const progressWithinTen = questionsAnswered === 0 ? 0 : ((questionsAnswered - 1) % 10) + 1;
-
   // Collapsed rail
   if (isCollapsed) {
     return (
@@ -301,28 +269,38 @@ export function LeftPanel({
                   </span>
                 </div>
 
-                {!liveStats || (conversationLength === 0 && liveStats.answered === 0) ? (
-                  <p className="text-[11px] text-immigo-gray-400 italic px-1 py-2">{t('workspace.left.metricsStart')}</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    <CircularProgress pct={accuracy} color="#2563EB" label={t('workspace.left.answerAccuracy')} notMeasuredLabel={t('workspace.left.notMeasuredYet')} />
-                    <CircularProgress pct={null} color="#16a34a" label={t('workspace.left.englishClarity')} notMeasuredLabel={t('workspace.left.notMeasuredYet')} />
-                    <CircularProgress pct={null} color="#d97706" label={t('workspace.left.responseCompleteness')} notMeasuredLabel={t('workspace.left.notMeasuredYet')} />
-
-                    {/* Questions progress bar */}
-                    <div className="mt-1">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-semibold text-immigo-gray-600">{t('workspace.left.questions')}</span>
-                        <span className="text-[10px] font-bold text-deep-navy">{t('workspace.left.questionsAnswered', { count: questionsAnswered })}</span>
-                      </div>
-                      <div className="h-2 bg-immigo-gray-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-art-blue-600 rounded-full transition-all duration-500"
-                          style={{ width: `${(progressWithinTen / 10) * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
+                {evaluationStatus === 'loading' && (
+                  <p role="status" className="px-1 py-2 text-[11px] text-immigo-gray-400">{t('workspace.left.analyticsLoading')}</p>
+                )}
+                {evaluationStatus === 'error' && (
+                  <p role="alert" className="px-1 py-2 text-[11px] text-art-red-600">{t('workspace.left.analyticsError')}</p>
+                )}
+                {evaluationStatus === 'ready' && sessionEvaluation && evaluationUpdatedAt && (
+                  <SessionAnalytics
+                    evaluation={sessionEvaluation}
+                    updatedTime={evaluationUpdatedAt.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' })}
+                    labels={{
+                      answerAccuracy: t('workspace.left.answerAccuracy'),
+                      answerCompleteness: t('workspace.left.responseCompleteness'),
+                      englishPractice: t('workspace.left.englishPractice'),
+                      readingAloud: t('workspace.left.readingAloud'),
+                      writing: t('workspace.left.writing'),
+                      notMeasured: t('workspace.left.notMeasured'),
+                      attempts: t('workspace.left.attempts'),
+                      provisional: t('workspace.left.provisional'),
+                      early: t('workspace.left.early'),
+                      unclear: t('workspace.left.unclear'),
+                      correct: t('workspace.left.barCorrect'),
+                      partial: t('workspace.left.barPartial'),
+                      incorrect: t('workspace.left.barIncorrect'),
+                      ungraded: t('workspace.left.ungraded'),
+                      graded: t('workspace.left.graded'),
+                      bankSizeUnavailable: t('workspace.left.bankSizeUnavailable'),
+                      evidenceCapped: t('workspace.left.evidenceCapped'),
+                      englishHint: t('workspace.left.englishPracticeHint'),
+                      updated: t('workspace.left.updated'),
+                    }}
+                  />
                 )}
               </div>
 

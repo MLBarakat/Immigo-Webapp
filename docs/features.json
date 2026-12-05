@@ -309,7 +309,12 @@
         "src/services/liveProgressService.ts",
         "src/hooks/useConversation.ts",
         "src/components/LeftPanel.tsx",
-        "src/App.tsx"
+        "src/App.tsx",
+        "src/services/sessionEvaluationService.ts",
+        "src/hooks/useSessionEvaluation.ts",
+        "src/components/analytics/SessionAnalytics.tsx",
+        "src/components/analytics/MetricTile.tsx",
+        "src/components/analytics/BankProgressBar.tsx"
       ],
       "tests": [
         "src/services/__tests__/liveProgressService.test.ts",
@@ -319,7 +324,12 @@
         "amplify/functions/transcript/__tests__/mock-exam-routing.test.ts",
         "eval/reports/__tests__/reports-eval.test.ts",
         "tests/e2e/network-chaos.spec.ts",
-        "tests/e2e/workspace-cards.spec.ts"
+        "tests/e2e/workspace-cards.spec.ts",
+        "src/services/__tests__/sessionEvaluationService.test.ts",
+        "src/hooks/__tests__/useSessionEvaluation.test.tsx",
+        "src/components/analytics/__tests__/SessionAnalytics.test.tsx",
+        "src/components/analytics/__tests__/MetricTile.test.tsx",
+        "src/components/analytics/__tests__/BankProgressBar.test.tsx"
       ],
       "invariants": [
         "Reports are generated from persisted messages and authoritative graded answers.",
@@ -327,8 +337,6 @@
         "All report numbers are rendered from recorded grading facts; Bedrock supplies qualitative commentary only.",
         "Category ratings are not inferred from transcript prose or copied forward as scores.",
         "A report's displayed date and grading facts refer to the account-local session date.",
-        "English Clarity uses transcript-only grammar, word-choice, and coherence criteria; numeric scores stay hidden until calibrated.",
-        "Response Completeness uses explicit question-specific criteria independent of correctness; numeric scores stay hidden until validated.",
         "A session with no messages and no graded answers returns an empty report without calling Bedrock.",
         "The report includes the educational disclaimer and is upserted by (user_id, date).",
         "Bedrock or database failures return a typed error, not a fabricated report.",
@@ -345,7 +353,11 @@
         "The activity card is never spoken, persisted, exported, or included in the LLM conversation window.",
         "Mastery means at least three graded attempts with more than 85% correct, counting every graded answer including Standard Interview answers.",
         "Practice and Study returning onboarding reports per-version mastered, practiced-but-not-mastered, and not-yet-practiced counts from authoritative graded answers, plus the same counts for the selected focus subset; this copy is deterministic and never model-generated.",
-        "Suggested focus is derived from structured signals only: question mastery, previous exam misses, and recent graded answers by category. Qualitative report prose is never read by a model to produce it."
+        "Suggested focus is derived from structured signals only: question mastery, previous exam misses, and recent graded answers by category. Qualitative report prose is never read by a model to produce it.",
+        "Live session analytics use committed graded_answers and mock_exam_english_answers only; English queries are scoped to owner, session, and active test version.",
+        "Missing metric evidence is shown as Not measured rather than 0%; civics accuracy is correct divided by correct, incorrect, and partial verdicts, and completeness is correct divided by correct and partial verdicts. Completeness is not mastery.",
+        "Daily bank progress counts each item once using its latest committed verdict for the active test version; retries remain visible as attempts, and coverage is not mastery.",
+        "English reading and writing practice metrics use committed mock_exam_english_answers; uncertain attempts are shown separately and excluded from the scored denominator. No English Clarity or LLM language score is displayed."
       ]
     },
     {

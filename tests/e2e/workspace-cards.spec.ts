@@ -383,6 +383,48 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 }
 
 test.describe('F-19 workspace cards', () => {
+  test('E-B1 renders evidence-backed session analytics across the UI matrix', async ({ browser, context, page }, testInfo) => {
+    testInfo.setTimeout(600000);
+    for (const locale of ['en-US', 'ar-SA'] as const) {
+      for (const theme of ['light', 'dark'] as const) {
+        for (const viewport of [
+          { name: 'desktop', width: 1280, height: 800 },
+          { name: 'mobile', width: 390, height: 844 },
+        ]) {
+          const primaryScenario = locale === 'en-US' && theme === 'light' && viewport.name === 'desktop';
+          const scenarioContext = primaryScenario
+            ? context
+            : await browser.newContext({ storageState: 'test-results/e2e-auth-state.json' });
+          const scenarioPage = primaryScenario ? page : await scenarioContext.newPage();
+          await scenarioPage.setViewportSize({ width: viewport.width, height: viewport.height });
+          await setupCards(scenarioContext, scenarioPage, { locale, theme });
+
+          if (viewport.name === 'mobile') {
+            await scenarioPage.getByRole('button', { name: locale === 'en-US' ? 'Library' : 'المكتبة' }).click();
+          }
+
+          const analytics = scenarioPage.getByTestId('session-analytics');
+          await expect(analytics).toBeVisible();
+          await expect(analytics).toHaveAttribute('dir', locale === 'ar-SA' ? 'rtl' : 'ltr');
+          await expect(analytics.getByText(locale === 'en-US' ? 'Not measured' : 'لم يتم القياس').first()).toBeVisible();
+          await expect(analytics.getByRole('img')).toHaveAttribute(
+            'aria-label',
+            locale === 'en-US'
+              ? '0 correct · 0 partial · 0 incorrect · 0 / 128 graded · 0 attempts'
+              : '0 صحيحة · 0 جزئية · 0 غير صحيحة · 0 / 128 مُقيّمة · 0 محاولات',
+          );
+          await expect(analytics).not.toContainText('English Clarity');
+          await scenarioPage.screenshot({
+            path: testInfo.outputPath(`b1-${locale}-${theme}-${viewport.name}.png`),
+            fullPage: false,
+          });
+
+          if (!primaryScenario) await scenarioContext.close();
+        }
+      }
+    }
+  });
+
   test('E-A1 left panel order, collapsed defaults, keyboard toggles, and visual states', async ({ context, page }, testInfo) => {
     const locales = {
       'en-US': {

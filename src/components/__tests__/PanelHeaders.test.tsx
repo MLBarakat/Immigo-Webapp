@@ -92,7 +92,7 @@ describe('workspace panel headers', () => {
     expect(screen.getByRole('button', { name: 'Daily Progress Reports' }).getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('labels English clarity and response completeness as not measured yet', () => {
+  it('labels answer accuracy, response completeness, and English practice as not measured', () => {
     render(
       <LeftPanel
         {...leftPanelProps}
@@ -108,7 +108,7 @@ describe('workspace panel headers', () => {
       />
     );
 
-    expect(screen.getAllByText('Not measured yet')).toHaveLength(2);
+    expect(screen.getAllByText('Not measured')).toHaveLength(4);
   });
 
   it('switches away from an unfinished Standard Interview without a pause dialog', () => {

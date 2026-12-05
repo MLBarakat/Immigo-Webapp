@@ -13,6 +13,7 @@
 import { getSupabaseClient } from '../supabaseClient';
 import { logger } from '../logger';
 import { ChatPersistenceService } from './chatPersistenceService';
+import { computeSessionEvaluation, type EnglishAttemptRow, type SessionEvaluation, type SessionGradedRow, type TestVersion } from './sessionEvaluationService';
 
 export interface LiveSessionStats {
   answered: number;
@@ -184,6 +185,53 @@ export async function fetchDailyProgressStats(userId: string, accountTimezone = 
     logger.warn('[LiveProgress] Exception fetching daily progress stats (non-fatal):', { error: String(err) });
     return null;
   }
+}
+
+/** Reads committed civics and English evidence for the active account-day session. */
+export async function fetchSessionEvaluation(
+  userId: string,
+  sessionId: string | null,
+  testVersion: TestVersion,
+): Promise<SessionEvaluation> {
+  if (!userId) throw new Error('Session evaluation requires an authenticated user.');
+  if (!sessionId) return computeSessionEvaluation([], [], testVersion);
+
+  const supabase = getSupabaseClient();
+  const civicsQuery = await supabase
+    .from('graded_answers')
+    .select('id, item_id, test_version, verdict, created_at')
+    .eq('user_id', userId)
+    .eq('session_id', sessionId)
+    .eq('test_version', testVersion)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false });
+  if (civicsQuery.error) throw civicsQuery.error;
+
+  const examsQuery = await supabase
+    .from('mock_exams')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('session_id', sessionId)
+    .eq('test_version', testVersion);
+  if (examsQuery.error) throw examsQuery.error;
+
+  const examIds = (examsQuery.data ?? []).map((exam) => exam.id);
+  let englishRows: EnglishAttemptRow[] = [];
+  if (examIds.length > 0) {
+    const englishQuery = await supabase
+      .from('mock_exam_english_answers')
+      .select('section, verdict')
+      .eq('user_id', userId)
+      .in('exam_id', examIds);
+    if (englishQuery.error) throw englishQuery.error;
+    englishRows = (englishQuery.data ?? []) as EnglishAttemptRow[];
+  }
+
+  return computeSessionEvaluation(
+    (civicsQuery.data ?? []) as SessionGradedRow[],
+    englishRows,
+    testVersion,
+  );
 }
 
 export async function fetchProgressReports(userId: string): Promise<ProgressReport[]> {
