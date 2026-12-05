@@ -211,7 +211,7 @@ This registry is the contract between the product, the tests, and every AI codin
 ## F-06 — Progress reports and daily learning
 
 **Status:** protected  
-**Entry points:** `amplify/functions/aggregateSession/handler.ts`, `amplify/functions/aggregateSession/reportFormat.ts`, `src/services/liveProgressService.ts`, `src/services/sessionEvaluationService.ts`, `src/hooks/useSessionEvaluation.ts`, `src/hooks/useConversation.ts`, `src/components/analytics/SessionAnalytics.tsx`, `src/components/analytics/MetricTile.tsx`, `src/components/analytics/BankProgressBar.tsx`, `src/components/analytics/CategoryMastery.tsx`, `src/components/LeftPanel.tsx`, `src/App.tsx`
+**Entry points:** `amplify/functions/aggregateSession/handler.ts`, `amplify/functions/aggregateSession/reportFormat.ts`, `src/services/liveProgressService.ts`, `src/services/sessionEvaluationService.ts`, `src/hooks/useSessionEvaluation.ts`, `src/hooks/useConversation.ts`, `src/components/analytics/SessionAnalytics.tsx`, `src/components/analytics/MetricTile.tsx`, `src/components/analytics/BankProgressBar.tsx`, `src/components/analytics/CategoryMastery.tsx`, `src/components/reports/ReportArchive.tsx`, `src/components/reports/ProgressReportViewer.tsx`, `src/components/reports/ReportMarkdown.tsx`, `src/components/reports/printReport.tsx`, `src/components/LeftPanel.tsx`, `src/App.tsx`
 
 **Invariants**
 

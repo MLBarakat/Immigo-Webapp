@@ -315,7 +315,11 @@
         "src/components/analytics/SessionAnalytics.tsx",
         "src/components/analytics/MetricTile.tsx",
         "src/components/analytics/BankProgressBar.tsx",
-        "src/components/analytics/CategoryMastery.tsx"
+        "src/components/analytics/CategoryMastery.tsx",
+        "src/components/reports/ReportArchive.tsx",
+        "src/components/reports/ProgressReportViewer.tsx",
+        "src/components/reports/ReportMarkdown.tsx",
+        "src/components/reports/printReport.tsx"
       ],
       "tests": [
         "src/services/__tests__/liveProgressService.test.ts",
@@ -331,7 +335,11 @@
         "src/components/analytics/__tests__/SessionAnalytics.test.tsx",
         "src/components/analytics/__tests__/MetricTile.test.tsx",
         "src/components/analytics/__tests__/BankProgressBar.test.tsx",
-        "src/components/analytics/__tests__/CategoryMastery.test.tsx"
+        "src/components/analytics/__tests__/CategoryMastery.test.tsx",
+        "src/components/reports/__tests__/ReportArchive.test.tsx",
+        "src/components/reports/__tests__/ProgressReportViewer.test.tsx",
+        "src/components/reports/__tests__/ReportMarkdown.test.tsx",
+        "src/components/reports/__tests__/printReport.test.ts"
       ],
       "invariants": [
         "Reports are generated from persisted messages and authoritative graded answers.",

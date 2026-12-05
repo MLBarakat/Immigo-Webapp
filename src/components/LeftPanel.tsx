@@ -14,8 +14,9 @@ import {
   GraduationCap,
   Video,
 } from 'lucide-react';
+import { printReport } from './reports/printReport';
 import { LiveSessionStats, SimulationMode } from '../context/conversationContextTypes';
-import { fetchProgressReports, ProgressReport } from '../services/liveProgressService';
+import { fetchProgressReports, type ProgressReport } from '../services/liveProgressService';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useDirection } from '../hooks/useDirection';
 import { logger } from '../logger';
@@ -24,6 +25,8 @@ import type { RecommendationPanelState } from '../utils/recommendationActions';
 import { SessionAnalytics } from './analytics/SessionAnalytics';
 import { CategoryMastery, type CategoryMasteryLabels } from './analytics/CategoryMastery';
 import { useSessionEvaluation } from '../hooks/useSessionEvaluation';
+import { ReportArchive } from './reports/ReportArchive';
+import { ProgressReportViewer } from './reports/ProgressReportViewer';
 
 interface LeftPanelProps {
   isCollapsed: boolean;
@@ -70,6 +73,7 @@ export function LeftPanel({
   isGeneratingProgressReport = false,
   isMobile = false,
   recommendationPanel = null,
+  accountTimezone = 'UTC',
 }: LeftPanelProps) {
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
@@ -81,9 +85,12 @@ export function LeftPanel({
   const [reportsOpen, setReportsOpen] = useState(false);
   const [reports, setReports] = useState<ProgressReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(Boolean(userId));
-  const [reportsError, setReportsError] = useState<string | null>(null);
+  const [reportsNextCursor, setReportsNextCursor] = useState<string | null>(null);
   const [selectedReport, setSelectedReport] = useState<ProgressReport | null>(null);
-  const reportModalRef = useFocusTrap(Boolean(selectedReport));
+  // Today's account-local date, used to label today's report "in progress".
+  const todayDate = new Date().toLocaleDateString('en-CA', {
+    timeZone: accountTimezone || 'UTC',
+  });
   const [savedFocusConfirmationOpen, setSavedFocusConfirmationOpen] = useState(false);
   const [applyingSavedFocus, setApplyingSavedFocus] = useState(false);
   const [savedFocusApplyFailed, setSavedFocusApplyFailed] = useState(false);
@@ -143,31 +150,34 @@ export function LeftPanel({
     }
   };
 
-  const loadReports = useCallback(async () => {
-    if (!userId) return;
+  const loadMoreReports = useCallback(async () => {
+    if (!userId || !reportsNextCursor || reportsLoading) return;
     setReportsLoading(true);
-    setReportsError(null);
     try {
-      setReports(await fetchProgressReports(userId));
+      const { reports, nextCursor } = await fetchProgressReports(userId, {
+        before: reportsNextCursor,
+      });
+      setReports((prev) => [...prev, ...reports]);
+      setReportsNextCursor(nextCursor);
     } catch {
-      setReportsError(t('workspace.left.reportsLoadError'));
+      // Report load failures leave the previous page in place; loading stops.
     } finally {
       setReportsLoading(false);
     }
-  }, [userId, t]);
+  }, [userId, reportsNextCursor, reportsLoading]);
 
   useEffect(() => {
     if (!userId || isGeneratingProgressReport) return;
     let isMounted = true;
     const refreshReports = async () => {
       try {
-        const data = await fetchProgressReports(userId);
+        const { reports, nextCursor } = await fetchProgressReports(userId);
         if (isMounted) {
-          setReports(data);
-          setReportsError(null);
+          setReports(reports);
+          setReportsNextCursor(nextCursor);
         }
       } catch {
-        if (isMounted) setReportsError(t('workspace.left.reportsLoadError'));
+        // Report load failures leave the previous page in place; loading stops.
       } finally {
         if (isMounted) setReportsLoading(false);
       }
@@ -177,34 +187,17 @@ export function LeftPanel({
     };
 
     void refreshReports();
-    const refreshTimer = window.setInterval(() => void refreshReports(), 30_000);
+    // Refresh every 60s, but pause while the archive is collapsed.
+    const refreshTimer = reportsOpen
+      ? window.setInterval(() => void refreshReports(), 60_000)
+      : undefined;
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       isMounted = false;
-      window.clearInterval(refreshTimer);
+      if (refreshTimer) window.clearInterval(refreshTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [userId, isGeneratingProgressReport, t]);
-
-  const printReport = (report: ProgressReport) => {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      setReportsError(t('workspace.left.printBlocked'));
-      return;
-    }
-    printWindow.opener = null;
-    const safeContent = report.report_markdown.replace(/[&<>]/g, character => (
-      character === '&' ? '&amp;' : character === '<' ? '&lt;' : '&gt;'
-    ));
-    const safeDate = report.date.replace(/[&<>]/g, character => (
-      character === '&' ? '&amp;' : character === '<' ? '&lt;' : '&gt;'
-    ));
-    const reportTitle = t('workspace.left.reportTitle');
-    printWindow.document.write(`<!doctype html><html lang="${i18n.language}" dir="${direction}"><head><meta charset="utf-8"><title>ImmiGO - ${reportTitle} - ${safeDate}</title><style>body{font-family:Arial,sans-serif;color:#172b4d;margin:40px;line-height:1.6}h1{font-size:22px}pre{font:14px/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>ImmiGO - ${reportTitle}</h1><p>${safeDate}</p><pre>${safeContent}</pre></body></html>`);
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
-  };
+  }, [userId, isGeneratingProgressReport, reportsOpen, t]);
 
   // Collapsed rail
   if (isCollapsed) {
@@ -356,43 +349,26 @@ export function LeftPanel({
                 </div>
               )}
 
-              {/* Previous Progress Reports */}
-              <div className="shrink-0 border-t border-immigo-gray-200 pt-1">
-                <button type="button" onClick={() => setReportsOpen(p => !p)} aria-expanded={reportsOpen} className={`sticky top-0 z-panelHeader w-full shrink-0 flex items-center justify-between bg-star-white px-1 py-1.5 dark:bg-gray-800 ${isRtl ? 'flex-row-reverse' : ''}`}>
-                  <span className={`flex items-center gap-1.5 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
-                  <FileText className="w-3.5 h-3.5 text-art-blue-600" />
-                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.dailyProgressReports')}</span>
-                  </span>
-                  {reportsOpen ? <ChevronUp className="w-3 h-3 text-immigo-gray-500" /> : <ChevronDown className="w-3 h-3 text-immigo-gray-500" />}
-                </button>
-                {reportsOpen && (
-                  <div className="pb-2">
-                    {reportsLoading && <p className="text-[11px] text-immigo-gray-500 px-1 py-2" role="status">{t('workspace.left.reportsLoading')}</p>}
-                    {reportsError && (
-                      <div className="px-1 py-2" role="alert">
-                        <p className="text-[11px] text-art-red-600">{reportsError}</p>
-                        <button type="button" onClick={() => void loadReports()} className="mt-1 text-[11px] font-semibold text-art-blue-700 underline">{t('workspace.left.tryAgain')}</button>
-                      </div>
-                    )}
-                    {!reportsLoading && !reportsError && reports.length === 0 && (
-                      <p className="text-[11px] text-immigo-gray-500 px-1 py-2">{t('workspace.left.reportsEmpty')}</p>
-                    )}
-                    <ul className="space-y-1">
-                      {reports.map(report => (
-                        <li key={report.id} className="flex items-center justify-between gap-2 p-2 rounded-lg border border-immigo-gray-200">
-                          <button type="button" onClick={() => setSelectedReport(report)} className="min-w-0 text-start hover:text-art-blue-700">
-                            <span className="block text-xs font-semibold">{new Date(`${report.date}T00:00:00`).toLocaleDateString(i18n.language)}</span>
-                            <span className="block text-[10px] text-immigo-gray-500">{t('workspace.left.reportItem')}</span>
-                          </button>
-                          <button type="button" onClick={() => printReport(report)} aria-label={t('workspace.left.downloadReport', { date: new Date(`${report.date}T00:00:00`).toLocaleDateString(i18n.language) })} title={t('workspace.left.printSavePdf')} className="p-1 rounded hover:bg-immigo-gray-100 text-immigo-gray-500 hover:text-art-blue-600">
-                            <Download className="w-3.5 h-3.5" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+              {/* Daily Progress Reports archive (B3): cursor-paginated, "in progress" / "Final" labels. */}
+              <ReportArchive
+                reports={reports}
+                nextCursor={reportsNextCursor}
+                isLoading={reportsLoading}
+                todayDate={todayDate}
+                onLoadMore={loadMoreReports}
+                onSelectReport={setSelectedReport}
+                onToggle={() => setReportsOpen(p => !p)}
+                isOpen={reportsOpen}
+                labels={{
+                  title: t('workspace.left.dailyProgressReports'),
+                  todayInProgress: t('workspace.left.reportsTodayInProgress'),
+                  final: t('workspace.left.reportsFinal'),
+                  updated: t('workspace.left.updated'),
+                  loadMore: t('workspace.left.reportsLoadMore'),
+                  empty: t('workspace.left.reportsEmpty'),
+                  printSavePdf: t('workspace.left.printSavePdf'),
+                }}
+              />
             </div>
           )}
         </section>
@@ -541,24 +517,12 @@ export function LeftPanel({
         </div>
       )}
       {selectedReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-navy/50 p-4" role="presentation" onClick={() => setSelectedReport(null)}>
-          <section ref={reportModalRef} tabIndex={-1} dir={direction} role="dialog" aria-modal="true" aria-labelledby="progress-report-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl bg-star-white shadow-xl outline-none" onClick={event => event.stopPropagation()}>
-            <header className="flex items-center justify-between border-b border-immigo-gray-200 px-5 py-4">
-              <div>
-                <h2 id="progress-report-title" className="font-bold text-deep-navy">{t('workspace.left.reportTitle')}</h2>
-                <p className="text-xs text-immigo-gray-500">{new Date(`${selectedReport.date}T00:00:00`).toLocaleDateString(i18n.language)}</p>
-              </div>
-              <button type="button" onClick={() => setSelectedReport(null)} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-immigo-gray-600 hover:bg-immigo-gray-100">{t('workspace.left.close')}</button>
-            </header>
-            <pre dir="auto" className="flex-1 overflow-y-auto whitespace-pre-wrap p-5 text-sm leading-relaxed text-immigo-gray-700 text-start">{selectedReport.report_markdown}</pre>
-            <footer className="flex justify-end border-t border-immigo-gray-200 px-5 py-3">
-              <button type="button" onClick={() => printReport(selectedReport)} className="flex items-center gap-2 rounded-lg bg-art-blue-600 px-4 py-2 text-sm font-semibold text-star-white hover:bg-art-blue-700">
-                <Download className="w-4 h-4" />
-                {t('workspace.left.printSavePdf')}
-              </button>
-            </footer>
-          </section>
-        </div>
+        <ProgressReportViewer
+          report={selectedReport}
+          onClose={() => setSelectedReport(null)}
+          onPrint={(report) => void printReport(report, i18n.language, direction)}
+          isMobile={isMobile}
+        />
       )}
     </aside>
   );

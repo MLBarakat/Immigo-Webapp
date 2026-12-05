@@ -28,7 +28,15 @@ export interface ProgressReport {
   id: string;
   date: string;
   report_markdown: string;
+  updated_at?: string;
 }
+
+export interface ProgressReportsPage {
+  reports: ProgressReport[];
+  nextCursor: string | null;
+}
+
+const PROGRESS_REPORT_PAGE_SIZE = 20;
 
 
 interface GradedRow {
@@ -234,21 +242,41 @@ export async function fetchSessionEvaluation(
   );
 }
 
-export async function fetchProgressReports(userId: string): Promise<ProgressReport[]> {
-  if (!userId) return [];
+export async function fetchProgressReports(
+  userId: string,
+  { before }: { before?: string } = {},
+): Promise<ProgressReportsPage> {
+  if (!userId) return { reports: [], nextCursor: null };
 
   const supabase = getSupabaseClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from('daily_progress_reports')
-    .select('id, date, report_markdown')
+    .select('id, date, report_markdown, updated_at')
     .eq('user_id', userId)
     .order('date', { ascending: false })
-    .limit(20);
+    .order('updated_at', { ascending: false })
+    .limit(PROGRESS_REPORT_PAGE_SIZE + 1);
+
+  if (before) {
+    query = query.lt('date', before);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     logger.error('[LiveProgress] Failed to load historical reports:', undefined, { error: error.message });
     throw new Error('Progress reports could not be loaded. Please try again.');
   }
 
-  return (data ?? []) as ProgressReport[];
+  const rows = (data ?? []) as Array<ProgressReport & { updated_at: string }>;
+  const reports = rows.slice(0, PROGRESS_REPORT_PAGE_SIZE).map((row) => ({
+    id: row.id,
+    date: row.date,
+    report_markdown: row.report_markdown,
+    updated_at: row.updated_at,
+  }));
+  const nextCursor =
+    rows.length > PROGRESS_REPORT_PAGE_SIZE ? rows[PROGRESS_REPORT_PAGE_SIZE - 1].date : null;
+
+  return { reports, nextCursor };
 }
