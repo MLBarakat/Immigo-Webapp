@@ -96,6 +96,15 @@ describe('InterviewReportCard', () => {
     expect(screen.getByText('Good recall of the three branches')).toBeDefined();
   });
 
+  it('renders sections in Overview, Score breakdown, Question by question, Strengths, Next steps order', () => {
+    render(<InterviewReportCard {...makeProps()} />);
+    const container = screen.getByTestId('interview-report-card');
+    const expected = ['Overview', 'Score breakdown', 'Question-by-question', 'Strengths and focus areas', 'Choose the next step'];
+    const els = Array.from(container.querySelectorAll('*'))
+      .filter(el => expected.includes(el.textContent));
+    expect(els.map(el => el.textContent)).toEqual(expected);
+  });
+
   it('falls back to the report when the structured summary is empty', () => {
     render(
       <InterviewReportCard

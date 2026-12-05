@@ -239,7 +239,7 @@ export function InterviewReportContent({
         </button>
       </header>
 
-      <main className="flex-1 space-y-5 p-4 sm:space-y-6 sm:p-7">
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 p-4 sm:space-y-6 sm:p-7">
         {isLoading ? (
           <div className="flex min-h-56 flex-col items-center justify-center text-center text-immigo-gray-600 dark:text-gray-300" role="status">
             <Loader2 className="mb-4 h-10 w-10 animate-spin text-art-blue-600" aria-hidden="true" />
@@ -256,11 +256,12 @@ export function InterviewReportContent({
           </div>
         ) : (
           <>
+            <ReportSummary review={review} />
+            <ReportScorecard review={review} />
             <ReportOutcomes
               outcomes={review.questionOutcomes}
               onExpand={onQuestionExpand}
             />
-            <ReportScorecard review={review} />
             <ReportStrengths feedback={review.feedback} />
             <ReportDecision
               examId={examId}
@@ -292,7 +293,6 @@ export function InterviewReportContent({
                 setLocalError(null);
               }}
             />
-            <ReportSummary review={review} />
           </>
         )}
       </main>
