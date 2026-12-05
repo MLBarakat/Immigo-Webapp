@@ -135,6 +135,8 @@ export interface RecommendationProgressView {
     poolSize: number;
     seen: number;
     coverage: number;
+    statusCounts: Record<RecommendationItemStatus, number>;
+    dueCount: number;
   }[];
   pacing: {
     proposedWeeklyTarget: number;
@@ -920,13 +922,20 @@ function isRecommendationProgressView(value: unknown): value is RecommendationPr
   }
   const pacing = value.pacing;
   if (!isRecord(pacing) || !isFiniteNumber(pacing.proposedWeeklyTarget)) return false;
-  if (!Array.isArray(value.categories) || !value.categories.every(category =>
-    isRecord(category)
-    && typeof category.categoryId === 'string'
-    && typeof category.title === 'string'
-    && isFiniteNumber(category.poolSize)
-    && isFiniteNumber(category.seen)
-    && isFiniteNumber(category.coverage))) {
+  if (!Array.isArray(value.categories) || !value.categories.every((category) => {
+    if (!isRecord(category)
+      || typeof category.categoryId !== 'string'
+      || typeof category.title !== 'string'
+      || !isFiniteNumber(category.poolSize)
+      || !isFiniteNumber(category.seen)
+      || !isFiniteNumber(category.coverage)
+      || !isFiniteNumber(category.dueCount)) {
+      return false;
+    }
+    const statusCounts = category.statusCounts;
+    if (!isRecord(statusCounts)) return false;
+    return RECOMMENDATION_ITEM_STATUSES.every((status) => isFiniteNumber(statusCounts[status]));
+  })) {
     return false;
   }
   return narrowRecommendationItems(value.items) !== null;

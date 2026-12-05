@@ -115,7 +115,20 @@
       "bankSizeUnavailable": "Bank size unavailable",
       "evidenceCapped": "Unique items limited to bank size",
       "englishPracticeHint": "Practice appears after a Standard Interview when English is on.",
-      "updated": "Updated"
+      "updated": "Updated",
+      "masteryTitle": "Question Bank Mastery",
+      "masteryStrong": "Strong",
+      "masteryLearning": "Learning",
+      "masteryNeedsReview": "Needs review",
+      "masteryNew": "New",
+      "masterySeen": "seen",
+      "masteryDue": "due",
+      "masteryBuildingEvidence": "Building evidence",
+      "masteryEngineOff": "Personalized mastery appears when planning is on.",
+      "masteryDegraded": "Based on limited data.",
+      "masteryWeakest": "Weakest",
+      "masteryDetails": "Show details",
+      "masteryHideDetails": "Hide details"
     },
     "center": {
       "title": "Naturalization Interview",

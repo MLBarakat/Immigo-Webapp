@@ -115,7 +115,20 @@
       "bankSizeUnavailable": "Tamaño del banco no disponible",
       "evidenceCapped": "Preguntas únicas limitadas al tamaño del banco",
       "englishPracticeHint": "La práctica aparece después de una entrevista estándar cuando el inglés está activado.",
-      "updated": "Actualizado"
+      "updated": "Actualizado",
+      "masteryTitle": "Dominio del banco de preguntas",
+      "masteryStrong": "Fuerte",
+      "masteryLearning": "En aprendizaje",
+      "masteryNeedsReview": "Necesita repaso",
+      "masteryNew": "Nuevo",
+      "masterySeen": "vistas",
+      "masteryDue": "pendientes",
+      "masteryBuildingEvidence": "Recopilando evidencia",
+      "masteryEngineOff": "El dominio personalizado aparece cuando la planificación está activada.",
+      "masteryDegraded": "Datos limitados.",
+      "masteryWeakest": "Más débil",
+      "masteryDetails": "Mostrar detalles",
+      "masteryHideDetails": "Ocultar detalles"
     },
     "center": {
       "title": "Entrevista de naturalización",

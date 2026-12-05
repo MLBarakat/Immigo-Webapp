@@ -115,7 +115,20 @@
       "bankSizeUnavailable": "حجم بنك الأسئلة غير متاح",
       "evidenceCapped": "تم تقييد الأسئلة الفريدة بحجم البنك",
       "englishPracticeHint": "تظهر الممارسة بعد مقابلة قياسية عند تفعيل الإنجليزية.",
-      "updated": "تم التحديث"
+      "updated": "تم التحديث",
+      "masteryTitle": "إتقان بنك الأسئلة",
+      "masteryStrong": "قوي",
+      "masteryLearning": "تحت التعلم",
+      "masteryNeedsReview": "يحتاج مراجعة",
+      "masteryNew": "جديد",
+      "masterySeen": "مرئي",
+      "masteryDue": "مستحقة",
+      "masteryBuildingEvidence": "يتم جمع الأدلة",
+      "masteryEngineOff": "يظهر الإتقان المخصص عندما يكون التخطيط قيد التشغيل.",
+      "masteryDegraded": "بيانات محدودة.",
+      "masteryWeakest": "الأكثر ضعفًا",
+      "masteryDetails": "إظهار التفاصيل",
+      "masteryHideDetails": "إخفاء التفاصيل"
     },
     "center": {
       "title": "مقابلة التجنّس",

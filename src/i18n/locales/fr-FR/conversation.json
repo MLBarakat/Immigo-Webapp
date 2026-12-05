@@ -115,7 +115,20 @@
       "bankSizeUnavailable": "Taille de la banque indisponible",
       "evidenceCapped": "Questions uniques limitées à la taille de la banque",
       "englishPracticeHint": "La pratique apparaît après un entretien standard lorsque l’anglais est activé.",
-      "updated": "Mis à jour"
+      "updated": "Mis à jour",
+      "masteryTitle": "Maîtrise de la banque de questions",
+      "masteryStrong": "Solide",
+      "masteryLearning": "En apprentissage",
+      "masteryNeedsReview": "À réviser",
+      "masteryNew": "Nouveau",
+      "masterySeen": "vues",
+      "masteryDue": "à revoir",
+      "masteryBuildingEvidence": "Constitution des preuves",
+      "masteryEngineOff": "La maîtrise personnalisée apparaît lorsque la planification est activée.",
+      "masteryDegraded": "Données limitées.",
+      "masteryWeakest": "La plus faible",
+      "masteryDetails": "Afficher les détails",
+      "masteryHideDetails": "Masquer les détails"
     },
     "center": {
       "title": "Entretien de naturalisation",

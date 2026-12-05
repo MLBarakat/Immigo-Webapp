@@ -45,7 +45,15 @@ const transcriptResponse = (overrides: Partial<TranscriptResponse> = {}): Transc
 const panelFacts = {
   coverage: { seen: 12, mastered: 8, poolSize: 128 },
   categories: [
-    { categoryId: 'symbols', title: 'Symbols', poolSize: 20, seen: 5, coverage: 0.25 },
+    {
+      categoryId: 'symbols',
+      title: 'Symbols',
+      poolSize: 20,
+      seen: 5,
+      coverage: 0.25,
+      statusCounts: { unseen: 15, lapsed: 0, mastered: 2, solid: 1, shaky: 2, learning: 0 },
+      dueCount: 2,
+    },
   ],
   pacing: { proposedWeeklyTarget: 25 },
   items: { 'q-1': { status: 'shaky', dueAt: null } },

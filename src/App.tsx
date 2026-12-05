@@ -984,6 +984,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               canApplySavedFocus={Boolean(manager.sessionId && user?.id)}
               onApplySavedFocus={applySavedLearningFocus}
               isGeneratingProgressReport={manager.isGeneratingProgressReport}
+              recommendationPanel={manager.recommendationPanel}
             />
           )}
           {mobileWorkspace === 'interview' && (
@@ -1188,6 +1189,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           canApplySavedFocus={Boolean(manager.sessionId && user?.id)}
           onApplySavedFocus={applySavedLearningFocus}
           isGeneratingProgressReport={manager.isGeneratingProgressReport}
+          recommendationPanel={manager.recommendationPanel}
         />
 
         {/* CENTER PANEL */}

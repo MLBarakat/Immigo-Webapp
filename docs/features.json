@@ -314,7 +314,8 @@
         "src/hooks/useSessionEvaluation.ts",
         "src/components/analytics/SessionAnalytics.tsx",
         "src/components/analytics/MetricTile.tsx",
-        "src/components/analytics/BankProgressBar.tsx"
+        "src/components/analytics/BankProgressBar.tsx",
+        "src/components/analytics/CategoryMastery.tsx"
       ],
       "tests": [
         "src/services/__tests__/liveProgressService.test.ts",
@@ -329,7 +330,8 @@
         "src/hooks/__tests__/useSessionEvaluation.test.tsx",
         "src/components/analytics/__tests__/SessionAnalytics.test.tsx",
         "src/components/analytics/__tests__/MetricTile.test.tsx",
-        "src/components/analytics/__tests__/BankProgressBar.test.tsx"
+        "src/components/analytics/__tests__/BankProgressBar.test.tsx",
+        "src/components/analytics/__tests__/CategoryMastery.test.tsx"
       ],
       "invariants": [
         "Reports are generated from persisted messages and authoritative graded answers.",

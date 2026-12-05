@@ -398,7 +398,15 @@ describe('ApiClient recommendation route contracts', () => {
         ...planResponse.plan,
         coverage: { seen: 12, mastered: 8, poolSize: 128 },
         categories: [
-          { categoryId: 'symbols', title: 'Symbols', poolSize: 20, seen: 5, coverage: 0.25 },
+          {
+            categoryId: 'symbols',
+            title: 'Symbols',
+            poolSize: 20,
+            seen: 5,
+            coverage: 0.25,
+            statusCounts: { unseen: 15, lapsed: 0, mastered: 2, solid: 1, shaky: 2, learning: 0 },
+            dueCount: 2,
+          },
         ],
         pacing: { proposedWeeklyTarget: 25 },
         items: { 'q-1': { status: 'shaky', pKnow: 0.4, dueAt: null } },
@@ -416,11 +424,48 @@ describe('ApiClient recommendation route contracts', () => {
     expect(result.plan.progress).toEqual({
       coverage: { seen: 12, mastered: 8, poolSize: 128 },
       categories: [
-        { categoryId: 'symbols', title: 'Symbols', poolSize: 20, seen: 5, coverage: 0.25 },
+        {
+          categoryId: 'symbols',
+          title: 'Symbols',
+          poolSize: 20,
+          seen: 5,
+          coverage: 0.25,
+          statusCounts: { unseen: 15, lapsed: 0, mastered: 2, solid: 1, shaky: 2, learning: 0 },
+          dueCount: 2,
+        },
       ],
       pacing: { proposedWeeklyTarget: 25 },
       items: { 'q-1': { status: 'shaky', dueAt: null } },
     });
+  });
+
+  it('rejects progress facts when a category status count is malformed', async () => {
+    const malformed = JSON.parse(JSON.stringify(planResponse)) as typeof planResponse & {
+      plan: { progress?: unknown };
+    };
+    malformed.plan.progress = {
+      coverage: { seen: 12, mastered: 8, poolSize: 128 },
+      categories: [
+        {
+          categoryId: 'symbols',
+          title: 'Symbols',
+          poolSize: 20,
+          seen: 5,
+          coverage: 0.25,
+          dueCount: 2,
+          // 'learning' status count missing -> malformed
+          statusCounts: { unseen: 15, lapsed: 0, mastered: 2, solid: 1, shaky: 2 },
+        },
+      ],
+      pacing: { proposedWeeklyTarget: 25 },
+      items: {},
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(malformed), { status: 200 }),
+    ));
+
+    await expect(new ApiClient('token', 'https://api.example.test').postRecommendationPlan())
+      .rejects.toMatchObject({ name: 'ApiError', status: 500 });
   });
 
   it('normalizes the server focus suggestion without applying it', async () => {

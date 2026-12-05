@@ -20,7 +20,9 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useDirection } from '../hooks/useDirection';
 import { logger } from '../logger';
 import type { TestVersion } from '../services/sessionEvaluationService';
+import type { RecommendationPanelState } from '../utils/recommendationActions';
 import { SessionAnalytics } from './analytics/SessionAnalytics';
+import { CategoryMastery, type CategoryMasteryLabels } from './analytics/CategoryMastery';
 import { useSessionEvaluation } from '../hooks/useSessionEvaluation';
 
 interface LeftPanelProps {
@@ -31,6 +33,7 @@ interface LeftPanelProps {
   userId?: string;
   sessionId?: string | null;
   testVersion?: TestVersion;
+  recommendationPanel?: RecommendationPanelState | null;
   accountTimezone?: string;
   learningGoal?: string | null;
   weeklyGradedAnswerTarget?: number | null;
@@ -66,6 +69,7 @@ export function LeftPanel({
   onApplySavedFocus,
   isGeneratingProgressReport = false,
   isMobile = false,
+  recommendationPanel = null,
 }: LeftPanelProps) {
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
@@ -86,6 +90,21 @@ export function LeftPanel({
   const { evaluation: sessionEvaluation, status: evaluationStatus, updatedAt: evaluationUpdatedAt } =
     useSessionEvaluation(userId, sessionId, testVersion, liveStats);
   const focusConfirmationRef = useFocusTrap(savedFocusConfirmationOpen);
+  const masteryLabels: CategoryMasteryLabels = {
+    sectionTitle: t('workspace.left.masteryTitle'),
+    strong: t('workspace.left.masteryStrong'),
+    learning: t('workspace.left.masteryLearning'),
+    needsReview: t('workspace.left.masteryNeedsReview'),
+    newCategory: t('workspace.left.masteryNew'),
+    seen: t('workspace.left.masterySeen'),
+    due: t('workspace.left.masteryDue'),
+    buildingEvidence: t('workspace.left.masteryBuildingEvidence'),
+    engineOff: t('workspace.left.masteryEngineOff'),
+    degraded: t('workspace.left.masteryDegraded'),
+    weakest: t('workspace.left.masteryWeakest'),
+    details: t('workspace.left.masteryDetails'),
+    hideDetails: t('workspace.left.masteryHideDetails'),
+  };
 
   useEffect(() => {
     if (!selectedReport) return;
@@ -302,6 +321,19 @@ export function LeftPanel({
                     }}
                   />
                 )}
+              </div>
+
+              {/* Question Bank Mastery (B2): per-category strong / learning / needs review / new from the server plan. */}
+              <div className="shrink-0 border-t border-immigo-gray-200 pt-1">
+                <CategoryMastery
+                  categories={recommendationPanel?.categories ?? []}
+                  bankTotal={recommendationPanel?.coverage?.poolSize ?? 0}
+                  testVersion={testVersion}
+                  labels={masteryLabels}
+                  direction={direction}
+                  engineOff={!recommendationPanel}
+                  degraded={recommendationPanel?.degraded ?? false}
+                />
               </div>
 
               {learningGoal?.trim() && simulationMode !== 'standard' && canApplySavedFocus && onApplySavedFocus && (
