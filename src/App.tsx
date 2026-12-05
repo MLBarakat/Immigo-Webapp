@@ -55,8 +55,10 @@ import { useNotifications } from './hooks/useNotifications';
 import { useVoicePreview } from './hooks/useVoicePreview';
 import { useCardCoordinator } from './hooks/useCardCoordinator';
 import { useDailyBrief } from './hooks/useDailyBrief';
+import { fetchProgressReports, type ProgressReport } from './services/liveProgressService';
 import { useInterviewReport } from './hooks/useInterviewReport';
 import { useDirection } from './hooks/useDirection';
+import { ProgressReportViewer } from './components/reports/ProgressReportViewer';
 import { setPreferredInputDeviceId, setPreferredOutputDeviceId } from './utils/audioUtils';
 import { analytics } from './analytics';
 import { normalizeAppLanguage } from './i18n';
@@ -158,6 +160,18 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     && lookupState === 'ready'
     && !resumePayload,
   );
+  const [dailyReports, setDailyReports] = useState<ProgressReport[]>([]);
+  const [selectedDailyReport, setSelectedDailyReport] = useState<ProgressReport | null>(null);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let mounted = true;
+    fetchProgressReports(user.id).then(page => {
+      if (mounted) setDailyReports(page.reports);
+    });
+    return () => { mounted = false; };
+  }, [user?.id]);
+
   const dailyBrief = useDailyBrief({
     userId: user?.id ?? null,
     accountDate,
@@ -166,6 +180,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     planResponse: manager.dailyPlanResponse,
     weeklyTarget: userSettings.weekly_graded_answer_target,
     eligibleToPresent: canPresentDailyBrief,
+    records: dailyReports,
     recordRecommendationEvent: manager.recordRecommendationEvent,
   });
   const coordinator = useCardCoordinator({
@@ -185,6 +200,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     dailyPlan: dailyBrief.payload,
     postExamId: manager.postExamId,
   });
+
+  const openDailyReport = (report: { id: string; date: string }) => {
+    const match = dailyReports.find(r => r.id === report.id);
+    if (match) setSelectedDailyReport(match);
+  };
+
   useEffect(() => {
     if (authLoading || !user || questionBankPreferenceOwnerId === user.id) return;
     let storedVersion: string | null = null;
@@ -460,6 +481,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       onRetryResumeLookup={() => { void manager.refreshStandardInterviewLookup(); }}
       onDismissDailyBrief={dismissDailyBrief}
       onDismissResume={dismissResumeInterview}
+      conversationLength={manager.conversationHistory.length}
+      onOpenReport={openDailyReport}
       report={activeReportView}
       onCloseReport={closeExamReview}
       onSaveReportDecision={interviewReport.saveDecision}
@@ -1141,6 +1164,15 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onClearAll={clearAll}
           settings={userSettings}
           onSettingChange={handleSettingChange}
+        />
+      )}
+
+      {selectedDailyReport && (
+        <ProgressReportViewer
+          report={selectedDailyReport}
+          onClose={() => setSelectedDailyReport(null)}
+          onPrint={() => {}}
+          isMobile={!isDesktop}
         />
       )}
 

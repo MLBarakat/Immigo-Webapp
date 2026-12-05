@@ -16,7 +16,7 @@ import {
   writeDailyBriefRecord,
 } from '../utils/cards/dailyBriefState';
 import type { DailyBriefRecord } from '../utils/cards/dailyBriefState';
-import type { DailyBriefPayload } from '../utils/cards/cardTypes';
+import type { DailyBriefPayload, DailyBriefReportSnapshot } from '../utils/cards/cardTypes';
 import type { RecommendationMessageAction } from '../context/conversationContextTypes';
 
 interface UseDailyBriefOptions {
@@ -27,11 +27,19 @@ interface UseDailyBriefOptions {
   planResponse: RecommendationPlanResponse | null;
   weeklyTarget?: number | null;
   eligibleToPresent: boolean;
+  records?: ProgressReportRecord[];
   recordRecommendationEvent: (
     action: RecommendationMessageAction,
     event: 'shown' | 'accepted' | 'dismissed' | 'overridden' | 'completed',
     surface: 'next_step_card' | 'right_panel' | 'welcome_banner' | 'exam_review',
   ) => Promise<void>;
+}
+
+interface ProgressReportRecord {
+  id: string;
+  date: string;
+  report_markdown: string;
+  updated_at?: string;
 }
 
 function serverActions(response: RecommendationPlanResponse | null): RecommendationActionView[] {
@@ -62,6 +70,7 @@ export function useDailyBrief({
   planResponse,
   weeklyTarget,
   eligibleToPresent,
+  records = [],
   recordRecommendationEvent,
 }: UseDailyBriefOptions) {
   const { t } = useTranslation('conversation');
@@ -103,6 +112,53 @@ export function useDailyBrief({
   ]);
   const engineMode = planResponse?.engineMode
     ?? (activeRecord?.actions.length ? 'on' : activeRecord?.coachNote ? 'off' : null);
+
+  // Categories come from the server plan (B2). Strong = mastered + solid;
+  // seen is the pool of graded items; coverage is labeled "seen", never mastery.
+  const planCategories = useMemo(() => {
+    if (!planResponse?.plan.progress?.categories) return null;
+    return planResponse.plan.progress.categories;
+  }, [planResponse]);
+
+  const categoryStats = useMemo(() => {
+    if (!planCategories) return null;
+    let strong = 0;
+    let seen = 0;
+    let poolSize = 0;
+    let dueCount = 0;
+    for (const category of planCategories) {
+      strong += category.statusCounts.mastered + category.statusCounts.solid;
+      seen += category.seen;
+      poolSize += category.poolSize;
+      dueCount += category.dueCount;
+    }
+    return { strong, seen, poolSize, dueCount };
+  }, [planCategories]);
+
+  // Focus today: up to two weakest categories that have evidence (seen > 0),
+  // ordered by lowest strong share.
+  const focusToday = useMemo(() => {
+    if (!planCategories) return null;
+    const withEvidence = planCategories.filter(category => category.seen > 0);
+    if (withEvidence.length === 0) return null;
+    return withEvidence
+      .sort(
+        (a, b) =>
+          (a.statusCounts.mastered + a.statusCounts.solid) / a.seen -
+          (b.statusCounts.mastered + b.statusCounts.solid) / b.seen,
+      )
+      .slice(0, 2);
+  }, [planCategories]);
+
+  // Yesterday's report: most recent report before today's account-local date.
+  const yesterdayReport = useMemo<DailyBriefReportSnapshot | null>(() => {
+    const prior = records
+      .filter(report => report.date < accountDate)
+      .sort((a, b) => (b.date < a.date ? -1 : b.date > a.date ? 1 : 0));
+    if (prior.length === 0) return null;
+    return { id: prior[0].id, date: prior[0].date };
+  }, [records, accountDate]);
+
   const payload = useMemo<DailyBriefPayload | null>(() => {
     if (!engineMode) return null;
     if (engineMode === 'on' && !actions.length) return null;
@@ -113,18 +169,37 @@ export function useDailyBrief({
       ...(activeRecord?.coverage ?? planResponse?.plan.progress?.coverage
         ? { coverage: activeRecord?.coverage ?? planResponse?.plan.progress?.coverage }
         : {}),
+      ...(planCategories
+        ? {
+            categories: planCategories.map(category => ({
+              categoryId: category.categoryId,
+              title: category.title,
+              poolSize: category.poolSize,
+              seen: category.seen,
+              statusCounts: category.statusCounts,
+              dueCount: category.dueCount,
+            })),
+          }
+        : {}),
       ...(weeklyProgress && weeklyTarget ? { weeklyProgress, weeklyTarget } : {}),
       ...(activeRecord?.coachNote ? { coachNote: activeRecord.coachNote } : {}),
+      ...(categoryStats ? { strong: categoryStats.strong, seen: categoryStats.seen, poolSize: categoryStats.poolSize, dueCount: categoryStats.dueCount } : {}),
+      ...(focusToday ? { focusToday: focusToday.map(category => ({ categoryId: category.categoryId, title: category.title, poolSize: category.poolSize, seen: category.seen, statusCounts: category.statusCounts, dueCount: category.dueCount })) } : {}),
+      ...(yesterdayReport ? { yesterdayReport } : {}),
       degraded: planResponse?.plan.degraded ?? false,
     };
   }, [
     actions,
     activeRecord,
     engineMode,
+    planCategories,
     planResponse,
     snapshotId,
     weeklyProgress,
     weeklyTarget,
+    categoryStats,
+    focusToday,
+    yesterdayReport,
   ]);
 
   const updateRecord = useCallback((next: DailyBriefRecord) => {

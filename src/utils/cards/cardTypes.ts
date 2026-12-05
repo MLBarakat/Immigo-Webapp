@@ -15,6 +15,20 @@ export const CARD_SLOT: Record<CardType, CardSlot> = {
   interview_report: 'sheet',
 };
 
+export interface DailyBriefCategorySnapshot {
+  categoryId: string;
+  title: string;
+  poolSize: number;
+  seen: number;
+  statusCounts: Record<'unseen' | 'lapsed' | 'mastered' | 'solid' | 'shaky' | 'learning', number>;
+  dueCount: number;
+}
+
+export interface DailyBriefReportSnapshot {
+  id: string;
+  date: string;
+}
+
 export interface DailyBriefPayload {
   snapshotId: string | null;
   engineMode: 'on' | 'off';
@@ -24,6 +38,13 @@ export interface DailyBriefPayload {
   weeklyTarget?: number;
   coachNote?: string;
   degraded: boolean;
+  categories?: DailyBriefCategorySnapshot[];
+  strong?: number;
+  seen?: number;
+  poolSize?: number;
+  dueCount?: number;
+  focusToday?: DailyBriefCategorySnapshot[];
+  yesterdayReport?: DailyBriefReportSnapshot;
 }
 
 export interface ResumePayload {

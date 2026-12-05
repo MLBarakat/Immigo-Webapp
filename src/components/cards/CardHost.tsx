@@ -2,6 +2,7 @@ import type { ResolvedCards } from '../../utils/cards/cardTypes';
 import type { RecommendationMessageAction } from '../../context/conversationContextTypes';
 import type { InterviewReportView } from '../../hooks/useInterviewReport';
 import type { MockExamReviewDecision, MockExamReviewDecisionChoice } from '../../services/apiClient';
+import type { DailyBriefReportSnapshot } from '../../utils/cards/cardTypes';
 import { DailyBriefCard } from './DailyBriefCard';
 import { ResumeInterviewCard } from './ResumeInterviewCard';
 import { InterviewReportCard } from './InterviewReportCard';
@@ -19,6 +20,8 @@ interface CardHostProps {
   onRetryResumeLookup: () => void;
   onDismissDailyBrief: () => void;
   onDismissResume: () => void;
+  conversationLength?: number;
+  onOpenReport?: (report: DailyBriefReportSnapshot) => void;
   report: InterviewReportView;
   onCloseReport: (examId: string) => void;
   onSaveReportDecision: (
@@ -72,6 +75,8 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
           onStartStandard={props.onStartStandard}
           onDismiss={props.onDismissDailyBrief}
           compact={props.compactBanner}
+          conversationLength={props.conversationLength ?? 0}
+          onOpenReport={props.onOpenReport}
         />
         </div>
       );

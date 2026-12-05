@@ -858,6 +858,7 @@
         "src/components/cards/__tests__/CardFrame.test.tsx",
         "src/components/cards/__tests__/CardHost.test.tsx",
         "src/components/cards/__tests__/DailyBriefCard.test.tsx",
+        "src/components/cards/__tests__/DailyBriefCard.sections.test.tsx",
         "src/components/cards/__tests__/InterviewReportCard.test.tsx",
         "src/components/cards/__tests__/ReasonChips.test.tsx",
         "src/components/__tests__/ConversationHistory.test.tsx",
@@ -882,7 +883,8 @@
         "Cards render only typed data available to their source services and do not derive readiness or other unprovided metrics.",
         "Visible copy is localized, keyboard-accessible, and directionally correct for RTL locales.",
         "The report sheet uses the card layer (z-40), above the status island (z-30); modal dialogs remain above cards.",
-        "Desktop cards are centered within a 768px maximum width. On mobile, an empty-history banner fills the available chat area, a banner above messages stays compact, and the report sheet fills the space above the composer with its own scroll container."
+        "Desktop cards are centered within a 768px maximum width. On mobile, an empty-history banner fills the available chat area, a banner above messages stays compact, and the report sheet fills the space above the composer with its own scroll container.",
+        "The Daily Brief shows Where you stand (strong/seen/pool plus due reviews), This week (graded vs target), Focus today (up to two weakest categories with evidence), and a Yesterday's report quick link only when a prior report exists. Coverage is labeled seen, never mastery; no today-only stats are shown at first open."
       ]
     }
   ]
