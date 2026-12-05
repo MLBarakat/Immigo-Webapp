@@ -28,6 +28,7 @@ import { FocusAreaCombobox } from './FocusAreaCombobox';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
 import { LearningGoalStep } from './onboarding/LearningGoalStep';
 import type { LearningGoalAnswers } from './onboarding/optionConfig';
+import { HelpPopover } from './help/HelpPopover';
 
 export interface LearningGoalUpdates {
   learning_goal?: string | null;
@@ -413,6 +414,9 @@ export function RightPanel({
           <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
             <SlidersHorizontal className="w-4 h-4 text-art-blue-600" />
             <span className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">{t('workspace.right.simulationModes')}</span>
+            <HelpPopover label={t('workspace.right.helpModesLabel')} title={t('workspace.right.helpModesTitle')}>
+              <p>{t('workspace.right.helpModesBody')}</p>
+            </HelpPopover>
           </div>
 
           <fieldset className="space-y-1.5" disabled={isModeUnavailable}>
@@ -523,6 +527,9 @@ export function RightPanel({
                   </button>
                 )}
               </span>
+              <HelpPopover label={t('workspace.right.helpProfileLabel')} title={t('workspace.right.helpProfileTitle')}>
+                <p>{t('workspace.right.helpProfileBody')}</p>
+              </HelpPopover>
             </div>
             <div className="mt-2">
               <LearningGoalStep
@@ -551,6 +558,9 @@ export function RightPanel({
                 <h3 id="learning-goals-title" className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">
                   {t('workspace.right.learningGoals')}
                 </h3>
+                <HelpPopover label={t('workspace.right.helpGoalsLabel')} title={t('workspace.right.helpGoalsTitle')}>
+                  <p>{t('workspace.right.helpGoalsBody')}</p>
+                </HelpPopover>
               </div>
               <p className="text-[11px] text-immigo-gray-500">{t('workspace.right.learningGoalsDescription')}</p>
 

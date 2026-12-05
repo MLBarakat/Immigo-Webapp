@@ -326,7 +326,7 @@ This registry is the contract between the product, the tests, and every AI codin
 ## F-10 — Accessibility and responsive layout
 
 **Status:** protected  
-**Entry points:** `src/hooks/useFocusTrap.ts`, `src/components/RightPanel.tsx`, `src/components/MobileMenuOverlay.tsx`, `src/components/CenterPanel.tsx`, `src/components/Header.tsx`, `src/components/Footer.tsx`
+**Entry points:** `src/hooks/useFocusTrap.ts`, `src/components/RightPanel.tsx`, `src/components/MobileMenuOverlay.tsx`, `src/components/CenterPanel.tsx`, `src/components/Header.tsx`, `src/components/Footer.tsx`, `src/components/help/HelpPopover.tsx`
 
 **Invariants**
 
@@ -335,8 +335,9 @@ This registry is the contract between the product, the tests, and every AI codin
 - Layout works at narrow and wide widths without horizontal overflow.
 - Reduced-motion preferences are respected.
 - Touch targets remain usable on mobile.
+- Contextual help popovers (D3) expose a labelled ? trigger with aria-expanded/controls; desktop is a non-modal anchored popover, mobile a focus-trapped bottom sheet; Escape and outside click close and return focus to the trigger; help copy is localized in all four locales.
 
-**Tests:** `src/components/__tests__/MobileMenuOverlay.test.tsx`, `src/components/__tests__/WelcomeModal.test.tsx`, `src/components/__tests__/PanelHeaders.test.tsx`, `tests/e2e/visual-regression.spec.ts`, `tests/e2e/performance.spec.ts`
+**Tests:** `src/components/__tests__/MobileMenuOverlay.test.tsx`, `src/components/__tests__/WelcomeModal.test.tsx`, `src/components/__tests__/PanelHeaders.test.tsx`, `src/components/help/__tests__/HelpPopover.test.tsx`, `tests/e2e/visual-regression.spec.ts`, `tests/e2e/performance.spec.ts`
 
 ---
 
