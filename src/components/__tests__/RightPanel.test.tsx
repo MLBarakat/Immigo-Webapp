@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RightPanel } from '../RightPanel';
 import type { RecommendationPanelState } from '../../utils/recommendationActions';
@@ -305,7 +305,8 @@ describe('RightPanel recommendation progress', () => {
     expect(screen.queryByRole('heading', { name: 'Your progress' })).toBeNull();
     expect(screen.getByText('No graded attempts yet')).toBeTruthy();
   });
-  it('F-17 saves the profile editor answers as a learner profile', async () => {
+  it('D2 autosaves profile answers without a Save button', async () => {
+    vi.useFakeTimers();
     const onUpdateLearnerProfile = vi.fn(async () => undefined);
     renderPanel({
       engineMode: 'on',
@@ -321,16 +322,36 @@ describe('RightPanel recommendation progress', () => {
       onUpdateLearnerProfile,
     });
 
-    expect(screen.getByRole('heading', { name: 'Your learning profile' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
+    const heading = screen.getByRole('heading', { name: 'Learning profile' });
+    expect(heading).toBeTruthy();
+    // The global Save button is gone; each change autosaves.
+    expect(screen.queryByRole('button', { name: 'Save profile' })).toBeNull();
+    const profileSection = heading.closest('section')!;
+    const radios = within(profileSection).getAllByRole('radio');
+    fireEvent.click(radios[0]);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(onUpdateLearnerProfile).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
 
-    await waitFor(() => expect(onUpdateLearnerProfile).toHaveBeenCalledWith({
-      learning_motivation: 'learn_civics',
-      interview_timeframe: 'one_to_three_months',
-      self_rated_civics: 'some',
-      spoken_english_level: 'slow_simple',
-      n400_filing_window: 'on_or_after_2025_10_20',
-      age_residency_exception: 'none',
-    }));
+  it('D2 shows a retry affordance when the profile autosave fails', async () => {
+    vi.useFakeTimers();
+    const onUpdateLearnerProfile = vi.fn(async () => { throw new Error('save failed'); });
+    renderPanel({
+      engineMode: 'on',
+      recommendationPanel: makePanel(),
+      learnerProfile: { learning_motivation: 'learn_civics' },
+      onUpdateLearnerProfile,
+    });
+
+    const profileSection = screen.getByRole('heading', { name: 'Learning profile' }).closest('section')!;
+    fireEvent.click(within(profileSection).getAllByRole('radio')[0]);
+    await vi.advanceTimersByTimeAsync(400);
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    expect(retry).toBeTruthy();
+    fireEvent.click(retry);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onUpdateLearnerProfile).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });

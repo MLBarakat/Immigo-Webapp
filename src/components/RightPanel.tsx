@@ -233,15 +233,44 @@ export function RightPanel({
     // individual selection. Free-text Other is no longer supported.
     if (selection.allFocusAreas) setSelectedFocusIds([]);
   };
+  const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const profileSaveRequestRef = useRef(0);
+  const [profileSaveState, setProfileSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
+  const persistProfile = (answers: LearningGoalAnswers) => {
+    if (!onUpdateLearnerProfile) return;
+    const requestId = ++profileSaveRequestRef.current;
+    setProfileSaveState('saving');
+    setProfileSaveError(false);
+    void Promise.resolve(onUpdateLearnerProfile(toProfileUpdates(answers)))
+      .then(() => {
+        // Stale-response guard: only the latest request may settle the state.
+        if (profileSaveRequestRef.current !== requestId) return;
+        setProfileSaveState('saved');
+      })
+      .catch(() => {
+        if (profileSaveRequestRef.current !== requestId) return;
+        setProfileSaveState('error');
+        setProfileSaveError(true);
+      });
+  };
+
   const handleProfileAnswer = (question: keyof LearningGoalAnswers, value: string) => {
     setProfileSaveError(false);
-    setProfileAnswers(previous => ({ ...previous, [question]: value }));
+    const next = { ...profileAnswers, [question]: value };
+    setProfileAnswers(next);
+    // Autosave each change with a short debounce (latest answers win).
+    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+    profileSaveTimerRef.current = setTimeout(() => persistProfile(next), 350);
   };
-  const handleProfileSave = () => {
-    if (!onUpdateLearnerProfile) return;
-    void Promise.resolve(onUpdateLearnerProfile(toProfileUpdates(profileAnswers)))
-      .catch(() => setProfileSaveError(true));
+
+  const retryProfileSave = () => {
+    persistProfile(profileAnswers);
   };
+
+  useEffect(() => () => {
+    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+  }, []);
   const isRequestInFlight = appStatus === 'processing' || appStatus === 'speaking';
   const isModeUnavailable = isCheckingStandardInterview || standardInterviewLookupFailed;
 
@@ -483,23 +512,25 @@ export function RightPanel({
             <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
               <Target className="w-4 h-4 text-art-blue-600" />
               <h2 id="learning-profile-title" className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">
-                {t('workspace.right.profileName')}
+                {t('workspace.right.learningProfileTitle')}
               </h2>
+              <span className="ms-auto text-[10px] font-semibold" role="status">
+                {profileSaveState === 'saving' && <span className="text-immigo-gray-500">{t('workspace.right.profileSaving')}</span>}
+                {profileSaveState === 'saved' && <span className="text-green-700">{t('workspace.right.profileSaved')}</span>}
+                {profileSaveState === 'error' && (
+                  <button type="button" onClick={retryProfileSave} className="text-art-red-700 underline">
+                    {t('workspace.right.profileRetry')}
+                  </button>
+                )}
+              </span>
             </div>
-            <p className="text-[10px] text-immigo-gray-500">{t('workspace.right.profileDescription')}</p>
-            <div className="mt-2 scale-90 origin-top-left w-[111%]">
+            <div className="mt-2">
               <LearningGoalStep
                 answers={profileAnswers}
                 onAnswer={handleProfileAnswer}
+                variant="panel"
               />
             </div>
-            <button
-              type="button"
-              onClick={handleProfileSave}
-              className="mt-2 min-h-11 w-full rounded-lg bg-art-blue-800 px-3 text-xs font-bold text-white hover:bg-art-blue-700"
-            >
-              {t('onboarding.goal.save')}
-            </button>
             {profileSaveError && (
               <p role="alert" className="mt-1 text-[10px] text-art-red-700">
                 {t('workspace.right.profileSaveFailed')}

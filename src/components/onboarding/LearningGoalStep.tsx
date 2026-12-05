@@ -22,6 +22,10 @@ type AnswerQuestionId = RequiredQuestionId | OptionalQuestionId;
 export interface LearningGoalStepProps {
   answers: LearningGoalAnswers;
   onAnswer: (question: AnswerQuestionId, value: string) => void;
+  /** 'onboarding' (default) keeps the guided one-question-at-a-time flow;
+   *  'panel' renders the compact right-panel editor: no intro, no progress
+   *  counter, and every question's selection box is immediately available. */
+  variant?: 'onboarding' | 'panel';
 }
 
 function findOption(options: readonly OnboardingOption[], value: string | undefined): OnboardingOption | undefined {
@@ -44,10 +48,11 @@ function RadioDot({ selected, className = '' }: { selected: boolean; className?:
   );
 }
 
-export function LearningGoalStep({ answers, onAnswer }: LearningGoalStepProps): ReactElement {
+export function LearningGoalStep({ answers, onAnswer, variant = 'onboarding' }: LearningGoalStepProps): ReactElement {
   const { t, i18n } = useTranslation();
   const optionalTitleId = useId();
   const isRtl = i18n.language === 'ar-SA';
+  const isPanel = variant === 'panel';
   const [openRequired, setOpenRequired] = useState<RequiredQuestionId | null>(() => firstUnanswered(answers));
   const [openOptional, setOpenOptional] = useState<OptionalQuestionId | null>(null);
   const answeredCount = countRequiredAnswers(answers);
@@ -60,29 +65,33 @@ export function LearningGoalStep({ answers, onAnswer }: LearningGoalStepProps): 
   const progressLabel = t('onboarding.goal.progress', { answered: answeredCount, total: REQUIRED_QUESTIONS.length });
 
   return (
-    <div className="px-5 pt-1">
-      <p className="text-[0.98rem] font-medium leading-[1.42] text-[#1F2A5C]">{t('onboarding.goal.intro')}</p>
-      <div className="mt-3 flex items-center gap-2.5">
-        <div
-          role="progressbar"
-          aria-label={progressLabel}
-          aria-valuemin={0}
-          aria-valuemax={REQUIRED_QUESTIONS.length}
-          aria-valuenow={answeredCount}
-          className="grid flex-1 grid-cols-4 gap-1"
-        >
-          {REQUIRED_QUESTIONS.map((question) => (
-            <span key={question.id} className={`h-1.5 rounded-full ${answers[question.id] !== undefined ? 'bg-green-600' : 'bg-[#E3E8F0]'}`} />
-          ))}
+    <div className={isPanel ? 'px-1 pt-1' : 'px-5 pt-1'}>
+      {!isPanel && (
+        <p className="text-[0.98rem] font-medium leading-[1.42] text-[#1F2A5C]">{t('onboarding.goal.intro')}</p>
+      )}
+      {!isPanel && (
+        <div className="mt-3 flex items-center gap-2.5">
+          <div
+            role="progressbar"
+            aria-label={progressLabel}
+            aria-valuemin={0}
+            aria-valuemax={REQUIRED_QUESTIONS.length}
+            aria-valuenow={answeredCount}
+            className="grid flex-1 grid-cols-4 gap-1"
+          >
+            {REQUIRED_QUESTIONS.map((question) => (
+              <span key={question.id} className={`h-1.5 rounded-full ${answers[question.id] !== undefined ? 'bg-green-600' : 'bg-[#E3E8F0]'}`} />
+            ))}
+          </div>
+          <span className="whitespace-nowrap text-[0.8rem] font-bold text-slate-600">{progressLabel}</span>
         </div>
-        <span className="whitespace-nowrap text-[0.8rem] font-bold text-slate-600">{progressLabel}</span>
-      </div>
+      )}
 
       <div className="mt-3.5 flex flex-col gap-2.5">
         {REQUIRED_QUESTIONS.map((question, index) => {
           const selected = findOption(question.options, answers[question.id]);
 
-          if (openRequired === question.id) {
+          if (isPanel || openRequired === question.id) {
             return (
               <section key={question.id} className="rounded-2xl border-[1.5px] border-[#D6E2F5] bg-white p-3.5 shadow-[0_6px_18px_rgba(30,58,138,0.07)]">
                 <div className="mb-3 flex items-center gap-2.5">

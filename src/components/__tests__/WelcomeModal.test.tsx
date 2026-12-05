@@ -166,6 +166,15 @@ describe('WelcomeModal step 2: Learning Goal', () => {
     expect((screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('D2 regression: WelcomeModal keeps the default onboarding variant (intro + counter)', () => {
+    renderModal('goal', { initialAnswers: ALL_ANSWERS });
+
+    // The onboarding intro / "four quick questions" line and the progress counter
+    // are present; the compact panel variant (which hides them) is NOT used here.
+    expect(screen.getByText('Answer four quick questions so your plan starts in the right place.')).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+  });
+
   it('never loses an answer when taps arrive faster than the save delay, and saves once', () => {
     vi.useFakeTimers();
     const { props } = renderModal('goal');
