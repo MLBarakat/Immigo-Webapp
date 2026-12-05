@@ -388,6 +388,7 @@
       "progressCoverage": "{{seen}} questions vues sur {{poolSize}}",
       "progressMastered": "{{count}} maîtrisées",
       "categoryCoverage": "{{seen}} vues sur {{poolSize}}",
+      "recommendedNextStep": "Prochaine étape recommandée",
       "suggestedWeeklyTarget": "Objectif hebdomadaire suggéré : {{count}}",
       "profileName": "Votre profil d’apprentissage",
       "profileDescription": "Mettez à jour les réponses qui façonnent votre plan.",

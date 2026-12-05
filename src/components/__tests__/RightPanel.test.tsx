@@ -241,21 +241,30 @@ describe('RightPanel learning goals', () => {
 });
 
 describe('RightPanel recommendation progress', () => {
-  it('PR-Ib renders server-owned progress facts with no readiness display', () => {
+  it('D1 removes duplicate progress bars/coverage but keeps the recommended-action CTA', () => {
+    const onApplyRecommendedAction = vi.fn();
     renderPanel({
       engineMode: 'on',
       recommendationPanel: makePanel(),
       currentItemId: 'q-1',
+      onApplyRecommendedAction,
     });
 
-    expect(screen.getByRole('heading', { name: 'Your progress' })).toBeTruthy();
-    expect(screen.getByText('12 of 128 questions seen')).toBeTruthy();
-    expect(screen.getByText('8 mastered')).toBeTruthy();
-    expect(screen.getByText('Symbols')).toBeTruthy();
-    expect(screen.getByText('5 of 20 seen')).toBeTruthy();
+    // Duplicate progress (coverage text, mastered count, category bars) is removed.
+    expect(screen.queryByText('12 of 128 questions seen')).toBeNull();
+    expect(screen.queryByText('8 mastered')).toBeNull();
+    expect(screen.queryByText('5 of 20 seen')).toBeNull();
+    // The removed category progress bars (labelled by category) are gone; the
+    // profile editor's own "n of 4" progressbar is unrelated and stays.
+    expect(screen.queryByRole('progressbar', { name: 'Symbols' })).toBeNull();
+    // The primary recommended-action CTA still renders and works.
+    const cta = screen.getByRole('button', { name: 'Start practice' });
+    expect(cta).toBeTruthy();
+    fireEvent.click(cta);
+    expect(onApplyRecommendedAction).toHaveBeenCalledOnce();
+    // Pacing-dependent weekly-target hint is kept (in Learning Goals).
     expect(screen.getByText('Suggested weekly target: 25')).toBeTruthy();
     expect(screen.queryByText(/readiness|probability|chance/i)).toBeNull();
-    expect(screen.queryByText(/%/)).toBeNull();
   });
 
   it('PR-Ib leaves the weekly target unset and applies the server next step', () => {

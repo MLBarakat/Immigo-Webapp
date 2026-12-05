@@ -361,45 +361,8 @@ export function RightPanel({
             <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
               <Target className="w-4 h-4 text-art-blue-600" />
               <h2 id="recommendation-progress-title" className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">
-                {t('workspace.right.progressTitle')}
+                {t('workspace.right.recommendedNextStep')}
               </h2>
-            </div>
-            <p className="text-[11px] text-immigo-gray-700">
-              {t('workspace.right.progressCoverage', {
-                seen: recommendationPanel.coverage.seen,
-                poolSize: recommendationPanel.coverage.poolSize,
-              })}
-            </p>
-            <p className="text-[11px] text-immigo-gray-700">
-              {t('workspace.right.progressMastered', { count: recommendationPanel.coverage.mastered })}
-            </p>
-            <div className="mt-2 space-y-1.5">
-              {recommendationPanel.categories.map(category => {
-                const label = focusCategories.find(candidate => candidate.id === category.categoryId)?.label
-                  ?? category.title;
-                const percent = Math.max(0, Math.min(100, Math.round(category.coverage * 100)));
-                return (
-                  <div key={category.categoryId}>
-                    <div className="flex items-center justify-between text-[10px] text-immigo-gray-600">
-                      <span>{label}</span>
-                      <span>{t('workspace.right.categoryCoverage', {
-                        seen: category.seen,
-                        poolSize: category.poolSize,
-                      })}</span>
-                    </div>
-                    <div
-                      role="progressbar"
-                      aria-label={label}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={percent}
-                      className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-immigo-gray-200 dark:bg-gray-700"
-                    >
-                      <div className="h-full rounded-full bg-art-blue-600" style={{ width: `${percent}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
             </div>
             {recommendationPanel.primaryAction && onApplyRecommendedAction && (() => {
               const primaryAction = recommendationPanel.primaryAction;

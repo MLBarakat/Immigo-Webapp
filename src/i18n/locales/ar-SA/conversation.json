@@ -388,6 +388,7 @@
       "progressCoverage": "تمت رؤية {{seen}} من {{poolSize}} سؤالًا",
       "progressMastered": "{{count}} متقنة",
       "categoryCoverage": "تمت رؤية {{seen}} من {{poolSize}}",
+      "recommendedNextStep": "الخطوة التالية الموصى بها",
       "suggestedWeeklyTarget": "الهدف الأسبوعي المقترح: {{count}}",
       "profileName": "ملفك التعليمي",
       "profileDescription": "حدّث الإجابات التي تشكّل خطتك.",
