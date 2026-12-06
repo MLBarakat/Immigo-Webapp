@@ -60,6 +60,7 @@ import { useInterviewReport } from './hooks/useInterviewReport';
 import { useDirection } from './hooks/useDirection';
 import { ProgressReportViewer } from './components/reports/ProgressReportViewer';
 import { setPreferredInputDeviceId, setPreferredOutputDeviceId } from './utils/audioUtils';
+import { resolveIncludeEnglishSimulation } from './types/settings';
 import { analytics } from './analytics';
 import { normalizeAppLanguage } from './i18n';
 import { I18nProvider } from './i18n/I18nProvider';
@@ -92,8 +93,10 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     catch { return '2020'; }
   });
   const [includeEnglishSimulation, setIncludeEnglishSimulation] = useState(() => {
+    // Defaults on when never set (D4a); resolved from settings once loaded
+    // below so the initial state never flashes false first.
     try { return localStorage.getItem('immigo_include_english_simulation') === 'true'; }
-    catch { return false; }
+    catch { return true; }
   });
   const [questionBankPreferenceOwnerId, setQuestionBankPreferenceOwnerId] = useState<string | null>(null);
   const [questionBankPreferenceError, setQuestionBankPreferenceError] = useState<string | null>(null);
@@ -223,10 +226,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       // English simulation is a Question Bank preference, not a welcome flag.
       // Brand-new accounts (not_started) opt in by default; legacy
       // has_seen_welcome is intentionally not consulted here.
-      const resolvedEnglish = userSettings.include_english_simulation
-        ?? (storedEnglish !== null
-          ? storedEnglish === 'true'
-          : userSettings.onboarding_status === 'not_started');
+      // D4a: English practice defaults on when never set; saved values (incl. off)
+      // are respected once loaded, so the initial state never flashes false first.
+      const resolvedEnglish = resolveIncludeEnglishSimulation(
+        userSettings.include_english_simulation,
+        storedEnglish,
+      );
       setTestVersion(resolvedVersion);
       setIncludeEnglishSimulation(resolvedEnglish);
       setQuestionBankPreferenceOwnerId(user.id);

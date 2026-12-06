@@ -87,6 +87,23 @@ export interface UserSettings {
   learning_profile_version?: number | null;
 }
 
+/**
+ * D4a: resolve the account-wide English practice preference.
+ * - An explicit saved value (including `false`) always wins, preserving the
+ *   protected invariant that saved-off values are respected.
+ * - A legacy browser-local value migrates once when the DB value is null.
+ * - When nothing has ever been saved (DB null and no legacy local value),
+ *   default ON. Previously only `onboarding_status === 'not_started'` got on.
+ */
+export function resolveIncludeEnglishSimulation(
+  dbValue: boolean | null | undefined,
+  legacyLocal: string | null,
+): boolean {
+  if (dbValue !== null && dbValue !== undefined) return dbValue;
+  if (legacyLocal !== null) return legacyLocal === 'true';
+  return true;
+}
+
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   language: 'en-US',
   theme: 'light',

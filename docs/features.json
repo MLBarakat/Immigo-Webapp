@@ -218,7 +218,7 @@
         "Standard turns are exam-scoped: when a turn arrives in Standard mode without examRunId (for example after a page refresh), the server resumes the learner's in-progress exam, grades against the exam's persisted current question, advances that exam, and returns its id. A Standard turn never falls back to Practice question selection, so the interview cannot alternate or repeat questions.",
         "The scheduler always serves the bucket furthest below its target share; ties break new, then weak, then review, then item ID.",
         "English reading and writing run only after a civics pass when English is enabled, then the report; a civics fail goes straight to the report, and disabled English goes to the report after civics. English never changes civics pass/fail, and a post-fail report says English was not administered.",
-        "The English preference defaults on only for new accounts; an existing saved value, including off, is always respected in both test versions.",
+        "The English preference defaults on when nothing has ever been saved (DB null and no legacy local value); an existing saved value, including off, is always respected once loaded, so the client never flashes false first.",
         "Practice and Study entry always ends at a chat Ready gate before the first question. A first-time entry explains the mode, why it matters, and what to expect, then opens the focus card; choosing or confirming a focus produces the Ready prompt. A returning entry shows per-version mastered, practiced-but-not-mastered, and not-yet-practiced counts for the overall bank and the saved focus, then the Ready prompt. In on mode those counts come from engine item statuses: mastered = mastered, practiced-not-mastered = any other seen status, not practiced = unseen (D-13). The gate reads the latest server-side focus (session goal first, then account goal), and no path skips it.",
         "Practice and Study intro bubbles carry no Continue or Edit actions; the focus card opens automatically and is the only action surface. The card states the limit of three focus areas, submits the focus, and stays actionable when submission fails. Confirming a focus produces the Ready prompt; only Ready selects and presents the first question.",
         "A first Learning Mode introduction is one assistant bubble only. For Standard, that bubble contains the greeting, officer introduction, version facts, rules, and the Ready instruction, and it carries the Ready action; there is no separate Ready bubble.",
@@ -457,7 +457,7 @@
         "Focus selection is a searchable, accessible multi-select combobox with selected chips inside the input and All focus areas as the default. Choosing an individual category turns All off, removing the last category returns to All, and at most three official categories are allowed. The offered categories are version-specific (nine with Geography for 2008; eight without Geography for the 128-question list). A saved 2008 Geography goal resolves to Symbols and Recent American History under the 128-question list, and the old Principles id/title resolves to the new Principles of American Government category.",
         "The exact string All focus areas is stored in learning_goal as the All sentinel. Existing free-text goals are preserved as Other and are never discarded.",
         "Standard Interview hides the entire Learning Goals section, including the weekly target; focus settings apply only to Practice and Study.",
-        "The English reading and writing preference defaults on only for new accounts; an existing saved value, including off, is respected in both test versions.",
+        "The English reading and writing preference defaults on when nothing has ever been saved; an existing saved value, including off, is always respected once loaded, so the client never flashes false first.",
         "When RECOMMENDATION_ENGINE_MODE=on, a practice_english recommendation enables English through the existing account setting and save path, and location, test-version, weekly-target and interview-date recommendations open only the existing settings UI. No new profile flow or setting is introduced."
       ]
     },
@@ -715,6 +715,7 @@
         "src/hooks/useDailyBrief.ts",
         "src/hooks/useCardCoordinator.ts",
         "src/App.tsx",
+        "src/types/settings.ts",
         "src/components/RightPanel.tsx",
         "src/components/cards/InterviewReportCard.tsx",
         "src/components/cards/report/InterviewReportContent.tsx",
@@ -776,7 +777,8 @@
         "src/components/onboarding/__tests__/LearningGoalStep.test.tsx",
         "amplify/functions/shared/recommendation/io/__tests__/engineMode.test.ts",
         "src/components/__tests__/WelcomeModal.test.tsx",
-        "src/utils/__tests__/onboardingProfile.test.ts"
+        "src/utils/__tests__/onboardingProfile.test.ts",
+        "src/types/__tests__/settings.test.ts"
       ],
       "invariants": [
         "One engine module is the only producer of recommendations; no legacy recommendation logic remains in the transcript Lambda, the client or the database (the question_mastery view is dropped by migration M5).",
