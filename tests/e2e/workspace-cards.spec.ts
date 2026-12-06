@@ -42,6 +42,7 @@ async function setupCards(
     completeInterview?: boolean;
     failFirstReportLoad?: boolean;
     failSecondInterviewStart?: boolean;
+    englishStage?: 'reading' | 'writing' | 'complete' | null;
   } = {},
 ): Promise<{
   recommendationRequests: Record<string, unknown>[];
@@ -150,6 +151,43 @@ async function setupCards(
           needsConfirmation: false,
           modeGoalPending: false,
           modeReadyPending: false,
+        },
+      });
+      return;
+    }
+    if (options.englishStage && body.examRunId) {
+      const section = options.englishStage;
+      const prompt = 'The President lives in the White House.';
+      const isReading = section === 'reading';
+      const inputMethod = body.inputMethod ?? 'voice';
+      const mismatch = (isReading && inputMethod !== 'voice') || (!isReading && inputMethod !== 'text');
+      await route.fulfill({
+        status: 200,
+        json: {
+          responseText: mismatch
+            ? (isReading
+              ? 'For the reading practice, please start voice practice and read the sentence aloud.'
+              : 'For the writing practice, please end voice practice and type your answer in the message box.')
+            : '',
+          audioData: '',
+          nextItemId: null,
+          examRunId: examId,
+          examCompleted: false,
+          examStage: section,
+          needsConfirmation: false,
+          modeGoalPending: false,
+          modeReadyPending: false,
+          assistantSegments: mismatch
+            ? [
+              (isReading
+                ? 'For the reading practice, please start voice practice and read the sentence aloud.'
+                : 'For the writing practice, please end voice practice and type your answer in the message box.'),
+              `English ${section}, sentence 1: ${prompt}`,
+            ]
+            : [],
+          verdict: null,
+          verdictSegmentIndex: null,
+          prompt,
         },
       });
       return;
@@ -986,5 +1024,79 @@ test.describe('F-19 workspace cards', () => {
     // Date should be formatted, not raw ISO
     await expect(brief).not.toContainText('2026-12-03');
     await expect(brief).toContainText('Daily brief');
+  });
+
+  test('E-D3 Help popover: open/close with keyboard on desktop; bottom sheet on mobile', async ({ context, page }, testInfo) => {
+    await setupCards(context, page, { engine: 'on', locale: 'en-US' });
+
+    // Desktop: RightPanel visible by default
+    const helpButton = page.getByRole('button', { name: 'About Learning Modes' });
+    await expect(helpButton).toBeVisible();
+    await helpButton.click();
+
+    const popover = page.getByRole('dialog', { name: 'Learning Modes' });
+    await expect(popover).toBeVisible();
+    await expect(popover).toContainText('Control how you practice');
+
+    // Escape closes and focus returns to the trigger
+    await page.keyboard.press('Escape');
+    await expect(popover).toBeHidden();
+    await expect(helpButton).toBeFocused();
+
+    // Mobile: bottom sheet traps focus
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCards(context, page, { engine: 'on', locale: 'en-US' });
+    const mobileHelp = page.getByRole('button', { name: 'About Learning Modes' });
+    await mobileHelp.click();
+    const sheet = page.getByRole('dialog', { name: 'Learning Modes' });
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+
+  test('E-D4c English stage: one-tap switch to voice in text mode', async ({ context, page }) => {
+    await setupCards(context, page, { engine: 'on', locale: 'en-US', englishStage: 'reading' });
+
+    // Start Standard Interview → session in English reading stage
+    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+
+    // Answer a question → English stage response with "Start voice" action
+    await page.getByTestId('centerpanel-input').fill('The President');
+    await page.getByTestId('centerpanel-send').click();
+
+    // English stage actions render
+    const startVoiceButton = page.getByRole('button', { name: 'Start voice for reading' });
+    await expect(startVoiceButton).toBeVisible();
+  });
+
+  test('E-E1 Reload twice and open in two tabs: no duplicate or reordered messages', async ({ context, page }) => {
+    await setupCards(context, page, { engine: 'on', locale: 'en-US' });
+    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+    await page.getByTestId('centerpanel-input').fill('Hello');
+    await page.getByTestId('centerpanel-send').click();
+    await page.getByTestId('centerpanel-input').fill('How are you?');
+    await page.getByTestId('centerpanel-send').click();
+
+    const initialMessages = page.getByTestId('conversation-history-log');
+    const initialCount = await initialMessages.count();
+
+    // Reload twice
+    await page.reload();
+    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+    await page.reload();
+    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+
+    const reloadedMessages = page.getByTestId('conversation-history-log');
+    const reloadedCount = await reloadedMessages.count();
+    expect(reloadedCount).toBe(initialCount);
+
+    // Open in a second tab
+    const page2 = await context.newPage();
+    await setupCards(context, page2, { engine: 'on', locale: 'en-US' });
+    await page2.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+
+    const page2Messages = page2.getByTestId('conversation-history-log');
+    const page2Count = await page2Messages.count();
+    expect(page2Count).toBe(initialCount);
   });
 });

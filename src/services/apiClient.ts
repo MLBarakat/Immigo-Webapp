@@ -544,8 +544,8 @@ export class ApiClient {
     conversationWindow: Array<{ role: string; content: string }> = [],
     sessionId?: string | null,
     currentItemId?: string | null,
-    confirmationRetryOrOptions?: boolean | { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string },
-    options: { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string } = {}
+    confirmationRetryOrOptions?: boolean | { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; skipEnglishExercise?: boolean },
+    options: { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; skipEnglishExercise?: boolean } = {}
   ): Promise<{
     responseText: string;
     audioData: ArrayBuffer;
@@ -610,6 +610,7 @@ export class ApiClient {
           ...(effectiveOptions.confirmFocus ? { confirmFocus: true } : {}),
           ...(effectiveOptions.examAction ? { examAction: effectiveOptions.examAction } : {}),
           ...(effectiveOptions.inputMethod ? { inputMethod: effectiveOptions.inputMethod } : {}),
+          ...(effectiveOptions.skipEnglishExercise === true ? { skipEnglishExercise: true } : {}),
           ...(effectiveOptions.requestId ? { requestId: effectiveOptions.requestId } : {}),
           ...(effectiveOptions.focusAreaIds ? { focusAreaIds: effectiveOptions.focusAreaIds } : {}),
           ...(effectiveOptions.allFocusAreas ? { allFocusAreas: true } : {}),

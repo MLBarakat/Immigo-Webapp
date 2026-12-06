@@ -319,7 +319,12 @@
       "cancel": "Cancel",
       "lookupError": "We couldn't check for an unfinished interview.",
       "retry": "Try again",
-      "startFailed": "We couldn't update the interview. Your progress is unchanged. Try again."
+      "startFailed": "We couldn't update the interview. Your progress is unchanged. Try again.",
+      "englishStage": {
+        "startVoice": "Start voice for reading",
+        "switchToTyping": "Switch to typing",
+        "skipReading": "Skip reading practice"
+      }
     },
     "welcome": {
       "resumeCivics": "You have an unfinished {{version}} Standard Interview. {{remaining}} civics questions are left. How would you like to continue?",
@@ -482,6 +487,7 @@
     "englishCompletionFallback": "Thank you for completing the English practice.",
     "englishReadingTransition": "You have finished the civics questions. Next is English reading practice.",
     "englishWritingTransition": "You have finished the civics questions. Next is English writing practice.",
+    "englishSectionSkipped": "English practice skipped.",
     "openingAcknowledgement": "Thanks for sharing. Let's focus on today's civics practice.",
     "modePracticeLabel": "Practice Mode",
     "modeStudyLabel": "Study Mode",

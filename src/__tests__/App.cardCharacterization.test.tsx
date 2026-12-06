@@ -160,6 +160,8 @@ function makeManager() {
     dailySessionSettings: null,
     dismissRecommendedAction: vi.fn(),
     downloadTranscript: vi.fn(),
+    englishStage: null,
+    handleEnglishAction: vi.fn(),
     endSession: vi.fn(),
     ensureVoiceInitialized: vi.fn(async () => true),
     errorMessage: null,

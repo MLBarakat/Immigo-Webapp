@@ -819,6 +819,46 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.nextQuestion).toBeTruthy();
   });
 
+  it('skips the English reading section without recording a verdict', async () => {
+    const readingPromptIds = pickEnglishExercisePrompts('reading');
+    const writingPromptIds = pickEnglishExercisePrompts('writing');
+    mocks.state.exam = examRow({
+      question_ids: [FIRST_QUESTION.id],
+      current_index: 0,
+      correct_count: 11,
+      incorrect_count: 0,
+      include_english_simulation: true,
+      reading_prompt_ids: readingPromptIds,
+      writing_prompt_ids: writingPromptIds,
+      english_stage: 'reading',
+    });
+
+    const event = transcribeEvent();
+    const request = JSON.parse(event.body ?? '{}') as Record<string, unknown>;
+    request.transcript = 'whatever';
+    request.skipEnglishExercise = true;
+    const response = await handler({ ...event, body: JSON.stringify(request) });
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as {
+      examStage: string | null;
+      nextQuestion: string | null;
+      examReport: string | null;
+    };
+    expect(body.examStage).toBe('writing');
+    expect(body.nextQuestion).toBeTruthy();
+    expect(body.examReport).toBeNull();
+    // Skipping must not record an English answer row.
+    expect(mocks.state.updates).not.toContainEqual(expect.objectContaining({
+      table: 'mock_exam_english_answers',
+    }));
+    // Reading is marked skipped (not passed), and the stage advances to writing.
+    expect(mocks.state.updates).toContainEqual(expect.objectContaining({
+      table: 'mock_exams',
+      payload: expect.objectContaining({ reading_passed: false, english_stage: 'writing' }),
+    }));
+  });
+
   it('does not administer English when civics ends at the fail threshold', async () => {
     const readingPromptIds = pickEnglishExercisePrompts('reading');
     mocks.state.exam = examRow({

@@ -84,6 +84,7 @@ export const SERVER_COPY: Readonly<Record<ServerCopyKey, ServerCopyEntry>> = {
   englishCompletionFallback: entry('englishCompletionFallback'),
   englishReadingTransition: entry('englishReadingTransition'),
   englishWritingTransition: entry('englishWritingTransition'),
+  englishSectionSkipped: entry('englishSectionSkipped'),
   openingAcknowledgement: entry('openingAcknowledgement'),
   modePracticeLabel: entry('modePracticeLabel'),
   modeStudyLabel: entry('modeStudyLabel'),

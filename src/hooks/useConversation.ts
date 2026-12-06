@@ -8,6 +8,7 @@ import type {
   RecommendationPlanResponse,
 } from '../services/apiClient';
 import {
+  EnglishStageAction,
   Message,
   MessageAction,
   MessageVerdict,
@@ -319,6 +320,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const standardInterviewTimerExamIdRef = useRef<string | null>(null);
   const standardInterviewElapsedMsRef = useRef(0);
   const standardInterviewTimerStartedAtRef = useRef<number | null>(null);
+  /** Current English reading/writing stage of the active Standard Interview. */
+  const [englishStage, setEnglishStage] = useState<'none' | 'reading' | 'writing' | 'complete' | null>(null);
   const standardInterviewTimerStorageKey = useCallback((examId: string) => (
     `immigo_standard_interview_timer:${userId ?? 'anonymous'}:${examId}`
   ), [userId]);
@@ -1624,6 +1627,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             examRunIdRef.current = res.examRunId;
           }
           if (res.examCompleted) examRunIdRef.current = null;
+          setEnglishStage(res.examStage ?? null);
           if (res.examCompleted && res.examReviewId) {
             completedExamIdRef.current = res.examReviewId;
             setPostExamId(res.examReviewId);
@@ -3404,6 +3408,29 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     dispatch({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId } });
   }, [dispatch, recordRecommendationEvent]);
 
+  /** D4c: handle a one-tap action on an English reading/writing task message. */
+  const handleEnglishAction = useCallback(async (action: EnglishStageAction) => {
+    switch (action.action) {
+      case 'startVoice':
+        await startVoiceMode();
+        break;
+      case 'switchToTyping':
+        await stopVoiceMode();
+        break;
+      case 'skip': {
+        if (!apiClient || !userId || !examRunIdRef.current) return;
+        void apiClient.postTranscript('', [], userId, currentItemIdRef.current, false, {
+          simulationMode: 'standard',
+          inputMethod: voiceSessionRef.current ? 'voice' : 'text',
+          requestId: `skip-${Date.now()}`,
+          skipEnglishExercise: true,
+          examRunId: examRunIdRef.current,
+        });
+        break;
+      }
+    }
+  }, [apiClient, userId, startVoiceMode, stopVoiceMode]);
+
   return {
     ...conversationState,
     isVoiceSessionActive: conversationState.isSessionActive && isVoiceSessionActive,
@@ -3469,5 +3496,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     recordRecommendationEvent,
     isOnboardingHandoffPending,
     beginOnboardingHandoff,
+    englishStage,
+    handleEnglishAction,
   };
 }

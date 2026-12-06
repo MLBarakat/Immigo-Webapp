@@ -319,7 +319,12 @@
       "cancel": "Cancelar",
       "lookupError": "No pudimos comprobar si hay una entrevista sin terminar.",
       "retry": "Intentar de nuevo",
-      "startFailed": "No pudimos actualizar la entrevista. Tu progreso no ha cambiado. Inténtalo de nuevo."
+      "startFailed": "No pudimos actualizar la entrevista. Tu progreso no ha cambiado. Inténtalo de nuevo.",
+      "englishStage": {
+        "startVoice": "Iniciar voz para lectura",
+        "switchToTyping": "Cambiar a escritura",
+        "skipReading": "Omitir práctica de lectura"
+      }
     },
     "welcome": {
       "resumeCivics": "Tienes una entrevista estándar {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
@@ -482,6 +487,7 @@
     "englishCompletionFallback": "Gracias por completar la práctica de inglés.",
     "englishReadingTransition": "Has terminado las preguntas de educación cívica. Ahora sigue la práctica de lectura en inglés.",
     "englishWritingTransition": "Has terminado las preguntas de educación cívica. Ahora sigue la práctica de escritura en inglés.",
+    "englishSectionSkipped": "Práctica de inglés omitida.",
     "openingAcknowledgement": "Gracias por compartirlo. Centrémonos en la práctica de educación cívica de hoy.",
     "modePracticeLabel": "Modo práctica",
     "modeStudyLabel": "Modo estudio",

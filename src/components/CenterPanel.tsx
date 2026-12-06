@@ -6,8 +6,9 @@ import { ConversationHistory } from './ConversationHistory';
 import { VoiceHub } from './VoiceHub';
 import { FocusOnboardingCard } from './FocusOnboardingCard';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
-import { AppStatus, Message, MessageAction, RecommendationMessageAction, TestVersion } from '../context/conversationContextTypes';
 import type { FocusOnboardingState } from '../types/focus';
+import { EnglishStageActions } from './english/EnglishStageActions';
+import { AppStatus, Message, MessageAction, RecommendationMessageAction, TestVersion } from '../context/conversationContextTypes';
 import { DisplayUser } from '../types/user';
 import { useDirection } from '../hooks/useDirection';
 
@@ -21,6 +22,17 @@ interface CenterPanelProps {
   isVadReady: boolean;
   isSessionActive: boolean;
   isVoiceSessionActive: boolean;
+  /** Current English reading/writing stage of the active Standard Interview. */
+  englishStage: 'none' | 'reading' | 'writing' | 'complete' | null;
+  /** Invoked when the learner acts on an English stage action (start voice /
+   *  switch to typing / skip). */
+  onEnglishAction: (action: {
+    kind: 'english';
+    section: 'reading' | 'writing';
+    action: 'startVoice' | 'switchToTyping' | 'skip';
+    label: string;
+    variant?: 'primary' | 'secondary';
+  }) => void;
   errorMessage: string | null;
   hasMoreHistory: boolean;
   onSendMessage: (message: string) => void;
@@ -95,6 +107,8 @@ export function CenterPanel({
   isVadReady,
   isSessionActive,
   isVoiceSessionActive,
+  englishStage = null,
+  onEnglishAction,
   errorMessage,
   hasMoreHistory,
   onSendMessage,
@@ -316,6 +330,14 @@ export function CenterPanel({
             onMessageAction={onMessageAction}
             onDismissMessageAction={onDismissMessageAction}
           />
+          {(englishStage === 'reading' || englishStage === 'writing') && conversationHistory.length > 0 && (
+            <EnglishStageActions
+              section={englishStage}
+              inputMethod={isVoiceSessionActive ? 'voice' : 'text'}
+              micAvailable={isVoiceSessionActive}
+              onAction={onEnglishAction}
+            />
+          )}
         </div>
       ) : !bannerCard ? (
         <div className="flex-1 min-h-0">

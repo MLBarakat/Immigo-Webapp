@@ -25,12 +25,14 @@ function centerPanelElement(overrides: CenterPanelOverrides = {}) {
       isVadReady={false}
       isSessionActive={false}
       isVoiceSessionActive={false}
+      englishStage={null}
       errorMessage={null}
       hasMoreHistory={false}
       onSendMessage={vi.fn()}
       onStartSession={vi.fn()}
       onEndSession={vi.fn()}
       onLoadOlder={vi.fn()}
+      onEnglishAction={vi.fn()}
       onClearError={vi.fn()}
       {...overrides}
     />

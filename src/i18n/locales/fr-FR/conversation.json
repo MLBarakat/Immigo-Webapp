@@ -319,7 +319,12 @@
       "cancel": "Annuler",
       "lookupError": "Impossible de vérifier si un entretien est inachevé.",
       "retry": "Réessayer",
-      "startFailed": "Impossible de mettre à jour l’entretien. Votre progression n’a pas changé. Réessayez."
+      "startFailed": "Impossible de mettre à jour l’entretien. Votre progression n’a pas changé. Réessayez.",
+      "englishStage": {
+        "startVoice": "Démarrer la voix pour la lecture",
+        "switchToTyping": "Passer à l'écriture",
+        "skipReading": "Ignorer l'entraînement à la lecture"
+      }
     },
     "welcome": {
       "resumeCivics": "Vous avez un entretien standard {{version}} inachevé. Il reste {{remaining}} questions de civisme. Comment souhaitez-vous continuer ?",
@@ -482,6 +487,7 @@
     "englishCompletionFallback": "Merci d’avoir terminé l’exercice d’anglais.",
     "englishReadingTransition": "Vous avez terminé les questions de civisme. Place maintenant à l’exercice de lecture en anglais.",
     "englishWritingTransition": "Vous avez terminé les questions de civisme. Place maintenant à l’exercice d’écriture en anglais.",
+    "englishSectionSkipped": "Pratique d'anglais ignorée.",
     "openingAcknowledgement": "Merci pour ce partage. Concentrons-nous sur la pratique civique du jour.",
     "modePracticeLabel": "Mode entraînement",
     "modeStudyLabel": "Mode Étude",

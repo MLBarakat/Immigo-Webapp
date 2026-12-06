@@ -122,6 +122,10 @@ interface RequestBody {
   examRunId?: string;
   examAction?: 'new' | 'resume';
   inputMethod?: 'text' | 'voice';
+  /** Skip the current English reading/writing section without recording a
+   *  verdict (never counted as incorrect). Used when the microphone is
+   *  unavailable or consent is declined. */
+  skipEnglishExercise?: boolean;
   requestId?: string;
   modeTransition?: boolean;
   modeGoalResponse?: boolean;
@@ -1876,6 +1880,8 @@ async function submitEnglishExercise(
   inputMethod: 'text' | 'voice',
   requestId: string,
   traceId: string,
+  preferredLanguage: OnboardingLanguage,
+  skipEnglishExercise: boolean = false,
 ): Promise<{ segments: string[]; stage: MockExamStage; completed: boolean; report: string | null; prompt: string | null; correct?: number; incorrect?: number } | null> {
   const db = getUserScopedSupabase(token);
   const { data, error } = await db.from('mock_exams')
@@ -1917,6 +1923,38 @@ async function submitEnglishExercise(
     throw new Error(`Mock exam is not in an English exercise stage (stage=${exam.english_stage}).`);
   }
   const section = exam.english_stage as EnglishExerciseSection;
+  if (skipEnglishExercise) {
+    // Skip the current section without recording a verdict (never counted as
+    // incorrect). Advance to the next section, or complete the exam when the
+    // current section is writing.
+    if (section === 'writing') {
+      const civicsReport = exam.report_markdown ?? `${exam.test_version} Civics Mock Exam\nScore: ${exam.correct_count} correct and ${exam.incorrect_count} incorrect.`;
+      const readingAttempts = (await db.from('mock_exam_english_answers').select('id', { count: 'exact', head: true }).eq('exam_id', exam.id).eq('section', 'reading')).count ?? 0;
+      const report = [
+        civicsReport,
+        `English reading: ${exam.reading_passed ? 'passed' : 'not passed'} (${readingAttempts} sentence(s) attempted).`,
+        'English writing: not passed (0 sentence(s) attempted).',
+        'English exercise results are practice feedback and are not an official USCIS test score.',
+      ].join('\n');
+      const update = await db.from('mock_exams').update({
+        writing_passed: false, english_stage: 'complete', status: 'completed', report_markdown: report,
+        completed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }).eq('id', exam.id).eq('user_id', userId);
+      if (update.error) throw new Error('Could not complete English practice: ' + update.error.message);
+      return { segments: [serverCopy('englishSectionSkipped', preferredLanguage)], stage: 'complete', completed: true, report, prompt: null, correct: exam.correct_count, incorrect: exam.incorrect_count };
+    }
+    // section === 'reading': advance to writing without recording a verdict.
+    const update = await db.from('mock_exams').update({
+      reading_passed: false, english_stage: 'writing', updated_at: new Date().toISOString(),
+    }).eq('id', exam.id).eq('user_id', userId);
+    if (update.error) throw new Error('Could not skip reading practice: ' + update.error.message);
+    const nextPrompt = englishPromptFor(exam, 'writing', 0);
+    return {
+      segments: [serverCopy('englishSectionSkipped', preferredLanguage), ...(nextPrompt ? [englishTaskMessage('writing', nextPrompt, 0)] : [])],
+      stage: 'writing', completed: false, report: null, prompt: nextPrompt,
+      correct: exam.correct_count, incorrect: exam.incorrect_count,
+    };
+  }
   if ((section === 'writing' && inputMethod !== 'text') || (section === 'reading' && inputMethod !== 'voice')) {
     const promptIndex = (await db.from('mock_exam_english_answers').select('id', { count: 'exact', head: true })
       .eq('exam_id', exam.id).eq('section', section)).count ?? 0;
@@ -2512,7 +2550,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       && examRunId
       && parsedBody.sessionStart !== true) {
       englishResult = await submitEnglishExercise(
-        token, userId, examRunId, cleanedTranscript, parsedBody.inputMethod ?? 'voice', parsedBody.requestId ?? traceId, traceId
+        token, userId, examRunId, cleanedTranscript, parsedBody.inputMethod ?? 'voice', parsedBody.requestId ?? traceId, traceId, preferredLanguageCode as OnboardingLanguage, parsedBody.skipEnglishExercise === true
       );
     }
 

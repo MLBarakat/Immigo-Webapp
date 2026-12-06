@@ -1026,6 +1026,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               isVadReady={manager.isVadReady}
               isSessionActive={manager.isVoiceSessionActive}
               isVoiceSessionActive={manager.isVoiceSessionActive}
+              englishStage={manager.englishStage}
+              onEnglishAction={manager.handleEnglishAction}
               errorMessage={manager.errorMessage}
               hasMoreHistory={manager.hasMoreHistory}
               onSendMessage={handleSendTextMessage}
@@ -1240,6 +1242,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           isVadReady={manager.isVadReady}
           isSessionActive={manager.isVoiceSessionActive}
           isVoiceSessionActive={manager.isVoiceSessionActive}
+          englishStage={manager.englishStage}
+          onEnglishAction={manager.handleEnglishAction}
           errorMessage={manager.errorMessage}
           hasMoreHistory={manager.hasMoreHistory}
           onSendMessage={handleSendTextMessage}

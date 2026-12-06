@@ -44,6 +44,16 @@ export type MessageAction =
     variant?: 'primary' | 'secondary';
   }
   | {
+    /** D4c: English reading/writing stage action rendered on the task message. */
+    kind: 'english';
+    /** The English section the action applies to. */
+    section: 'reading' | 'writing';
+    /** The action the learner chose. */
+    action: 'startVoice' | 'switchToTyping' | 'skip';
+    label: string;
+    variant?: 'primary' | 'secondary';
+  }
+  | {
     /** F-17 PLAN-REC-01 PR-Ia: a server-owned recommendation action. */
     kind: 'recommendation';
     /** Stable action id from the plan; used verbatim for recommendation events. */
@@ -58,6 +68,8 @@ export type MessageAction =
     label: string;
     variant?: 'primary' | 'secondary';
   };
+/** D4c: a one-tap action on an English reading/writing task message. */
+export type EnglishStageAction = Extract<MessageAction, { kind: 'english' }>;
 
 export type RecommendationMessageAction = Extract<MessageAction, { kind: 'recommendation' }>;
 
