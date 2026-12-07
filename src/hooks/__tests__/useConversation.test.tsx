@@ -1087,7 +1087,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
         { id: 'm-2', role: 'assistant', content: 'Hello', created_at: '2026-10-26T09:00:01.000Z' },
       ],
       hasMore: true,
-      oldestCursor: '2026-10-26T09:00:00.000Z',
+      oldestCursor: { created_at: '2026-10-26T09:00:00.000Z', id: 'm-1' },
     } as Awaited<ReturnType<typeof ChatPersistenceService.loadRecentMessages>>);
 
     const { result } = renderHook(
@@ -1109,7 +1109,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
 
     expect(ChatPersistenceService.loadOlderMessages).toHaveBeenCalledWith(
       'user-history',
-      '2026-10-26T09:00:00.000Z',
+      { created_at: '2026-10-26T09:00:00.000Z', id: 'm-1' },
       25
     );
   });
@@ -1272,7 +1272,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     vi.mocked(ChatPersistenceService.loadRecentMessages).mockResolvedValueOnce({
       messages: [marker],
       hasMore: false,
-      oldestCursor: marker.created_at,
+      oldestCursor: { created_at: marker.created_at, id: marker.id },
     });
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>

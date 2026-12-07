@@ -50,8 +50,13 @@ export interface ConversationTurn {
   content: string;
 }
 
+export interface MessageCursor {
+  created_at: string;
+  id: string;
+}
+
 export interface SessionHydrationPayload {
   messages: PersistedMessage[];
   hasMore: boolean;
-  oldestCursor: string | null;
+  oldestCursor: MessageCursor | null;
 }

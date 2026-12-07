@@ -199,6 +199,18 @@ export class ChatPersistenceService {
         .single();
 
       if (error) {
+        // Idempotent insert: on unique violation (23505) for (session_id,
+        // client_message_id), select and return the existing row instead of
+        // returning null, so a replayed send never creates a duplicate bubble.
+        if (error.code === '23505' && clientMessageId) {
+          const { data: existing } = await supabase
+            .from('messages')
+            .select('*')
+            .eq('session_id', sessionId)
+            .eq('client_message_id', clientMessageId)
+            .single();
+          if (existing) return toPersistedMessage(existing);
+        }
         logger.error('Failed to persist message in Supabase:', undefined, { error: error.message });
         return null;
       }
@@ -214,7 +226,12 @@ export class ChatPersistenceService {
    * Loads the most recent messages across all sessions for continuous chat UI hydration.
    * Returns messages in chronological order (oldest to newest).
    */
-  static async loadRecentMessages(userId: string, limit = 25, sessionId?: string | null): Promise<SessionHydrationPayload> {
+  static async loadRecentMessages(
+    userId: string,
+    limit = 25,
+    sessionId?: string | null,
+    cursor?: { created_at: string; id: string }
+  ): Promise<SessionHydrationPayload> {
     if (!userId) return { messages: [], hasMore: false, oldestCursor: null };
 
     try {
@@ -224,7 +241,15 @@ export class ChatPersistenceService {
         .select('*')
         .eq('user_id', userId);
       if (sessionId) query = query.eq('session_id', sessionId);
-      const { data, error } = await query.order('created_at', { ascending: false }).limit(limit + 1);
+      if (cursor) {
+        query = query
+          .lt('created_at', cursor.created_at)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false });
+      } else {
+        query = query.order('created_at', { ascending: false }).order('id', { ascending: false });
+      }
+      const { data, error } = await query.limit(limit + 1);
 
       if (error) {
         logger.error('Failed to load recent messages from Supabase:', undefined, { error: error.message });
@@ -240,7 +265,9 @@ export class ChatPersistenceService {
 
       // Reverse to deliver chronological order (oldest first for top-to-bottom rendering)
       const chronological = sliced.map(toPersistedMessage).reverse();
-      const oldestCursor = chronological[0]?.created_at || null;
+      const oldestCursor = chronological[0]
+        ? { created_at: chronological[0].created_at, id: chronological[0].id }
+        : null;
 
       return {
         messages: chronological,
@@ -258,7 +285,7 @@ export class ChatPersistenceService {
    */
   static async loadOlderMessages(
     userId: string,
-    beforeCursor: string,
+    beforeCursor: { created_at: string; id: string },
     limit = 25,
     sessionId?: string | null
   ): Promise<SessionHydrationPayload> {
@@ -270,10 +297,12 @@ export class ChatPersistenceService {
         .from('messages')
         .select('*')
         .eq('user_id', userId)
-        .lt('created_at', beforeCursor);
+        // Tuple cursor: rows strictly before (created_at, id) in descending order
+        .or(`created_at.lt.${beforeCursor.created_at},and(created_at.eq.${beforeCursor.created_at},id.lt.${beforeCursor.id})`);
       if (sessionId) query = query.eq('session_id', sessionId);
       const { data, error } = await query
         .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
         .limit(limit + 1);
 
       if (error) {
@@ -290,7 +319,9 @@ export class ChatPersistenceService {
 
       // Reverse to deliver chronological order
       const chronological = sliced.map(toPersistedMessage).reverse();
-      const oldestCursor = chronological[0]?.created_at || null;
+      const oldestCursor = chronological[0]
+        ? { created_at: chronological[0].created_at, id: chronological[0].id }
+        : null;
 
       return {
         messages: chronological,

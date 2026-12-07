@@ -224,6 +224,28 @@ describe('ConversationHistory', () => {
     expect(screen.queryByTestId('message-actions')).toBeNull();
   });
 
+  it('renders messages in deterministic order by timestamp then id as tiebreaker', () => {
+    // Two messages share the same timestamp; id must break the tie deterministically.
+    render(
+      <ConversationHistory
+        messages={[
+          message('zzz-late-id', '2025-01-01T12:00:00.000Z'),
+          message('aaa-early-id', '2025-01-01T12:00:00.000Z'),
+          message('middle-id', '2025-01-01T12:01:00.000Z'),
+        ]}
+        displayUser={displayUser}
+        interimTranscript=""
+      />
+    );
+
+    const bubbles = screen.getAllByText(/^Message /);
+    expect(bubbles.map(b => b.textContent)).toEqual([
+      'Message aaa-early-id',
+      'Message zzz-late-id',
+      'Message middle-id',
+    ]);
+  });
+
   it('scrolls to the latest message when a new message is appended', () => {
     const { rerender } = render(
       <ConversationHistory messages={[message('first', '2025-01-01T12:00:00.000Z')]} displayUser={displayUser} interimTranscript="" />

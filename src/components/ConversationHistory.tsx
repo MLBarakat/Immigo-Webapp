@@ -75,7 +75,11 @@ export function ConversationHistory({
   // concurrent assistant responses arrived.
   const sortedMessages = useMemo(
     () =>
-      [...messages].sort((a, b) => +new Date(a.timestamp) - +new Date(b.timestamp)),
+      [...messages].sort((a, b) => {
+        const timeDiff = +new Date(a.timestamp) - +new Date(b.timestamp);
+        if (timeDiff !== 0) return timeDiff;
+        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      }),
     [messages],
   );
   const lastMessage = sortedMessages.at(-1) ?? null;

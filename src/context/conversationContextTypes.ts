@@ -119,7 +119,7 @@ export interface ConversationState {
   assistantMessageId: string | null;
   sessionId: string | null;
   hasMoreHistory: boolean;
-  oldestMessageCursor: string | null;
+  oldestMessageCursor: { created_at: string; id: string } | null;
   /** Free, real-time stats computed from graded_answers — not the expensive
    * LLM-generated narrative report. Null until the first answer this session. */
   liveStats: LiveSessionStats | null;
@@ -143,7 +143,7 @@ export type ConversationAction =
   | { type: 'SET_STATUS'; payload: AppStatus }
   | { type: 'CLEAR_ERROR' }
   | { type: 'SET_SESSION_ID'; payload: string | null }
-  | { type: 'LOAD_HISTORICAL_MESSAGES'; payload: { messages: Message[]; hasMore: boolean; oldestCursor: string | null; replace?: boolean } }
+  | { type: 'LOAD_HISTORICAL_MESSAGES'; payload: { messages: Message[]; hasMore: boolean; oldestCursor: { created_at: string; id: string } | null; replace?: boolean } }
   | { type: 'SET_LIVE_STATS'; payload: LiveSessionStats | null }
   | { type: 'ADD_ASSISTANT_MESSAGE'; payload: { assistantMessageId: string; content: string; actions?: readonly MessageAction[]; verdict?: MessageVerdict; speaker?: MessageSpeaker } }
   | {
