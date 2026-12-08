@@ -187,6 +187,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     weeklyTarget: userSettings.weekly_graded_answer_target,
     eligibleToPresent: canPresentDailyBrief,
     records: dailyReports,
+    testVersion,
     recordRecommendationEvent: manager.recordRecommendationEvent,
   });
   const coordinator = useCardCoordinator({

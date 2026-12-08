@@ -310,6 +310,18 @@
       "focusToday": "Priorité du jour",
       "details": "Détails",
       "yesterdayReport": "Rapport d'hier",
+      "answeredThisWeek": "Réponses cette semaine",
+      "accuracyThisWeek": "Précision cette semaine",
+      "questionsSeen": "Questions vues",
+      "todaysPriorities": "Priorités aujourd'hui",
+      "whyRecommendation": "Pourquoi cette recommandation ?",
+      "basedOnLimitedData": "Basé sur des données limitées.",
+      "reasons": {
+        "ITEMS_DUE": "{{count}} éléments en attente de révision",
+        "CATEGORY_WEAK": "{{category}} a le moins de réponses solides",
+        "TIMEFRAME_URGENT": "Votre entretien est dans moins d'un mois",
+        "GOAL_ENGLISH": "Vous avez choisi de pratiquer l'anglais"
+      },
       "resumeEyebrow": "Reprenez là où vous en étiez",
       "resumeTitle": "Entretien standard inachevé",
       "resumeSummary": "{{answered}} traitées · {{remaining}} restantes",

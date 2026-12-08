@@ -310,6 +310,18 @@
       "focusToday": "Focus today",
       "details": "Details",
       "yesterdayReport": "Yesterday's report",
+      "answeredThisWeek": "Answered this week",
+      "accuracyThisWeek": "Accuracy this week",
+      "questionsSeen": "Questions seen",
+      "todaysPriorities": "Today's priorities",
+      "whyRecommendation": "Why this recommendation?",
+      "basedOnLimitedData": "Based on limited data.",
+      "reasons": {
+        "ITEMS_DUE": "{{count}} items are due for review",
+        "CATEGORY_WEAK": "{{category}} has the fewest strong answers",
+        "TIMEFRAME_URGENT": "Your interview is within a month",
+        "GOAL_ENGLISH": "You chose to practice English"
+      },
       "resumeEyebrow": "Pick up where you left off",
       "resumeTitle": "Unfinished Standard Interview",
       "resumeSummary": "{{answered}} answered · {{remaining}} remaining",

@@ -310,6 +310,18 @@
       "focusToday": "التركيز اليوم",
       "details": "التفاصيل",
       "yesterdayReport": "تقرير الأمس",
+      "answeredThisWeek": "الأجوبة هذا الأسبوع",
+      "accuracyThisWeek": "الدقة هذا الأسبوع",
+      "questionsSeen": "الأسئلة المطّلع عليها",
+      "todaysPriorities": "أولويات اليوم",
+      "whyRecommendation": "لماذا هذه التوصية؟",
+      "basedOnLimitedData": "استنادًا إلى بيانات محدودة.",
+      "reasons": {
+        "ITEMS_DUE": "{{count}} عناصر مستحقة للمراجعة",
+        "CATEGORY_WEAK": "{{category}} لديها أقل عدد من الإجابات القوية",
+        "TIMEFRAME_URGENT": "مقابلتك خلال أقل من شهر",
+        "GOAL_ENGLISH": "اخترت ممارسة اللغة الإنجليزية"
+      },
       "resumeEyebrow": "تابع من حيث توقفت",
       "resumeTitle": "مقابلة قياسية غير مكتملة",
       "resumeSummary": "تمت الإجابة عن {{answered}} · متبقٍ {{remaining}}",

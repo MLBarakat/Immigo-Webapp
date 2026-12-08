@@ -26,6 +26,7 @@ interface UseDailyBriefOptions {
   apiClient: ApiClient | null;
   planResponse: RecommendationPlanResponse | null;
   weeklyTarget?: number | null;
+  testVersion?: '2008' | '2020' | null;
   eligibleToPresent: boolean;
   records?: ProgressReportRecord[];
   recordRecommendationEvent: (
@@ -69,6 +70,7 @@ export function useDailyBrief({
   apiClient,
   planResponse,
   weeklyTarget,
+  testVersion,
   eligibleToPresent,
   records = [],
   recordRecommendationEvent,
@@ -315,7 +317,7 @@ export function useDailyBrief({
     const requestKey = `${userId}:${accountDate}`;
     if (weeklyRequestRef.current === requestKey) return;
     weeklyRequestRef.current = requestKey;
-    void fetchWeeklyProgressStats(userId, accountTimezone)
+    void fetchWeeklyProgressStats(userId, accountTimezone, undefined, testVersion)
       .then(progress => setWeeklyProgressState({ key, progress }))
       .catch((error: unknown) => {
         logger.warn('Daily Brief weekly progress is unavailable.', {
@@ -332,6 +334,7 @@ export function useDailyBrief({
     planResponse,
     userId,
     weeklyTarget,
+    testVersion,
   ]);
 
   return { payload, record: activeRecord, markPresented, markActed, dismiss, recordShown };

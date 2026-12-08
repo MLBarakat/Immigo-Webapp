@@ -82,6 +82,7 @@ export function LeftPanel({
   const [performanceOpen, setPerformanceOpen] = useState(true);
   const [studyBankOpen, setStudyBankOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
+  const [masteryDetailsOpen, setMasteryDetailsOpen] = useState(false);
   const [reportsOpen, setReportsOpen] = useState(false);
   const [reports, setReports] = useState<ProgressReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(Boolean(userId));
@@ -326,6 +327,8 @@ export function LeftPanel({
                   direction={direction}
                   engineOff={!recommendationPanel}
                   degraded={recommendationPanel?.degraded ?? false}
+                  masteryDetailsOpen={masteryDetailsOpen}
+                  onToggleMasteryDetails={() => setMasteryDetailsOpen((p) => !p)}
                 />
               </div>
 

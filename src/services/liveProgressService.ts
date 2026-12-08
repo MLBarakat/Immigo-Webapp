@@ -79,23 +79,29 @@ export function getAccountWeekRange(
 }
 
 /**
- * Counts committed graded answers across every mode in the account-local week.
+ * Reads the committed answers for the user's account-time-zone week, optionally
+ * scoped to the active test version (§3.5 / PR-2 VERIFY).
  */
 export async function fetchWeeklyProgressStats(
   userId: string,
   accountTimezone = 'UTC',
   now = new Date(),
+  testVersion?: '2008' | '2020' | null,
 ): Promise<LiveSessionStats> {
   if (!userId) throw new Error('Weekly progress requires an authenticated user.');
 
   const { start, end } = getAccountWeekRange(accountTimezone, now);
   const supabase = getSupabaseClient();
-  const { data: sessions, error: sessionsError } = await supabase
+  let query = supabase
     .from('sessions')
     .select('id')
     .eq('user_id', userId)
     .gte('local_date', start)
     .lte('local_date', end);
+  if (testVersion) {
+    query = query.eq('test_version', testVersion);
+  }
+  const { data: sessions, error: sessionsError } = await query;
 
   if (sessionsError) {
     logger.error('[LiveProgress] Failed to load weekly sessions:', undefined, { error: sessionsError.message });
