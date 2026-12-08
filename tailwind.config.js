@@ -31,8 +31,8 @@ export default {
         panelHeader: '10',
         island: '30',
         card: '40',
-        modal: '50',
-        popover: '60',
+        popover: '55',
+        modal: '60',
         toast: '70',
       },
       fontFamily: {

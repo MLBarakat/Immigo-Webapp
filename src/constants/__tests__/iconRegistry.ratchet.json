@@ -1,0 +1,30 @@
+{
+  "note": "Ratchet baseline for identity-icon direct imports. Each entry is a [file, lucideName] where a component still imports an identity icon directly instead of via IDENTITY_ICONS.<key>. The set may only shrink as components are migrated to the registry (§3.3).",
+  "violations": [
+    ["src/App.tsx","BookOpen"],
+    ["src/App.tsx","SlidersHorizontal"],
+    ["src/components/AccountSettingsPage.tsx","User"],
+    ["src/components/AccountSettingsPage.tsx","Share2"],
+    ["src/components/analytics/CategoryMastery.tsx","Target"],
+    ["src/components/AuthPage.tsx","User"],
+    ["src/components/cards/report/ReportOutcomes.tsx","CircleHelp"],
+    ["src/components/cards/report/ReportStrengths.tsx","Target"],
+    ["src/components/FocusOnboardingCard.tsx","Target"],
+    ["src/components/Header.tsx","Settings"],
+    ["src/components/Header.tsx","Bell"],
+    ["src/components/help/HelpPopover.tsx","CircleHelp"],
+    ["src/components/HelpSupportModal.tsx","Copy"],
+    ["src/components/InviteFriendsModal.tsx","Copy"],
+    ["src/components/InviteFriendsModal.tsx","Share2"],
+    ["src/components/LeftPanel.tsx","BookOpen"],
+    ["src/components/LeftPanel.tsx","BarChart2"],
+    ["src/components/LeftPanel.tsx","GraduationCap"],
+    ["src/components/MobileMenuOverlay.tsx","Settings"],
+    ["src/components/MobileMenuOverlay.tsx","CreditCard"],
+    ["src/components/MobileMenuOverlay.tsx","Share2"],
+    ["src/components/NotificationsPanel.tsx","Bell"],
+    ["src/components/RightPanel.tsx","SlidersHorizontal"],
+    ["src/components/RightPanel.tsx","Target"],
+    ["src/components/SubscriptionModal.tsx","CreditCard"]
+  ]
+}

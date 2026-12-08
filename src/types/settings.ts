@@ -85,6 +85,23 @@ export interface UserSettings {
   /** Time of the most recent learner-profile write; anchors the timeframe countdown. */
   learning_profile_updated_at?: string | null;
   learning_profile_version?: number | null;
+  /** Persisted per-device-class layout preferences (§3.4). Excluded from
+   * settingsToRow — written only by patchWorkspaceLayout CAS updates. */
+  workspace_layout?: WorkspaceLayout | null;
+  workspace_layout_rev?: number | null;
+}
+
+/** Flat layout shape, version 1 (§3.4). Keys the learner actually changed are
+ * stored; missing keys fall back to §3.5 defaults for that device class and
+ * height bucket. Unknown keys and non-boolean values are dropped on read. */
+export interface WorkspaceLayout {
+  v: number;
+  desktop: WorkspaceLayoutDevice;
+  mobile: WorkspaceLayoutDevice;
+}
+
+export interface WorkspaceLayoutDevice {
+  [key: string]: boolean;
 }
 
 /**
@@ -137,4 +154,6 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   age_residency_exception: null,
   learning_profile_updated_at: null,
   learning_profile_version: null,
+  workspace_layout: null,
+  workspace_layout_rev: null,
 };

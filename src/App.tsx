@@ -7,8 +7,10 @@ import { amplifyOutputs } from './config/amplifyOutputs';
 import { TranscriptionProvider } from './context/TranscriptionContext';
 import { ConversationProvider } from './context/ConversationContext';
 import { useConversation } from './hooks/useConversation';
+import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
 import { ApiClient } from './services/apiClient';
 import { ChatPersistenceService } from './services/chatPersistenceService';
+import { getSupabaseClient } from './supabaseClient';
 
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
@@ -48,8 +50,9 @@ import {
 import { applyTheme } from './utils/theme';
 import { MIC_CONSENT_VERSION } from './utils/micConsent';
 import type { RecommendedUiIntent } from './utils/recommendationActions';
-import { logger } from './logger';
 import useMediaQuery from './hooks/useMediaQuery';
+import { readHeightBucket, type DeviceClass, type HeightBucket } from './utils/layout';
+import { logger } from './logger';
 import { useFocusTrap } from './hooks/useFocusTrap';
 import { useNotifications } from './hooks/useNotifications';
 import { useVoicePreview } from './hooks/useVoicePreview';
@@ -882,9 +885,30 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     });
   }, [addNotification, manager.conversationHistory.length, manager.isSessionActive, tCommon]);
 
-  // ── Panel collapse state ──
-  const [leftCollapsed, setLeftCollapsed] = useState(false);
-  const [rightCollapsed, setRightCollapsed] = useState(false);
+  // ── Panel layout state (§3.4): persisted per device class, synced via user_settings ──
+  const deviceClass: DeviceClass = isDesktop ? 'desktop' : 'mobile';
+  // Read the height bucket once per mount; saved keys always win over defaults.
+  const heightBucket: HeightBucket = readHeightBucket();
+  const supabase = user?.id ? getSupabaseClient() : null;
+  const {
+    layout,
+    isOpen,
+    toggle: toggleLayout,
+    setBothCollapsed,
+  } = useWorkspaceLayout({
+    userId: user?.id ?? null,
+    deviceClass,
+    heightBucket,
+    supabase: user?.id ? supabase : null,
+  });
+
+  const leftCollapsed = layout.desktop['left.collapsed'] ?? layout.mobile['left.collapsed'] ?? false;
+  const rightCollapsed = layout.desktop['right.collapsed'] ?? layout.mobile['right.collapsed'] ?? false;
+
+  const isFocusMode = leftCollapsed && rightCollapsed;
+  const toggleFocusMode = () => {
+    setBothCollapsed(!isFocusMode);
+  };
 
   const displayUser: DisplayUser = {
     name: profile?.full_name || user?.email || 'User',
@@ -904,12 +928,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   const handleSettingChange = (key: keyof UserSettings, value: unknown) => {
     if (key === 'font_size') applyFontSize(value as FontSize);
     void updateUserSettings({ [key]: value } as Partial<UserSettings>);
-  };
-  const isFocusMode = leftCollapsed && rightCollapsed;
-  const toggleFocusMode = () => {
-    const shouldCollapse = !isFocusMode;
-    setLeftCollapsed(shouldCollapse);
-    setRightCollapsed(shouldCollapse);
   };
 
   const welcomeModal = shouldRenderWelcomeModal ? (
@@ -1214,8 +1232,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* LEFT PANEL */}
         <LeftPanel
-          isCollapsed={leftCollapsed}
-          onToggleCollapse={() => setLeftCollapsed(p => !p)}
+          isCollapsed={!isOpen('left.collapsed')}
+          onToggleCollapse={() => toggleLayout('left.collapsed')}
           liveStats={manager.liveStats}
           conversationLength={manager.conversationHistory.length}
           userId={user?.id}
@@ -1278,8 +1296,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
 
         {/* RIGHT PANEL */}
         <RightPanel
-          isCollapsed={rightCollapsed}
-          onToggleCollapse={() => setRightCollapsed(p => !p)}
+          isCollapsed={!isOpen('right.collapsed')}
+          onToggleCollapse={() => toggleLayout('right.collapsed')}
           simulationMode={simulationMode}
           onSimulationModeChange={handleSimulationModeChange}
           hasUnfinishedStandardInterview={manager.hasUnfinishedStandardInterview}

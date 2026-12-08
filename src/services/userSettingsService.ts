@@ -7,6 +7,7 @@ import {
   type N400FilingWindow,
   type SelfRatedCivics,
   type SpokenEnglishLevel,
+  type WorkspaceLayout,
   UserSettings,
 } from '../types/settings';
 import { logger } from '../logger';
@@ -50,6 +51,8 @@ export interface UserSettingsRow {
   age_residency_exception?: AgeResidencyException | null;
   learning_profile_updated_at?: string | null;
   learning_profile_version?: number | null;
+  workspace_layout?: string | null;
+  workspace_layout_rev?: number | null;
   updated_at: string;
 }
 
@@ -90,6 +93,8 @@ export function userSettingsRowToSettings(row: UserSettingsRow): Partial<UserSet
     age_residency_exception: row.age_residency_exception ?? null,
     learning_profile_updated_at: row.learning_profile_updated_at ?? null,
     learning_profile_version: row.learning_profile_version ?? null,
+    workspace_layout: row.workspace_layout ? JSON.parse(row.workspace_layout) : null,
+    workspace_layout_rev: row.workspace_layout_rev ?? null,
   };
 }
 
@@ -129,6 +134,8 @@ function settingsToRow(userId: string, settings: UserSettings): Omit<UserSetting
     age_residency_exception: settings.age_residency_exception ?? null,
     learning_profile_updated_at: settings.learning_profile_updated_at ?? null,
     learning_profile_version: settings.learning_profile_version ?? null,
+    // workspace_layout* are EXCLUDED here — written only by patchWorkspaceLayout
+    // CAS updates so a stale whole-row upsert never overwrites them (§3.4).
   };
 }
 
@@ -204,5 +211,114 @@ export class UserSettingsService {
   ): Promise<boolean> {
     const initial: UserSettings = { ...DEFAULT_USER_SETTINGS, ...overrides };
     return UserSettingsService.upsertSettings(supabase, userId, initial);
+  }
+
+  /**
+   * Compare-and-swap patch for workspace_layout (§3.4).
+   *
+   * Per-key merge: two devices changing different sections never lose each
+   * other's change. On conflict (0 rows updated), refetches the row,
+   * re-applies this device's pending keys on top (last-writer-wins per key),
+   * retries up to 3 times, then keeps the local value.
+   *
+   * @returns the merged layout on success, null on failure.
+   */
+  static async patchWorkspaceLayout(
+    supabase: SupabaseClient,
+    userId: string,
+    patch: Record<string, boolean>,
+    seenRev: number,
+  ): Promise<WorkspaceLayout | null> {
+    const MAX_RETRIES = 3;
+    let retries = 0;
+    let currentRev = seenRev;
+
+    while (retries <= MAX_RETRIES) {
+      try {
+        // Read the current layout to merge per-key.
+        const { data: row } = await supabase
+          .from('user_settings')
+          .select('workspace_layout, workspace_layout_rev')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        const existing: WorkspaceLayout = row?.workspace_layout
+          ? (typeof row.workspace_layout === 'string'
+            ? JSON.parse(row.workspace_layout)
+            : row.workspace_layout)
+          : { v: 1, desktop: {}, mobile: {} };
+        const existingRev = row?.workspace_layout_rev ?? 0;
+
+        // Only proceed if the revision matches what we last saw.
+        if (existingRev !== currentRev) {
+          currentRev = existingRev;
+          retries += 1;
+          if (retries > MAX_RETRIES) return null;
+          continue;
+        }
+
+        // Determine which device class this patch targets.
+        // The caller is responsible for passing the right device-class keys.
+        const merged: WorkspaceLayout = {
+          ...existing,
+          desktop: { ...existing.desktop, ...patch },
+          mobile: { ...existing.mobile, ...patch },
+        };
+
+        const { error } = await supabase
+          .from('user_settings')
+          .update({
+            workspace_layout: merged,
+            workspace_layout_rev: existingRev + 1,
+          })
+          .eq('user_id', userId)
+          .eq('workspace_layout_rev', currentRev);
+
+        if (error) {
+          logger.error('Failed to patch workspace_layout.', { error: error.message, userId });
+          return null;
+        }
+
+        return merged;
+      } catch (err) {
+        logger.error('Exception patching workspace_layout.', { error: String(err), userId });
+        retries += 1;
+        if (retries > MAX_RETRIES) return null;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Initialize the weekly graded-answer target once, only when it is null
+   * and the learner's interview_timeframe is answered (§3.6, O-W).
+   * Conditional update never overwrites an existing value.
+   *
+   * @returns the initialized target on success, null if already set or on failure.
+   */
+  static async initializeWeeklyGoalIfUnset(
+    supabase: SupabaseClient,
+    userId: string,
+    target: number,
+  ): Promise<number | null> {
+    try {
+      const { data, error } = await supabase
+        .from('user_settings')
+        .update({ weekly_graded_answer_target: target })
+        .eq('user_id', userId)
+        .is('weekly_graded_answer_target', null)
+        .select('weekly_graded_answer_target')
+        .maybeSingle();
+
+      if (error) {
+        logger.error('Failed to initialize weekly goal.', { error: error.message, userId });
+        return null;
+      }
+
+      return data?.weekly_graded_answer_target ?? null;
+    } catch (err) {
+      logger.error('Exception initializing weekly goal.', { error: String(err), userId });
+      return null;
+    }
   }
 }

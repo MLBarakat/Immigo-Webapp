@@ -34,7 +34,7 @@ describe('A2 viewport and mobile input contract', () => {
   it('defines the shared panel, island, card, modal, popover, and toast layers', () => {
     const config = readFileSync('tailwind.config.js', 'utf8');
     for (const [token, value] of Object.entries({
-      panelHeader: '10', island: '30', card: '40', modal: '50', popover: '60', toast: '70',
+      panelHeader: '10', island: '30', card: '40', popover: '55', modal: '60', toast: '70',
     })) {
       expect(config).toMatch(new RegExp(`${token}:\\s*'${value}'`));
     }

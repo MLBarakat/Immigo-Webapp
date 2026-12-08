@@ -40,3 +40,41 @@ if (typeof globalThis.BroadcastChannel === 'undefined') {
         removeEventListener(_type: string, _handler: any) {}
     };
 }
+
+// matchMedia — jsdom does not implement it by default
+if (typeof globalThis.matchMedia === 'undefined') {
+    (globalThis as any).matchMedia = (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+    });
+}
+
+// visualViewport — jsdom does not implement it by default
+if (typeof globalThis.visualViewport === 'undefined') {
+    (globalThis as any).visualViewport = {
+        width: 1024,
+        height: 768,
+        offset: { left: 0, top: 0 },
+        pageOffset: { left: 0, top: 0 },
+        scale: 1,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+    };
+}
+
+// ResizeObserver — not in older jsdom versions
+if (typeof globalThis.ResizeObserver === 'undefined') {
+    (globalThis as any).ResizeObserver = class MockResizeObserver {
+        constructor(_callback: ResizeObserverCallback) {}
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    };
+}
