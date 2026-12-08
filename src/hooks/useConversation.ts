@@ -17,7 +17,6 @@ import {
   TestVersion,
 } from '../context/conversationContextTypes';
 import { ChatPersistenceService, buildTranscriptText } from '../services/chatPersistenceService';
-import { getSupabaseClient } from '../supabaseClient';
 import type { MessageSpeaker } from '../types/persistence';
 import { fetchDailyProgressStats, type LiveSessionStats } from '../services/liveProgressService';
 import { MockExamService } from '../services/mockExamService';
@@ -203,8 +202,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     ),
   ));
   const onRecommendedUiIntentRef = useRef(onRecommendedUiIntent);
-  // F-18: catch-up flag to ensure the progress report catch-up logic only runs once per session
-  const catchUpReportRef = useRef<boolean>(false);
   useEffect(() => {
     onRecommendedUiIntentRef.current = onRecommendedUiIntent;
   }, [onRecommendedUiIntent]);
@@ -238,42 +235,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   useEffect(() => {
     bargeInRef.current = bargeIn;
   }, [bargeIn]);
-  // F-17/F-18 catch-up: if a completed exam is newer than the daily progress report,
-  // generate the periodic progress report once on session init/hydration.
-  // Only trigger when there's an actual completed exam with data, not when there's
-  // merely no report yet (the 10-answer milestone handles that).
-  // Use catchUpReportRef to ensure this only runs once per session mount.
-  useEffect(() => {
-    if (catchUpReportRef.current) return;
-    catchUpReportRef.current = true;
-    if (!userId || !apiClient || !conversationState.sessionId) return;
-    ;(async () => {
-      try {
-        // Use MockExamService to get the latest completed exam.
-        const latestExam = await MockExamService.getLatestCompleted(userId, testVersion);
-        // Skip catch-up if no completed exam or no completed_at date
-        if (!latestExam || !latestExam.completed_at) return;
-        // Get the latest daily progress report
-        const supabase = getSupabaseClient();
-        const { data: latestReport, error: reportError } = await supabase
-          .from('daily_progress_reports')
-          .select('updated_at')
-          .eq('user_id', userId)
-          .maybeSingle();
-        if (reportError) throw reportError;
-        // If there's a completed exam newer than the daily progress report,
-        // generate the periodic progress report once
-        if (latestReport?.updated_at && conversationState.sessionId && new Date(latestExam.completed_at) > new Date(latestReport.updated_at)) {
-          // Generate the periodic progress report for the active session
-          void apiClient.completeSession(conversationState.sessionId!);
-        }
-      } catch (err) {
-        logger.error('Catch-up progress report generation failed.', undefined, {
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    })();
-  }, [userId, apiClient, conversationState.sessionId, testVersion]);
   const accountTimezoneRef = useRef(accountTimezone || 'UTC');
   const standardInterviewLookupKey = userId ? `${userId}:${testVersion}` : null;
   const standardInterviewLookupMatches = standardInterviewLookupKey !== null
@@ -1466,6 +1427,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     };
     assistantRequestPendingRef.current = true;
     const submittedMode = simulationModeRef.current;
+    const submittedExamRunId = examRunIdRef.current;
     pendingTranscriptClearRef.current = true;
     const isModeReadyRequest = options.modeReady === true;
     const isOpeningResponse = !isModeReadyRequest
@@ -1722,8 +1684,26 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           reportMilestoneDateRef.current = todaySessionDate;
           lastReportedDailyMilestoneRef.current = 0;
         }
+        let standardReportDue = false;
+        if (submittedMode === 'standard' && submittedExamRunId) {
+          if (standardExamRunIdRef.current !== submittedExamRunId) {
+            standardExamRunIdRef.current = submittedExamRunId;
+            standardExamAnsweredCountRef.current = 0;
+            lastReportedStandardExamMilestoneRef.current = 0;
+          }
+          standardExamAnsweredCountRef.current += 1;
+          const examMilestone = Math.floor(standardExamAnsweredCountRef.current / 10) * 10;
+          if (examMilestone > 0 && examMilestone > lastReportedStandardExamMilestoneRef.current) {
+            lastReportedStandardExamMilestoneRef.current = examMilestone;
+            standardReportDue = true;
+          }
+        }
         void fetchDailyProgressStats(userId, accountTimezoneRef.current).then((stats) => {
           if (stats) dispatch({ type: 'SET_LIVE_STATS', payload: stats });
+          if (submittedMode === 'standard') {
+            if (standardReportDue && activeSessionId) void generatePeriodicProgressReport(activeSessionId);
+            return;
+          }
 
           // The short spoken/on-screen summary is a ten-answer cadence, not a
           // per-answer running commentary. The detailed report rides the same
@@ -1740,6 +1720,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           logger.error('Daily progress refresh failed after a committed answer.', undefined, {
             error: error instanceof Error ? error.message : String(error),
           });
+          if (submittedMode === 'standard' && standardReportDue && activeSessionId) {
+            void generatePeriodicProgressReport(activeSessionId);
+          }
         });
       }
 

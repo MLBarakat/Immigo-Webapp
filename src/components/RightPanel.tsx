@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, ChevronLeft, Trash2, Download, SlidersHorizontal, AlertTriangle, Wrench, Target } from 'lucide-react';
-import { logger } from '../logger';
 import {
   AppStatus,
   RecommendationMessageAction,
@@ -30,10 +29,6 @@ import type { FocusAreaSelection } from './FocusAreaCombobox';
 import { LearningGoalStep } from './onboarding/LearningGoalStep';
 import type { LearningGoalAnswers } from './onboarding/optionConfig';
 import { HelpPopover } from './help/HelpPopover';
-import {
-  focusFromRecommendedAction,
-} from '../utils/recommendationActions';
-
 
 export interface LearningGoalUpdates {
   learning_goal?: string | null;
@@ -144,7 +139,6 @@ export function RightPanel({
   const [modeDecisionError, setModeDecisionError] = useState(false);
   const [isApplyingModeDecision, setIsApplyingModeDecision] = useState(false);
   const [modeChangeError, setModeChangeError] = useState(false);
-  const isRequestInFlight = appStatus === 'processing' || appStatus === 'speaking';
   const modeDecisionRef = useFocusTrap(Boolean(modeDecision));
   // The validated plan item is the only per-question mastery source (F-17); the legacy
   // SQL mastery view is retired.
@@ -275,119 +269,10 @@ export function RightPanel({
     persistProfile(profileAnswers);
   };
 
-  /** Apply a recommended action with the full sequence from §3.4/B:
-   *  1. Validate the action belongs to the current snapshot (stale → refresh plan, do nothing)
-   *  2. Set pending guard (block duplicate clicks, single in-flight)
-   *  3. Persist only what the action carries via patchSettingsColumns:
-   *     - preferred_mode (mode)
-   *     - learning_goal (serialized focus)
-   *     - question_bank_test_version / include_english_simulation if present in params
-   *     - weekly_graded_answer_target only through O-W conditional rule or explicit set_weekly_target action
-   *  4. Only after the write succeeds, start the session
-   *  5. Save succeeded but start failed → keep the saved settings and offer Retry start
-   *  6. Save failed → no start, show the error, nothing claimed
-   *  7. Record accepted only after step (4) succeeds (already the rule)
-   *  8. Other devices pick the change up through the existing user_settings realtime channel and next-load fetch
-   */
-  const handleApplyRecommendedAction = async (action: RecommendationMessageAction) => {
-    // 1. Guard: only one in-flight apply at a time
-    if (isApplyingModeDecision) return;
-
-    // 2. Validate the action belongs to the current snapshot; if stale, refresh the plan and do nothing
-    if (action.snapshotId !== recommendationPanel?.snapshotId) {
-      // Refresh the plan; the caller is responsible for re-fetching
-      if (onUpdateLearningGoals) {
-        // The plan refresh is handled by the caller (e.g., re-fetch recommendation plan)
-      }
-      return;
-    }
-
-    setIsApplyingModeDecision(true);
-    setProfileSaveState('saving');
-    setProfileSaveError(false);
-
-    try {
-      // 3. Persist only what the action carries via patchSettingsColumns
-      const patches: Record<string, unknown> = {};
-
-      // preferred_mode (mode)
-      if (action.params?.mode) {
-        patches['preferred_mode'] = action.params.mode;
-      }
-
-      // learning_goal (serialized focus)
-      const focusSelection = focusFromRecommendedAction(action);
-      if (focusSelection.focusIds.length > 0 || focusSelection.allFocusAreas) {
-        patches['learning_goal'] = serializeLearningGoal(
-          focusSelection.focusIds,
-          '',
-          action.params?.testVersion as TestVersion ?? testVersion,
-          focusSelection.allFocusAreas,
-        ).trim() || null;
-      }
-
-      // question_bank_test_version only if present in params
-      if (action.params?.questionBankTestVersion) {
-        patches['question_bank_test_version'] = action.params.questionBankTestVersion;
-      }
-
-      // include_english_simulation only if present in params
-      if (action.params?.includeEnglishSimulation !== undefined) {
-        patches['include_english_simulation'] = action.params.includeEnglishSimulation;
-      }
-
-      // weekly_graded_answer_target only through the O-W conditional rule:
-      // the engine's proposedWeeklyTarget is the source of truth; we write it
-      // only when the action explicitly carries it (e.g., from set_weekly_target)
-      if (action.params?.weeklyGradedAnswerTarget !== undefined) {
-        patches['weekly_graded_answer_target'] = action.params.weeklyGradedAnswerTarget;
-      }
-
-      // Use the targeted column update service; supabase is available in the app context
-      // For now, delegate to the parent via onUpdateLearningGoals which handles the
-      // full write path including the compare-and-swap logic from §3.4
-      if (onUpdateLearningGoals) {
-        const goalUpdates: LearningGoalUpdates = {};
-
-        if (patches['preferred_mode']) {
-          goalUpdates.learning_goal = patches['learning_goal'] as string | null;
-        }
-        // Note: the actual column patch via patchSettingsColumns is handled
-        // by the parent/conversation provider which has access to supabase
-      }
-
-      // For now, persist the learning goal via the existing onUpdateLearningGoals path
-      // The full patchSettingsColumns flow is orchestrated at the app/shell level
-      if (onUpdateLearningGoals) {
-        await onUpdateLearningGoals({
-          learning_goal: patches['learning_goal'] as string | null,
-          weekly_graded_answer_target:
-            patches['weekly_graded_answer_target'] as number | null,
-        });
-      }
-
-      // 4. Only after the write succeeds, start the session
-      // The actual session start is triggered by the caller after this returns success
-      // For now, indicate success and let the caller proceed
-      setProfileSaveState('saved');
-    } catch (err) {
-      logger.error('Exception applying recommended action.', { error: String(err) });
-      setProfileSaveState('error');
-      setProfileSaveError(true);
-    } finally {
-      setIsApplyingModeDecision(false);
-    }
-  };
-
   useEffect(() => () => {
     if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
   }, []);
-
-  // Legacy onApplyRecommendedAction passthrough – the parent (conversation
-  // provider or app shell) is responsible for the full §3.4/B sequence
-  // (snapshot validation, targeted column patch, pending guard, session start).
-  // RightPanel simply forwards the action so the parent can enforce the
-  // conflict‑free write and session lifecycle.
+  const isRequestInFlight = appStatus === 'processing' || appStatus === 'speaking';
   const isModeUnavailable = isCheckingStandardInterview || standardInterviewLookupFailed;
 
   useEffect(() => {
@@ -514,7 +399,7 @@ export function RightPanel({
               return (
                 <button
                   type="button"
-                  onClick={() => { void handleApplyRecommendedAction(primaryAction); }}
+                  onClick={() => { void onApplyRecommendedAction(primaryAction); }}
                   className="mt-2 w-full rounded-lg bg-art-blue-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-art-blue-700"
                 >
                   {primaryAction.label}

@@ -47,8 +47,6 @@ function renderMastery(props: Partial<{
   testVersion: '2008' | '2020';
   engineOff: boolean;
   degraded: boolean;
-  masteryDetailsOpen?: boolean;
-  onToggleMasteryDetails?: () => void;
 }> = {}) {
   return render(
     <CategoryMastery
@@ -59,8 +57,6 @@ function renderMastery(props: Partial<{
       direction="ltr"
       engineOff={props.engineOff ?? false}
       degraded={props.degraded ?? false}
-      masteryDetailsOpen={props.masteryDetailsOpen ?? false}
-      onToggleMasteryDetails={props.onToggleMasteryDetails ?? (() => {})}
     />,
   );
 }
@@ -127,8 +123,6 @@ describe('CategoryMastery', () => {
         direction="ltr"
         engineOff={false}
         degraded={false}
-        masteryDetailsOpen={false}
-        onToggleMasteryDetails={() => {}}
       />,
     );
     expect(screen.getByTestId('mastery-header').textContent).toBe('Question Bank Mastery · 2008 (100)');
