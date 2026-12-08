@@ -49,7 +49,7 @@ export function DailyBriefCard({
   const [error, setError] = useState(false);
   const [whyOpen, setWhyOpen] = useState(false);
   const applyGuardRef = useRef(false);
-  const primary = payload.actions[0];
+  const primary = payload.actions?.[0];
   const secondary = payload.actions[1];
   const formattedDate = formatAccountDate(accountDate, i18n.language);
   const title =
@@ -184,7 +184,7 @@ export function DailyBriefCard({
             disabled={isLoading || applyingActionId !== null}
             className={`flex-1 ${isLoading || applyingActionId !== null ? 'opacity-50 cursor-not-allowed' : ''} bg-art-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-art-blue-700 rounded-lg disabled:opacity-60`}
           >
-            {t(primary.ctaKey ?? 'workspace.cards.continue')}
+            {t(primary?.ctaKey ?? 'workspace.cards.continue')}
           </button>
           {secondary && (
             <button
@@ -207,9 +207,9 @@ export function DailyBriefCard({
             </summary>
             <div className="mt-2 text-xs text-immigo-gray-600 dark:text-gray-300 space-y-1">
               {reasonsToShow.map((reason, idx) => (
-                <p key={idx} className="text-[10px] leading-snug">
+                <button key={idx} type="button" className="text-[10px] leading-snug whitespace-normal">
                   {reason}
-                </p>
+                </button>
               ))}
             </div>
           </details>

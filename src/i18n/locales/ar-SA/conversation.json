@@ -320,7 +320,12 @@
         "ITEMS_DUE": "{{count}} عناصر مستحقة للمراجعة",
         "CATEGORY_WEAK": "{{category}} لديها أقل عدد من الإجابات القوية",
         "TIMEFRAME_URGENT": "مقابلتك خلال أقل من شهر",
-        "GOAL_ENGLISH": "اخترت ممارسة اللغة الإنجليزية"
+        "GOAL_ENGLISH": "اخترت ممارسة اللغة الإنجليزية",
+        "PROFILE_NEW_TO_CIVICS": "You told us civics is new for you.",
+        "PROFILE_KNOWS_SOME": "أنت تعرف بعض إجابات civics.",
+        "PROFILE_KNOWS_MOST": "أنت تعرف معظم إجابات civics.",
+        "PROFILE_KNOWS_NEARLY_ALL": "أنت تعرف nearly all إجابات civics.",
+        "PROFILE_INCOMPLETE": "انهِ ملفك التعلمي للحصول على ملف تعريفي أكثر دقة."
       },
       "resumeEyebrow": "تابع من حيث توقفت",
       "resumeTitle": "مقابلة قياسية غير مكتملة",

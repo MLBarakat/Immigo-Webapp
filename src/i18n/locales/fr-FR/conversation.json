@@ -320,7 +320,12 @@
         "ITEMS_DUE": "{{count}} éléments en attente de révision",
         "CATEGORY_WEAK": "{{category}} a le moins de réponses solides",
         "TIMEFRAME_URGENT": "Votre entretien est dans moins d'un mois",
-        "GOAL_ENGLISH": "Vous avez choisi de pratiquer l'anglais"
+        "GOAL_ENGLISH": "Vous avez choisi de pratiquer l'anglais",
+        "PROFILE_NEW_TO_CIVICS": "You told us civics is new for you.",
+        "PROFILE_KNOWS_SOME": "Vous connaissez déjà quelques réponses de civisme.",
+        "PROFILE_KNOWS_MOST": "Vous connaissez déjà la plupart des réponses de civisme.",
+        "PROFILE_KNOWS_NEARLY_ALL": "Vous connaissez déjà presque toutes les réponses de civisme.",
+        "PROFILE_INCOMPLETE": "Terminez votre profil d'apprentissage pour obtenir un profil plus précis."
       },
       "resumeEyebrow": "Reprenez là où vous en étiez",
       "resumeTitle": "Entretien standard inachevé",

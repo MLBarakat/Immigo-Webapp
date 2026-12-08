@@ -320,7 +320,12 @@
         "ITEMS_DUE": "{{count}} elementos pendientes de repaso",
         "CATEGORY_WEAK": "{{category}} tiene las respuestas fuertes más escasas",
         "TIMEFRAME_URGENT": "Tu entrevista está a menos de un mes",
-        "GOAL_ENGLISH": "Has elegido practicar inglés"
+        "GOAL_ENGLISH": "Has elegido practicar inglés",
+        "PROFILE_NEW_TO_CIVICS": "You told us civics is new for you.",
+        "PROFILE_KNOWS_SOME": "Ya ya conoces algunas respuestas de civismo.",
+        "PROFILE_KNOWS_MOST": "Ya conoces la mayoría de las respuestas de civismo.",
+        "PROFILE_KNOWS_NEARLY_ALL": "Ya conoces casi todas las respuestas de civismo.",
+        "PROFILE_INCOMPLETE": "Termina tu perfil de aprendizaje para obtener un perfil más definido."
       },
       "resumeEyebrow": "Continúa donde lo dejaste",
       "resumeTitle": "Entrevista estándar sin terminar",
