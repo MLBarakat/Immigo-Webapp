@@ -1,258 +1,344 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { UserSettingsService } from '../services/userSettingsService';
-import type { WorkspaceLayout } from '../types/settings';
-import { computeDefaultLayout, layoutDefaultsToWorkspace, type DeviceClass, type HeightBucket } from '../utils/layout';
-import { logger } from '../logger';
+import { UserSettingsService, type WorkspaceLayoutWriteResult } from '../services/userSettingsService';
+import type { WorkspaceLayout, WorkspaceLayoutDevice } from '../types/settings';
+import {
+  getDefaultValue,
+  LAYOUT_VERSION,
+  normalizeLayoutPatch,
+  parseWorkspaceLayout,
+  type DeviceClass,
+  type HeightBucket,
+} from '../utils/layout';
 
-/** Cache key for per-user layout localStorage. */
+/** Versioned, per-user cache key for first paint. */
 const LAYOUT_CACHE_KEY = (userId: string) => `immigo.layout.v1:${userId}`;
 
 /** Coalescing window for layout writes (ms). */
-const WRITE_COALESCE_MS = 400;
+export const WRITE_COALESCE_MS = 400;
 
-interface UseWorkspaceLayoutOptions {
+const DEVICE_CLASSES: readonly DeviceClass[] = ['desktop', 'mobile'];
+
+type DevicePatches = Record<DeviceClass, WorkspaceLayoutDevice>;
+
+interface Store {
   userId: string | null;
-  deviceClass: DeviceClass;
-  heightBucket: HeightBucket;
-  supabase: SupabaseClient | null;
+  /** Saved values only (never defaults). */
+  layout: WorkspaceLayout;
+  /** Last revision known from the server; null until settings have loaded. */
+  serverRev: number | null;
 }
 
-interface UseWorkspaceLayoutReturn {
-  /** Current layout (merged server + local + optimistic). */
-  layout: WorkspaceLayout;
-  /** Whether a write is currently in flight. */
-  isWriting: boolean;
-  /** Whether the last write failed and a retry is available. */
-  writeFailed: boolean;
-  /** Get whether a specific key is open. */
+interface Pending {
+  /** The account these patches belong to. */
+  userId: string | null;
+  patches: DevicePatches;
+}
+
+interface InFlight {
+  token: object;
+  deviceClass: DeviceClass;
+  patch: WorkspaceLayoutDevice;
+}
+
+export interface UseWorkspaceLayoutOptions {
+  userId: string | null;
+  deviceClass: DeviceClass;
+  /** Read once per mount by the caller; saved keys always win over these defaults. */
+  heightBucket: HeightBucket;
+  supabase: SupabaseClient | null;
+  /** user_settings.workspace_layout as received through the existing settings channel. */
+  remoteLayout?: unknown;
+  /** user_settings.workspace_layout_rev; null/undefined until settings have loaded. */
+  remoteRev?: number | null;
+}
+
+export interface UseWorkspaceLayoutReturn {
+  /** Effective open state: saved value, else the §3.5 default for this device class and bucket. */
   isOpen: (key: string) => boolean;
-  /** Patch one or more keys optimistically. */
-  patch: (patch: Record<string, boolean>) => void;
-  /** Toggle a single key. */
+  /** Toggle one key on the active device class. */
   toggle: (key: string) => void;
-  /** Retry a failed write. */
+  /** Patch one or more keys on the active device class (optimistic, coalesced). */
+  patch: (patch: Record<string, boolean>) => void;
+  /** Open or close both desktop panels in one patch (Focus mode). */
+  setPanelsOpen: (open: boolean) => void;
+  /** A write failed and the local value is kept; call retry to send it again. */
+  writeFailed: boolean;
+  isWriting: boolean;
   retry: () => void;
-  /** Collapse/expand both panels (focus mode). */
-  setBothCollapsed: (collapsed: boolean) => void;
+}
+
+function emptyLayout(): WorkspaceLayout {
+  return { v: LAYOUT_VERSION, desktop: {}, mobile: {} };
+}
+
+function emptyPatches(): DevicePatches {
+  return { desktop: {}, mobile: {} };
+}
+
+function readCache(userId: string | null): WorkspaceLayout {
+  if (!userId) return emptyLayout();
+  try {
+    return parseWorkspaceLayout(localStorage.getItem(LAYOUT_CACHE_KEY(userId))) ?? emptyLayout();
+  } catch {
+    return emptyLayout();
+  }
+}
+
+function withDevice(layout: WorkspaceLayout, deviceClass: DeviceClass, map: WorkspaceLayoutDevice): WorkspaceLayout {
+  return deviceClass === 'desktop' ? { ...layout, desktop: map } : { ...layout, mobile: map };
+}
+
+/** Server value per key, except keys in `overlay` (local writes not yet acknowledged) keep the local value. */
+function mergeRemote(local: WorkspaceLayout, remote: WorkspaceLayout, overlay: DevicePatches): WorkspaceLayout {
+  return {
+    v: LAYOUT_VERSION,
+    desktop: { ...local.desktop, ...remote.desktop, ...overlay.desktop },
+    mobile: { ...local.mobile, ...remote.mobile, ...overlay.mobile },
+  };
+}
+
+/** Pending plus in-flight patches: everything a remote merge must not overwrite. */
+function overlayOf(pending: Pending, inFlight: InFlight | null): DevicePatches {
+  const overlay: DevicePatches = { desktop: { ...pending.patches.desktop }, mobile: { ...pending.patches.mobile } };
+  if (inFlight) {
+    overlay[inFlight.deviceClass] = { ...inFlight.patch, ...overlay[inFlight.deviceClass] };
+  }
+  return overlay;
+}
+
+function hasPending(pending: Pending): boolean {
+  return DEVICE_CLASSES.some((dc) => Object.keys(pending.patches[dc]).length > 0);
 }
 
 /**
- * §3.4 Layout preference storage and sync.
+ * §3.4 layout preference hook.
  *
- * Reads local cache synchronously for first paint, reconciles with the server
- * value when settings load (server wins per key unless a local write is
- * pending), applies realtime updates from the existing user_settings channel.
- * Writes are optimistic, coalesced in a 400ms window, queued so patches apply
- * in order, cancelled on sign-out/account switch.
+ * - Reads the per-user cache synchronously for first paint; defaults are merged per key at read time and never stored.
+ * - Reads and writes only `layout[deviceClass]`.
+ * - Writes are optimistic, coalesced for 400 ms, and sent one at a time, in order.
+ * - A change of account discards pending writes; a previous account's data is never shown.
+ * - Remote values merge per key; a key with a local write pending keeps the local value.
  */
 export function useWorkspaceLayout({
   userId,
   deviceClass,
   heightBucket,
   supabase,
+  remoteLayout,
+  remoteRev,
 }: UseWorkspaceLayoutOptions): UseWorkspaceLayoutReturn {
-  const defaults = useMemo(() => computeDefaultLayout(deviceClass, heightBucket), [deviceClass, heightBucket]);
+  const cachedForUser = useMemo(() => readCache(userId), [userId]);
+  const [store, setStore] = useState<Store>(() => ({ userId, layout: cachedForUser, serverRev: null }));
+  // A render for a user other than the stored one sees that user's cache, never the previous user's layout.
+  const current: Store = store.userId === userId ? store : { userId, layout: cachedForUser, serverRev: null };
 
-  const [layout, setLayout] = useState<WorkspaceLayout>(() => {
-    // First paint: read local cache synchronously; fall back to defaults.
-    if (!userId) return layoutDefaultsToWorkspace(defaults);
-    try {
-      const raw = localStorage.getItem(LAYOUT_CACHE_KEY(userId));
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && (parsed as { v?: number }).v === 1) {
-          return parsed as WorkspaceLayout;
-        }
-      }
-    } catch {
-      // Malformed JSON, unavailable storage, quota error → defaults, no throw.
-    }
-    return layoutDefaultsToWorkspace(defaults);
-  });
-
+  // The failure flag belongs to the account that caused it, so it never shows for another account.
+  const [failure, setFailure] = useState<{ userId: string | null; failed: boolean }>({ userId, failed: false });
+  const writeFailed = failure.userId === userId && failure.failed;
   const [isWriting, setIsWriting] = useState(false);
-  const [writeFailed, setWriteFailed] = useState(false);
-  const [serverRev, setServerRev] = useState<number | null>(null);
 
-  // Pending writes that haven't been committed to the server yet.
-  const pendingPatchRef = useRef<Record<string, boolean>>({});
-  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isMountedRef = useRef(true);
+  const pendingRef = useRef<Pending>({ userId, patches: emptyPatches() });
+  const inFlightRef = useRef<InFlight | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const serverRevRef = useRef<number | null>(null);
+  const flushRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
-  // Whether a local write is pending (server should not override these keys).
-  const hasPendingWriteRef = useRef(false);
-
-  const writePending = () => Object.keys(pendingPatchRef.current).length > 0;
-
-  /** Merge a patch into the local layout optimistically. */
-  const applyPatchOptimistically = useCallback((patch: Record<string, boolean>) => {
-    setLayout((current: WorkspaceLayout) => {
-      const nextDesktop = { ...current.desktop, ...patch };
-      const nextMobile = { ...current.mobile, ...patch };
-      return { ...current, desktop: nextDesktop, mobile: nextMobile };
-    });
-    pendingPatchRef.current = { ...pendingPatchRef.current, ...patch };
-    hasPendingWriteRef.current = true;
-    setWriteFailed(false);
+  const scheduleFlush = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      void flushRef.current();
+    }, WRITE_COALESCE_MS);
   }, []);
 
-  /** Flush pending patches to the server via CAS. */
-  const flushWrites = useCallback(async () => {
-    if (!userId || !supabase || !writePending()) return;
+  /** Sends one device class's pending patch. Refs and setState only, so it is stable for this user and client. */
+  const flush = useCallback(async (): Promise<void> => {
+    const uid = pendingRef.current.userId;
+    if (!uid || !supabase || inFlightRef.current) return;
 
-    const patch = { ...pendingPatchRef.current };
-    pendingPatchRef.current = {};
-    const seenRev = serverRev ?? 0;
+    const dc = DEVICE_CLASSES.find((d) => Object.keys(pendingRef.current.patches[d]).length > 0);
+    if (!dc) return;
 
+    const patch = pendingRef.current.patches[dc];
+    pendingRef.current = { userId: uid, patches: { ...pendingRef.current.patches, [dc]: {} } };
+    const token = {};
+    inFlightRef.current = { token, deviceClass: dc, patch };
     setIsWriting(true);
-    setWriteFailed(false);
+    setFailure({ userId: uid, failed: false });
 
+    let result: WorkspaceLayoutWriteResult;
     try {
-      const merged = await UserSettingsService.patchWorkspaceLayout(supabase, userId, patch, seenRev);
-      if (isMountedRef.current && merged) {
-        setLayout(merged);
-        hasPendingWriteRef.current = false;
-      } else {
-        // CAS conflict or failure — keep local optimistic state, mark failed.
-        setWriteFailed(true);
-      }
+      result = await UserSettingsService.patchWorkspaceLayout(supabase, uid, dc, patch, serverRevRef.current ?? 0);
     } catch {
-      setWriteFailed(true);
-    } finally {
-      if (isMountedRef.current) setIsWriting(false);
+      result = { kind: 'failed' };
     }
-  }, [userId, supabase, serverRev]);
 
-  /** Debounced flush: coalesce writes within WRITE_COALESCE_MS. */
-  const scheduleFlush = useCallback(() => {
-    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
-    flushTimerRef.current = setTimeout(() => {
-      flushTimerRef.current = null;
-      void flushWrites();
-    }, WRITE_COALESCE_MS);
-  }, [flushWrites]);
+    if (inFlightRef.current?.token === token) inFlightRef.current = null;
+    if (pendingRef.current.userId !== uid) return; // account changed while the request was in flight: drop the result
+    setIsWriting(false);
 
-  const doPatch = useCallback((patch: Record<string, boolean>) => {
-    applyPatchOptimistically(patch);
-    scheduleFlush();
-  }, [applyPatchOptimistically, scheduleFlush]);
+    if (result.kind === 'ok') {
+      const serverLayout = result.layout;
+      const rev = result.rev;
+      serverRevRef.current = rev;
+      const overlay = overlayOf(pendingRef.current, inFlightRef.current);
+      setStore((prev) => {
+        const base = prev.userId === uid ? prev : { userId: uid, layout: readCache(uid), serverRev: null };
+        return { userId: uid, layout: mergeRemote(base.layout, serverLayout, overlay), serverRev: rev };
+      });
+      setFailure({ userId: uid, failed: false });
+      if (hasPending(pendingRef.current)) scheduleFlush();
+      return;
+    }
+    if (result.kind === 'noop') return;
+    if (result.kind === 'missing') {
+      // No settings row yet: keep the patch; the remote effect sends it once settings load.
+      pendingRef.current = {
+        userId: uid,
+        patches: { ...pendingRef.current.patches, [dc]: { ...patch, ...pendingRef.current.patches[dc] } },
+      };
+      return;
+    }
+    if (result.kind === 'too_large') {
+      // Cannot ever be sent: drop it, keep the local value, do not retry forever.
+      setFailure({ userId: uid, failed: true });
+      return;
+    }
+    // failed: keep the local value and the patch; retry is user-initiated (retry) or on the next online event.
+    pendingRef.current = {
+      userId: uid,
+      patches: { ...pendingRef.current.patches, [dc]: { ...patch, ...pendingRef.current.patches[dc] } },
+    };
+    setFailure({ userId: uid, failed: true });
+  }, [scheduleFlush, supabase]);
 
-  const doToggle = useCallback((key: string) => {
-    setLayout((current: WorkspaceLayout) => {
-      const currentValue =
-        current.desktop[key as keyof typeof current.desktop] ??
-        current.mobile[key as keyof typeof current.mobile];
-      const next = !currentValue;
-      const nextDesktop = { ...current.desktop, [key]: next };
-      const nextMobile = { ...current.mobile, [key]: next };
-      return { ...current, desktop: nextDesktop, mobile: nextMobile };
+  useLayoutEffect(() => {
+    flushRef.current = flush;
+  }, [flush]);
+
+  // Account change: discard pending writes and timers from the previous account; forget the server revision.
+  // The store needs no update here: `current` already ignores a store that belongs to another user.
+  useEffect(() => {
+    if (pendingRef.current.userId === userId) return;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    pendingRef.current = { userId, patches: emptyPatches() };
+    serverRevRef.current = null;
+  }, [userId]);
+
+  // Remote values (settings load or realtime) merge per key; keys with local writes keep the local value.
+  useEffect(() => {
+    if (!userId || remoteRev === null || remoteRev === undefined) return;
+    if (serverRevRef.current === remoteRev) return;
+
+    serverRevRef.current = remoteRev;
+    const remote = parseWorkspaceLayout(remoteLayout);
+    const overlay = overlayOf(pendingRef.current, inFlightRef.current);
+    setStore((prev) => {
+      const base = prev.userId === userId ? prev : { userId, layout: readCache(userId), serverRev: null };
+      return {
+        userId,
+        layout: remote ? mergeRemote(base.layout, remote, overlay) : base.layout,
+        serverRev: remoteRev,
+      };
     });
-    const currentValue =
-      layout.desktop[key as keyof typeof layout.desktop] ??
-      layout.mobile[key as keyof typeof layout.mobile];
-    pendingPatchRef.current = { ...pendingPatchRef.current, [key]: !currentValue };
-    hasPendingWriteRef.current = true;
-    setWriteFailed(false);
-    scheduleFlush();
-  }, [layout, scheduleFlush]);
+    // Settings have just loaded or changed: send anything that was waiting for a row.
+    if (hasPending(pendingRef.current)) scheduleFlush();
+  }, [userId, remoteRev, remoteLayout, scheduleFlush]);
 
-  const doRetry = useCallback(() => {
-    setWriteFailed(false);
-    void flushWrites();
-  }, [flushWrites]);
-
-  const doSetBothCollapsed = useCallback((collapsed: boolean) => {
-    const bothPatch: Record<string, boolean> = {
-      'left.collapsed': collapsed,
-      'right.collapsed': collapsed,
-    };
-    doPatch(bothPatch);
-  }, [doPatch]);
-
-  const doIsOpen = useCallback((key: string) => {
-    return (
-      layout.desktop[key as keyof typeof layout.desktop] ??
-      layout.mobile[key as keyof typeof layout.mobile] ??
-      false
-    );
-  }, [layout]);
-
-  // ── Reconciliation with server when settings load ──
+  // Write the cache for the current user only, and only from a settled store.
   useEffect(() => {
-    if (!userId || !supabase) return;
-
-    const fetchServerLayout = async () => {
-      try {
-        const { data } = await supabase
-          .from('user_settings')
-          .select('workspace_layout, workspace_layout_rev')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (!isMountedRef.current) return;
-
-        const serverLayout: WorkspaceLayout | null = data?.workspace_layout
-          ? typeof data.workspace_layout === 'string'
-            ? JSON.parse(data.workspace_layout)
-            : data.workspace_layout
-          : null;
-        const rev = data?.workspace_layout_rev ?? 0;
-
-        if (isMountedRef.current) {
-          setServerRev(rev);
-          if (serverLayout) {
-            // Server wins per key, unless a local write is pending.
-            setLayout((current: WorkspaceLayout) => {
-              if (hasPendingWriteRef.current) {
-                // Merge: keep pending local writes, fill gaps from server.
-                return {
-                  ...current,
-                  desktop: { ...serverLayout.desktop, ...current.desktop },
-                  mobile: { ...serverLayout.mobile, ...current.mobile },
-                };
-              }
-              return serverLayout;
-            });
-          }
-        }
-      } catch (err) {
-        logger.error('Failed to reconcile workspace layout with server.', { error: String(err), userId });
-      }
-    };
-
-    void fetchServerLayout();
-  }, [userId, supabase]);
-
-  // ── Local cache persistence ──
-  useEffect(() => {
-    if (!userId) return;
+    if (!userId || store.userId !== userId) return;
     try {
-      localStorage.setItem(LAYOUT_CACHE_KEY(userId), JSON.stringify(layout));
+      localStorage.setItem(LAYOUT_CACHE_KEY(userId), JSON.stringify(store.layout));
     } catch {
-      // Quota error → silently ignore; layout lives in memory only.
+      // Quota or unavailable storage: the layout stays in memory only.
     }
-  }, [layout, userId]);
+  }, [store, userId]);
 
-  // ── Cleanup on unmount / sign-out ──
+  // Unmount flush: runs only on true unmount, once.
   useEffect(() => {
-    isMountedRef.current = true;
+    const timer = timerRef;
+    const flushNow = flushRef;
     return () => {
-      isMountedRef.current = false;
-      if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
-      // Flush any pending writes before unmount.
-      void flushWrites();
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+      void flushNow.current();
     };
-  }, [userId, flushWrites]);
+  }, []);
 
-  return {
-    layout,
-    isWriting,
-    writeFailed,
-    isOpen: doIsOpen,
-    patch: doPatch,
-    toggle: doToggle,
-    retry: doRetry,
-    setBothCollapsed: doSetBothCollapsed,
-  };
+  // Retry queued writes when the browser comes back online.
+  useEffect(() => {
+    const onOnline = () => {
+      if (hasPending(pendingRef.current)) void flushRef.current();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
+
+  const isOpen = useCallback(
+    (key: string): boolean => {
+      const saved = current.layout[deviceClass][key];
+      if (typeof saved === 'boolean') return saved;
+      return getDefaultValue(deviceClass, heightBucket, key) ?? false;
+    },
+    [current.layout, deviceClass, heightBucket],
+  );
+
+  const patch = useCallback(
+    (input: Record<string, boolean>) => {
+      const uid = userId;
+      if (!uid) return;
+      const clean = normalizeLayoutPatch(deviceClass, input);
+      if (Object.keys(clean).length === 0) return;
+
+      if (pendingRef.current.userId !== uid) {
+        if (timerRef.current) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        pendingRef.current = { userId: uid, patches: emptyPatches() };
+        serverRevRef.current = null;
+      }
+      const queued = pendingRef.current.patches;
+      pendingRef.current = {
+        userId: uid,
+        patches: { ...queued, [deviceClass]: { ...queued[deviceClass], ...clean } },
+      };
+
+      setStore((prev) => {
+        const base = prev.userId === uid ? prev : { userId: uid, layout: readCache(uid), serverRev: null };
+        return { ...base, layout: withDevice(base.layout, deviceClass, { ...base.layout[deviceClass], ...clean }) };
+      });
+      setFailure({ userId: uid, failed: false });
+      scheduleFlush();
+    },
+    [scheduleFlush, userId, deviceClass],
+  );
+
+  const toggle = useCallback(
+    (key: string) => {
+      patch({ [key]: !isOpen(key) });
+    },
+    [isOpen, patch],
+  );
+
+  const setPanelsOpen = useCallback(
+    (open: boolean) => {
+      patch({ 'left.open': open, 'right.open': open });
+    },
+    [patch],
+  );
+
+  const retry = useCallback(() => {
+    setFailure({ userId: pendingRef.current.userId, failed: false });
+    void flushRef.current();
+  }, []);
+
+  return { isOpen, toggle, patch, setPanelsOpen, writeFailed, isWriting, retry };
 }

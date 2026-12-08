@@ -1,20 +1,48 @@
 /**
- * §3.5 First-visit defaults — deterministic, per device class and height bucket.
- * Applied only per key that has no saved value; never after the learner has
- * customized that key; never on resize after first render of a session.
+ * §3.4 / §3.5 workspace layout model.
+ *
+ * - Keys are positive: `left.open` / `right.open` (desktop only; mobile uses tabs).
+ * - Layout state is `{ v: 1, desktop: {...}, mobile: {...} }`; each device class
+ *   reads and writes only its own map.
+ * - Saved values are the only values stored. Defaults (§3.5) are merged at read
+ *   time per key and never persisted.
+ * - Unknown keys and non-boolean values are dropped on read and on write.
  */
 
-import type { WorkspaceLayout } from '../types/settings';
+import type { WorkspaceLayout, WorkspaceLayoutDevice } from '../types/settings';
 
 export type DeviceClass = 'desktop' | 'mobile';
-export type HeightBucket = 'tall' | 'short' | 'mobile' | 'veryShort';
+export type HeightBucket = 'tall' | 'short' | 'veryShort';
+
+export const LAYOUT_VERSION = 1;
+/** Maximum serialized size of the layout column payload (matches the DB check constraint). */
+export const LAYOUT_MAX_BYTES = 4096;
+
+/** Panel-level open keys. Desktop only. */
+export const LAYOUT_OPEN_KEYS: readonly string[] = ['left.open', 'right.open'];
+
+/** Section and subsection keys, valid on both device classes. */
+export const LAYOUT_SECTION_KEYS: readonly string[] = [
+  'left.performance',
+  'left.knowledgeBank',
+  'left.sessionAnalytics',
+  'left.questionMastery',
+  'left.masteryDetails',
+  'left.dailyReports',
+  'left.studyBank',
+  'left.officialMedia',
+  'right.recommendedNextStep',
+  'right.learningModes',
+  'right.questionBank',
+  'right.learningProfile',
+  'right.learningGoals',
+  'right.controls',
+];
 
 /** Panel content height thresholds (§3.5 table). */
 export const HEIGHT_BUCKET_THRESHOLDS = {
-  desktopTall: 780,
-  desktopShortMin: 560,
-  desktopShortMax: 779,
-  veryShortMax: 559,
+  tallMin: 780,
+  shortMin: 560,
 } as const;
 
 export interface LayoutDefaults {
@@ -22,20 +50,70 @@ export interface LayoutDefaults {
   right: Record<string, boolean>;
 }
 
+export function isAllowedLayoutKey(deviceClass: DeviceClass, key: string): boolean {
+  if (LAYOUT_SECTION_KEYS.includes(key)) return true;
+  return deviceClass === 'desktop' && LAYOUT_OPEN_KEYS.includes(key);
+}
+
+/** Keep only allowed keys with boolean values. Never throws. */
+export function normalizeLayoutDevice(deviceClass: DeviceClass, raw: unknown): WorkspaceLayoutDevice {
+  const out: WorkspaceLayoutDevice = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'boolean' && isAllowedLayoutKey(deviceClass, key)) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+/** Normalize a write patch for one device class (drops disallowed keys and non-booleans). */
+export function normalizeLayoutPatch(deviceClass: DeviceClass, patch: Record<string, unknown>): WorkspaceLayoutDevice {
+  return normalizeLayoutDevice(deviceClass, patch);
+}
+
+/**
+ * The one shared parser for `user_settings.workspace_layout` (D-5).
+ * Accepts a parsed object or its JSON text. Returns a validated layout or null.
+ * Never throws.
+ */
+export function parseWorkspaceLayout(raw: unknown): WorkspaceLayout | null {
+  try {
+    let value: unknown = raw;
+    if (typeof raw === 'string') {
+      if (raw.length === 0 || raw.length > LAYOUT_MAX_BYTES) return null;
+      value = JSON.parse(raw);
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const obj = value as Record<string, unknown>;
+    if (obj.v !== LAYOUT_VERSION) return null;
+    return {
+      v: LAYOUT_VERSION,
+      desktop: normalizeLayoutDevice('desktop', obj.desktop),
+      mobile: normalizeLayoutDevice('mobile', obj.mobile),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Serialized byte length of a layout (UTF-8). */
+export function layoutByteLength(layout: WorkspaceLayout): number {
+  return new TextEncoder().encode(JSON.stringify(layout)).length;
+}
+
 /**
  * Pure function: returns the §3.5 default layout for a device class × height bucket.
- * No DOM access — fully unit-testable.
+ * Desktop panels default to open. Mobile has no open keys.
+ * Very short desktop (< 560px) closes Performance and Recommended Next Step.
  */
-export function computeDefaultLayout(
-  deviceClass: DeviceClass,
-  heightBucket: HeightBucket,
-): LayoutDefaults {
-  const left: Record<string, boolean> = { 'left.collapsed': false };
-  const right: Record<string, boolean> = { 'right.collapsed': false };
+export function computeDefaultLayout(deviceClass: DeviceClass, heightBucket: HeightBucket): LayoutDefaults {
+  const left: Record<string, boolean> = {};
+  const right: Record<string, boolean> = {};
 
   if (deviceClass === 'mobile') {
     // Mobile (any height): Performance only; Knowledge Bank closed; all subsections closed.
-    left['left.performance'] = true;
+    left['left.performance'] = heightBucket !== 'veryShort';
     left['left.knowledgeBank'] = false;
     left['left.sessionAnalytics'] = false;
     left['left.questionMastery'] = false;
@@ -44,26 +122,21 @@ export function computeDefaultLayout(
     left['left.studyBank'] = false;
     left['left.officialMedia'] = false;
 
-    right['right.recommendedNextStep'] = true;
+    right['right.recommendedNextStep'] = heightBucket !== 'veryShort';
     right['right.learningModes'] = false;
     right['right.questionBank'] = false;
     right['right.learningProfile'] = false;
     right['right.learningGoals'] = false;
     right['right.controls'] = false;
 
-    if (heightBucket === 'veryShort') {
-      left['left.performance'] = false;
-      right['right.recommendedNextStep'] = false;
-    }
     return { left, right };
   }
 
-  // Desktop
-  const isTall = heightBucket === 'tall';
+  left['left.open'] = true;
+  right['right.open'] = true;
 
-  if (isTall) {
-    // Desktop tall ≥ 780px: Performance, Knowledge Bank, Session Analytics, Question Mastery summary open;
-    // Mastery details, Daily Reports, Study Bank, Media closed.
+  if (heightBucket === 'tall') {
+    // Desktop tall ≥ 780px.
     left['left.performance'] = true;
     left['left.knowledgeBank'] = true;
     left['left.sessionAnalytics'] = true;
@@ -79,43 +152,50 @@ export function computeDefaultLayout(
     right['right.learningProfile'] = false;
     right['right.learningGoals'] = false;
     right['right.controls'] = false;
-  } else {
-    // Desktop short 560–779px: Performance, Knowledge Bank; all subsections closed.
-    left['left.performance'] = true;
-    left['left.knowledgeBank'] = true;
-    left['left.sessionAnalytics'] = false;
-    left['left.questionMastery'] = false;
-    left['left.masteryDetails'] = false;
-    left['left.dailyReports'] = false;
-    left['left.studyBank'] = false;
-    left['left.officialMedia'] = false;
-
-    right['right.recommendedNextStep'] = true;
-    right['right.learningModes'] = true;
-    right['right.questionBank'] = false;
-    right['right.learningProfile'] = false;
-    right['right.learningGoals'] = false;
-    right['right.controls'] = false;
+    return { left, right };
   }
+
+  // Desktop short 560–779px, and very short (< 560px) with the two tall-only rows closed.
+  const isVeryShort = heightBucket === 'veryShort';
+  left['left.performance'] = !isVeryShort;
+  left['left.knowledgeBank'] = true;
+  left['left.sessionAnalytics'] = false;
+  left['left.questionMastery'] = false;
+  left['left.masteryDetails'] = false;
+  left['left.dailyReports'] = false;
+  left['left.studyBank'] = false;
+  left['left.officialMedia'] = false;
+
+  right['right.recommendedNextStep'] = !isVeryShort;
+  right['right.learningModes'] = true;
+  right['right.questionBank'] = false;
+  right['right.learningProfile'] = false;
+  right['right.learningGoals'] = false;
+  right['right.controls'] = false;
 
   return { left, right };
 }
 
-/** Read the panel content height bucket once (viewport content height minus app header). */
-export function readHeightBucket(): HeightBucket {
-  if (typeof window === 'undefined') return 'short';
-  const panelHeight = window.visualViewport?.height ?? window.innerHeight;
-  if (panelHeight < HEIGHT_BUCKET_THRESHOLDS.veryShortMax) return 'veryShort';
-  if (panelHeight >= HEIGHT_BUCKET_THRESHOLDS.desktopTall) return 'tall';
-  if (panelHeight >= HEIGHT_BUCKET_THRESHOLDS.desktopShortMin) return 'short';
-  return 'mobile';
+/** Default value for one key on one device class, or undefined when the key has none. */
+export function getDefaultValue(
+  deviceClass: DeviceClass,
+  heightBucket: HeightBucket,
+  key: string,
+): boolean | undefined {
+  const defaults = computeDefaultLayout(deviceClass, heightBucket);
+  const map = key.startsWith('left.') ? defaults.left : defaults.right;
+  return map[key];
 }
 
-/** Convert LayoutDefaults to WorkspaceLayout shape (v=1, desktop/mobile maps). */
-export function layoutDefaultsToWorkspace(defaults: LayoutDefaults): WorkspaceLayout {
-  return {
-    v: 1,
-    desktop: { ...defaults.left },
-    mobile: { ...defaults.right },
-  };
+/** Map a viewport content height to a bucket (pure; no DOM access). */
+export function heightBucketForHeight(height: number): HeightBucket {
+  if (height >= HEIGHT_BUCKET_THRESHOLDS.tallMin) return 'tall';
+  if (height >= HEIGHT_BUCKET_THRESHOLDS.shortMin) return 'short';
+  return 'veryShort';
+}
+
+/** Read the height bucket once. Callers must keep the result for the whole mount. */
+export function readHeightBucket(): HeightBucket {
+  if (typeof window === 'undefined') return 'short';
+  return heightBucketForHeight(window.visualViewport?.height ?? window.innerHeight);
 }

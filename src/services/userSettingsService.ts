@@ -12,6 +12,32 @@ import {
 } from '../types/settings';
 import { logger } from '../logger';
 import { normalizeTheme } from '../utils/theme';
+import {
+  LAYOUT_MAX_BYTES,
+  LAYOUT_VERSION,
+  layoutByteLength,
+  normalizeLayoutPatch,
+  parseWorkspaceLayout,
+  type DeviceClass,
+} from '../utils/layout';
+
+/** Maximum CAS attempts after the first (§3.4: retry up to 3 times). */
+const LAYOUT_MAX_RETRIES = 3;
+
+/**
+ * Outcome of one workspace_layout write.
+ * - ok: the row was updated (CAS matched); `rev` is the new server revision.
+ * - missing: no user_settings row yet; the write is deferred (never inserted here).
+ * - too_large: the merged payload exceeds LAYOUT_MAX_BYTES; rejected before any request.
+ * - failed: read/write error, or every CAS attempt conflicted.
+ * - noop: the patch had no allowed keys for this device class.
+ */
+export type WorkspaceLayoutWriteResult =
+  | { kind: 'ok'; layout: WorkspaceLayout; rev: number }
+  | { kind: 'missing' }
+  | { kind: 'too_large' }
+  | { kind: 'failed' }
+  | { kind: 'noop' };
 
 /**
  * Shape of a row in the `user_settings` Supabase table.
@@ -51,7 +77,8 @@ export interface UserSettingsRow {
   age_residency_exception?: AgeResidencyException | null;
   learning_profile_updated_at?: string | null;
   learning_profile_version?: number | null;
-  workspace_layout?: string | null;
+  /** jsonb: arrives as an object (or text); always parsed by parseWorkspaceLayout. */
+  workspace_layout?: unknown;
   workspace_layout_rev?: number | null;
   updated_at: string;
 }
@@ -93,7 +120,7 @@ export function userSettingsRowToSettings(row: UserSettingsRow): Partial<UserSet
     age_residency_exception: row.age_residency_exception ?? null,
     learning_profile_updated_at: row.learning_profile_updated_at ?? null,
     learning_profile_version: row.learning_profile_version ?? null,
-    workspace_layout: row.workspace_layout ? JSON.parse(row.workspace_layout) : null,
+    workspace_layout: parseWorkspaceLayout(row.workspace_layout),
     workspace_layout_rev: row.workspace_layout_rev ?? null,
   };
 }
@@ -214,79 +241,80 @@ export class UserSettingsService {
   }
 
   /**
-   * Compare-and-swap patch for workspace_layout (§3.4).
+   * Compare-and-swap patch for workspace_layout (§3.4), for one device class.
    *
-   * Per-key merge: two devices changing different sections never lose each
-   * other's change. On conflict (0 rows updated), refetches the row,
-   * re-applies this device's pending keys on top (last-writer-wins per key),
-   * retries up to 3 times, then keeps the local value.
+   * Each attempt reads the row, merges the patch into `layout[deviceClass]` only,
+   * and updates with `where workspace_layout_rev = <rev just read>`. A write that
+   * matches 0 rows is a conflict: re-read, re-merge per key, retry (at most
+   * LAYOUT_MAX_RETRIES times). A missing row is deferred, never inserted, because
+   * the settings row owns other defaults. Never throws.
    *
-   * @returns the merged layout on success, null on failure.
+   * @param seenRev the revision the caller last saw; used for diagnostics only,
+   *   since every attempt merges against a fresh read.
    */
   static async patchWorkspaceLayout(
     supabase: SupabaseClient,
     userId: string,
-    patch: Record<string, boolean>,
+    deviceClass: DeviceClass,
+    patch: Record<string, unknown>,
     seenRev: number,
-  ): Promise<WorkspaceLayout | null> {
-    const MAX_RETRIES = 3;
-    let retries = 0;
-    let currentRev = seenRev;
+  ): Promise<WorkspaceLayoutWriteResult> {
+    const clean = normalizeLayoutPatch(deviceClass, patch);
+    if (Object.keys(clean).length === 0) return { kind: 'noop' };
 
-    while (retries <= MAX_RETRIES) {
+    const patchOnly: WorkspaceLayout = { v: LAYOUT_VERSION, desktop: {}, mobile: {} };
+    patchOnly[deviceClass] = clean;
+    if (layoutByteLength(patchOnly) > LAYOUT_MAX_BYTES) return { kind: 'too_large' };
+
+    for (let attempt = 0; attempt <= LAYOUT_MAX_RETRIES; attempt += 1) {
       try {
-        // Read the current layout to merge per-key.
-        const { data: row } = await supabase
+        const { data: row, error: readError } = await supabase
           .from('user_settings')
           .select('workspace_layout, workspace_layout_rev')
           .eq('user_id', userId)
           .maybeSingle();
 
-        const existing: WorkspaceLayout = row?.workspace_layout
-          ? (typeof row.workspace_layout === 'string'
-            ? JSON.parse(row.workspace_layout)
-            : row.workspace_layout)
-          : { v: 1, desktop: {}, mobile: {} };
-        const existingRev = row?.workspace_layout_rev ?? 0;
+        if (readError) {
+          logger.error('Failed to read workspace_layout before patch.', { error: readError.message, userId });
+          return { kind: 'failed' };
+        }
+        if (!row) return { kind: 'missing' };
 
-        // Only proceed if the revision matches what we last saw.
-        if (existingRev !== currentRev) {
-          currentRev = existingRev;
-          retries += 1;
-          if (retries > MAX_RETRIES) return null;
-          continue;
+        const rev = typeof row.workspace_layout_rev === 'number' ? row.workspace_layout_rev : 0;
+        if (rev !== seenRev) {
+          logger.debug('workspace_layout changed on the server since this device last saw it.', { userId, seenRev, rev });
         }
 
-        // Determine which device class this patch targets.
-        // The caller is responsible for passing the right device-class keys.
+        const existing = parseWorkspaceLayout(row.workspace_layout) ?? { v: LAYOUT_VERSION, desktop: {}, mobile: {} };
         const merged: WorkspaceLayout = {
-          ...existing,
-          desktop: { ...existing.desktop, ...patch },
-          mobile: { ...existing.mobile, ...patch },
+          v: LAYOUT_VERSION,
+          desktop: deviceClass === 'desktop' ? { ...existing.desktop, ...clean } : existing.desktop,
+          mobile: deviceClass === 'mobile' ? { ...existing.mobile, ...clean } : existing.mobile,
         };
+        if (layoutByteLength(merged) > LAYOUT_MAX_BYTES) return { kind: 'too_large' };
 
-        const { error } = await supabase
+        const { data: updated, error: writeError } = await supabase
           .from('user_settings')
-          .update({
-            workspace_layout: merged,
-            workspace_layout_rev: existingRev + 1,
-          })
+          .update({ workspace_layout: merged, workspace_layout_rev: rev + 1 })
           .eq('user_id', userId)
-          .eq('workspace_layout_rev', currentRev);
+          .eq('workspace_layout_rev', rev)
+          .select('workspace_layout_rev');
 
-        if (error) {
-          logger.error('Failed to patch workspace_layout.', { error: error.message, userId });
-          return null;
+        if (writeError) {
+          logger.error('Failed to patch workspace_layout.', { error: writeError.message, userId });
+          return { kind: 'failed' };
         }
-
-        return merged;
+        if (Array.isArray(updated) && updated.length > 0) {
+          const newRev = typeof updated[0].workspace_layout_rev === 'number' ? updated[0].workspace_layout_rev : rev + 1;
+          return { kind: 'ok', layout: merged, rev: newRev };
+        }
+        // 0 rows: another device wrote first. Loop to re-read and re-merge.
       } catch (err) {
         logger.error('Exception patching workspace_layout.', { error: String(err), userId });
-        retries += 1;
-        if (retries > MAX_RETRIES) return null;
+        return { kind: 'failed' };
       }
     }
-    return null;
+    return { kind: 'failed' };
   }
 
   /**

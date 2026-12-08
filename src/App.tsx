@@ -889,26 +889,27 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // ── Panel layout state (§3.4): persisted per device class, synced via user_settings ──
   const deviceClass: DeviceClass = isDesktop ? 'desktop' : 'mobile';
   // Read the height bucket once per mount; saved keys always win over defaults.
-  const heightBucket: HeightBucket = readHeightBucket();
+  const [heightBucket] = useState<HeightBucket>(() => readHeightBucket());
   const supabase = user?.id ? getSupabaseClient() : null;
   const {
-    layout,
     isOpen,
     toggle: toggleLayout,
-    setBothCollapsed,
+    setPanelsOpen,
   } = useWorkspaceLayout({
     userId: user?.id ?? null,
     deviceClass,
     heightBucket,
     supabase: user?.id ? supabase : null,
+    remoteLayout: userSettings.workspace_layout,
+    remoteRev: userSettings.workspace_layout_rev,
   });
 
-  const leftCollapsed = layout.desktop['left.collapsed'] ?? layout.mobile['left.collapsed'] ?? false;
-  const rightCollapsed = layout.desktop['right.collapsed'] ?? layout.mobile['right.collapsed'] ?? false;
-
-  const isFocusMode = leftCollapsed && rightCollapsed;
+  // Focus mode is the state where both desktop panels are closed (positive keys).
+  const leftOpen = isOpen('left.open');
+  const rightOpen = isOpen('right.open');
+  const isFocusMode = !leftOpen && !rightOpen;
   const toggleFocusMode = () => {
-    setBothCollapsed(!isFocusMode);
+    setPanelsOpen(isFocusMode);
   };
 
   const displayUser: DisplayUser = {
@@ -1233,8 +1234,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* LEFT PANEL */}
         <LeftPanel
-          isCollapsed={!isOpen('left.collapsed')}
-          onToggleCollapse={() => toggleLayout('left.collapsed')}
+          isCollapsed={!isOpen('left.open')}
+          onToggleCollapse={() => toggleLayout('left.open')}
           liveStats={manager.liveStats}
           conversationLength={manager.conversationHistory.length}
           userId={user?.id}
@@ -1297,8 +1298,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
 
         {/* RIGHT PANEL */}
         <RightPanel
-          isCollapsed={!isOpen('right.collapsed')}
-          onToggleCollapse={() => toggleLayout('right.collapsed')}
+          isCollapsed={!isOpen('right.open')}
+          onToggleCollapse={() => toggleLayout('right.open')}
           simulationMode={simulationMode}
           onSimulationModeChange={handleSimulationModeChange}
           hasUnfinishedStandardInterview={manager.hasUnfinishedStandardInterview}
