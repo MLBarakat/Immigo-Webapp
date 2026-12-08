@@ -294,7 +294,7 @@
       "dailyTitle": "ملخصك اليومي",
       "degraded": "استنادًا إلى بيانات محدودة.",
       "coverage": "اطّلعت على {{seen}} من {{poolSize}} من أسئلة المواطنة",
-      "weeklyProgress": "أجبت عن {{answered}} من أصل {{target}} إجابة مُقيّمة هذا الأسبوع",
+      "weeklyProgress": "أجبت عن {{answered}} من {{target}} إجابات هذا الأسبوع",
       "applyFailed": "تعذّر بدء هذا النشاط. حاول مرة أخرى.",
       "continue": "متابعة",
       "startStandard": "بدء مقابلة قياسية",

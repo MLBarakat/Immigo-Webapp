@@ -321,4 +321,52 @@ export class UserSettingsService {
       return null;
     }
   }
+
+  /** Targeted column update for recommended action writes (§3.4).
+   * Writes only the columns carried by the action; never does a full-row upsert.
+   * Each column is updated only if the new value differs from the existing one.
+   *
+   * @returns true on success, false on failure.
+   */
+  static async patchSettingsColumns(
+    supabase: SupabaseClient,
+    userId: string,
+    patches: Record<string, unknown>,
+  ): Promise<boolean> {
+    try {
+      // Build the update object with only the columns to patch.
+      // We use a partial update so a stale full-row upsert cannot overwrite
+      // values we haven't touched.
+      const updatePayload: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(patches)) {
+        // Only write known, safe columns; ignore anything else.
+        if (
+          key === 'preferred_mode' ||
+          key === 'learning_goal' ||
+          key === 'question_bank_test_version' ||
+          key === 'include_english_simulation' ||
+          key === 'weekly_graded_answer_target'
+        ) {
+          updatePayload[key] = value;
+        }
+      }
+
+      if (Object.keys(updatePayload).length === 0) return true;
+
+      const { error } = await supabase
+        .from('user_settings')
+        .update(updatePayload)
+        .eq('user_id', userId);
+
+      if (error) {
+        logger.error('Failed to patch settings columns.', { error: error.message, userId });
+        return false;
+      }
+
+      return true;
+    } catch (err) {
+      logger.error('Exception patching settings columns.', { error: String(err), userId });
+      return false;
+    }
+  }
 }

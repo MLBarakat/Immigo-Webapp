@@ -294,7 +294,7 @@
       "dailyTitle": "Votre point quotidien",
       "degraded": "Basé sur des données limitées.",
       "coverage": "{{seen}} questions de civisme vues sur {{poolSize}}",
-      "weeklyProgress": "{{answered}} réponses évaluées sur {{target}} cette semaine",
+      "weeklyProgress": "{{answered}} réponses cette semaine",
       "applyFailed": "Impossible de lancer cette activité. Réessayez.",
       "continue": "Continuer",
       "startStandard": "Commencer un entretien standard",

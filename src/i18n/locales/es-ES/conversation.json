@@ -294,7 +294,7 @@
       "dailyTitle": "Tu resumen diario",
       "degraded": "Basado en datos limitados.",
       "coverage": "{{seen}} de {{poolSize}} preguntas de civismo vistas",
-      "weeklyProgress": "{{answered}} de {{target}} respuestas calificadas esta semana",
+      "weeklyProgress": "{{answered}} de {{target}} respuestas esta semana",
       "applyFailed": "No pudimos iniciar esa actividad. Inténtalo de nuevo.",
       "continue": "Continuar",
       "startStandard": "Iniciar una entrevista estándar",
