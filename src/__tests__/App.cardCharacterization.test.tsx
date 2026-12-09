@@ -21,6 +21,20 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('aws-amplify', () => ({ Amplify: { configure: vi.fn() } }));
+vi.mock('../supabaseClient', () => ({
+  getSupabaseClient: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: null, error: null }),
+        }),
+      }),
+    }),
+  }),
+}));
+vi.mock('../services/liveProgressService', () => ({
+  fetchProgressReports: vi.fn().mockResolvedValue({ reports: [], nextCursor: null }),
+}));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: mocks.translate,

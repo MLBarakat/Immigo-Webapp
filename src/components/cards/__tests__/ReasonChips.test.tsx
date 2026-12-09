@@ -1,4 +1,4 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ReasonChips } from '../ReasonChips';
 
@@ -12,9 +12,9 @@ describe('ReasonChips', () => {
       { code: 'PROFILE_NEW_TO_CIVICS', params: {} },
       { code: 'GOAL_ENGLISH', params: {} },
     ];
-    render(<ReasonChips reasons={reasons} />);
+    const { container } = render(<ReasonChips reasons={reasons} />);
 
-    const chips = screen.getAllByRole('button');
+    const chips = Array.from(container.querySelectorAll('button'));
     expect(chips.length).toBe(2);
     expect(chips[0].textContent).toContain("You told us civics is new for you.");
     expect(chips[1].textContent).toContain("Your goal is to practice English.");
@@ -25,16 +25,16 @@ describe('ReasonChips', () => {
       { code: 'PROFILE_NEW_TO_CIVICS', params: {} },
       { code: 'NONEXISTENT_REASON_CODE', params: {} },
     ];
-    render(<ReasonChips reasons={reasons} />);
+    const { container } = render(<ReasonChips reasons={reasons} />);
 
-    const chips = screen.getAllByRole('button');
+    const chips = Array.from(container.querySelectorAll('button'));
     expect(chips.length).toBe(1);
     expect(chips[0].textContent).toContain("You told us civics is new for you.");
   });
 
   it('renders nothing when there are no reasons', () => {
-    render(<ReasonChips reasons={[]} />);
+    const { container } = render(<ReasonChips reasons={[]} />);
 
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(container.querySelectorAll('button')).toHaveLength(0);
   });
 });
