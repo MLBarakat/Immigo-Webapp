@@ -22,6 +22,7 @@
 | 20261129002717 | evidence_capture |
 | 20261129012051 | recommendation_history |
 | 20261130220000 | drop_question_mastery |
+| 20261207000000 | workspace_layout |
 
 ## Tables
 
@@ -519,6 +520,8 @@ Row level security: **enabled**
 | `age_residency_exception` | `text` | yes |  |
 | `learning_profile_updated_at` | `timestamp with time zone` | yes |  |
 | `learning_profile_version` | `smallint` | yes |  |
+| `workspace_layout` | `jsonb` | yes |  |
+| `workspace_layout_rev` | `integer` | no | `0` |
 
 Policies:
 
