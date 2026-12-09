@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmiGO — Progress section mockup</title>
+<style>
+  :root{
+    --bg:#F3F5FA; --section:#E6F0FF; --sub:#FFFFFF; --well:#F6F8FC; --line:#E2E8F0;
+    --ink:#10213F; --ink2:#4B5670; --ink3:#7A8499;
+    --blue:#2563EB; --blue-ink:#003BAF; --cyan:#0891B2; --red:#E11D48; --none:#CBD5E1;
+    --chip:#EEF4FF; --focus:#2563EB;
+  }
+  .dark{
+    --bg:#0F172A; --section:#13233F; --sub:#1F2937; --well:#273244; --line:#334155;
+    --ink:#F1F5F9; --ink2:#C4CCD8; --ink3:#94A0B4;
+    --blue:#3B82F6; --blue-ink:#93B4FF; --cyan:#0AA6B8; --red:#F43F5E; --none:#4B5563;
+    --chip:#1E3A66; --focus:#93B4FF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+  .toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;background:#0B1B3A;color:#fff;font-size:13px}
+  .toolbar b{margin-inline-end:4px}
+  .seg{display:inline-flex;border:1px solid #3A4E78;border-radius:8px;overflow:hidden}
+  .seg button{background:transparent;color:#D6E0F5;border:0;padding:6px 10px;font:inherit;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:#2563EB;color:#fff}
+  .stage{display:flex;justify-content:center;padding:24px 12px 60px}
+  .frame{width:340px;transition:width .2s}
+  .frame.mobile{width:390px;border:10px solid #111827;border-radius:34px;overflow:hidden;background:var(--bg);}
+  .note{max-width:760px;margin:0 auto;padding:0 16px 40px;color:var(--ink2);font-size:13px;line-height:1.55}
+
+  /* Panel */
+  .panel{background:var(--sub);border-inline-end:1px solid var(--line);min-height:100%;}
+  .frame.mobile .panel{border:0}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}
+  .panel-body{padding:12px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+  .section{background:var(--section);border-radius:16px;padding:10px;}
+  .sec-head,.sub-head{display:flex;align-items:center;gap:8px;min-height:40px;}
+  .sec-head .t{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+  .sub{background:var(--sub);border-radius:12px;border:1px solid var(--line);padding:8px 10px;margin-top:8px}
+  .sub-head .t{font-size:13px;font-weight:650;color:var(--ink)}
+  .sub-head .chev,.sec-head .chev{margin-inline-start:auto;color:var(--ink3);font-size:12px}
+  .ico{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--chip);color:var(--blue-ink);font-size:12px;flex:none}
+  .help{width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--ink3);font-weight:700;cursor:pointer}
+  .collapsed .t{color:var(--ink2)}
+
+  /* Progress internals */
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}
+  .chipk{background:var(--well);border:0;border-radius:10px;padding:8px 6px;text-align:start;cursor:pointer;color:var(--ink);font:inherit}
+  .chipk:hover,.chipk:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+  .chipk .v{font-size:17px;font-weight:750;line-height:1.1}
+  .chipk .l{font-size:10.5px;color:var(--ink2);margin-top:2px;line-height:1.25}
+  .delta{font-size:10.5px;font-weight:650;color:var(--blue-ink)}
+  .block{border-top:1px solid var(--line);padding:12px 2px}
+  .block:first-of-type{border-top:0}
+  .bh{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+  .bh .lnk{white-space:nowrap;margin-inline-start:auto;text-transform:none;letter-spacing:0;font-weight:600;color:var(--blue-ink);font-size:11.5px;background:none;border:0;cursor:pointer;padding:4px}
+  .headline{font-size:15px;font-weight:700;margin:6px 0 2px;line-height:1.3}
+  .sub-line{font-size:12px;color:var(--ink2);line-height:1.4}
+  .well{background:var(--well);border-radius:10px;padding:8px;margin-top:8px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .tag{font-size:11.5px;background:var(--well);border-radius:999px;padding:4px 9px;color:var(--ink)}
+  .tag b{font-weight:700}
+  .badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--blue-ink);vertical-align:middle;margin-inline-start:6px;text-transform:none;letter-spacing:0}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:650;font-size:12.5px;padding:8px 12px;cursor:pointer;min-height:36px}
+  .btn.ghost{background:transparent;color:var(--blue-ink);border:1px solid var(--line)}
+  .row{display:flex;align-items:center;gap:10px}
+  .big{font-size:26px;font-weight:800;line-height:1}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:6px;font-size:11px;color:var(--ink2)}
+  .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+  .foot{font-size:10.5px;color:var(--ink3);margin-top:6px}
+  .dots{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:8px}
+  .dot{aspect-ratio:1;border-radius:50%;background:var(--none);opacity:.55}
+  .dot.on{background:var(--blue);opacity:1}
+  .dot.today{outline:2px solid var(--ink);outline-offset:1px}
+  .unlock{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
+  .unlock i{display:block;height:100%;background:var(--blue);border-radius:3px}
+  details.tbl summary{font-size:11px;color:var(--blue-ink);cursor:pointer;margin-top:6px;list-style:none}
+  details.tbl summary::-webkit-details-marker{display:none}
+  table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+  th,td{text-align:start;padding:3px 4px;border-bottom:1px solid var(--line);color:var(--ink2)}
+  th{color:var(--ink);font-weight:650}
+  .report-link{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;padding:10px;border-radius:10px;background:var(--chip);color:var(--blue-ink);font-weight:650;font-size:12.5px;border:0;width:100%;cursor:pointer}
+  .tip{position:fixed;pointer-events:none;background:#0B1B3A;color:#fff;font-size:11.5px;padding:6px 8px;border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .1s;z-index:9;max-width:220px;line-height:1.35}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--sub)}
+  .tabs div{padding:12px 0;text-align:center;font-size:12.5px;font-weight:650;color:var(--ink2)}
+  .tabs div.on{color:var(--blue-ink);background:var(--chip)}
+  .mobile-only{display:none}
+  .frame.mobile .mobile-only{display:grid}
+  .frame.mobile .panel-scroll{height:720px;overflow:auto}
+  svg text{font-family:inherit}
+</style>
+</head>
+<body>
+<div class="toolbar" role="toolbar" aria-label="Mockup controls">
+  <span><b>Learner:</b>
+    <span class="seg" id="segState">
+      <button data-v="active" aria-pressed="true">Week 4 (active)</button>
+      <button data-v="early" aria-pressed="false">Week 1</button>
+      <button data-v="new" aria-pressed="false">New learner</button>
+    </span></span>
+  <span><b>Screen:</b>
+    <span class="seg" id="segScreen">
+      <button data-v="desktop" aria-pressed="true">Desktop panel</button>
+      <button data-v="mobile" aria-pressed="false">Mobile</button>
+    </span></span>
+  <span><b>Theme:</b>
+    <span class="seg" id="segTheme">
+      <button data-v="light" aria-pressed="true">Light</button>
+      <button data-v="dark" aria-pressed="false">Dark</button>
+    </span></span>
+</div>
+
+<div class="stage">
+  <div class="frame" id="frame">
+    <div class="panel">
+      <div class="panel-head"><span>Library</span><span style="color:var(--ink3)">⟨</span></div>
+      <div class="panel-scroll">
+      <div class="panel-body">
+        <div class="section">
+          <div class="sec-head"><span class="ico">▥</span><span class="t">Performance &amp; Reports</span><button class="help" aria-label="About Performance and Reports">?</button><span class="chev">▲</span></div>
+
+          <div class="sub collapsed"><div class="sub-head"><span class="ico">◷</span><span class="t">Today's Analysis</span><span class="chev">▼</span></div></div>
+
+          <div class="sub" id="progress">
+            <div class="sub-head"><span class="ico">↗</span><span class="t">Progress</span><button class="help" aria-label="About Progress" data-tip="Your progress over weeks: simulations, reviews, your Weekly Learning Goal, how your question bank is moving, first-try answers and activity.">?</button><span class="chev">▲</span></div>
+            <div id="progressBody"></div>
+          </div>
+
+          <div class="sub collapsed"><div class="sub-head"><span class="ico">≡</span><span class="t">Question Bank Coverage</span><span class="chev">▼</span></div></div>
+          <div class="sub collapsed"><div class="sub-head"><span class="ico">▦</span><span class="t">Daily Progress Reports</span><span class="chev">▼</span></div></div>
+        </div>
+        <div class="section collapsed"><div class="sec-head"><span class="ico">⌂</span><span class="t">USCIS Knowledge Bank</span><button class="help" aria-label="About USCIS Knowledge Bank">?</button><span class="chev">▼</span></div></div>
+      </div>
+      </div>
+      <div class="tabs mobile-only"><div class="on">Library</div><div>Interview</div><div>Controls</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <b>Mockup only.</b> All numbers are invented examples. Icons are placeholders for the registry icons. Colours: the four question statuses use one validated set per theme (checked with the colour-vision validator in light and dark). Every chart has a hover tooltip and a “Show as table” view; pass/fail is shown with ✓/✗ and a label, never colour alone. Arabic mirrors the layout and the time axes (not shown here).
+</div>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+const DATA = {
+  active: {
+    sims: [ {d:'Nov 14',s:5,a:10}, {d:'Nov 21',s:7,a:10}, {d:'Nov 28',s:6,a:10}, {d:'Dec 3',s:8,a:10}, {d:'Dec 8',s:9,a:10} ],
+    passMark: 6, missed: [['Geography',4,9],['Rights & Responsibilities',3,8]],
+    due: 9, again: 3, next7: [9,4,2,0,3,1,2], days:['Today','Thu','Fri','Sat','Sun','Mon','Tue'],
+    goal: {done:42,target:60,daysLeft:4, weeks:[45,60,33,42]},
+    journey: [ // weeks: not started, learning, strong, review again
+      [118,8,2,0],[96,22,9,1],[80,27,19,2],[70,28,26,4],[67,25,34,2]
+    ], journeyLabels:['Nov 10','Nov 17','Nov 24','Dec 1','Dec 8'],
+    firstTry: {n:34, ok:21, weeks:[[22,13],[31,19],[34,21]], wlabels:['Nov 24','Dec 1','Dec 8']},
+    active14: [1,1,0,1,1,1,0,0,1,1,1,0,1,1]
+  },
+  early: {
+    sims: [ {d:'Dec 7',s:5,a:10} ], passMark: 6, missed: [],
+    due: 2, again: 0, next7: [2,3,1,0,4,0,2], days:['Today','Thu','Fri','Sat','Sun','Mon','Tue'],
+    goal: {done:18,target:40,daysLeft:4, weeks:[18]},
+    journey: [[128,0,0,0],[106,17,5,0]], journeyLabels:['Dec 1','Dec 8'],
+    firstTry: {n:14, ok:8, weeks:[[14,8]], wlabels:['Dec 8']},
+    active14: [0,0,0,0,0,0,0,0,0,1,1,0,1,1]
+  },
+  new: {
+    sims: [], passMark: 6, missed: [], due: 0, again: 0, next7:[0,0,0,0,0,0,0], days:['Today','Thu','Fri','Sat','Sun','Mon','Tue'],
+    goal: {done:0,target:40,daysLeft:6, weeks:[0]},
+    journey: [], journeyLabels:[], firstTry:{n:0,ok:0,weeks:[],wlabels:[]},
+    active14: [0,0,0,0,0,0,0,0,0,0,0,0,0,1]
+  }
+};
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let state = 'active';
+
+function simsBlock(d){
+  if (!d.sims.length) return `
+    <div class="block" id="b-sims">
+      <div class="bh">🎯 Interview Simulations</div>
+      <div class="headline">No simulation yet</div>
+      <div class="sub-line">A simulation asks questions like the real interview and stops at the pass or fail mark. Your results will appear here.</div>
+      <div style="margin-top:10px"><button class="btn">▶ Start Interview Simulation</button></div>
+    </div>`;
+  const passed = d.sims.filter(x => x.s >= d.passMark).length;
+  const last = d.sims[d.sims.length-1];
+  const W=280,H=104,pad=10,top=16,bw=28;
+  const slots=5, gap=(W-pad-46-bw*slots)/(slots-1);
+  const y = v => top + (H-top-pad) * (1 - v/10);
+  let bars='';
+  for(let i=0;i<slots;i++){
+    const x = pad + i*(bw+gap);
+    const s = d.sims[i];
+    if(!s){ bars += `<rect x="${x}" y="${y(10)}" width="${bw}" height="${y(0)-y(10)}" rx="4" fill="none" stroke="${css('--line')}" stroke-dasharray="3 3"/>`; continue;}
+    const ok = s.s >= d.passMark;
+    const h = y(0)-y(s.s);
+    bars += `<g data-tip="${esc(s.d)}: ${s.s} of ${s.a} correct · ${ok?'Passed ✓':'Not passed ✗'}" tabindex="0">
+      <rect x="${x-4}" y="${top}" width="${bw+8}" height="${H-top}" fill="transparent"/>
+      <path d="M${x},${y(0)} v${-(h-4)} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${h-4} z" fill="${ok?css('--blue'):css('--red')}"/>
+      <text x="${x+bw/2}" y="${y(s.s)-4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${css('--ink')}">${s.s}${ok?' ✓':' ✗'}</text>
+      <text x="${x+bw/2}" y="${H-2}" text-anchor="middle" font-size="9.5" fill="${css('--ink3')}">${esc(s.d)}</text></g>`;
+  }
+  const py = y(d.passMark);
+  const svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Last ${d.sims.length} simulation scores against the pass mark of ${d.passMark}">
+     <line x1="${pad-6}" x2="${W-4}" y1="${py}" y2="${py}" stroke="${css('--ink2')}" stroke-dasharray="4 3" stroke-width="1"/>
+     <rect x="${W-40}" y="${py-7}" width="38" height="14" rx="7" fill="${css('--well')}" stroke="${css('--ink3')}" stroke-width=".8"/>
+     <text x="${W-21}" y="${py+3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${css('--ink2')}">pass ${d.passMark}</text>
+     ${bars}</svg>`;
+  const headline = d.sims.length >= 2
+    ? `You passed ${passed} of your last ${d.sims.length}`
+    : (last.s >= d.passMark ? 'You passed your first simulation' : 'First simulation done');
+  const subline = `Last: ${last.s} of ${last.a} correct · pass mark ${d.passMark} · ${last.d}`;
+  const missed = d.missed.length
+    ? `<div class="sub-line" style="margin-top:8px">Most missed in simulations</div><div class="tags">${d.missed.map(m=>`<span class="tag"><b>${esc(m[0])}</b> · ${m[1]} of ${m[2]}</span>`).join('')}</div>`
+    : `<div class="foot">“Most missed” appears after 2 simulations.</div>`;
+  return `
+  <div class="block" id="b-sims">
+    <div class="bh">🎯 Interview Simulations <button class="lnk">Start ▶</button></div>
+    <div class="headline">${headline}</div>
+    <div class="sub-line">${subline}</div>
+    <div class="well">${svg}</div>
+    ${missed}
+    <details class="tbl"><summary>Show as table</summary><table><tr><th>Date</th><th>Correct</th><th>Result</th></tr>
+      ${d.sims.map(s=>`<tr><td>${s.d}</td><td>${s.s} of ${s.a}</td><td>${s.s>=d.passMark?'Passed':'Not passed'}</td></tr>`).join('')}</table></details>
+  </div>`;
+}
+
+function reviewsBlock(d){
+  if (!d.due && !d.next7.some(Boolean)) return `
+   <div class="block" id="b-rev"><div class="bh">🔁 Reviews</div>
+   <div class="headline">No reviews scheduled yet</div>
+   <div class="sub-line">After you answer questions, ImmiGO schedules short check-ins so they stick.</div></div>`;
+  const W=280,H=74,pad=4,bw=30; const gap=(W-pad*2-bw*7)/6; const max=Math.max(...d.next7,1);
+  const bars = d.next7.map((v,i)=>{
+    const x=pad+i*(bw+gap); const h = v? Math.max(6,(H-30)*v/max):0; const y=H-16-h;
+    return `<g data-tip="${d.days[i]}: ${v} due" tabindex="0">
+      <rect x="${x-2}" y="0" width="${bw+4}" height="${H}" fill="transparent"/>
+      ${v?`<path d="M${x},${H-16} v${-(h-4)} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${h-4} z" fill="${i===0?css('--blue'):css('--cyan')}" opacity="${i===0?1:.85}"/>`:`<rect x="${x}" y="${H-18}" width="${bw}" height="2" rx="1" fill="${css('--line')}"/>`}
+      <text x="${x+bw/2}" y="${y-3}" text-anchor="middle" font-size="10" font-weight="${i===0?700:500}" fill="${css('--ink')}">${v}</text>
+      <text x="${x+bw/2}" y="${H-3}" text-anchor="middle" font-size="9.5" font-weight="${i===0?700:400}" fill="${css(i===0?'--ink':'--ink3')}">${d.days[i]}</text></g>`;
+  }).join('');
+  return `
+  <div class="block" id="b-rev">
+    <div class="bh">🔁 Reviews</div>
+    <div class="row" style="margin-top:6px">
+      <div><div class="big">${d.due}</div><div class="sub-line">due today</div></div>
+      <div style="margin-inline-start:auto">${d.due?'<button class="btn">Review now</button>':''}</div>
+    </div>
+    ${d.again?`<div class="sub-line" style="margin-top:6px"><span class="sw" style="background:${css('--red')}"></span>${d.again} need review again — you knew them, then missed them</div>`:''}
+    <div class="well"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Reviews due in the next 7 days">${bars}</svg></div>
+    <div class="foot">Scheduled check-ins for the next 7 days.</div>
+  </div>`;
+}
+
+function goalBlock(d){
+  const g=d.goal; const pct=Math.min(1,g.done/g.target); const R=30,C=2*Math.PI*R;
+  const left=Math.max(0,g.target-g.done);
+  const weeks = g.weeks.length>1 ? `<div class="well" style="display:flex;gap:6px;align-items:flex-end;height:54px">
+     ${g.weeks.map((w,i)=>{const h=Math.max(3,40*Math.min(1,w/g.target));const met=w>=g.target;
+       return `<div style="flex:1;text-align:center" data-tip="${i===g.weeks.length-1?'This week':(g.weeks.length-1-i)+' wk ago'}: ${w} of ${g.target}${met?' · goal met ✓':''}" tabindex="0">
+       <div style="height:40px;display:flex;align-items:flex-end;position:relative"><div style="position:absolute;inset-inline:0;top:0;border-top:1px dashed ${css('--ink3')}"></div>
+       <div style="width:100%;height:${h}px;border-radius:4px 4px 0 0;background:${i===g.weeks.length-1?css('--blue'):css('--none')}"></div></div>
+       <div style="font-size:9.5px;color:var(--ink3);margin-top:2px">${i===g.weeks.length-1?'Now':'−'+(g.weeks.length-1-i)+'w'}${met?' ✓':''}</div></div>`}).join('')}
+     </div><div class="foot">Dashed line = your goal. Last 4 weeks.</div>` : '';
+  return `
+  <div class="block" id="b-goal">
+    <div class="bh">🏁 Weekly Learning Goal</div>
+    <div class="row" style="margin-top:6px">
+      <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label="${g.done} of ${g.target} questions this week">
+        <circle cx="38" cy="38" r="${R}" fill="none" stroke="${css('--line')}" stroke-width="8"/>
+        ${pct>0?`<circle cx="38" cy="38" r="${R}" fill="none" stroke="${css('--blue')}" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 38 38)"/>`:''}
+        <text x="38" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="${css('--ink')}">${g.done}</text>
+        <text x="38" y="50" text-anchor="middle" font-size="9.5" fill="${css('--ink2')}">of ${g.target}</text>
+      </svg>
+      <div>
+        <div class="headline" style="margin:0">${left? left+' to go this week':'Goal reached this week ✓'}</div>
+        <div class="sub-line">${g.daysLeft} days left · questions answered</div>
+      </div>
+    </div>
+    ${weeks}
+  </div>`;
+}
+
+function journeyBlock(d){
+  const cols=[['Not started','--none'],['Learning','--cyan'],['Strong','--blue'],['Review again','--red']]; const legendOrder=[2,1,3,0];
+  if(!d.journey.length) return `
+   <div class="block" id="b-journey"><div class="bh">🗺 Bank journey</div>
+   <div class="headline">Your journey starts with the first answer</div>
+   <div class="sub-line">Week by week, you'll see questions move from Not started to Strong.</div></div>`;
+  const W=280,H=118,pad=4,bot=16; const n=d.journey.length; const bw=Math.min(36,(W-pad*2)/n-10); const gap=n>1?(W-pad*2-bw*n)/(n-1):0;
+  const total=d.journey[0].reduce((a,b)=>a+b,0);
+  let g='';
+  d.journey.forEach((wk,i)=>{
+    const x = n>1? pad+i*(bw+gap) : (W-bw)/2; let yb=H-bot;
+    const order=[2,1,3,0];
+    const segs=[];
+    order.forEach(k=>{const v=wk[k]; if(!v) return; const h=(H-bot-8)*v/total; segs.push({k,v,y:yb-h,h}); yb-=h;});
+    segs.forEach((s,j)=>{
+      const isTop=j===segs.length-1;
+      const hh=Math.max(0,s.h-(isTop?0:2));
+      g+= isTop
+        ? `<path d="M${x},${s.y+hh} v${-(Math.max(hh-4,0))} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${Math.max(hh-4,0)} z" fill="${css(cols[s.k][1])}"/>`
+        : `<rect x="${x}" y="${s.y+2}" width="${bw}" height="${hh}" fill="${css(cols[s.k][1])}"/>`;
+    });
+    g+=`<g data-tip="${d.journeyLabels[i]}: ${wk[2]} Strong · ${wk[1]} Learning · ${wk[3]} Review again · ${wk[0]} Not started" tabindex="0"><rect x="${x-4}" y="0" width="${bw+8}" height="${H}" fill="transparent"/></g>
+        <text x="${x+bw/2}" y="${H-3}" text-anchor="middle" font-size="9.5" fill="${css('--ink3')}">${d.journeyLabels[i]}</text>`;
+  });
+  const lastW=d.journey[n-1], prev=d.journey[Math.max(0,n-2)];
+  const ds=lastW[2]-prev[2];
+  const headline = n>1 ? (ds>0?`+${ds} Strong since last week`:`${lastW[2]} Strong`) : `${lastW[2]} Strong so far`;
+  return `
+  <div class="block" id="b-journey">
+    <div class="bh">🗺 Bank journey <button class="lnk">By area →</button></div>
+    <div class="headline">${headline}</div>
+    <div class="sub-line">${total-lastW[0]} of ${total} questions started${lastW[3]?` · ${lastW[3]} to review again`:''}</div>
+    <div class="well"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Question statuses by week">${g}</svg>
+    <div class="legend">${legendOrder.map(k=>cols[k]).map(c=>`<span><span class="sw" style="background:${css(c[1])}"></span>${c[0]}</span>`).join('')}</div></div>
+    <details class="tbl"><summary>Show as table</summary><table><tr><th>Week</th><th>Strong</th><th>Learning</th><th>Review again</th><th>Not started</th></tr>
+      ${d.journey.map((w,i)=>`<tr><td>${d.journeyLabels[i]}</td><td>${w[2]}</td><td>${w[1]}</td><td>${w[3]}</td><td>${w[0]}</td></tr>`).join('')}</table></details>
+  </div>`;
+}
+
+function firstTryBlock(d){
+  const f=d.firstTry;
+  if(f.n<10) return `
+   <div class="block" id="b-first"><div class="bh">⚡ First try, on your own</div>
+   <div class="headline">Not measured yet</div>
+   <div class="sub-line">Answer ${10-f.n} more questions to see how many you get right first time, without a hint.</div>
+   <div class="unlock" aria-label="${f.n} of 10 answers"><i style="width:${f.n*10}%"></i></div>
+   <div class="foot">${f.n} of 10 answers</div></div>`;
+  const pct=Math.round(f.ok/f.n*100); const prov=f.n<30;
+  const pts=f.weeks.map(w=>Math.round(w[1]/w[0]*100));
+  const W=280,H=78,p=30; const x=i=>pts.length>1? p+i*(W-2*p)/(pts.length-1) : W/2; const y=v=>H-16-(H-30)*v/100;
+  const grid = [0,50,100].map(v=>`<line x1="4" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}" stroke-width="1"/><text x="4" y="${y(v)-2}" font-size="8.5" fill="${css('--ink3')}">${v}%</text>`).join('');
+  const line = pts.length>1?`<polyline points="${pts.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="${css('--blue')}" stroke-width="2" stroke-linejoin="round"/>`:'';
+  const marks = pts.map((v,i)=>`<g data-tip="${f.wlabels[i]} week: ${f.weeks[i][1]} of ${f.weeks[i][0]} (${v}%)" tabindex="0"><circle cx="${x(i)}" cy="${y(v)}" r="10" fill="transparent"/><circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${css('--blue')}" stroke="${css('--well')}" stroke-width="2"/></g>${i===pts.length-1?`<text x="${x(i)}" y="${y(v)-8}" text-anchor="middle" font-size="10" font-weight="700" fill="${css('--ink')}">${v}%</text>`:''}
+     <text x="${x(i)}" y="${H-1}" text-anchor="middle" font-size="9.5" fill="${css('--ink3')}">${f.wlabels[i]}</text>`).join('');
+  return `
+  <div class="block" id="b-first">
+    <div class="bh">⚡ First try, on your own ${prov?'<span class="badge">Early estimate</span>':''}</div>
+    <div class="row" style="margin-top:6px"><div class="big">${f.ok}<span style="font-size:15px;color:var(--ink2);font-weight:600"> of ${f.n}</span></div>
+      <div class="sub-line" style="margin-inline-start:auto;text-align:end">${pct}% · last 30 days<br>no hint, no second try</div></div>
+    ${pts.length>1?`<div class="well"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="First-try rate by week">${grid}${line}${marks}</svg></div>`:''}
+    <div class="foot">The closest thing to real interview conditions. n = ${f.n}${prov?'; it becomes reliable at 30 answers.':''}</div>
+  </div>`;
+}
+
+function activityBlock(d){
+  const n=d.active14.filter(Boolean).length;
+  const head = n<=1 ? 'Starting today' : `Active on ${n} of the last 14 days`;
+  return `
+  <div class="block" id="b-act">
+    <div class="bh">📅 Activity</div>
+    <div class="headline">${head}</div>
+    <div class="dots">${d.active14.map((v,i)=>`<span class="dot ${v?'on':''} ${i===13?'today':''}" data-tip="${i===13?'Today':(13-i)+' days ago'}: ${v?'practiced':'no practice'}" tabindex="0"></span>`).join('')}</div>
+    <div class="foot">Breaks are normal — short, regular sessions help most.</div>
+  </div>`;
+}
+
+function chipsRow(d){
+  const passed=d.sims.filter(x=>x.s>=d.passMark).length;
+  const j=d.journey; const strong=j.length?j[j.length-1][2]:0; const ds=j.length>1?strong-j[j.length-2][2]:0;
+  return `<div class="chips">
+    <button class="chipk" data-go="b-sims"><div class="v">${d.sims.length?passed+'/'+d.sims.length:'—'}</div><div class="l">simulations passed</div></button>
+    <button class="chipk" data-go="b-journey"><div class="v">${strong} ${ds>0?`<span class="delta">+${ds}</span>`:''}</div><div class="l">questions Strong</div></button>
+    <button class="chipk" data-go="b-rev"><div class="v">${d.due}</div><div class="l">due today</div></button>
+  </div>`;
+}
+
+function render(){
+  const d=DATA[state];
+  document.getElementById('progressBody').innerHTML =
+    chipsRow(d) + simsBlock(d) + reviewsBlock(d) + goalBlock(d) + journeyBlock(d) + firstTryBlock(d) + activityBlock(d) +
+    `<button class="report-link">Open today's full report →</button>`;
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.go).scrollIntoView({behavior:'smooth',block:'start'}));
+}
+
+// tooltips (hover + keyboard focus)
+const tip=document.getElementById('tip');
+function showTip(el,x,y){ tip.textContent=el.getAttribute('data-tip'); tip.style.opacity=1;
+  const r=tip.getBoundingClientRect(); let L=x+12,T=y+12; if(L+r.width>innerWidth-8)L=x-r.width-12; if(T+r.height>innerHeight-8)T=y-r.height-12; tip.style.left=L+'px'; tip.style.top=T+'px';}
+document.addEventListener('mousemove',e=>{const el=e.target.closest('[data-tip]'); if(el) showTip(el,e.clientX,e.clientY); else tip.style.opacity=0;});
+document.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]'); if(el){const r=el.getBoundingClientRect(); showTip(el,r.right,r.top);} });
+document.addEventListener('focusout',()=>tip.style.opacity=0);
+
+function seg(id,fn){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v);});}
+seg('segState',v=>{state=v;render();});
+seg('segScreen',v=>{document.getElementById('frame').classList.toggle('mobile',v==='mobile');});
+seg('segTheme',v=>{document.body.classList.toggle('dark',v==='dark');render();});
+render();
+</script>
+</body>
+</html>
