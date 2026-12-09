@@ -222,7 +222,7 @@
     "browserUnsupported": "This browser doesn't support notifications.",
     "browserWhileOpen": "Reminders appear while ImmiGo is open in your browser.",
     "welcomeTitle": "Welcome to ImmiGO",
-    "welcomeBody": "Start a practice session whenever you're ready. Your progress is saved automatically.",
+    "welcomeBody": "Start a practice session whenever you're ready. Your progress is saved.",
     "reminderTitle": "Time to practice",
     "reminderBody": "A few minutes of speaking practice today can make interview day feel easier.",
     "sessionCompleteTitle": "Practice session complete",
@@ -453,7 +453,7 @@
       "loading": "Loading your recommendation…",
       "options": {
         "standard": {
-          "label": "Standard Interview",
+          "label": "Interview Simulation",
           "description": "Practice a natural USCIS interview. Answer questions as if you're speaking with a USCIS officer."
         },
         "practice": {

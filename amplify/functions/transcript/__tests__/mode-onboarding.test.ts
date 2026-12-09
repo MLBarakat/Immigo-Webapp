@@ -57,12 +57,12 @@ describe('Practice/Study onboarding copy', () => {
   it('reports overall and focus-subset counts for returning learners', () => {
     const english = buildReturningOnboarding('practice', '2020', stats, 'en-US');
 
-    expect(english).toContain('12 questions are mastered');
-    expect(english).toContain('30 are practiced but not yet mastered');
+    expect(english).toContain('12 questions are Strong');
+    expect(english).toContain('30 are practiced but not yet Strong');
     expect(english).toContain('86 have not been practiced');
     expect(english).toContain('Geography, Symbols');
-    expect(english).toContain('3 are mastered');
-    expect(english).toContain('5 are practiced but not mastered');
+    expect(english).toContain('3 are Strong');
+    expect(english).toContain('5 are practiced but not Strong');
     expect(english).toContain('9 have not been practiced');
   });
 
@@ -71,7 +71,7 @@ describe('Practice/Study onboarding copy', () => {
     const returning = buildReturningOnboarding('practice', '2020', stats, 'en-US', { readyGate: true });
 
     expect(firstTime).toContain('mirrors the civics interview');
-    expect(firstTime).not.toContain('questions are mastered');
+    expect(firstTime).not.toContain('questions are Strong');
     expect(returning).not.toContain('mirrors the civics interview');
     expect(returning).toContain('Your saved focus stays Geography, Symbols.');
     expect(returning).toContain('Choose Ready when you are ready to begin.');
@@ -107,7 +107,7 @@ describe('Practice/Study onboarding copy', () => {
     const french = buildReturningOnboarding('study', '2008', allStats, 'fr-FR');
 
     expect(french).toContain('Tous les axes de travail');
-    expect(french).toContain('12 questions sont maîtrisées');
+    expect(french).toContain('12 questions sont solides');
     expect(french).toContain('86 n’ont pas encore été travaillées');
     expect(french).not.toContain('Geography');
   });

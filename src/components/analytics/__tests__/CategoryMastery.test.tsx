@@ -1,7 +1,7 @@
-import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RecommendationItemStatus } from '../../../services/apiClient';
-import { CategoryMastery } from '../CategoryMastery';
+import { CategoryMastery, type CategoryMasteryLabels } from '../CategoryMastery';
 
 afterEach(() => cleanup());
 
@@ -15,20 +15,21 @@ type Category = {
   dueCount: number;
 };
 
-const labels = {
-  sectionTitle: 'Question Bank Mastery',
+const labels: CategoryMasteryLabels = {
+  sectionTitle: 'Question Bank Coverage',
   strong: 'Strong',
   learning: 'Learning',
-  needsReview: 'Needs review',
-  newCategory: 'New',
+  needsReview: 'Review again',
+  newCategory: 'Not started',
   seen: 'seen',
   due: 'due',
-  buildingEvidence: 'Building evidence',
-  engineOff: 'Personalized mastery appears when planning is on.',
+  dueToday: 'due today',
+  buildingEvidence: 'Answer a few questions to see your coverage',
+  engineOff: 'Personalized coverage appears when planning is on.',
   degraded: 'Based on limited data.',
-  weakest: 'Weakest',
-  details: 'Show details',
-  hideDetails: 'Hide details',
+  weakest: 'Needs the most work',
+  showDetails: 'View focus area details',
+  hideDetails: 'Hide focus area details',
 };
 
 const baseCategory: Category = {
@@ -47,6 +48,9 @@ function renderMastery(props: Partial<{
   testVersion: '2008' | '2020';
   engineOff: boolean;
   degraded: boolean;
+  variant: 'preview' | 'full';
+  onExpand: () => void;
+  onCollapse: () => void;
 }> = {}) {
   return render(
     <CategoryMastery
@@ -54,97 +58,70 @@ function renderMastery(props: Partial<{
       bankTotal={props.bankTotal ?? 128}
       testVersion={props.testVersion ?? '2020'}
       labels={labels}
-      direction="ltr"
       engineOff={props.engineOff ?? false}
       degraded={props.degraded ?? false}
+      variant={props.variant ?? 'full'}
+      onExpand={props.onExpand}
+      onCollapse={props.onCollapse}
     />,
   );
 }
 
-describe('CategoryMastery', () => {
-  it('groups statuses into Strong / Learning / Needs review / New', () => {
-    renderMastery();
-    // strong = mastered(2) + solid(1) = 3
-    expect(screen.getByTestId('mastery-summary').textContent).toBe('3 Strong · 6 seen · 2 due');
-    expect(screen.getByTestId('mastery-header').textContent).toBe('Question Bank Mastery · 2020 (128)');
+describe('CategoryMastery (T1.10-T1.13)', () => {
+  it('collapsed preview shows totals, one bar and the link, with no focus-area rows', () => {
+    const onExpand = vi.fn();
+    renderMastery({ variant: 'preview', onExpand });
+
+    const section = screen.getByTestId('mastery-section');
+    // strong = mastered(2) + solid(1) = 3; learning = shaky(1)+learning(1) = 2;
+    // reviewAgain = lapsed(1); notStarted = unseen(14)
+    expect(section.textContent).toContain('3 Strong');
+    expect(section.textContent).toContain('2 Learning');
+    expect(section.textContent).toContain('1 Review again');
+    expect(section.textContent).toContain('14 Not started');
+    expect(section.textContent).toContain('6 / 20 seen');
+    expect(section.textContent).toContain('2 due today');
+    expect(screen.getByTestId('coverage-bar')).toBeTruthy();
+    expect(screen.queryByTestId('mastery-category-symbols')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('coverage-expand'));
+    expect(onExpand).toHaveBeenCalledOnce();
   });
 
-  it('labels coverage as seen, never mastery', () => {
-    renderMastery();
-    expect(screen.getByTestId('mastery-summary').textContent).toContain('seen');
-    expect(screen.queryByText(/mastery %/i)).toBeNull();
-  });
-
-  it('shows Building evidence and never 0% when seen is 0', () => {
-    const unseenOnly: Category = {
-      ...baseCategory,
-      seen: 0,
-      coverage: 0,
-      statusCounts: { unseen: 20, lapsed: 0, mastered: 0, solid: 0, shaky: 0, learning: 0 },
-      dueCount: 0,
-    };
-    renderMastery({ categories: [unseenOnly] });
-    expect(screen.getByTestId('mastery-category-symbols').textContent).toContain('Building evidence');
-    expect(screen.queryByText('0%')).toBeNull();
-  });
-
-  it('renders the engine-off neutral state with no bars', () => {
-    renderMastery({ engineOff: true });
-    expect(screen.getByTestId('mastery-empty-message').textContent).toBe('Personalized mastery appears when planning is on.');
-    expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
-    expect(screen.queryAllByRole('img')).toHaveLength(0);
-  });
-
-  it('renders the degraded note while still showing data', () => {
-    renderMastery({ degraded: true });
-    expect(screen.getByTestId('mastery-degraded-note').textContent).toBe('Based on limited data.');
-    expect(screen.getByTestId(`mastery-category-${baseCategory.categoryId}`)).toBeDefined();
-  });
-
-  it('swaps data and header version when the test version changes', () => {
-    const other: Category = {
+  it('expanded shows every focus area, wraps titles, and separates the bar from the text', () => {
+    const second: Category = {
       ...baseCategory,
       categoryId: 'government',
-      title: 'Government',
+      title: 'Principles of American Democracy',
       poolSize: 18,
-      seen: 4,
-      statusCounts: { unseen: 14, lapsed: 0, mastered: 1, solid: 0, shaky: 2, learning: 1 },
-      dueCount: 1,
+      seen: 2,
+      statusCounts: { unseen: 16, lapsed: 0, mastered: 1, solid: 0, shaky: 1, learning: 0 },
+      dueCount: 0,
     };
-    const { rerender } = renderMastery({ testVersion: '2020', categories: [baseCategory] });
-    expect(screen.getByTestId('mastery-header').textContent).toBe('Question Bank Mastery · 2020 (128)');
-    expect(screen.getByTestId(`mastery-category-${baseCategory.categoryId}`)).toBeDefined();
-    rerender(
-      <CategoryMastery
-        categories={[other]}
-        bankTotal={100}
-        testVersion="2008"
-        labels={labels}
-        direction="ltr"
-        engineOff={false}
-        degraded={false}
-      />,
-    );
-    expect(screen.getByTestId('mastery-header').textContent).toBe('Question Bank Mastery · 2008 (100)');
-    expect(screen.getByTestId(`mastery-category-${other.categoryId}`)).toBeDefined();
-    expect(screen.queryByTestId(`mastery-category-${baseCategory.categoryId}`)).toBeNull();
+    renderMastery({ categories: [baseCategory, second] });
+
+    expect(screen.getByTestId('mastery-category-symbols')).toBeTruthy();
+    expect(screen.getByTestId('mastery-category-government')).toBeTruthy();
+    // Titles wrap; the row never truncates.
+    expect(document.body.innerHTML).not.toContain('truncate');
+    // The bar is its own block, not inside the text line.
+    const row = screen.getByTestId('mastery-category-symbols');
+    const bar = within(row).getByTestId('coverage-bar-symbols');
+    expect(bar.closest('p')).toBeNull();
   });
 
-  it('expands a row to show exact counts and collapses it again', async () => {
-    renderMastery();
-    const row = screen.getByTestId(`mastery-category-${baseCategory.categoryId}`);
-    fireEvent.click(row);
-    await waitFor(() => expect(screen.getByTestId('mastery-details')).toBeDefined());
-    const details = screen.getByTestId('mastery-details');
-    expect(details.textContent).toContain('3 Strong');
-    expect(details.textContent).toContain('2 Learning');
-    expect(details.textContent).toContain('1 Needs review');
-    expect(details.textContent).toContain('14 New');
-    fireEvent.click(row);
-    expect(screen.queryByTestId('mastery-details')).toBeNull();
+  it('shows the due badge only when a focus area has due items', () => {
+    renderMastery({ categories: [baseCategory] });
+    expect(screen.getByTestId('mastery-due-badge').textContent).toBe('2 due today');
+
+    cleanup();
+    renderMastery({
+      categories: [{ ...baseCategory, dueCount: 0 }],
+    });
+    expect(screen.queryByTestId('mastery-due-badge')).toBeNull();
   });
 
-  it('marks the weakest category with text, not color alone', () => {
+  it('marks the weakest focus area with an icon and text, never colour alone', () => {
     const strongCat: Category = {
       ...baseCategory,
       categoryId: 'a',
@@ -160,21 +137,36 @@ describe('CategoryMastery', () => {
       dueCount: 0,
     };
     renderMastery({ categories: [strongCat, weakCat] });
-    expect(screen.getByTestId('mastery-weakest-marker')).toBeDefined();
-    expect(screen.getByText(/BBB/i)).not.toBeNull();
-    // strong category must not carry the weakest marker
-    const strongRow = screen.getByTestId('mastery-category-a');
-    expect(within(strongRow).queryByTestId('mastery-weakest-marker')).toBeNull();
+
+    const weakRow = screen.getByTestId('mastery-category-b');
+    expect(within(weakRow).getByTestId('mastery-weakest-marker').textContent).toContain('Needs the most work');
+    expect(within(weakRow).getByTestId('mastery-weakest-marker').querySelector('svg')).toBeTruthy();
+    expect(within(screen.getByTestId('mastery-category-a')).queryByTestId('mastery-weakest-marker')).toBeNull();
   });
 
-  it('renders the due badge when a category has due items', () => {
-    const dueCat: Category = {
-      ...baseCategory,
-      categoryId: 'c',
-      title: 'Due Cat',
-      dueCount: 3,
-    };
-    renderMastery({ categories: [dueCat] });
-    expect(screen.getByTestId('mastery-due-badge').textContent).toBe('3 due');
+  it('bar segments are non-zero and proportional (regression for inline spans with no width)', () => {
+    renderMastery({ variant: 'preview' });
+    const bar = screen.getByTestId('coverage-bar');
+    const rects = Array.from(bar.querySelectorAll('rect[data-testid^="segment-"]')) as SVGRectElement[];
+    expect(rects).toHaveLength(4);
+    const widths = rects.map((rect) => Number(rect.getAttribute('width')));
+    expect(widths.every((width) => width > 0)).toBe(true);
+    // 14 Not started out of 20 is the largest share.
+    const notStarted = Number(screen.getByTestId('segment-notStarted').getAttribute('width'));
+    expect(notStarted).toBeGreaterThan(Math.max(...widths.filter((width) => width !== notStarted)));
+  });
+
+  it('renders the neutral engine-off state', () => {
+    renderMastery({ engineOff: true, variant: 'preview' });
+    expect(screen.getByTestId('mastery-empty-message').textContent).toBe(
+      'Personalized coverage appears when planning is on.',
+    );
+    expect(screen.queryByTestId('coverage-bar')).toBeNull();
+  });
+
+  it('shows the degraded note while still showing data', () => {
+    renderMastery({ degraded: true });
+    expect(screen.getByTestId('mastery-degraded-note').textContent).toBe('Based on limited data.');
+    expect(screen.getByTestId('mastery-category-symbols')).toBeTruthy();
   });
 });

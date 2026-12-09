@@ -1,6 +1,6 @@
 import type { SessionEvaluation } from '../../services/sessionEvaluationService';
 import { useDirection } from '../../hooks/useDirection';
-import { BankProgressBar } from './BankProgressBar';
+import { SegmentBar } from '../charts/SegmentBar';
 import { MetricTile } from './MetricTile';
 
 export interface SessionAnalyticsLabels {
@@ -14,15 +14,12 @@ export interface SessionAnalyticsLabels {
   provisional: string;
   early: string;
   unclear: string;
+  englishHint: string;
+  updated: string;
+  todayAnswers: string;
   correct: string;
   partial: string;
   incorrect: string;
-  ungraded: string;
-  graded: string;
-  bankSizeUnavailable: string;
-  evidenceCapped: string;
-  englishHint: string;
-  updated: string;
 }
 
 function confidenceLabel(attempts: number, labels: SessionAnalyticsLabels): string | undefined {
@@ -44,6 +41,10 @@ export function SessionAnalytics({
     confidence,
   ].filter(Boolean).join(' · ');
 
+  // D-6: today's answers counts every attempt this session, never a bank total.
+  const { correct, partial, incorrect } = evaluation.answerCounts;
+  const answeredToday = correct + partial + incorrect;
+
   return (
     <div data-testid="session-analytics" dir={direction} className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
@@ -60,6 +61,34 @@ export function SessionAnalytics({
           unavailableLabel={labels.notMeasured}
         />
       </div>
+
+      <section aria-label={labels.todayAnswers} data-testid="today-answers">
+        <h3 className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
+          {labels.todayAnswers}
+        </h3>
+        {answeredToday === 0 ? (
+          <p className="mt-1 text-[11px] text-immigo-gray-500 dark:text-gray-400">
+            {labels.notMeasured}
+          </p>
+        ) : (
+          <>
+            <SegmentBar
+              testId="today-answers-bar"
+              ariaLabel={labels.todayAnswers}
+              summary={`${correct} ${labels.correct} · ${partial} ${labels.partial} · ${incorrect} ${labels.incorrect}`}
+              segments={[
+                { key: 'correct', label: labels.correct, count: correct, colorClass: 'text-status-strong' },
+                { key: 'partial', label: labels.partial, count: partial, colorClass: 'text-status-learning' },
+                { key: 'incorrect', label: labels.incorrect, count: incorrect, colorClass: 'text-status-review' },
+              ]}
+              legend={false}
+            />
+            <p className="mt-1 text-[11px] text-immigo-gray-600 dark:text-gray-300">
+              {correct} {labels.correct} · {partial} {labels.partial} · {incorrect} {labels.incorrect}
+            </p>
+          </>
+        )}
+      </section>
 
       <section aria-label={labels.englishPractice} className="rounded-lg border border-immigo-gray-200 bg-star-white p-2.5 dark:border-gray-700 dark:bg-gray-800">
         <h3 className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">{labels.englishPractice}</h3>
@@ -88,25 +117,6 @@ export function SessionAnalytics({
         )}
       </section>
 
-      <BankProgressBar
-        correct={evaluation.segments.correct}
-        partial={evaluation.segments.partial}
-        incorrect={evaluation.segments.incorrect}
-        ungraded={evaluation.segments.ungraded}
-        bankTotal={evaluation.bankTotal}
-        attempts={evaluation.attempts}
-        capped={evaluation.capped}
-        cappedLabel={labels.evidenceCapped}
-        labels={{
-          correct: labels.correct,
-          partial: labels.partial,
-          incorrect: labels.incorrect,
-          ungraded: labels.ungraded,
-          graded: labels.graded,
-          attempts: labels.attempts,
-          unavailable: labels.bankSizeUnavailable,
-        }}
-      />
       <p className="text-end text-[10px] text-immigo-gray-400 dark:text-gray-500">
         {labels.updated} {updatedTime}
       </p>

@@ -112,7 +112,7 @@ for (const combination of combinations.filter((candidate) => candidate.language 
 
     test('captures the first-visit workspace', async ({ page, context }) => {
       await openWorkspace(page, context, combination.language);
-      const header = page.getByRole('button', { name: combination.language === 'ar-SA' ? 'الأداء والتصدير' : 'Performance & Exports', exact: true });
+      const header = page.getByRole('button', { name: combination.language === 'ar-SA' ? 'الأداء والتقارير' : 'Performance & Reports', exact: true });
       await expect(header).toBeVisible({ timeout: 30000 });
       if (combination.language === 'ar-SA') {
         await expect(page.locator('html')).toHaveAttribute('lang', 'ar-SA');
@@ -139,7 +139,7 @@ for (const combination of combinations.filter((candidate) => candidate.language 
       await openWorkspace(page, context, combination.language);
       const isArabic = combination.language === 'ar-SA';
       await page.getByRole('button', { name: isArabic ? 'المكتبة' : 'Library', exact: true }).click();
-      const header = isArabic ? 'الأداء والتصدير' : 'Performance & Exports';
+      const header = isArabic ? 'الأداء والتقارير' : 'Performance & Reports';
       await expect(page.getByRole('button', { name: header, exact: true })).toBeVisible({ timeout: 30000 });
       await page.screenshot({ path: `${SCREENSHOT_DIR}/mobile-library-${combination.label}.png` });
     });
@@ -161,7 +161,7 @@ for (const combination of combinations.filter((candidate) => candidate.language 
 
     test('captures the first-visit workspace in Arabic', async ({ page, context }) => {
       await openWorkspace(page, context, combination.language);
-      await expect(page.getByRole('button', { name: 'الأداء والتصدير', exact: true })).toBeVisible({ timeout: 30000 });
+      await expect(page.getByRole('button', { name: 'الأداء والتقارير', exact: true })).toBeVisible({ timeout: 30000 });
       await expect(page.locator('html')).toHaveAttribute('lang', 'ar-SA');
       await page.screenshot({ path: `${SCREENSHOT_DIR}/desktop-${combination.label}.png` });
     });

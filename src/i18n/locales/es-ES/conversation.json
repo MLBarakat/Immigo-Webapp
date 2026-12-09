@@ -14,14 +14,14 @@
       "accessibility": "Idioma y accesibilidad"
     },
     "left": {
-      "title": "Aprendizaje y recursos",
+      "title": "Biblioteca",
       "collapse": "Contraer panel",
-      "expand": "Expandir panel de aprendizaje y recursos",
+      "expand": "Ampliar el panel Biblioteca",
       "openKnowledgeBank": "Abrir banco de conocimientos de USCIS",
       "openMedia": "Abrir contenido multimedia de USCIS",
-      "openAnalytics": "Abrir análisis de sesión",
+      "openAnalytics": "Abrir Análisis de hoy",
       "knowledgeBank": "Banco de conocimientos de USCIS",
-      "studyBank": "Banco de estudio de USCIS",
+      "studyBank": "Material de estudio",
       "materials": {
         "civics2008": {
           "title": "Examen cívico de 2008 (100 preguntas)",
@@ -54,8 +54,8 @@
           "type": "Sitio web oficial"
         }
       },
-      "performance": "Rendimiento y exportaciones",
-      "analytics": "Análisis de sesión",
+      "performance": "Rendimiento e informes",
+      "analytics": "Análisis de hoy",
       "metricsStart": "Inicia una sesión para ver tus métricas de rendimiento en tiempo real.",
       "answerAccuracy": "Precisión de respuestas",
       "responseCompleteness": "Completitud de respuestas",
@@ -80,7 +80,7 @@
         "modes": {
           "practice": "Modo de práctica",
           "study": "Modo de estudio",
-          "standard": "Entrevista estándar"
+          "standard": "simulación de entrevista"
         }
       },
       "reportsLoading": "Cargando informes…",
@@ -117,21 +117,25 @@
       "graded": "evaluadas",
       "bankSizeUnavailable": "Tamaño del banco no disponible",
       "evidenceCapped": "Preguntas únicas limitadas al tamaño del banco",
-      "englishPracticeHint": "La práctica aparece después de una entrevista estándar cuando el inglés está activado.",
+      "englishPracticeHint": "La práctica aparece después de una simulación de entrevista con el inglés activado.",
       "updated": "Actualizado",
-      "masteryTitle": "Dominio del banco de preguntas",
-      "masteryStrong": "Fuerte",
+      "masteryTitle": "Cobertura del banco de preguntas",
+      "masteryStrong": "Sólidas",
       "masteryLearning": "En aprendizaje",
-      "masteryNeedsReview": "Necesita repaso",
-      "masteryNew": "Nuevo",
+      "masteryNeedsReview": "Repasar de nuevo",
+      "masteryNew": "Sin empezar",
       "masterySeen": "vistas",
-      "masteryDue": "pendientes",
+      "masteryDue": "para hoy",
       "masteryBuildingEvidence": "Recopilando evidencia",
       "masteryEngineOff": "El dominio personalizado aparece cuando la planificación está activada.",
       "masteryDegraded": "Datos limitados.",
-      "masteryWeakest": "Más débil",
+      "masteryWeakest": "Necesita más trabajo",
       "masteryDetails": "Mostrar detalles",
-      "masteryHideDetails": "Ocultar detalles"
+      "masteryHideDetails": "Ocultar detalles",
+      "progressTitle": "Progreso",
+      "todayAnswers": "Respuestas de hoy",
+      "coverageDetailsShow": "Ver detalles por área de enfoque",
+      "coverageDetailsHide": "Ocultar detalles por área de enfoque"
     },
     "center": {
       "title": "Entrevista de naturalización",
@@ -179,10 +183,11 @@
         "error": "No se pudo guardar tu enfoque. Inténtalo de nuevo."
       },
       "modeIntro": {
-        "standard": "Has elegido la Entrevista estándar. Inicia la entrevista cuando estés listo.",
+        "standard": "Elegiste la simulación de entrevista. Inicia la entrevista cuando quieras.",
         "practice": "El Modo práctica está listo. Continúa con tu enfoque guardado o edítalo antes de tu primera pregunta.",
         "study": "El Modo estudio está listo. Continúa con tu enfoque guardado o edítalo antes de tu primera pregunta."
-      }
+      },
+      "modeIntroStandard": "Elegiste la simulación de entrevista. Inicia la entrevista cuando quieras."
     },
     "voice": {
       "region": "Centro de interacción por voz",
@@ -294,24 +299,24 @@
       "dailyTitle": "Tu resumen diario",
       "degraded": "Basado en datos limitados.",
       "coverage": "{{seen}} de {{poolSize}} preguntas de civismo vistas",
-      "weeklyProgress": "{{answered}} de {{target}} respuestas calificadas esta semana",
+      "weeklyProgress": "{{answered}} de {{target}} preguntas respondidas esta semana",
       "applyFailed": "No pudimos iniciar esa actividad. Inténtalo de nuevo.",
       "continue": "Continuar",
-      "startStandard": "Iniciar una entrevista estándar",
+      "startStandard": "Iniciar una simulación de entrevista",
       "notNow": "Ahora no",
       "whereYouStand": "Dónde estás",
       "strong": "fuertes",
       "seen": "vistas",
-      "pool": "grupo",
+      "pool": "preguntas en esta área de enfoque",
       "dueReviews": "preguntas pendientes de repaso",
       "thisWeek": "Esta semana",
-      "graded": "calificadas",
-      "target": "meta",
+      "graded": "respondidas",
+      "target": "objetivo",
       "focusToday": "Enfoque hoy",
       "details": "Detalles",
       "yesterdayReport": "Informe de ayer",
       "resumeEyebrow": "Continúa donde lo dejaste",
-      "resumeTitle": "Entrevista estándar sin terminar",
+      "resumeTitle": "Simulación de entrevista sin terminar",
       "resumeSummary": "{{answered}} respondidas · {{remaining}} restantes",
       "resume": "Continuar entrevista",
       "startNew": "Empezar una nueva",
@@ -324,12 +329,21 @@
         "startVoice": "Iniciar voz para lectura",
         "switchToTyping": "Cambiar a escritura",
         "skipReading": "Omitir práctica de lectura"
-      }
+      },
+      "resumeCivics": "Tienes una simulación de entrevista {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
+      "resumeEnglish": "Tienes una simulación de entrevista {{version}} sin terminar, lista para continuar con práctica de inglés ({{stage}}). ¿Cómo quieres continuar?",
+      "briefAnswered": "respondidas esta semana",
+      "briefCorrect": "correctas esta semana",
+      "briefSeen": "preguntas vistas en el banco",
+      "briefPriorities": "Prioridades de hoy",
+      "briefDueToday": "{{count}} repasos para hoy",
+      "briefNoPriorities": "Responde algunas preguntas para ver tus prioridades.",
+      "of": "de"
     },
     "welcome": {
-      "resumeCivics": "Tienes una entrevista estándar {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
-      "resumeEnglish": "Tienes una entrevista estándar {{version}} sin terminar y lista para continuar con la práctica de inglés {{stage}}. ¿Cómo quieres continuar?",
-      "startMockExam": "Empezar una entrevista estándar",
+      "resumeCivics": "Tienes una simulación de entrevista {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
+      "resumeEnglish": "Tienes una simulación de entrevista {{version}} sin terminar, lista para continuar con práctica de inglés ({{stage}}). ¿Cómo quieres continuar?",
+      "startMockExam": "Iniciar una simulación de entrevista",
       "onboarding": {
         "continuing": "Ya está todo listo. Comencemos tu {{mode}}.",
         "skipped": "No hay problema: ya estás configurado con el {{mode}}. Empieza cuando estés listo. Puedes cambiar de modo en cualquier momento desde Controles.",
@@ -337,29 +351,29 @@
       }
     },
     "right": {
-      "title": "Configuración y controles",
+      "title": "Controles",
       "collapse": "Contraer panel",
-      "expand": "Expandir panel de configuración",
+      "expand": "Ampliar el panel Controles",
       "openModes": "Abrir modos de aprendizaje",
-      "clearTitle": "Borrar sesión",
+      "clearTitle": "Borrar conversación",
       "downloadTitle": "Descargar transcripción",
       "simulationModes": "Modos de aprendizaje",
       "modeLegend": "Modo de aprendizaje",
-      "checkingInterview": "Buscando una entrevista estándar sin terminar…",
-      "interviewCheckFailed": "No pudimos comprobar si hay una entrevista estándar sin terminar. Los cambios de modo están pausados para proteger tu progreso.",
+      "checkingInterview": "Buscando una simulación de entrevista sin terminar…",
+      "interviewCheckFailed": "No pudimos comprobar si hay una simulación de entrevista sin terminar. Los cambios de modo están en pausa para proteger tu progreso.",
       "interviewActionFailed": "No pudimos actualizar la entrevista. Tu modo y progreso actuales no han cambiado. Inténtalo de nuevo.",
       "tryAgain": "Intentar de nuevo",
-      "pauseInterviewTitle": "¿Pausar esta entrevista estándar?",
+      "pauseInterviewTitle": "¿Pausar esta simulación de entrevista?",
       "pauseInterviewDescription": "El progreso de la entrevista se guardará y podrás retomarla más tarde.",
-      "unfinishedInterviewTitle": "Tienes una entrevista estándar sin terminar",
+      "unfinishedInterviewTitle": "Tienes una simulación de entrevista sin terminar",
       "unfinishedInterviewDescription": "¿Quieres retomarla o empezar otra? La entrevista sin terminar seguirá guardada.",
       "stayInInterview": "Seguir en la entrevista",
       "switchToMode": "Cambiar a {{mode}}",
       "startNewInterview": "Empezar otra",
       "resumeInterview": "Retomar entrevista",
       "standard": {
-        "label": "Entrevista estándar",
-        "description": "Experiencia realista de entrevista de USCIS"
+        "label": "Simulación de entrevista",
+        "description": "Experiencia real de la entrevista de USCIS"
       },
       "practice": {
         "label": "Modo práctica",
@@ -376,10 +390,10 @@
       "questionBankSaveFailed": "No se pudo guardar la configuración del banco de preguntas. Inténtalo de nuevo.",
       "questionMastery": "Dominio de esta pregunta",
       "masteryStats": "{{correct}} correctas de {{attempts}} intentos ({{percent}} %) ",
-      "mastered": "Dominada",
+      "mastered": "Sólidas",
       "noMasteryYet": "Aún no hay intentos calificados",
       "learningGoals": "Objetivos de aprendizaje",
-      "learningGoalsDescription": "Elige hasta tres áreas oficiales de enfoque. Los cambios se guardan automáticamente.",
+      "learningGoalsDescription": "Elige hasta tres áreas de enfoque.",
       "focusLabel": "Áreas de enfoque",
       "allFocusAreas": "Todas las áreas de enfoque",
       "focusSearchPlaceholder": "Buscar áreas de enfoque",
@@ -387,14 +401,14 @@
       "focusLimit": "{{count}} de {{max}} seleccionadas",
       "otherFocusLabel": "Otro enfoque",
       "otherFocusPlaceholder": "Por ejemplo, practicar con mi vecino",
-      "weeklyTargetLabel": "Objetivo semanal de respuestas calificadas",
+      "weeklyTargetLabel": "Preguntas por semana",
       "weeklyTargetPlaceholder": "Por ejemplo, 20",
       "progressTitle": "Tu progreso",
       "progressCoverage": "{{seen}} de {{poolSize}} preguntas vistas",
-      "progressMastered": "{{count}} dominadas",
+      "progressMastered": "{{count}} sólidas",
       "categoryCoverage": "{{seen}} de {{poolSize}} vistas",
       "recommendedNextStep": "Siguiente paso recomendado",
-      "suggestedWeeklyTarget": "Objetivo semanal sugerido: {{count}}",
+      "suggestedWeeklyTarget": "Recomendado para ti: {{count}}",
       "profileName": "Tu perfil de aprendizaje",
       "profileDescription": "Actualiza las respuestas que dan forma a tu plan.",
       "profileSaveFailed": "No pudimos guardar tu perfil. Inténtalo de nuevo.",
@@ -411,15 +425,23 @@
       "helpGoalsLabel": "Acerca de las metas de aprendizaje",
       "helpGoalsTitle": "Metas de aprendizaje",
       "helpGoalsBody": "Elige hasta tres áreas de enfoque y una meta semanal opcional de respuestas para Práctica y Estudio. El enfoque limita la selección de preguntas; la meta sigue el progreso semanal. Los cambios se aplican a futuras sesiones. La entrevista estándar ignora las áreas de enfoque. La entrevista estándar es una simulación de práctica, no una entrevista oficial del USCIS.",
-      "learningGoalsAutoSave": "Guardado automáticamente",
+      "learningGoalsAutoSave": "Guardado",
       "learningGoalsSaveFailed": "No pudimos guardar tus objetivos. Tus últimos objetivos guardados no han cambiado.",
       "utilities": "Herramientas de sesión",
-      "clear": "Borrar sesión",
-      "clearConfirmTitle": "¿Borrar la sesión?",
-      "clearConfirmMessage": "Se borrará el progreso de la sesión actual.",
+      "clear": "Borrar conversación",
+      "clearConfirmTitle": "¿Borrar esta conversación?",
+      "clearConfirmMessage": "Esto quita la conversación de hoy de esta pantalla. Tus respuestas calificadas y tus informes se conservan.",
       "confirmClear": "Sí, borrar",
       "cancel": "Cancelar",
-      "downloadTranscript": "Descargar transcripción"
+      "downloadTranscript": "Descargar transcripción",
+      "learnHowTitle": "¿Cómo quieres aprender?",
+      "focusAreasTitle": "Áreas de enfoque",
+      "weeklyGoalTitle": "Objetivo semanal de aprendizaje",
+      "weeklyGoalRecommended": "Recomendado para ti: {{count}}",
+      "profileEdit": "Editar",
+      "profileNotSet": "Sin definir",
+      "recommendationStale": "Tu plan acaba de actualizarse. Revisa la nueva recomendación y vuelve a empezar.",
+      "whyRecommendation": "¿Por qué esta recomendación?"
     },
     "transcript": {
       "title": "Transcripción de entrevista de naturalización de ImmiGO",
@@ -448,12 +470,12 @@
       "closeLabel": "Cerrar",
       "content": {
         "performance": {
-          "aboutLabel": "Acerca de Rendimiento y exportaciones",
-          "title": "Rendimiento y exportaciones",
-          "purpose": "Tus análisis de la sesión, tu progreso en el banco de preguntas y tus informes diarios en un solo lugar.",
+          "aboutLabel": "Acerca de Rendimiento e informes",
+          "title": "Rendimiento e informes",
+          "purpose": "Los resultados de tu sesión, la cobertura del banco de preguntas y los informes diarios en un solo lugar.",
           "options": [
             {
-              "label": "Análisis de la sesión",
+              "label": "Análisis de hoy",
               "meaning": "Precisión y exhaustividad de la sesión actual."
             },
             {
@@ -474,7 +496,7 @@
           "purpose": "Materiales de estudio oficiales y videos de USCIS para el examen de civismo.",
           "options": [
             {
-              "label": "Banco de estudio de USCIS",
+              "label": "Material de estudio",
               "meaning": "Materiales de estudio, se abren en una pestaña nueva."
             },
             {
@@ -498,7 +520,7 @@
           "purpose": "Controla cómo practicas.",
           "options": [
             {
-              "label": "Entrevista estándar",
+              "label": "simulación de entrevista",
               "meaning": "Simulación cronometrada y calificada de la entrevista real."
             },
             {
@@ -530,7 +552,7 @@
               "meaning": "Elige hasta tres. El enfoque reduce las preguntas que se eligen."
             },
             {
-              "label": "Meta semanal de respuestas calificadas",
+              "label": "Objetivo semanal de aprendizaje",
               "meaning": "Una meta semanal opcional. Sigue tu progreso semanal."
             }
           ],
@@ -538,6 +560,9 @@
           "goodToKnow": "Los cambios se aplican a las sesiones futuras. La entrevista estándar ignora las áreas de enfoque."
         }
       }
+    },
+    "charts": {
+      "showAsTable": "Ver como tabla"
     }
   },
   "server": {
@@ -579,7 +604,7 @@
     "verdictStudyCorrect": "Correcto.",
     "verdictStudyIncorrect": "No es del todo correcto.",
     "verdictStudyPartial": "Tienes parte de la idea.",
-    "completionAnnouncement": "Eso completa tu Entrevista estándar.",
+    "completionAnnouncement": "Eso completa tu simulación de entrevista.",
     "completionScoreLinePassed": "Has respondido {total} preguntas: {correct} correctas y {incorrect} incorrectas. Aprobaste en la pregunta {passedAt}.",
     "completionScoreLineMissed": "Has respondido {total} preguntas: {correct} correctas y {incorrect} incorrectas. Esta vez no has alcanzado el umbral de aprobación de {passAt} respuestas correctas.",
     "englishCompletionFallback": "Gracias por completar la práctica de inglés.",
@@ -594,10 +619,10 @@
     "modeReadyPractice": "Cuando estés listo, elige Listo. Te haré tu primera pregunta de práctica.",
     "modeReadyStudy": "Cuando estés listo, elige Listo. Te mostraré tu primera pregunta de estudio.",
     "allFocusAreasLabel": "Todas las áreas de enfoque",
-    "modeReturningPractice": "Modo práctica está listo. En el banco de preguntas de {version}, {mastered} preguntas están dominadas, {practiced} están practicadas pero aún no dominadas, y {notPracticed} no se han practicado.",
-    "modeReturningStudy": "Modo estudio está listo. En el banco de preguntas de {version}, {mastered} preguntas están dominadas, {practiced} están practicadas pero aún no dominadas, y {notPracticed} no se han practicado.",
+    "modeReturningPractice": "Modo práctica está listo. En el banco de preguntas de {version}, {mastered} preguntas son sólidas, {practiced} están practicadas pero aún no sólidas, y {notPracticed} no se han practicado.",
+    "modeReturningStudy": "Modo estudio está listo. En el banco de preguntas de {version}, {mastered} preguntas son sólidas, {practiced} están practicadas pero aún no sólidas, y {notPracticed} no se han practicado.",
     "modeReturningAllFocus": "Ahora mismo abarcas Todas las áreas de enfoque.",
-    "modeReturningFocus": "En tu enfoque actual ({focus}), {mastered} están dominadas, {practiced} están practicadas pero no dominadas, y {notPracticed} no se han practicado.",
+    "modeReturningFocus": "En tu enfoque actual ({focus}), {mastered} son sólidas, {practiced} están practicadas pero no sólidas, y {notPracticed} no se han practicado.",
     "modeSavedAllFocus": "Tu enfoque guardado se mantiene en Todas las áreas de enfoque.",
     "modeSavedFocus": "Tu enfoque guardado se mantiene en {focus}.",
     "modeReadyGateSuffix": "Elige Listo cuando estés listo para comenzar.",
@@ -605,7 +630,7 @@
     "modeKeepFocus": "Mantén este enfoque o elige otro abajo.",
     "modeFocusConfirmation": "Perfecto. Usaremos {focus} en {mode}.",
     "modeCycleNotice": "Has completado una vuelta completa por este enfoque. Empezamos de nuevo desde el principio.",
-    "standardModeSwitch": "Has elegido la Entrevista estándar. Inicia la entrevista cuando estés listo.",
+    "standardModeSwitch": "Has elegido la simulación de entrevista. Inicia la entrevista cuando estés listo.",
     "studyQuestionNumber": "Pregunta {n}:",
     "studyQuestionLeadIn": "La pregunta de USCIS en inglés es:",
     "studyAnswersLeadIn": "USCIS acepta estas respuestas en inglés:",
@@ -685,12 +710,12 @@
       "nextStep": "Próximo paso: {{title}} — {{reason}}"
     },
     "itemStatus": {
-      "unseen": "Aún no vista",
-      "lapsed": "Necesita repaso",
-      "mastered": "Dominada",
-      "solid": "Sólida",
-      "shaky": "Necesita revisión",
-      "learning": "Aprendiendo"
+      "unseen": "Sin empezar",
+      "lapsed": "Repasar de nuevo",
+      "mastered": "Sólidas",
+      "solid": "Sólidas",
+      "shaky": "En aprendizaje",
+      "learning": "En aprendizaje"
     },
     "reason": {
       "PROFILE_NEW_TO_CIVICS": "Nos dijiste que el civismo es nuevo para ti.",
@@ -740,7 +765,7 @@
     "action": {
       "start_mode": {
         "standard": {
-          "title": "Entrevista estándar"
+          "title": "simulación de entrevista"
         },
         "practice": {
           "title": "Práctica"
@@ -791,5 +816,8 @@
         "cta": "Cerrar"
       }
     }
-  }
+  },
+  "modeReturningPractice": "El modo práctica está listo. En el banco de preguntas {version}, {mastered} preguntas son sólidas, {practiced} están practicadas pero aún no sólidas, y {notPracticed} no se han practicado.",
+  "modeReturningStudy": "El modo estudio está listo. En el banco de preguntas {version}, {mastered} preguntas son sólidas, {practiced} están practicadas pero aún no sólidas, y {notPracticed} no se han practicado.",
+  "modeReturningFocus": "En tu enfoque actual ({focus}), {mastered} son sólidas, {practiced} están practicadas pero no sólidas, y {notPracticed} no se han practicado."
 }

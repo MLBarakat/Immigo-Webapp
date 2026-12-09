@@ -284,7 +284,7 @@ describe('InterviewReportCard', () => {
     props.onSaveDecision.mockResolvedValue(savedDecision);
     render(<InterviewReportCard {...props} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Begin another Standard Interview/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Begin another Interview Simulation/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
@@ -302,7 +302,7 @@ describe('InterviewReportCard', () => {
       .mockResolvedValueOnce(true);
     render(<InterviewReportCard {...props} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Begin another Standard Interview/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Begin another Interview Simulation/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     const retry = await screen.findByRole('button', { name: 'Try again' });

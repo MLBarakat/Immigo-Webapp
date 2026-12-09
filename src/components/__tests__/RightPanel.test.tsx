@@ -1,14 +1,18 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
+import i18n from '../../i18n';
 import { RightPanel as RightPanelBase } from '../RightPanel';
 import { PanelLayoutTestProvider, ALL_PANELS_OPEN } from '../panels/__tests__/PanelLayoutTestProvider';
+import type { RecommendationPanelState } from '../../utils/recommendationActions';
 
-// Sections are closed by default (§3.5), so these content tests open every panel first.
 const RightPanel = (props: ComponentProps<typeof RightPanelBase>) => (
   <PanelLayoutTestProvider overrides={ALL_PANELS_OPEN}><RightPanelBase {...props} /></PanelLayoutTestProvider>
 );
-import type { RecommendationPanelState } from '../../utils/recommendationActions';
+
+beforeEach(async () => {
+  await i18n.changeLanguage('en-US');
+});
 
 function makePanel(overrides: Partial<RecommendationPanelState> = {}): RecommendationPanelState {
   return {
@@ -34,11 +38,12 @@ function makePanel(overrides: Partial<RecommendationPanelState> = {}): Recommend
       kind: 'recommendation',
       actionId: 'start_mode:practice',
       actionType: 'start_mode',
-      params: { mode: 'practice' },
+      params: { mode: 'practice', focusCategoryIds: ['symbols'], allFocusAreas: false },
       titleKey: 'recommendation.action.start_mode.practice.title',
       ctaKey: 'recommendation.action.start_mode.cta',
+      reasons: [{ code: 'PROFILE_NEW_TO_CIVICS', params: {} }],
       snapshotId: 'snapshot-1',
-      label: 'Start practice',
+      label: 'Start',
       variant: 'primary',
     },
     ...overrides,
@@ -82,7 +87,14 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('RightPanel learning goals', () => {
+describe('RightPanel Learning Modes (T1.7)', () => {
+  it('renders "How do you want to learn?" and "Question Bank" subsections', () => {
+    renderPanel();
+    expect(screen.getByTestId('panel-subsection-right.learnHow')).toBeTruthy();
+    expect(screen.getByTestId('panel-subsection-right.questionBank')).toBeTruthy();
+    expect(screen.getByText('How do you want to learn?')).toBeTruthy();
+  });
+
   it('sends Question Bank selections to their persistence handlers', () => {
     const onTestVersionChange = vi.fn();
     const onIncludeEnglishSimulationChange = vi.fn();
@@ -95,271 +107,248 @@ describe('RightPanel learning goals', () => {
     expect(onIncludeEnglishSimulationChange).toHaveBeenCalledWith(true);
   });
 
-  it('shows a Question Bank persistence error inline', () => {
-    renderPanel({ questionBankPreferenceError: 'Question Bank settings could not be saved.' });
+  it('keeps the unfinished-interview decision flow', () => {
+    const onResumeStandardInterview = vi.fn();
+    renderPanel({ hasUnfinishedStandardInterview: true, onResumeStandardInterview });
 
-    expect(screen.getByRole('alert').textContent).toBe('Question Bank settings could not be saved.');
+    fireEvent.click(screen.getByRole('radio', { name: /Interview Simulation/ }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onResumeStandardInterview).not.toHaveBeenCalled();
   });
 
-  it('shows Learning Goals as its own section under the question bank', () => {
-    renderPanel();
-
-    // The question bank subsection is the toggle button; its legend shares the same text.
-    const questionBank = screen.getByRole('button', { name: 'Question bank' });
-    const goalsHeading = screen.getByRole('heading', { name: 'Learning Goals' });
-    expect(
-      questionBank.compareDocumentPosition(goalsHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+  it('switches mode immediately when there is no unfinished simulation', () => {
+    const onSimulationModeChange = vi.fn();
+    renderPanel({ simulationMode: 'standard', onSimulationModeChange });
+    fireEvent.click(screen.getByRole('radio', { name: /Practice Mode/ }));
+    expect(onSimulationModeChange).toHaveBeenCalledWith('practice');
   });
+});
 
-  it('renames the mode section to Learning Modes', () => {
+describe('RightPanel Learning Goals (T1.18)', () => {
+  it('shows Focus Areas and Weekly Learning Goal subsections without auto-save copy', () => {
     renderPanel();
-
-    expect(screen.getByText('Learning Modes')).toBeTruthy();
-    expect(screen.queryByText('Simulation Modes')).toBeNull();
+    expect(screen.getByTestId('panel-subsection-right.focusAreas')).toBeTruthy();
+    expect(screen.getByTestId('panel-subsection-right.weeklyGoal')).toBeTruthy();
+    expect(screen.getByText('Pick up to three focus areas.')).toBeTruthy();
+    expect(screen.queryByText(/Saved automatically/i)).toBeNull();
+    expect(screen.queryByText(/Suggested weekly target/i)).toBeNull();
   });
 
   it('defaults the focus selector to All focus areas', () => {
     renderPanel();
-
     expect(screen.getByText('All focus areas')).toBeTruthy();
-    expect(screen.queryByRole('checkbox', { name: 'Symbols' })).toBeNull();
   });
 
-  it('auto-saves a selected focus category without a Save button', async () => {
+  it('auto-saves a selected focus category', async () => {
     const { onUpdateLearningGoals } = renderPanel();
-
     chooseFocus('Symbols');
-
     await waitFor(
       () => expect(onUpdateLearningGoals).toHaveBeenCalledWith({ learning_goal: 'Symbols' }),
       { timeout: 2000 },
     );
   });
 
-  it('stores the exact All focus areas sentinel when All is chosen again', async () => {
-    const { onUpdateLearningGoals } = renderPanel({ learningGoal: 'Symbols' });
-
-    chooseFocus('All focus areas');
-
-    await waitFor(
-      () => expect(onUpdateLearningGoals).toHaveBeenCalledWith({ learning_goal: 'All focus areas' }),
-      { timeout: 2000 },
+  it('saves the weekly target on blur, not while typing', async () => {
+    const { onUpdateLearningGoals } = renderPanel();
+    const input = screen.getByRole('spinbutton', { name: 'Questions per week' });
+    fireEvent.change(input, { target: { value: '20' } });
+    expect(onUpdateLearningGoals).not.toHaveBeenCalledWith(
+      expect.objectContaining({ weekly_graded_answer_target: 20 }),
+    );
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(onUpdateLearningGoals).toHaveBeenCalledWith({ weekly_graded_answer_target: 20 }),
     );
   });
 
-  it('auto-saves the weekly target without a Save button', async () => {
-    const { onUpdateLearningGoals } = renderPanel();
+  it('restores the stored value when the input is cleared, never saving empty', async () => {
+    const { onUpdateLearningGoals } = renderPanel({ weeklyGradedAnswerTarget: 30 });
+    const input = screen.getByRole('spinbutton', { name: 'Questions per week' }) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.blur(input);
+    expect(input.value).toBe('30');
+    expect(onUpdateLearningGoals).not.toHaveBeenCalledWith(
+      expect.objectContaining({ weekly_graded_answer_target: null }),
+    );
+  });
 
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Weekly graded-answer target' }), {
-      target: { value: '20' },
+  it('shows the recommended value as a placeholder until one is saved', () => {
+    renderPanel({
+      engineMode: 'on',
+      recommendationPanel: makePanel(),
+      learnerProfile: { interview_timeframe: 'one_to_three_months' },
+      weeklyGradedAnswerTarget: null,
     });
-
-    await waitFor(
-      () => expect(onUpdateLearningGoals).toHaveBeenCalledWith({
-        learning_goal: 'All focus areas',
-        weekly_graded_answer_target: 20,
-      }),
-      { timeout: 2000 },
-    );
-  });
-
-  it('PLAN-REC-01 PR-02 L-20 pins the fixed weekly-target suggestion and the unset default', () => {
-    const { onUpdateLearningGoals } = renderPanel();
-    const input = screen.getByRole('spinbutton', { name: 'Weekly graded-answer target' }) as HTMLInputElement;
-
-    expect(input.placeholder).toBe('For example, 20');
+    const input = screen.getByRole('spinbutton', { name: 'Questions per week' }) as HTMLInputElement;
     expect(input.value).toBe('');
-    expect(onUpdateLearningGoals).not.toHaveBeenCalled();
+    expect(input.placeholder).toBe('25');
+    expect(screen.getByText('Recommended for you: 25')).toBeTruthy();
   });
 
-  it('hides the whole Learning Goals section for the Standard Interview', () => {
+  it('initializes the weekly goal once when it is null and the timeframe is answered', async () => {
+    const onInitializeWeeklyGoal = vi.fn(async () => undefined);
+    renderPanel({
+      engineMode: 'on',
+      recommendationPanel: makePanel(),
+      learnerProfile: { interview_timeframe: 'one_to_three_months' },
+      weeklyGradedAnswerTarget: null,
+      userId: 'user-1',
+      onInitializeWeeklyGoal,
+    });
+    await waitFor(() => expect(onInitializeWeeklyGoal).toHaveBeenCalledWith(25));
+    expect(onInitializeWeeklyGoal).toHaveBeenCalledOnce();
+  });
+
+  it('never initializes when a target exists or the timeframe is unanswered', () => {
+    const onInitializeWeeklyGoal = vi.fn(async () => undefined);
+    renderPanel({
+      engineMode: 'on',
+      recommendationPanel: makePanel(),
+      learnerProfile: { interview_timeframe: 'one_to_three_months' },
+      weeklyGradedAnswerTarget: 40,
+      userId: 'user-1',
+      onInitializeWeeklyGoal,
+    });
+    expect(onInitializeWeeklyGoal).not.toHaveBeenCalled();
+  });
+
+  it('hides the whole Learning Goals section for the Interview Simulation', () => {
     renderPanel({ simulationMode: 'standard' });
-
     expect(screen.queryByRole('heading', { name: 'Learning Goals' })).toBeNull();
-    expect(screen.queryByRole('textbox', { name: 'Other focus' })).toBeNull();
-    expect(screen.queryByRole('spinbutton', { name: 'Weekly graded-answer target' })).toBeNull();
+    expect(screen.queryByRole('spinbutton', { name: 'Questions per week' })).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
-  });
-
-  it('switches away from Standard Interview immediately without showing a pause dialog', () => {
-    const onSimulationModeChange = vi.fn();
-    renderPanel({
-      simulationMode: 'standard',
-      hasUnfinishedStandardInterview: true,
-      onSimulationModeChange,
-    });
-
-    fireEvent.click(screen.getByRole('radio', { name: /Practice Mode/i }));
-
-    expect(screen.queryByText(/Pause this Standard Interview/i)).toBeNull();
-    expect(onSimulationModeChange).toHaveBeenCalledWith('practice');
-  });
-
-  it('lets the learner cancel the unfinished-interview choice without starting a session', () => {
-    const onResumeStandardInterview = vi.fn();
-    const onStartNewStandardInterview = vi.fn();
-    renderPanel({
-      hasUnfinishedStandardInterview: true,
-      onResumeStandardInterview,
-      onStartNewStandardInterview,
-    });
-
-    fireEvent.click(screen.getByRole('radio', { name: /Standard Interview/ }));
-    expect(screen.getByRole('dialog')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(onResumeStandardInterview).not.toHaveBeenCalled();
-    expect(onStartNewStandardInterview).not.toHaveBeenCalled();
-  });
-
-  it('resumes an unfinished interview and closes the choice on success', async () => {
-    const onResumeStandardInterview = vi.fn().mockResolvedValue(true);
-    renderPanel({
-      hasUnfinishedStandardInterview: true,
-      onResumeStandardInterview,
-    });
-
-    fireEvent.click(screen.getByRole('radio', { name: /Standard Interview/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Resume interview' }));
-
-    await waitFor(() => expect(onResumeStandardInterview).toHaveBeenCalledOnce());
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('requires an explicit start-new choice and shows an error when that action fails', async () => {
-    const onStartNewStandardInterview = vi.fn().mockResolvedValue(false);
-    renderPanel({
-      hasUnfinishedStandardInterview: true,
-      onStartNewStandardInterview,
-    });
-
-    fireEvent.click(screen.getByRole('radio', { name: /Standard Interview/ }));
-    expect(onStartNewStandardInterview).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Start new' }));
-
-    await waitFor(() => expect(onStartNewStandardInterview).toHaveBeenCalledOnce());
-    expect(screen.getByRole('alert').textContent).toBe(
-      "We couldn't update the interview. Your current mode and progress are unchanged. Please try again.",
-    );
-    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
 
-describe('RightPanel recommendation progress', () => {
-  it('D1 removes duplicate progress bars/coverage but keeps the recommended-action CTA', () => {
-    const onApplyRecommendedAction = vi.fn();
-    renderPanel({
-      engineMode: 'on',
-      recommendationPanel: makePanel(),
-      currentItemId: 'q-1',
-      onApplyRecommendedAction,
-    });
+describe('RightPanel recommended next step (T1.8, T1.9)', () => {
+  it('shows the real title, mode, focus names and collapsed reasons', () => {
+    renderPanel({ engineMode: 'on', recommendationPanel: makePanel() });
 
-    // Duplicate progress (coverage text, mastered count, category bars) is removed.
-    expect(screen.queryByText('12 of 128 questions seen')).toBeNull();
-    expect(screen.queryByText('8 mastered')).toBeNull();
-    expect(screen.queryByText('5 of 20 seen')).toBeNull();
-    // The removed category progress bars (labelled by category) are gone; the
-    // profile editor's own "n of 4" progressbar is unrelated and stays.
-    expect(screen.queryByRole('progressbar', { name: 'Symbols' })).toBeNull();
-    // The primary recommended-action CTA still renders and works.
-    const cta = screen.getByRole('button', { name: 'Start practice' });
-    expect(cta).toBeTruthy();
-    fireEvent.click(cta);
-    expect(onApplyRecommendedAction).toHaveBeenCalledOnce();
-    // Pacing-dependent weekly-target hint is kept (in Learning Goals).
-    expect(screen.getByText('Suggested weekly target: 25')).toBeTruthy();
-    expect(screen.queryByText(/readiness|probability|chance/i)).toBeNull();
+    const block = screen.getByTestId('recommended-next-step');
+    expect(block.textContent).toContain('Practice');
+    expect(within(block).getByTestId('recommendation-focus').textContent).toBe('Symbols');
+    expect(within(block).getByRole('button', { name: 'Start' })).toBeTruthy();
+    const details = within(block).getByText('Why this recommendation?').closest('details')!;
+    expect(details.open).toBe(false);
+    expect(within(block).queryByText(/chance|readiness|probability/i)).toBeNull();
   });
 
-  it('PR-Ib leaves the weekly target unset and applies the server next step', () => {
-    const onApplyRecommendedAction = vi.fn();
+  it('falls back to All focus areas when the action carries no focus', () => {
     const panel = makePanel();
     renderPanel({
       engineMode: 'on',
-      recommendationPanel: panel,
-      onApplyRecommendedAction,
+      recommendationPanel: {
+        ...panel,
+        primaryAction: panel.primaryAction
+          ? { ...panel.primaryAction, params: { mode: 'practice', allFocusAreas: true } }
+          : null,
+      },
     });
-
-    const input = screen.getByRole('spinbutton', { name: 'Weekly graded-answer target' }) as HTMLInputElement;
-    expect(input.value).toBe('');
-    expect(input.placeholder).toBe('For example, 20');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Start practice' }));
-    expect(onApplyRecommendedAction).toHaveBeenCalledWith(panel.primaryAction);
+    expect(screen.getByTestId('recommendation-focus').textContent).toBe('All focus areas');
   });
 
-  it('F-17 reads the current item chip from the plan', () => {
-    renderPanel({
-      engineMode: 'on',
-      recommendationPanel: makePanel(),
-      currentItemId: 'q-1',
-    });
+  it('calls the accept handler and starts once on double click', async () => {
+    let resolve!: (value: 'started') => void;
+    const onAcceptRecommendedAction = vi.fn(() => new Promise<'started'>((r) => { resolve = r; }));
+    renderPanel({ engineMode: 'on', recommendationPanel: makePanel(), onAcceptRecommendedAction });
 
-    expect(screen.getByText('Needs review')).toBeTruthy();
-    expect(screen.queryByText('No graded attempts yet')).toBeNull();
+    const cta = screen.getByRole('button', { name: 'Start' });
+    fireEvent.click(cta);
+    fireEvent.click(cta);
+    // Disabled while the first start is pending.
+    expect((cta as HTMLButtonElement).disabled).toBe(true);
+    resolve('started');
+    await waitFor(() => expect(onAcceptRecommendedAction).toHaveBeenCalledOnce());
   });
 
-  it('F-17 shows no progress block when the engine is off', () => {
-    renderPanel({
-      engineMode: 'off',
-      recommendationPanel: makePanel(),
-      currentItemId: 'q-1',
-    });
-
-    expect(screen.queryByRole('heading', { name: 'Your progress' })).toBeNull();
-    expect(screen.getByText('No graded attempts yet')).toBeTruthy();
+  it('surfaces a stale plan without starting', async () => {
+    const onAcceptRecommendedAction = vi.fn(async () => 'stale' as const);
+    renderPanel({ engineMode: 'on', recommendationPanel: makePanel(), onAcceptRecommendedAction });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(await screen.findByText(/Your plan just updated/i)).toBeTruthy();
   });
-  it('D2 autosaves profile answers without a Save button', async () => {
-    vi.useFakeTimers();
+
+  it('surfaces a failed save without claiming a start', async () => {
+    const onAcceptRecommendedAction = vi.fn(async () => 'save_failed' as const);
+    renderPanel({ engineMode: 'on', recommendationPanel: makePanel(), onAcceptRecommendedAction });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(await screen.findByText(/couldn't save your goals/i)).toBeTruthy();
+  });
+
+  it('offers Retry when the save succeeded but the start failed', async () => {
+    const onAcceptRecommendedAction = vi.fn(async () => 'start_failed' as const);
+    renderPanel({ engineMode: 'on', recommendationPanel: makePanel(), onAcceptRecommendedAction });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const retry = (await screen.findByText(/Retry/i)).closest('button');
+    expect(retry).toBeTruthy();
+    fireEvent.click(retry!);
+    expect(onAcceptRecommendedAction).toHaveBeenCalledTimes(2);
+  });
+
+  it('hides the section when the engine is off', () => {
+    renderPanel({ engineMode: 'off', recommendationPanel: makePanel() });
+    expect(screen.queryByTestId('recommended-next-step')).toBeNull();
+  });
+});
+
+describe('RightPanel learning profile (T1.17)', () => {
+  const profile = {
+    learning_motivation: 'learn_civics' as const,
+    interview_timeframe: 'one_to_three_months' as const,
+    self_rated_civics: 'some' as const,
+    spoken_english_level: 'slow_simple' as const,
+    n400_filing_window: 'on_or_after_2025_10_20' as const,
+    age_residency_exception: 'none' as const,
+  };
+
+  it('shows collapsed answers with Edit and no question boxes', () => {
+    renderPanel({ engineMode: 'on', recommendationPanel: makePanel(), learnerProfile: profile });
+    const section = screen.getByTestId('learning-profile');
+    expect(within(section).getAllByRole('button', { name: 'Edit' })).toHaveLength(6);
+    expect(within(section).queryAllByRole('radio')).toHaveLength(0);
+  });
+
+  it('opens one question at a time', () => {
+    renderPanel({ engineMode: 'on', recommendationPanel: makePanel(), learnerProfile: profile });
+    const edits = screen.getAllByRole('button', { name: 'Edit' });
+    fireEvent.click(edits[0]);
+    expect(screen.getByRole('radiogroup')).toBeTruthy();
+    fireEvent.click(edits[1]);
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+  });
+
+  it('saves one field on selection and collapses immediately', async () => {
     const onUpdateLearnerProfile = vi.fn(async () => undefined);
     renderPanel({
       engineMode: 'on',
       recommendationPanel: makePanel(),
-      learnerProfile: {
-        learning_motivation: 'learn_civics',
-        interview_timeframe: 'one_to_three_months',
-        self_rated_civics: 'some',
-        spoken_english_level: 'slow_simple',
-        n400_filing_window: 'on_or_after_2025_10_20',
-        age_residency_exception: 'none',
-      },
+      learnerProfile: profile,
       onUpdateLearnerProfile,
     });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    const radios = within(screen.getByRole('radiogroup')).getAllByRole('radio');
+    fireEvent.click(radios[2]);
 
-    const heading = screen.getByRole('heading', { name: 'Learning profile' });
-    expect(heading).toBeTruthy();
-    // The global Save button is gone; each change autosaves.
-    expect(screen.queryByRole('button', { name: 'Save profile' })).toBeNull();
-    const profileSection = heading.closest('section')!;
-    const radios = within(profileSection).getAllByRole('radio');
-    fireEvent.click(radios[0]);
-    await vi.advanceTimersByTimeAsync(400);
-    expect(onUpdateLearnerProfile).toHaveBeenCalled();
-    vi.useRealTimers();
+    await waitFor(() =>
+      expect(onUpdateLearnerProfile).toHaveBeenCalledWith({ learning_motivation: 'practice_english' }),
+    );
+    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
-  it('D2 shows a retry affordance when the profile autosave fails', async () => {
-    vi.useFakeTimers();
+  it('keeps the question open with an error when the save fails', async () => {
     const onUpdateLearnerProfile = vi.fn(async () => { throw new Error('save failed'); });
     renderPanel({
       engineMode: 'on',
       recommendationPanel: makePanel(),
-      learnerProfile: { learning_motivation: 'learn_civics' },
+      learnerProfile: profile,
       onUpdateLearnerProfile,
     });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    fireEvent.click(within(screen.getByRole('radiogroup')).getAllByRole('radio')[0]);
 
-    const profileSection = screen.getByRole('heading', { name: 'Learning profile' }).closest('section')!;
-    fireEvent.click(within(profileSection).getAllByRole('radio')[0]);
-    await vi.advanceTimersByTimeAsync(400);
-    const retry = screen.getByRole('button', { name: 'Retry' });
-    expect(retry).toBeTruthy();
-    fireEvent.click(retry);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(onUpdateLearnerProfile).toHaveBeenCalledTimes(2);
-    vi.useRealTimers();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('radiogroup')).toBeTruthy();
   });
 });

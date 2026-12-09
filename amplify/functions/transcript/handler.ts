@@ -607,11 +607,11 @@ async function answerProgressQuery(
     }
     const remaining = Math.max(0, total - answered);
     if (total > 0) {
-      facts = `Standard Interview: ${answered} of ${total} questions answered; ${remaining} still ahead.`;
-      fallback = `You're ${answered} questions into your ${total}-question Standard Interview, with ${remaining} still ahead — and you're making steady progress. Would you like to continue?`;
+      facts = `Interview Simulation: ${answered} of ${total} questions answered; ${remaining} still ahead.`;
+      fallback = `You're ${answered} questions into your ${total}-question Interview Simulation, with ${remaining} still ahead — and you're making steady progress. Would you like to continue?`;
     } else {
-      facts = 'Standard Interview: no interview is currently in progress.';
-      fallback = "You're all caught up right now — there's no Standard Interview in progress. Would you like to start one and continue?";
+      facts = 'Interview Simulation: no interview is currently in progress.';
+      fallback = "You're all caught up right now — there's no Interview Simulation in progress. Would you like to start one and continue?";
     }
   } else if (simulationMode === 'practice') {
     const settingsResult = await db.from('user_settings')

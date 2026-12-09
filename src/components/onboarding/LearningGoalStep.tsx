@@ -2,6 +2,7 @@ import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { OptionGlyph } from './OptionGlyph';
+import { ProfileQuestion } from './ProfileQuestion';
 import { handleRadioGroupKeys } from './radioGroupKeys';
 import {
   OPTIONAL_QUESTIONS,
@@ -36,14 +37,14 @@ function firstUnanswered(answers: LearningGoalAnswers): RequiredQuestionId | nul
   return REQUIRED_QUESTIONS.find((question) => answers[question.id] === undefined)?.id ?? null;
 }
 
-const RADIO_DOT = 'grid h-[1.15rem] w-[1.15rem] shrink-0 place-items-center rounded-full border-2 bg-white';
 const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600';
+const RADIO_DOT = 'grid h-[1.15rem] w-[1.15rem] shrink-0 place-items-center rounded-full border-2 bg-white';
 
-function RadioDot({ selected, className = '' }: { selected: boolean; className?: string }): ReactElement {
+function RadioDot({ selected }: { selected: boolean }): ReactElement {
   return (
     <span
       aria-hidden="true"
-      className={`${RADIO_DOT} ${className} ${selected ? 'border-art-blue-600 after:h-[0.55rem] after:w-[0.55rem] after:rounded-full after:bg-art-blue-600' : 'border-[#C8D0DC]'}`}
+      className={`${RADIO_DOT} ${selected ? 'border-art-blue-600 after:h-[0.55rem] after:w-[0.55rem] after:rounded-full after:bg-art-blue-600' : 'border-[#C8D0DC]'}`}
     />
   );
 }
@@ -93,38 +94,15 @@ export function LearningGoalStep({ answers, onAnswer, variant = 'onboarding' }: 
 
           if (isPanel || openRequired === question.id) {
             return (
-              <section key={question.id} className="rounded-2xl border-[1.5px] border-[#D6E2F5] bg-white p-3.5 shadow-[0_6px_18px_rgba(30,58,138,0.07)]">
-                <div className="mb-3 flex items-center gap-2.5">
-                  <span aria-hidden="true" className="grid h-[1.6rem] w-[1.6rem] shrink-0 place-items-center rounded-full bg-art-blue-800 text-[0.8rem] font-extrabold text-white">
-                    {index + 1}
-                  </span>
-                  <h2 className="text-[1.05rem] font-extrabold leading-tight tracking-tight">{t(question.textKey)}</h2>
-                </div>
-                <div role="radiogroup" aria-label={t(question.textKey)} onKeyDown={(event) => handleRadioGroupKeys(event, isRtl)} className="grid grid-cols-2 gap-2.5">
-                  {question.options.map((option, optionIndex) => {
-                    const isSelected = selected?.value === option.value;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        tabIndex={isSelected || (selected === undefined && optionIndex === 0) ? 0 : -1}
-                        onClick={() => chooseRequired(question.id, option)}
-                        className={`relative flex min-h-[6.4rem] flex-col items-start gap-2 rounded-xl border p-2.5 text-start ${FOCUS_RING} ${
-                          isSelected ? 'border-2 border-art-blue-600 bg-art-blue-50' : 'border-[#E5E9F0] bg-[#FBFCFE] hover:border-art-blue-300'
-                        }`}
-                      >
-                        <RadioDot selected={isSelected} className="absolute end-2.5 top-2.5" />
-                        <span className={`grid h-[2.45rem] w-[2.45rem] place-items-center rounded-xl text-art-blue-800 ${isSelected ? 'bg-white' : 'bg-[#EEF2F8]'}`}>
-                          <OptionGlyph option={option} iconClassName="h-[1.6rem] w-[1.6rem]" />
-                        </span>
-                        <span className="pe-5 text-[0.86rem] font-bold leading-[1.28]">{t(option.labelKey)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+              <ProfileQuestion
+                key={question.id}
+                index={index + 1}
+                textKey={question.textKey}
+                options={question.options}
+                selectedValue={selected?.value}
+                onSelect={(option) => chooseRequired(question.id, option)}
+                variant={isPanel ? 'panel' : 'onboarding'}
+              />
             );
           }
 

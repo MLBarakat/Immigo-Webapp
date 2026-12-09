@@ -1,7 +1,14 @@
-import { useState } from 'react';
-import { Target } from 'lucide-react';
 import type { RecommendationItemStatus } from '../../services/apiClient';
 import { useDirection } from '../../hooks/useDirection';
+import { SegmentBar, type SegmentDatum } from '../charts/SegmentBar';
+import { IDENTITY_ICONS } from '../../constants/iconRegistry';
+import {
+  countLadder,
+  addLadderCounts,
+  emptyLadderCounts,
+  LADDER_CLASS,
+  type LadderCounts,
+} from '../../utils/statusLadder';
 
 type CategoryRow = {
   categoryId: string;
@@ -25,8 +32,9 @@ export interface CategoryMasteryLabels {
   engineOff: string;
   degraded: string;
   weakest: string;
-  details: string;
+  showDetails: string;
   hideDetails: string;
+  dueToday: string;
 }
 
 interface CategoryMasteryProps {
@@ -34,65 +42,52 @@ interface CategoryMasteryProps {
   bankTotal: number;
   testVersion: string;
   labels: CategoryMasteryLabels;
-  direction: ReturnType<typeof useDirection>;
   engineOff: boolean;
   degraded: boolean;
+  /** 'preview' is mounted by the collapsed disclosure; 'full' is the body. */
+  variant: 'preview' | 'full';
+  /** Called by the preview link; the panel owns the layout key. */
+  onExpand?: () => void;
+  /** Called by the expanded "Hide focus area details" link. */
+  onCollapse?: () => void;
 }
 
-const segmentOf = (row: CategoryRow, key: 'strong' | 'learning' | 'needsReview' | 'new'): number => {
-  switch (key) {
-    case 'strong':
-      return row.statusCounts.mastered + row.statusCounts.solid;
-    case 'learning':
-      return row.statusCounts.learning + row.statusCounts.shaky;
-    case 'needsReview':
-      return row.statusCounts.lapsed;
-    case 'new':
-      return row.statusCounts.unseen;
-  }
-};
+const WeakestIcon = IDENTITY_ICONS['mastery.weakest'];
 
-const SEGMENTS: Array<{
-  key: 'strong' | 'learning' | 'needsReview' | 'new';
-  color: string;
-}> = [
-  { key: 'strong', color: 'bg-emerald-600' },
-  { key: 'learning', color: 'bg-blue-600' },
-  { key: 'needsReview', color: 'bg-amber-500' },
-  { key: 'new', color: 'bg-immigo-gray-200 dark:bg-gray-600' },
-];
+function ladderSegments(counts: LadderCounts, labels: CategoryMasteryLabels): SegmentDatum[] {
+  return [
+    { key: 'strong', label: labels.strong, count: counts.strong, colorClass: LADDER_CLASS.strong },
+    { key: 'learning', label: labels.learning, count: counts.learning, colorClass: LADDER_CLASS.learning },
+    { key: 'reviewAgain', label: labels.needsReview, count: counts.reviewAgain, colorClass: LADDER_CLASS.reviewAgain },
+    { key: 'notStarted', label: labels.newCategory, count: counts.notStarted, colorClass: LADDER_CLASS.notStarted },
+  ];
+}
 
+function ladderLine(counts: LadderCounts, labels: CategoryMasteryLabels): string {
+  return [
+    `${counts.strong} ${labels.strong}`,
+    `${counts.learning} ${labels.learning}`,
+    `${counts.reviewAgain} ${labels.needsReview}`,
+    `${counts.notStarted} ${labels.newCategory}`,
+  ].join(' · ');
+}
+
+/**
+ * Question Bank Coverage (D-7). Read-only view of the server plan's focus-area
+ * status counts. Coverage is never called mastery, and 2008/2020 never mix.
+ */
 export function CategoryMastery({
   categories,
   bankTotal,
   testVersion,
   labels,
-  direction,
   engineOff,
   degraded,
+  variant,
+  onExpand,
+  onCollapse,
 }: CategoryMasteryProps): JSX.Element {
-  const totalStrong = categories.reduce(
-    (sum, row) => sum + row.statusCounts.mastered + row.statusCounts.solid,
-    0,
-  );
-  const totalSeen = categories.reduce((sum, row) => sum + row.seen, 0);
-  const totalDue = categories.reduce((sum, row) => sum + row.dueCount, 0);
-
-  // Weakest = lowest strong share among categories that have been seen at least once.
-  let weakestId: string | null = null;
-  let weakestShare = 1;
-  for (const row of categories) {
-    if (row.seen > 0) {
-      const share = (row.statusCounts.mastered + row.statusCounts.solid) / row.seen;
-      if (share < weakestShare) {
-        weakestShare = share;
-        weakestId = row.categoryId;
-      }
-    }
-  }
-
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-
+  const direction = useDirection();
   const header = `${labels.sectionTitle} · ${testVersion} (${bankTotal})`;
 
   if (engineOff || categories.length === 0) {
@@ -108,87 +103,119 @@ export function CategoryMastery({
     );
   }
 
-  return (
-    <div dir={direction} data-testid="mastery-section">
-      <h3 data-testid="mastery-header" className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
-        {header}
-      </h3>
-      <div data-testid="mastery-summary" className="mt-1 text-[11px] font-bold text-deep-navy dark:text-gray-100">
-        <span>{totalStrong}</span>{' '}
-        <span>{labels.strong}</span>{' · '}
-        <span>{totalSeen}</span>{' '}
-        <span>{labels.seen}</span>{' · '}
-        <span>{totalDue}</span>{' '}
-        <span>{labels.due}</span>
+  const totals = categories.reduce<LadderCounts>(
+    (sum, row) => addLadderCounts(sum, countLadder(row.statusCounts)),
+    emptyLadderCounts(),
+  );
+  const totalSeen = categories.reduce((sum, row) => sum + row.seen, 0);
+  const totalDue = categories.reduce((sum, row) => sum + row.dueCount, 0);
+  const totalPool = categories.reduce((sum, row) => sum + row.poolSize, 0) || bankTotal;
+  const segments = ladderSegments(totals, labels);
+
+  // Weakest = lowest Strong share among focus areas that have evidence.
+  let weakestId: string | null = null;
+  let weakestShare = Number.POSITIVE_INFINITY;
+  for (const row of categories) {
+    if (row.seen === 0) continue;
+    const share = countLadder(row.statusCounts).strong / row.seen;
+    if (share < weakestShare) {
+      weakestShare = share;
+      weakestId = row.categoryId;
+    }
+  }
+
+  const totalsBlock = (
+    <div data-testid="mastery-totals">
+      <p className="text-[11px] font-semibold text-deep-navy dark:text-gray-100">
+        {ladderLine(totals, labels)}
+      </p>
+      <SegmentBar
+        testId="coverage-bar"
+        className="mt-1"
+        ariaLabel={labels.sectionTitle}
+        summary={`${ladderLine(totals, labels)} · ${totalSeen} ${labels.seen} / ${totalPool}`}
+        segments={segments}
+      />
+      <p className="mt-1 text-[10.5px] text-immigo-gray-600 dark:text-gray-300">
+        {totalSeen} / {totalPool} {labels.seen}
+        {totalDue > 0 && ` · ${totalDue} ${labels.dueToday}`}
+      </p>
+    </div>
+  );
+
+  if (variant === 'preview') {
+    return (
+      <div dir={direction} data-testid="mastery-section" data-variant="preview">
+        {totalsBlock}
+        <button
+          type="button"
+          data-testid="coverage-expand"
+          onClick={onExpand}
+          aria-expanded={false}
+          aria-controls="panel-body-left.questionMastery"
+          className="mt-1 min-h-8 text-[11px] font-semibold text-art-blue-700 underline underline-offset-2 dark:text-art-blue-200"
+        >
+          {labels.showDetails}
+        </button>
       </div>
+    );
+  }
+
+  return (
+    <div dir={direction} data-testid="mastery-section" data-variant="full">
+      {totalsBlock}
       {degraded && (
         <p data-testid="mastery-degraded-note" className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">
           {labels.degraded}
         </p>
       )}
-      <div className="mt-1.5 space-y-1">
+      <ul className="mt-2 flex flex-col gap-2">
         {categories.map((row) => {
-          const strong = segmentOf(row, 'strong');
-          const learning = segmentOf(row, 'learning');
-          const needsReview = segmentOf(row, 'needsReview');
-          const newCat = segmentOf(row, 'new');
+          const counts = countLadder(row.statusCounts);
           const isWeakest = row.categoryId === weakestId;
-          const expanded = expandedId === row.categoryId;
-          const pool = row.poolSize;
           return (
-            <button
-              type="button"
-              key={row.categoryId}
-              data-testid={`mastery-category-${row.categoryId}`}
-              aria-expanded={expanded}
-              aria-controls={`mastery-details-${row.categoryId}`}
-              onClick={() => setExpandedId(expanded ? null : row.categoryId)}
-              className="w-full shrink-0 flex items-center justify-between gap-2 p-1.5 rounded-lg border border-transparent hover:bg-immigo-gray-50 dark:hover:bg-gray-700/50 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-600"
-            >
-              <div className="min-w-0 flex-1 flex items-center gap-2">
-                <span className="text-xs font-semibold text-immigo-gray-700 dark:text-gray-200 truncate">
+            <li key={row.categoryId} data-testid={`mastery-category-${row.categoryId}`} className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="text-xs font-semibold leading-snug text-immigo-gray-700 dark:text-gray-200">
                   {row.title}
                 </span>
                 {isWeakest && (
-                  <span data-testid="mastery-weakest-marker" className="flex items-center gap-1 text-[10px] font-semibold text-art-red-600" title={labels.weakest}>
-                    <Target className="w-3 h-3" aria-hidden="true" />
+                  <span data-testid="mastery-weakest-marker" className="inline-flex items-center gap-1 text-[10px] font-semibold text-art-red-600 dark:text-art-red-400">
+                    <WeakestIcon className="h-3 w-3" aria-hidden="true" />
                     {labels.weakest}
                   </span>
                 )}
-                <span className="text-[10px] font-semibold text-immigo-gray-500 dark:text-gray-400 ms-auto">
-                  {row.seen === 0 ? labels.buildingEvidence : `${strong}/${pool} ${labels.strong}`}
-                </span>
                 {row.dueCount > 0 && (
-                  <span data-testid="mastery-due-badge" className="text-[10px] font-semibold text-art-blue-600 dark:text-art-blue-400 whitespace-nowrap">
-                    {row.dueCount} {labels.due}
+                  <span data-testid="mastery-due-badge" className="rounded-full bg-art-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-art-blue-700 dark:bg-art-blue-900/30 dark:text-art-blue-200">
+                    {row.dueCount} {labels.dueToday}
                   </span>
                 )}
               </div>
-              <div
-                role="img"
-                aria-label={`${strong} ${labels.strong} · ${learning} ${labels.learning} · ${needsReview} ${labels.needsReview} · ${newCat} ${labels.newCategory} of ${pool}`}
-                className="mt-0.5 h-2 w-full overflow-hidden rounded-full bg-immigo-gray-200 dark:bg-gray-700"
-              >
-                {SEGMENTS.map((segment) => {
-                  const count = segmentOf(row, segment.key);
-                  return count > 0 ? (
-                    <span
-                      key={segment.key}
-                      className={`h-full ${segment.color}`}
-                      style={{ width: `${(count / pool) * 100}%`, minWidth: 2 }}
-                    />
-                  ) : null;
-                })}
-              </div>
-              {expanded && (
-                <div data-testid="mastery-details" id={`mastery-details-${row.categoryId}`} className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">
-                  {strong} {labels.strong} · {learning} {labels.learning} · {needsReview} {labels.needsReview} · {newCat} {labels.newCategory}
-                </div>
-              )}
-            </button>
+              <p className="mt-0.5 text-[10.5px] text-immigo-gray-600 dark:text-gray-300">
+                {ladderLine(counts, labels)} · {row.seen}/{row.poolSize} {labels.seen}
+              </p>
+              <SegmentBar
+                testId={`coverage-bar-${row.categoryId}`}
+                className="mt-1"
+                ariaLabel={`${row.title} — ${labels.sectionTitle}`}
+                summary={`${row.title}: ${ladderLine(counts, labels)}`}
+                segments={ladderSegments(counts, labels)}
+                legend={false}
+              />
+            </li>
           );
         })}
-      </div>
+      </ul>
+      <button
+        type="button"
+        data-testid="coverage-collapse"
+        onClick={onCollapse}
+        aria-expanded
+        aria-controls="panel-body-left.questionMastery"
+        className="mt-2 min-h-8 text-[11px] font-semibold text-art-blue-700 underline underline-offset-2 dark:text-art-blue-200"
+      >
+        {labels.hideDetails}
+      </button>
     </div>
   );
 }

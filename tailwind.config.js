@@ -17,6 +17,14 @@ export default {
         'accent-cyan': { 50: '#E0F8FF', 100: '#B3F0FF', 200: '#80E7FF', 300: '#4DDFFF', 400: '#26D7FF', 500: '#00CFFF', 600: '#00A6D9', 700: '#007EAF', 800: '#00568A', 900: '#003A66', },
         'star-white': 'rgb(var(--star-white) / <alpha-value>)',
         'deep-navy': 'rgb(var(--deep-navy) / <alpha-value>)',
+        // §4.2 validated question-status palette. Values live in index.css as RGB
+        // triplets so light and dark modes swap without duplicating classes.
+        status: {
+          'not-started': 'rgb(var(--status-not-started) / <alpha-value>)',
+          learning: 'rgb(var(--status-learning) / <alpha-value>)',
+          strong: 'rgb(var(--status-strong) / <alpha-value>)',
+          review: 'rgb(var(--status-review) / <alpha-value>)',
+        },
         'immigo-gray': {
           50: 'rgb(var(--immigo-gray-50) / <alpha-value>)',
           100: 'rgb(var(--immigo-gray-100) / <alpha-value>)',

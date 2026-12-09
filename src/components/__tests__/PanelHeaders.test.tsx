@@ -48,9 +48,9 @@ describe('workspace panel headers', () => {
   it('orders left-panel sections and starts nested sections collapsed', () => {
     render(<LeftPanel {...leftPanelProps} />);
 
-    const performance = screen.getByRole('button', { name: 'Performance & Exports' });
+    const performance = screen.getByRole('button', { name: 'Performance & Reports' });
     const knowledgeBank = screen.getByRole('button', { name: 'USCIS Knowledge Bank' });
-    const studyBank = screen.getByRole('button', { name: 'USCIS Study Bank' });
+    const studyBank = screen.getByRole('button', { name: 'Study Materials' });
     const media = screen.getByRole('button', { name: 'Official USCIS Media' });
     const reports = screen.getByRole('button', { name: 'Daily Progress Reports' });
 
@@ -76,7 +76,7 @@ describe('workspace panel headers', () => {
   it('keeps focus on a section button when toggled', () => {
     render(<LeftPanel {...leftPanelProps} />);
 
-    const performance = screen.getByRole('button', { name: 'Performance & Exports' });
+    const performance = screen.getByRole('button', { name: 'Performance & Reports' });
     performance.focus();
     fireEvent.click(performance);
 
@@ -90,7 +90,7 @@ describe('workspace panel headers', () => {
     const shortcuts = screen.getAllByRole('button').filter((button) => button.hasAttribute('aria-label'));
 
     expect(shortcuts.slice(1).map((button) => button.getAttribute('aria-label'))).toEqual([
-      'Open Session Analytics',
+      "Open Today's Analysis",
       'Open Daily Progress Reports',
       'Open USCIS Knowledge Bank',
       'Open USCIS Media',
@@ -99,7 +99,7 @@ describe('workspace panel headers', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open Daily Progress Reports' }));
     rerender(<LeftPanel {...props} isCollapsed={false} />);
 
-    expect(screen.getByRole('button', { name: 'Performance & Exports' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Performance & Reports' }).getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('button', { name: 'Daily Progress Reports' }).getAttribute('aria-expanded')).toBe('true');
   });
 
@@ -119,7 +119,7 @@ describe('workspace panel headers', () => {
       />
     );
 
-    expect(screen.getAllByText('Not measured')).toHaveLength(4);
+    expect(screen.getAllByText('Not measured')).toHaveLength(5);
   });
 
   it('switches away from an unfinished Standard Interview without a pause dialog', () => {
@@ -229,9 +229,9 @@ describe('workspace panel headers', () => {
     };
 
     render(<RightPanel {...props} />);
-    fireEvent.click(screen.getByRole('radio', { name: /standard interview/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /interview simulation/i }));
 
-    expect(screen.getByRole('dialog', { name: /unfinished standard interview/i })).toBeDefined();
+    expect(screen.getByRole('dialog', { name: /unfinished interview simulation/i })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: /resume interview/i }));
     expect(onResumeStandardInterview).toHaveBeenCalledOnce();
     expect(onStartNewStandardInterview).not.toHaveBeenCalled();
@@ -240,12 +240,12 @@ describe('workspace panel headers', () => {
   it('hides the Library title in the mobile header while keeping the desktop title', () => {
     const { rerender } = render(<LeftPanel {...leftPanelProps} isMobile />);
 
-    expect(screen.queryByText('Learning & Resources')).toBeNull();
+    expect(screen.queryByText('Library')).toBeNull();
     expect(screen.getByText('USCIS Knowledge Bank')).toBeDefined();
 
     rerender(<LeftPanel {...leftPanelProps} />);
 
-    expect(screen.getByText('Learning & Resources')).toBeDefined();
+    expect(screen.getByText('Library')).toBeDefined();
   });
 
   it('keeps saved-focus confirmation without showing the weekly progress summary', async () => {
@@ -330,12 +330,12 @@ describe('workspace panel headers', () => {
     };
     const { rerender } = render(<RightPanel {...rightPanelProps} isMobile />);
 
-    expect(screen.queryByText('Configuration & Control')).toBeNull();
+    expect(screen.queryByText('Controls')).toBeNull();
     expect(screen.getByText('Learning Modes')).toBeDefined();
 
     rerender(<RightPanel {...rightPanelProps} />);
 
-    expect(screen.getByText('Configuration & Control')).toBeDefined();
+    expect(screen.getByText('Controls')).toBeDefined();
   });
 
   it('mirrors the desktop library header in Arabic without moving the physical panel border', async () => {

@@ -467,15 +467,15 @@ test.describe('F-19 workspace cards', () => {
     const locales = {
       'en-US': {
         library: 'Library',
-        performance: 'Performance & Exports',
+        performance: 'Performance & Reports',
         knowledgeBank: 'USCIS Knowledge Bank',
-        studyBank: 'USCIS Study Bank',
+        studyBank: 'Study Materials',
         media: 'Official USCIS Media',
         reports: 'Daily Progress Reports',
       },
       'ar-SA': {
         library: 'المكتبة',
-        performance: 'الأداء والتصدير',
+        performance: 'الأداء والتقارير',
         knowledgeBank: 'بنك معارف USCIS',
         studyBank: 'مواد الدراسة من USCIS',
         media: 'وسائط USCIS الرسمية',
@@ -867,7 +867,7 @@ test.describe('F-19 workspace cards', () => {
     await chooseAndSaveReportDecision(page, /Start a new interview/);
 
     const report = page.getByTestId('interview-report-card');
-    await expect(report).toContainText('You chose to start a new Standard Interview');
+    await expect(report).toContainText('You chose to start a new Interview Simulation');
     await expect(report.getByRole('alert')).toBeVisible();
     await report.getByRole('button', { name: 'Try again' }).click();
     await expect(report).toBeHidden();
@@ -946,7 +946,7 @@ test.describe('F-19 workspace cards', () => {
     const { recommendationRequests } = await setupCards(context, page, { engine: 'on' });
     const brief = page.getByTestId('daily-brief-card');
     await expect(brief).toBeVisible();
-    await brief.getByRole('button', { name: /Start a Standard Interview/i }).click();
+    await brief.getByRole('button', { name: /Start an Interview Simulation/i }).click();
     await expect(page.getByTestId('interview-report-card')).not.toBeVisible();
     const acceptedEvents = recommendationRequests.filter(
       request => request.action === 'event' && request.event === 'accepted',

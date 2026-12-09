@@ -1203,7 +1203,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.examCompleted).toBe(true);
     expect(body.examReviewId).toBe(EXAM_ID);
     expect(body.assistantSegments).toHaveLength(2);
-    expect(body.assistantSegments[0]).toMatch(/completes your Standard Interview/i);
+    expect(body.assistantSegments[0]).toMatch(/completes your Interview Simulation/i);
     expect(body.assistantSegments[0]).toContain(
       'You answered 12 questions: 3 correct and 9 incorrect. You did not reach the passing threshold of 12 correct answers this time.',
     );
@@ -1258,11 +1258,11 @@ describe('transcript handler — mock exam civics phase routing', () => {
 
     expect(response.statusCode).toBe(200);
     const body = JSON.parse(response.body) as { assistantSegments: string[] };
-    expect(body.assistantSegments[0]).toContain('Eso completa tu Entrevista estándar.');
+    expect(body.assistantSegments[0]).toContain('Eso completa tu simulación de entrevista.');
     expect(body.assistantSegments[0]).toContain(
       'Has respondido 12 preguntas: 3 correctas y 9 incorrectas. Esta vez no has alcanzado el umbral de aprobación de 12 respuestas correctas.',
     );
-    expect(body.assistantSegments[0]).not.toContain('That completes your Standard Interview');
+    expect(body.assistantSegments[0]).not.toContain('That completes your Interview Simulation');
     expect(body.assistantSegments[1]).toContain('Su esfuerzo constante');
     expect(body.assistantSegments[1]).not.toMatch(/Modo práctica|Practice Mode/);
   });
@@ -1302,11 +1302,11 @@ describe('transcript handler — mock exam civics phase routing', () => {
       assistantSegments: string[];
     };
     expect(body.examCompleted).toBe(true);
-    expect(body.assistantSegments[0]).toContain('Eso completa tu Entrevista estándar.');
+    expect(body.assistantSegments[0]).toContain('Eso completa tu simulación de entrevista.');
     expect(body.assistantSegments[0]).toContain(
       'Has respondido 12 preguntas: 12 correctas y 0 incorrectas. Aprobaste en la pregunta 12.',
     );
-    expect(body.assistantSegments[0]).not.toContain('That completes your Standard Interview');
+    expect(body.assistantSegments[0]).not.toContain('That completes your Interview Simulation');
     expect(body.assistantSegments[1]).toContain('Su esfuerzo constante');
   });
 
@@ -1326,7 +1326,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
 
     expect(response.statusCode).toBe(200);
     const body = JSON.parse(response.body) as { responseText: string };
-    expect(body.responseText).toContain('4 questions into your 20-question Standard Interview');
+    expect(body.responseText).toContain('4 questions into your 20-question Interview Simulation');
     expect(body.responseText).toContain('16 still ahead');
     expect(body.responseText).toMatch(/continue/i);
     expect(body.responseText).not.toMatch(/pass|fail/i);
@@ -1811,7 +1811,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     };
     expect(body.responseText).toContain('Practice Mode is ready');
     expect(body.responseText).toContain('Across the 2020 question bank');
-    expect(body.responseText).toContain('questions are mastered');
+    expect(body.responseText).toContain('questions are Strong');
     expect(body.responseText).toContain('You are currently covering All focus areas');
     expect(body.responseText).toContain('Your saved focus stays All focus areas');
     expect(body.nextItemId).toBeNull();
@@ -1843,7 +1843,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(response.statusCode).toBe(200);
     const body = JSON.parse(response.body) as { responseText: string };
     expect(body.responseText).toContain(
-      '0 questions are mastered, 2 are practiced but not yet mastered, and 126 have not been practiced.',
+      '0 questions are Strong, 2 are practiced but not yet Strong, and 126 have not been practiced.',
     );
     expect(mocks.buildEnginePlan).not.toHaveBeenCalled();
   });

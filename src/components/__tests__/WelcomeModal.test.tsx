@@ -224,7 +224,7 @@ describe('WelcomeModal step 3: Learning Mode', () => {
 
     expect(screen.getByRole('heading', { name: 'Choose Your Learning Mode' })).toBeTruthy();
     expect(screen.getByText('Step 3 of 3')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /Standard Interview/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Interview Simulation/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Practice Mode/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Study Mode/ })).toBeTruthy();
     expect(screen.getByText('Practice at your own pace with hints, retries, and feedback.')).toBeTruthy();
@@ -234,7 +234,7 @@ describe('WelcomeModal step 3: Learning Mode', () => {
     renderModal('mode', { initialAnswers: ALL_ANSWERS, plan: planFor('practice') });
 
     expect(screen.getByRole('radio', { name: /Practice Mode/ }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: /Standard Interview/ }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('radio', { name: /Interview Simulation/ }).getAttribute('aria-checked')).toBe('false');
     expect(screen.getByText('Recommended for you')).toBeTruthy();
     expect(screen.getByText('Based on your answers')).toBeTruthy();
   });
@@ -242,8 +242,8 @@ describe('WelcomeModal step 3: Learning Mode', () => {
   it('lets the learner override the recommendation and commits the chosen mode', () => {
     const { props } = renderModal('mode', { initialAnswers: ALL_ANSWERS, plan: planFor('practice') });
 
-    fireEvent.click(screen.getByRole('radio', { name: /Standard Interview/ }));
-    expect(screen.getByRole('radio', { name: /Standard Interview/ }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: /Interview Simulation/ }));
+    expect(screen.getByRole('radio', { name: /Interview Simulation/ }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(props.onModeContinue).toHaveBeenCalledWith('standard');

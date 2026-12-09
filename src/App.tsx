@@ -34,11 +34,12 @@ import { LeftPanel } from './components/LeftPanel';
 import { CenterPanel } from './components/CenterPanel';
 import { CardHost } from './components/cards/CardHost';
 import { RightPanel } from './components/RightPanel';
-import type { LearnerProfileUpdates } from './components/RightPanel';
+import type { LearnerProfileUpdates, RecommendedAcceptResult } from './components/RightPanel';
+import { UserSettingsService } from './services/userSettingsService';
 import type {
   RecommendationPlanResponse,
 } from './services/apiClient';
-import type { MessageAction, SimulationMode, TestVersion } from './context/conversationContextTypes';
+import type { MessageAction, RecommendationMessageAction, SimulationMode, TestVersion } from './context/conversationContextTypes';
 import { serializeLearningGoal } from './constants/focusCategories';
 import type { FocusAreaSelection } from './components/FocusAreaCombobox';
 import { DisplayUser } from './types/user';
@@ -305,6 +306,53 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       learning_profile_updated_at: new Date().toISOString(),
       learning_profile_version: (userSettings.learning_profile_version ?? 0) + 1,
     }, { requireDatabase: true });
+    await manager.refreshRecommendationPlan();
+  };
+
+  // W-5: save only the settings the server action carries, then start. A stale
+  // snapshot refreshes the plan and starts nothing; a failed save starts nothing.
+  const handleAcceptRecommendedAction = async (
+    action: RecommendationMessageAction,
+  ): Promise<RecommendedAcceptResult> => {
+    const currentSnapshot = manager.recommendationPanel?.snapshotId ?? null;
+    if (action.snapshotId && currentSnapshot && action.snapshotId !== currentSnapshot) {
+      await manager.refreshRecommendationPlan();
+      return 'stale';
+    }
+    const params = action.params ?? {};
+    const patches: Record<string, unknown> = {};
+    if (params.mode === 'standard' || params.mode === 'practice' || params.mode === 'study') {
+      patches.preferred_mode = params.mode;
+    }
+    if (params.mode !== 'standard' && Array.isArray(params.focusCategoryIds)) {
+      patches.learning_goal = serializeLearningGoal(
+        params.focusCategoryIds.filter((id): id is string => typeof id === 'string'),
+        '',
+        testVersion,
+        params.allFocusAreas === true,
+      ).trim() || null;
+    }
+    if (params.includeEnglish === true) {
+      patches.include_english_simulation = true;
+    }
+    if (action.actionType === 'set_weekly_target' && typeof params.suggestedWeeklyTarget === 'number') {
+      patches.weekly_graded_answer_target = params.suggestedWeeklyTarget;
+    }
+    if (Object.keys(patches).length > 0) {
+      const client = user?.id ? getSupabaseClient() : null;
+      const saved = client && user?.id
+        ? await UserSettingsService.patchSettingsColumns(client, user.id, patches)
+        : false;
+      if (!saved) return 'save_failed';
+    }
+    const started = await manager.applyRecommendedAction(action, undefined, 'right_panel');
+    return started ? 'started' : 'start_failed';
+  };
+
+  const handleInitializeWeeklyGoal = async (target: number): Promise<void> => {
+    const client = user?.id ? getSupabaseClient() : null;
+    if (!client || !user?.id) return;
+    await UserSettingsService.initializeWeeklyGoalIfUnset(client, user.id, target);
     await manager.refreshRecommendationPlan();
   };
 
@@ -1117,7 +1165,9 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               onUpdateLearningGoals={updates => updateUserSettings(updates)}
               engineMode={manager.recommendationEngineMode}
               recommendationPanel={manager.recommendationPanel}
-              onApplyRecommendedAction={action => { void manager.applyRecommendedAction(action, undefined, 'right_panel'); }}
+              userId={user?.id ?? null}
+              onAcceptRecommendedAction={handleAcceptRecommendedAction}
+              onInitializeWeeklyGoal={handleInitializeWeeklyGoal}
               learnerProfile={{
                 learning_motivation: userSettings.learning_motivation,
                 interview_timeframe: userSettings.interview_timeframe,
@@ -1336,7 +1386,9 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onUpdateLearningGoals={updates => updateUserSettings(updates)}
           engineMode={manager.recommendationEngineMode}
           recommendationPanel={manager.recommendationPanel}
-          onApplyRecommendedAction={action => { void manager.applyRecommendedAction(action, undefined, 'right_panel'); }}
+          userId={user?.id ?? null}
+              onAcceptRecommendedAction={handleAcceptRecommendedAction}
+              onInitializeWeeklyGoal={handleInitializeWeeklyGoal}
           learnerProfile={{
             learning_motivation: userSettings.learning_motivation,
             interview_timeframe: userSettings.interview_timeframe,

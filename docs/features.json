@@ -168,7 +168,8 @@
         "amplify/functions/transcript/turn/__tests__/engine-selection.test.ts",
         "amplify/functions/shared/recommendation/__tests__/scheduler.test.ts",
         "tests/e2e/text-roundtrip.spec.ts",
-        "tests/e2e/edge-cases.spec.ts"
+        "tests/e2e/edge-cases.spec.ts",
+        "src/components/__tests__/RightPanel.test.tsx"
       ],
       "invariants": [
         "First-run onboarding is exactly three steps: Welcome, Learning Goal and Learning Mode. Learning Goal asks four required questions (main goal, interview timing, civics knowledge, spoken English) and two optional ones (N-400 filing window, age and residency); answers save as the learner types, saved answers are restored if onboarding is interrupted, and the step can be skipped.",
@@ -231,7 +232,8 @@
         "The Interview Report suggests two or three weakest categories from structured grading signals, never by reading qualitative report prose. The suggestion pre-fills the decision form only when the learner chooses Use this focus, and nothing persists until Save.",
         "The decision form replaces Cancel with Back, which returns to the choice cards and discards unsaved edits, and Save my choice with Save. The focus combobox appears in the report only for Practice and Study decisions and offers official USCIS categories only.",
         "Server-owned mode selection replaces the retired 60% accuracy rule; when the engine is off or its plan is unavailable the transcript Lambda uses neutral fallback selection and never recommends a mode. Mode labels remain localized via modeLabel, with French practice canonicalized as Mode entraînement.",
-        "Topic diversity is owned by the engine scheduler: 2020 Standard and Practice use at least 6 of the 8 official USCIS categories (M-1778 09/25), no category more than 3 times, never more than 2 consecutive; 2008 Standard uses at least 5 categories with the same caps. topicCluster metadata suppresses the same cluster within the last 3 questions. Selection is seeded by exam/session id. Cross-bucket fall-back is preferred over constraint relaxation; relaxations are logged and never silently dropped. Study is sequential and does not use topic diversity. The retired turn/topic-diversity.ts helper is gone."
+        "Topic diversity is owned by the engine scheduler: 2020 Standard and Practice use at least 6 of the 8 official USCIS categories (M-1778 09/25), no category more than 3 times, never more than 2 consecutive; 2008 Standard uses at least 5 categories with the same caps. topicCluster metadata suppresses the same cluster within the last 3 questions. Selection is seeded by exam/session id. Cross-bucket fall-back is preferred over constraint relaxation; relaxations are logged and never silently dropped. Study is sequential and does not use topic diversity. The retired turn/topic-diversity.ts helper is gone.",
+        "Learning Modes contains 'How do you want to learn?' and 'Question Bank' subsections; the mode radios and unfinished-simulation dialog keep their behaviour (src/components/__tests__/RightPanel.test.tsx)."
       ]
     },
     {
@@ -315,12 +317,12 @@
         "src/hooks/useSessionEvaluation.ts",
         "src/components/analytics/SessionAnalytics.tsx",
         "src/components/analytics/MetricTile.tsx",
-        "src/components/analytics/BankProgressBar.tsx",
         "src/components/analytics/CategoryMastery.tsx",
         "src/components/reports/ReportArchive.tsx",
         "src/components/reports/ProgressReportViewer.tsx",
         "src/components/reports/ReportMarkdown.tsx",
-        "src/components/reports/printReport.tsx"
+        "src/components/reports/printReport.tsx",
+        "src/components/charts/SegmentBar.tsx"
       ],
       "tests": [
         "src/services/__tests__/liveProgressService.test.ts",
@@ -335,12 +337,12 @@
         "src/hooks/__tests__/useSessionEvaluation.test.tsx",
         "src/components/analytics/__tests__/SessionAnalytics.test.tsx",
         "src/components/analytics/__tests__/MetricTile.test.tsx",
-        "src/components/analytics/__tests__/BankProgressBar.test.tsx",
         "src/components/analytics/__tests__/CategoryMastery.test.tsx",
         "src/components/reports/__tests__/ReportArchive.test.tsx",
         "src/components/reports/__tests__/ProgressReportViewer.test.tsx",
         "src/components/reports/__tests__/ReportMarkdown.test.tsx",
-        "src/components/reports/__tests__/printReport.test.ts"
+        "src/components/reports/__tests__/printReport.test.ts",
+        "src/components/charts/__tests__/SegmentBar.test.tsx"
       ],
       "invariants": [
         "Reports are generated from persisted messages and authoritative graded answers.",
@@ -368,7 +370,8 @@
         "Live session analytics use committed graded_answers and mock_exam_english_answers only; English queries are scoped to owner, session, and active test version.",
         "Missing metric evidence is shown as Not measured rather than 0%; civics accuracy is correct divided by correct, incorrect, and partial verdicts, and completeness is correct divided by correct and partial verdicts. Completeness is not mastery.",
         "Daily bank progress counts each item once using its latest committed verdict for the active test version; retries remain visible as attempts, and coverage is not mastery.",
-        "English reading and writing practice metrics use committed mock_exam_english_answers; uncertain attempts are shown separately and excluded from the scored denominator. No English Clarity or LLM language score is displayed."
+        "English reading and writing practice metrics use committed mock_exam_english_answers; uncertain attempts are shown separately and excluded from the scored denominator. No English Clarity or LLM language score is displayed.",
+        "Today's Analysis shows attempt-level counts with no bank bar (src/components/analytics/__tests__/SessionAnalytics.test.tsx); Question Bank Coverage collapses to totals plus one bar and expands to every focus area (src/components/analytics/__tests__/CategoryMastery.test.tsx)."
       ]
     },
     {
@@ -781,7 +784,9 @@
         "src/components/__tests__/WelcomeModal.test.tsx",
         "src/utils/__tests__/onboardingProfile.test.ts",
         "src/types/__tests__/settings.test.ts",
-        "src/components/english/__tests__/EnglishStageActions.test.tsx"
+        "src/components/english/__tests__/EnglishStageActions.test.tsx",
+        "src/utils/__tests__/statusLadder.test.ts",
+        "src/components/charts/__tests__/SegmentBar.test.tsx"
       ],
       "invariants": [
         "One engine module is the only producer of recommendations; no legacy recommendation logic remains in the transcript Lambda, the client or the database (the question_mastery view is dropped by migration M5).",
@@ -803,7 +808,8 @@
         "The mock-exam review's mode, reason, suggestions and suggested focus come from the persisted engine plan; the model writes only summary and strengths, the optional recommendedChoice pill highlights without applying focus, and the saved decision records accepted or overridden against that snapshot. When the engine is off the response keeps its shape with neutral review facts and no suggested focus. The completion-summary prompt receives no recommendation input.",
         "The Daily Brief consumes the existing daily_first_open response; it does not request a plan. Its shown, accepted, and dismissed events use welcome_banner and the real persisted snapshot id. A cached per-user/per-account-day record preserves the first snapshot and actions across reloads; no event is sent without a snapshot id.",
         "The Practice/Study focus card pre-selects the validated server focus as a local suggestion with a 'Suggested for you' label; the learner still confirms and the suggestion is never persisted before confirmation. When the engine is off the saved-goal prefill applies.",
-        "The daily report prompt is daily-report-qualitative-v2: Bedrock writes only Overall Session Summary and What Went Well, any model-authored What to Practice Next text is stripped, and the server appends a deterministic section with the suggested mode, focus names, due-item count and English practice when relevant. The Lambda persists a session_end snapshot; when the engine is off none of this is rendered or persisted, and no readiness label, probability, band or projection ever appears."
+        "The daily report prompt is daily-report-qualitative-v2: Bedrock writes only Overall Session Summary and What Went Well, any model-authored What to Practice Next text is stripped, and the server appends a deterministic section with the suggested mode, focus names, due-item count and English practice when relevant. The Lambda persists a session_end snapshot; when the engine is off none of this is rendered or persisted, and no readiness label, probability, band or projection ever appears.",
+        "Recommended next step renders the server title, mode and focus areas with reasons collapsed; Start is guarded and reports stale/save failure/start failure without claiming a start (src/components/__tests__/RightPanel.test.tsx). Learner profile rows save one field and collapse."
       ]
     },
     {
@@ -908,7 +914,8 @@
         "Panel layout persists per device class (desktop at 768px and wider, mobile below) with positive keys left.open and right.open. Defaults depend on device class and height bucket and are merged at read time, never stored (src/utils/__tests__/layout.test.ts; src/hooks/__tests__/useWorkspaceLayout.test.tsx; src/services/__tests__/userSettingsService.layout.test.ts).",
         "Browser-verified (tests/e2e/workspace-layout.spec.ts): first visit at 1280x800, 1280x700, 1024x600 keeps the top-level headers inside the viewport; a collapsed section stays collapsed after reload; a help popover near the bottom of the panel stays inside the viewport; mobile 390x844 Library tab shows the Performance header open. Not verified: modal leg of E-1.3, daily-brief layering (E-1.4), ar-SA run, dark mode, second-context sync.",
         "Contextual help popovers render in a portal, flip and shift within the visible viewport, and close on Escape, outside click, modal open, and panel or section collapse. Outside click and the close button do not steal focus from the element the user chose (src/components/help/__tests__/*).",
-        "Help content is structured (purpose, options, when to use it, good to know) for Performance and Exports, USCIS Knowledge Bank, Recommended next step, Learning Modes, Learning profile, and Learning Goals. Locale parity and Arabic script are checked by src/components/help/__tests__/helpContentParity.test.ts. ar-SA copy is pending native review."
+        "Help content is structured (purpose, options, when to use it, good to know) for Performance and Exports, USCIS Knowledge Bank, Recommended next step, Learning Modes, Learning profile, and Learning Goals. Locale parity and Arabic script are checked by src/components/help/__tests__/helpContentParity.test.ts. ar-SA copy is pending native review.",
+        "The Daily Brief shows answered, correct % (never 0% without answers) and seen/pool from the payload, at most two focus priorities plus the due count, and keeps the apply guard (src/components/cards/__tests__/DailyBriefCard.test.tsx)."
       ]
     }
   ]

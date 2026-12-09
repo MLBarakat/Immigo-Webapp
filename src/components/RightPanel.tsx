@@ -21,6 +21,7 @@ import type {
   SpokenEnglishLevel,
 } from '../types/settings';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useDirection } from '../hooks/useDirection';
 import {
   getFocusCategories,
   MAX_FOCUS_CATEGORIES,
@@ -29,8 +30,14 @@ import {
 } from '../constants/focusCategories';
 import { FocusAreaCombobox } from './FocusAreaCombobox';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
-import { LearningGoalStep } from './onboarding/LearningGoalStep';
-import type { LearningGoalAnswers } from './onboarding/optionConfig';
+import { ProfileQuestion } from './onboarding/ProfileQuestion';
+import {
+  OPTIONAL_QUESTIONS,
+  REQUIRED_QUESTIONS,
+  type LearningGoalAnswers,
+  type OnboardingOption,
+} from './onboarding/optionConfig';
+import { ReasonChips } from './cards/ReasonChips';
 
 export interface LearningGoalUpdates {
   learning_goal?: string | null;
@@ -46,6 +53,18 @@ export interface LearnerProfileUpdates {
   age_residency_exception?: AgeResidencyException | null;
 }
 
+/** The six learner-profile fields, in display order (§5 W-8). */
+const PROFILE_QUESTIONS = [...REQUIRED_QUESTIONS, ...OPTIONAL_QUESTIONS];
+
+const PROFILE_FIELD_BY_QUESTION: Record<string, keyof LearnerProfileUpdates> = {
+  goal: 'learning_motivation',
+  timing: 'interview_timeframe',
+  civics: 'self_rated_civics',
+  english: 'spoken_english_level',
+  filing: 'n400_filing_window',
+  exception: 'age_residency_exception',
+};
+
 function toProfileAnswers(profile?: LearnerProfileUpdates | null): LearningGoalAnswers {
   return {
     goal: profile?.learning_motivation ?? undefined,
@@ -54,17 +73,6 @@ function toProfileAnswers(profile?: LearnerProfileUpdates | null): LearningGoalA
     english: profile?.spoken_english_level ?? undefined,
     filing: profile?.n400_filing_window ?? undefined,
     exception: profile?.age_residency_exception ?? undefined,
-  };
-}
-
-function toProfileUpdates(answers: LearningGoalAnswers): LearnerProfileUpdates {
-  return {
-    learning_motivation: answers.goal ?? null,
-    interview_timeframe: answers.timing ?? null,
-    self_rated_civics: answers.civics ?? null,
-    spoken_english_level: answers.english ?? null,
-    n400_filing_window: answers.filing ?? null,
-    age_residency_exception: answers.exception ?? null,
   };
 }
 
@@ -92,14 +100,19 @@ interface RightPanelProps {
   learningGoal?: string | null;
   weeklyGradedAnswerTarget?: number | null;
   onUpdateLearningGoals?: (updates: LearningGoalUpdates) => Promise<void> | void;
+  /** W-5/W-9: targeted settings writes and plan refresh, owned by App. */
+  userId?: string | null;
+  onInitializeWeeklyGoal?: (target: number) => Promise<void> | void;
+  onAcceptRecommendedAction?: (action: RecommendationMessageAction) => Promise<RecommendedAcceptResult>;
   /** F-17 PR-Ib: the server-provided mode gate; legacy UI stays untouched otherwise. */
   engineMode?: RecommendationEngineMode;
   recommendationPanel?: RecommendationPanelState | null;
-  onApplyRecommendedAction?: (action: RecommendationMessageAction) => void | Promise<void>;
   learnerProfile?: LearnerProfileUpdates | null;
   onUpdateLearnerProfile?: (updates: LearnerProfileUpdates) => Promise<void> | void;
   isMobile?: boolean;
 }
+
+export type RecommendedAcceptResult = 'started' | 'stale' | 'save_failed' | 'start_failed';
 
 const MODE_IDS: SimulationMode[] = ['standard', 'practice', 'study'];
 
@@ -129,9 +142,11 @@ export function RightPanel({
   learningGoal = null,
   weeklyGradedAnswerTarget = null,
   onUpdateLearningGoals,
+  userId = null,
+  onInitializeWeeklyGoal,
+  onAcceptRecommendedAction,
   engineMode = 'off',
   recommendationPanel = null,
-  onApplyRecommendedAction,
   learnerProfile = null,
   onUpdateLearnerProfile,
   isMobile = false,
@@ -140,9 +155,16 @@ export function RightPanel({
   const helpModes = usePanelHelp('learningModes');
   const helpProfile = usePanelHelp('learningProfile');
   const helpGoals = usePanelHelp('learningGoals');
-  const { t, i18n } = useTranslation('conversation');
-  const isArabic = i18n.language === 'ar-SA';
+  const { t } = useTranslation('conversation');
+  const direction = useDirection();
+  const modeName = (mode: SimulationMode): string => {
+    const value = t(`workspace.right.${mode}`, { returnObjects: true });
+    return typeof value === 'string' ? value : (value as { label: string }).label;
+  };
+  const isRtl = direction === 'rtl';
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const clearConfirmRef = useFocusTrap(showClearConfirm);
+  const clearButtonRef = useRef<HTMLButtonElement | null>(null);
   const [modeDecision, setModeDecision] = useState<{ type: 'resume' } | null>(null);
   const [modeDecisionError, setModeDecisionError] = useState(false);
   const [isApplyingModeDecision, setIsApplyingModeDecision] = useState(false);
@@ -166,7 +188,9 @@ export function RightPanel({
   const goalsMounted = useRef(false);
   const [goalsSaveError, setGoalsSaveError] = useState(false);
   const focusCategories = getFocusCategories(testVersion);
+  const proposedWeeklyTarget = recommendationPanel?.pacing?.proposedWeeklyTarget ?? null;
 
+  // ── Learning profile (W-8) ──
   const learnerProfileKey = [
     learnerProfile?.learning_motivation ?? '',
     learnerProfile?.interview_timeframe ?? '',
@@ -177,14 +201,16 @@ export function RightPanel({
   ].join('|');
   const [profileAnswers, setProfileAnswers] = useState<LearningGoalAnswers>(() => toProfileAnswers(learnerProfile));
   const [syncedProfileKey, setSyncedProfileKey] = useState(learnerProfileKey);
+  const [openProfileQuestion, setOpenProfileQuestion] = useState<string | null>(null);
+  const [savingProfileField, setSavingProfileField] = useState<string | null>(null);
   const [profileSaveError, setProfileSaveError] = useState(false);
+  // A remote update refreshes collapsed answers but never overwrites an open edit.
   if (learnerProfileKey !== syncedProfileKey) {
     setSyncedProfileKey(learnerProfileKey);
-    setProfileAnswers(toProfileAnswers(learnerProfile));
-    setProfileSaveError(false);
+    if (!openProfileQuestion) setProfileAnswers(toProfileAnswers(learnerProfile));
   }
 
-  // Pick up goals saved elsewhere, but ignore the echo of our own auto-save so
+  // Pick up goals saved elsewhere, but ignore the echo of our own save so
   // in-progress typing is never overwritten.
   if (goalsSnapshotKey !== syncedGoalsKey) {
     setSyncedGoalsKey(goalsSnapshotKey);
@@ -200,7 +226,7 @@ export function RightPanel({
     }
   }
 
-  // Auto-save: no Save button. Debounce so multi-select settles first.
+  // Focus-area selection still saves automatically (W-9 removes only the copy).
   useEffect(() => {
     if (!goalsMounted.current) {
       goalsMounted.current = true;
@@ -213,27 +239,27 @@ export function RightPanel({
         testVersion,
         allFocusAreas,
       ).trim();
-      const parsedTarget = weeklyTarget.trim() === '' ? null : Number(weeklyTarget);
-      const updates: LearningGoalUpdates = { learning_goal: goal || null };
-      if (parsedTarget !== weeklyGradedAnswerTarget) {
-        updates.weekly_graded_answer_target = parsedTarget;
-      }
-      Promise.resolve(onUpdateLearningGoals?.(updates))
+      Promise.resolve(onUpdateLearningGoals?.({ learning_goal: goal || null }))
         .then(() => {
-          setLastSavedGoalsKey(`${goal}|${parsedTarget ?? ''}|${testVersion}`);
+          setLastSavedGoalsKey(`${goal}|${weeklyGradedAnswerTarget ?? ''}|${testVersion}`);
           setGoalsSaveError(false);
         })
         .catch(() => setGoalsSaveError(true));
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [
-    selectedFocusIds,
-    allFocusAreas,
-    weeklyTarget,
-    testVersion,
-    weeklyGradedAnswerTarget,
-    onUpdateLearningGoals,
-  ]);
+  }, [selectedFocusIds, allFocusAreas, testVersion, weeklyGradedAnswerTarget, onUpdateLearningGoals]);
+
+  // W-9 default: initialize once per user only when null and the timeframe is answered.
+  const weeklyGoalInitUserRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!onInitializeWeeklyGoal || !userId) return;
+    if (weeklyGradedAnswerTarget !== null) return;
+    if (!learnerProfile?.interview_timeframe) return;
+    if (!proposedWeeklyTarget) return;
+    if (weeklyGoalInitUserRef.current === userId) return;
+    weeklyGoalInitUserRef.current = userId;
+    void onInitializeWeeklyGoal(proposedWeeklyTarget);
+  }, [onInitializeWeeklyGoal, userId, weeklyGradedAnswerTarget, learnerProfile?.interview_timeframe, proposedWeeklyTarget]);
 
   const handleFocusSelection = (selection: FocusAreaSelection) => {
     setSelectedFocusIds(selection.selectedIds);
@@ -242,44 +268,84 @@ export function RightPanel({
     // individual selection. Free-text Other is no longer supported.
     if (selection.allFocusAreas) setSelectedFocusIds([]);
   };
-  const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const profileSaveRequestRef = useRef(0);
-  const [profileSaveState, setProfileSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
 
-  const persistProfile = (answers: LearningGoalAnswers) => {
-    if (!onUpdateLearnerProfile) return;
-    const requestId = ++profileSaveRequestRef.current;
-    setProfileSaveState('saving');
-    setProfileSaveError(false);
-    void Promise.resolve(onUpdateLearnerProfile(toProfileUpdates(answers)))
-      .then(() => {
-        // Stale-response guard: only the latest request may settle the state.
-        if (profileSaveRequestRef.current !== requestId) return;
-        setProfileSaveState('saved');
-      })
-      .catch(() => {
-        if (profileSaveRequestRef.current !== requestId) return;
-        setProfileSaveState('error');
-        setProfileSaveError(true);
-      });
+  const commitWeeklyTarget = async () => {
+    const trimmed = weeklyTarget.trim();
+    if (trimmed === '') {
+      // W-9: clearing the input restores the saved/recommended value; never saves empty.
+      setWeeklyTarget(weeklyGradedAnswerTarget === null ? '' : String(weeklyGradedAnswerTarget));
+      return;
+    }
+    const next = Number(trimmed);
+    if (!Number.isInteger(next) || next < 1) {
+      setWeeklyTarget(weeklyGradedAnswerTarget === null ? '' : String(weeklyGradedAnswerTarget));
+      return;
+    }
+    if (next === weeklyGradedAnswerTarget) return;
+    try {
+      await onUpdateLearningGoals?.({ weekly_graded_answer_target: next });
+      setGoalsSaveError(false);
+    } catch {
+      setGoalsSaveError(true);
+    }
   };
 
-  const handleProfileAnswer = (question: keyof LearningGoalAnswers, value: string) => {
-    setProfileSaveError(false);
-    const next = { ...profileAnswers, [question]: value };
+  const chooseProfileOption = async (questionId: string, option: OnboardingOption) => {
+    const field = PROFILE_FIELD_BY_QUESTION[questionId];
+    if (!field || !onUpdateLearnerProfile) return;
+    const next = { ...profileAnswers, [questionId as keyof LearningGoalAnswers]: option.value } as LearningGoalAnswers;
     setProfileAnswers(next);
-    // Autosave each change with a short debounce (latest answers win).
-    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
-    profileSaveTimerRef.current = setTimeout(() => persistProfile(next), 350);
+    setSavingProfileField(field);
+    setProfileSaveError(false);
+    try {
+      await onUpdateLearnerProfile({ [field]: option.value });
+      setSavingProfileField(null);
+      setOpenProfileQuestion(null);
+    } catch {
+      setSavingProfileField(null);
+      setProfileSaveError(true);
+    }
   };
 
-  const retryProfileSave = () => {
-    persistProfile(profileAnswers);
+  // ── Recommended next step (W-5) ──
+  const [recommendationBusy, setRecommendationBusy] = useState(false);
+  const [recommendationError, setRecommendationError] = useState<'save_failed' | 'start_failed' | 'stale' | null>(null);
+  const inFlightRef = useRef(false);
+
+  const primaryAction = recommendationPanel?.primaryAction ?? null;
+  const rawMode = primaryAction?.params?.mode;
+  const primaryMode: SimulationMode | null = rawMode === 'standard' || rawMode === 'practice' || rawMode === 'study'
+    ? rawMode
+    : null;
+  const focusNames = (() => {
+    const rawIds = primaryAction?.params?.focusCategoryIds;
+    const ids = Array.isArray(rawIds) ? rawIds.filter((id): id is string => typeof id === 'string') : [];
+    if (ids.length === 0) return null;
+    return ids
+      .map((id) => focusCategories.find((category) => category.id === id)?.label)
+      .filter((label): label is string => Boolean(label));
+  })();
+  const recommendationReasons = (primaryAction?.reasons ?? []).slice(0, 3);
+  const recommendationTarget = primaryAction?.params?.suggestedWeeklyTarget;
+
+  const acceptRecommendation = async () => {
+    if (!primaryAction || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setRecommendationBusy(true);
+    setRecommendationError(null);
+    try {
+      if (onAcceptRecommendedAction) {
+        const result = await onAcceptRecommendedAction(primaryAction);
+        if (result !== 'started') setRecommendationError(result);
+      }
+    } catch {
+      setRecommendationError('start_failed');
+    } finally {
+      inFlightRef.current = false;
+      setRecommendationBusy(false);
+    }
   };
 
-  useEffect(() => () => {
-    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
-  }, []);
   const isRequestInFlight = appStatus === 'processing' || appStatus === 'speaking';
   const isModeUnavailable = isCheckingStandardInterview || standardInterviewLookupFailed;
 
@@ -323,6 +389,20 @@ export function RightPanel({
     if (conversationLength === 0) return;
     setShowClearConfirm(true);
   };
+
+  const cancelClear = () => {
+    setShowClearConfirm(false);
+    clearButtonRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!showClearConfirm) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') cancelClear();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showClearConfirm]);
 
   const handleClearConfirm = () => {
     onClearSession();
@@ -374,16 +454,16 @@ export function RightPanel({
     >
       {/* The mobile tab bar already names this workspace, so only desktop keeps the panel title. */}
       {!isMobile && (
-        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-panelHeader ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-panelHeader ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
           <button
             onClick={onToggleCollapse}
             className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-immigo-gray-100 text-immigo-gray-500 transition-colors"
             aria-label={t('workspace.right.collapse')}
             title={t('workspace.right.collapse')}
           >
-            {isArabic ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            {isRtl ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
-          <div className={`flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+          <div className={`flex items-center gap-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
             <ModesIcon className="w-4 h-4 text-art-blue-600" aria-hidden="true" />
             <span className="text-sm font-bold text-deep-navy dark:text-gray-100 tracking-tight">{t('workspace.right.title')}</span>
           </div>
@@ -395,33 +475,72 @@ export function RightPanel({
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3"
       >
         <PanelStack>
-        {/* ── F-17 PR-Ib: Your progress (all modes, on engine only). D-02 forbids
-            any readiness label, probability, band or projection here. ── */}
-        {engineMode === 'on' && recommendationPanel && (
+        {/* ── W-5: Recommended next step (engine on only). D-02 forbids any
+            readiness label, probability, band or projection here. ── */}
+        {engineMode === 'on' && recommendationPanel && primaryAction && (
           <PanelSection layoutKey="right.recommendedNextStep" title={t('workspace.right.recommendedNextStep')} iconKey="right.recommendedNextStep" help={helpRecommendedNextStep}>
-            {recommendationPanel.primaryAction && onApplyRecommendedAction && (() => {
-              const primaryAction = recommendationPanel.primaryAction;
-              return (
-                <button
-                  type="button"
-                  onClick={() => { void onApplyRecommendedAction(primaryAction); }}
-                  className="w-full rounded-lg bg-art-blue-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-art-blue-700"
-                >
-                  {primaryAction.label}
+            <div data-testid="recommended-next-step" className="flex flex-col gap-1.5">
+              {recommendationPanel.degraded && (
+                <p className="text-[10px] text-immigo-gray-500 dark:text-gray-400">{t('workspace.cards.degraded')}</p>
+              )}
+              <p className="text-xs font-bold leading-snug text-deep-navy dark:text-gray-100">
+                {t(primaryAction.titleKey ?? 'workspace.right.recommendedNextStep')}
+              </p>
+              {primaryMode && (
+                <p className="text-[11px] text-immigo-gray-600 dark:text-gray-300">
+                  {modeName(primaryMode)}
+                </p>
+              )}
+              <p className="text-[11px] text-immigo-gray-600 dark:text-gray-300" data-testid="recommendation-focus">
+                {focusNames && focusNames.length > 0 ? focusNames.join(' · ') : t('workspace.right.allFocusAreas')}
+              </p>
+              {typeof recommendationTarget === 'number' && (
+                <p className="text-[11px] text-immigo-gray-600 dark:text-gray-300">
+                  {t('workspace.right.weeklyGoalRecommended', { count: recommendationTarget })}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={recommendationBusy}
+                onClick={() => { void acceptRecommendation(); }}
+                className="mt-1 min-h-10 w-full rounded-lg bg-art-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-art-blue-700 disabled:opacity-60"
+              >
+                {recommendationBusy ? t('workspace.right.profileSaving') : t(primaryAction.ctaKey ?? 'workspace.cards.continue')}
+              </button>
+              {recommendationError === 'start_failed' && (
+                <button type="button" role="alert" onClick={() => { void acceptRecommendation(); }} className="text-start text-[11px] font-semibold text-art-red-700 underline dark:text-art-red-300">
+                  {t('workspace.cards.applyFailed')} {t('workspace.right.profileRetry')}
                 </button>
-              );
-            })()}
+              )}
+              {recommendationError === 'save_failed' && (
+                <p role="alert" className="text-[11px] text-art-red-700 dark:text-art-red-300">
+                  {t('workspace.right.learningGoalsSaveFailed')}
+                </p>
+              )}
+              {recommendationError === 'stale' && (
+                <p role="alert" className="text-[11px] text-immigo-gray-600 dark:text-gray-300">
+                  {t('workspace.right.recommendationStale')}
+                </p>
+              )}
+              {recommendationReasons.length > 0 && (
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-[11px] font-semibold text-immigo-gray-600 dark:text-gray-300">
+                    {t('workspace.right.whyRecommendation')}
+                  </summary>
+                  <ReasonChips reasons={recommendationReasons} />
+                </details>
+              )}
+            </div>
           </PanelSection>
         )}
 
-        {/* ── Section 1: Simulation Modes ── */}
+        {/* ── Learning Modes (D-3): "How do you want to learn?" + "Question Bank". ── */}
         <PanelSection
           layoutKey="right.learningModes"
           title={t('workspace.right.simulationModes')}
           iconKey="right.learningModes"
           help={helpModes}
         >
-
           {currentItemId && (
             <div className="rounded-lg bg-star-white/70 px-2.5 py-2 text-[11px] text-immigo-gray-600 dark:bg-gray-700/40 dark:text-gray-300">
               <div className="font-semibold text-immigo-gray-700 dark:text-gray-200">{t('workspace.right.questionMastery')}</div>
@@ -431,92 +550,97 @@ export function RightPanel({
             </div>
           )}
 
-          <fieldset className="space-y-1.5" disabled={isModeUnavailable}>
-            <legend className="sr-only">{t('workspace.right.modeLegend')}</legend>
-            {MODE_IDS.map(modeId => {
-              const isSelected = simulationMode === modeId;
-              const mode = t(`workspace.right.${modeId}`, { returnObjects: true }) as { label: string; description: string };
-              return (
-                <label
-                  key={modeId}
-                  className={`flex items-start gap-2 p-2 rounded-xl border-2 cursor-pointer transition-all duration-150 ${
-                    isSelected
-                      ? 'border-art-blue-600 bg-art-blue-50'
-                      : 'border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50'
-                  }`}
-                >
-                  <div className="mt-0.5 flex-shrink-0">
-                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${
-                      isSelected ? 'border-art-blue-600' : 'border-immigo-gray-400'
-                    }`}>
-                      {isSelected && (
-                        <div className="w-2 h-2 rounded-full bg-art-blue-600" />
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className={`text-xs font-semibold block ${isSelected ? 'text-art-blue-700' : 'text-deep-navy'}`}>
-                      {mode.label}
-                    </span>
-                    <span className="text-xs text-immigo-gray-500 block mt-0.5">{mode.description}</span>
-                  </div>
-                  <input
-                    type="radio"
-                    name="simulation-mode"
-                    value={modeId}
-                    checked={isSelected}
-                    onChange={() => handleModeSelection(modeId)}
-                    className="sr-only"
-                  />
-                </label>
-              );
-            })}
-          </fieldset>
-          {isCheckingStandardInterview && (
-            <p className="mt-2 text-[11px] text-immigo-gray-500" role="status">{t('workspace.right.checkingInterview')}</p>
-          )}
-          {standardInterviewLookupFailed && (
-            <div className="mt-2 text-[11px] text-art-red-600" role="alert">
-              <p>{t('workspace.right.interviewCheckFailed')}</p>
-              {onRetryStandardInterviewLookup && (
-                <button type="button" onClick={onRetryStandardInterviewLookup} className="mt-1 font-semibold underline">
-                  {t('workspace.right.tryAgain')}
-                </button>
-              )}
-            </div>
-          )}
-          {modeChangeError && (
-            <p className="mt-2 text-[11px] text-art-red-600" role="alert">
-              {t('workspace.right.interviewActionFailed')}
-            </p>
-          )}
-          <PanelSubsection layoutKey="right.questionBank" title={t('workspace.right.testVersion')} iconKey="right.questionBank">
-          <div className="space-y-2">
-            <fieldset>
-              <legend className="mb-1.5 text-[11px] font-semibold text-immigo-gray-600">{t('workspace.right.testVersion')}</legend>
-              <div className="grid grid-cols-2 gap-1">
-                {(['2008', '2020'] as TestVersion[]).map(version => (
-                  <label key={version} className={`cursor-pointer rounded-md border px-2 py-1.5 text-center text-[11px] ${testVersion === version ? 'border-art-blue-600 bg-art-blue-50 font-semibold text-art-blue-700' : 'border-immigo-gray-200 text-immigo-gray-600'}`}>
-                    {version === '2008' ? t('workspace.right.version2008') : t('workspace.right.version2020')}
-                    <input type="radio" name="test-version" value={version} checked={testVersion === version} onChange={() => onTestVersionChange(version)} className="sr-only" />
-                  </label>
-                ))}
+          <PanelSubsection layoutKey="right.learnHow" title={t('workspace.right.learnHowTitle')} iconKey="right.learnHow">
+            <fieldset disabled={isModeUnavailable}>
+              <legend className="sr-only">{t('workspace.right.modeLegend')}</legend>
+              <div className="flex flex-col gap-1.5">
+                {MODE_IDS.map(modeId => {
+                  const isSelected = simulationMode === modeId;
+                  const mode = t(`workspace.right.${modeId}`, { returnObjects: true }) as { label: string; description: string };
+                  return (
+                    <label
+                      key={modeId}
+                      className={`flex cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 ${
+                        isSelected
+                          ? 'border-art-blue-600 bg-art-blue-50'
+                          : 'border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50'
+                      }`}
+                    >
+                      <div className="mt-0.5 flex-shrink-0">
+                        <div className={`flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors ${
+                          isSelected ? 'border-art-blue-600' : 'border-immigo-gray-400'
+                        }`}>
+                          {isSelected && (
+                            <div className="h-2 w-2 rounded-full bg-art-blue-600" />
+                          )}
+                        </div>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className={`block text-xs font-semibold ${isSelected ? 'text-art-blue-700' : 'text-deep-navy dark:text-gray-100'}`}>
+                          {mode.label}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-immigo-gray-500 dark:text-gray-400">{mode.description}</span>
+                      </div>
+                      <input
+                        type="radio"
+                        name="simulation-mode"
+                        value={modeId}
+                        checked={isSelected}
+                        onChange={() => handleModeSelection(modeId)}
+                        className="sr-only"
+                      />
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
-            <label className="flex cursor-pointer items-center gap-2 text-[11px] text-immigo-gray-700">
-              <input type="checkbox" checked={includeEnglishSimulation} onChange={event => onIncludeEnglishSimulationChange(event.target.checked)} className="rounded border-immigo-gray-300 text-art-blue-600 focus:ring-art-blue-500" />
-              <span>{t('workspace.right.includeEnglishSimulation')}</span>
-            </label>
-            {questionBankPreferenceError && (
-              <p role="alert" className="text-xs text-art-red-700 dark:text-red-300">
-                {questionBankPreferenceError}
+            {isCheckingStandardInterview && (
+              <p className="mt-2 text-[11px] text-immigo-gray-500" role="status">{t('workspace.right.checkingInterview')}</p>
+            )}
+            {standardInterviewLookupFailed && (
+              <div className="mt-2 text-[11px] text-art-red-600" role="alert">
+                <p>{t('workspace.right.interviewCheckFailed')}</p>
+                {onRetryStandardInterviewLookup && (
+                  <button type="button" onClick={onRetryStandardInterviewLookup} className="mt-1 font-semibold underline">
+                    {t('workspace.right.tryAgain')}
+                  </button>
+                )}
+              </div>
+            )}
+            {modeChangeError && (
+              <p className="mt-2 text-[11px] text-art-red-600" role="alert">
+                {t('workspace.right.interviewActionFailed')}
               </p>
             )}
-          </div>
+          </PanelSubsection>
+
+          <PanelSubsection layoutKey="right.questionBank" title={t('workspace.right.testVersion')} iconKey="right.questionBank">
+            <div className="space-y-2">
+              <fieldset>
+                <legend className="mb-1.5 text-[11px] font-semibold text-immigo-gray-600">{t('workspace.right.testVersion')}</legend>
+                <div className="grid grid-cols-2 gap-1">
+                  {(['2008', '2020'] as TestVersion[]).map(version => (
+                    <label key={version} className={`cursor-pointer rounded-md border px-2 py-1.5 text-center text-[11px] ${testVersion === version ? 'border-art-blue-600 bg-art-blue-50 font-semibold text-art-blue-700' : 'border-immigo-gray-200 text-immigo-gray-600'}`}>
+                      {version === '2008' ? t('workspace.right.version2008') : t('workspace.right.version2020')}
+                      <input type="radio" name="test-version" value={version} checked={testVersion === version} onChange={() => onTestVersionChange(version)} className="sr-only" />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="flex cursor-pointer items-center gap-2 text-[11px] text-immigo-gray-700 dark:text-gray-300">
+                <input type="checkbox" checked={includeEnglishSimulation} onChange={event => onIncludeEnglishSimulationChange(event.target.checked)} className="rounded border-immigo-gray-300 text-art-blue-600 focus:ring-art-blue-500" />
+                <span>{t('workspace.right.includeEnglishSimulation')}</span>
+              </label>
+              {questionBankPreferenceError && (
+                <p role="alert" className="text-xs text-art-red-700 dark:text-red-300">
+                  {questionBankPreferenceError}
+                </p>
+              )}
+            </div>
           </PanelSubsection>
         </PanelSection>
 
-        {/* ── F-17 PR-Ib: reuses the existing LearningGoalStep in edit mode. ── */}
+        {/* ── Learning profile (W-8): collapsed rows with one Edit at a time. ── */}
         {engineMode === 'on' && recommendationPanel && (
           <PanelSection
             layoutKey="right.learningProfile"
@@ -524,31 +648,64 @@ export function RightPanel({
             iconKey="right.learningProfile"
             help={helpProfile}
           >
-              <span className="ms-auto text-[10px] font-semibold" role="status">
-                {profileSaveState === 'saving' && <span className="text-immigo-gray-500">{t('workspace.right.profileSaving')}</span>}
-                {profileSaveState === 'saved' && <span className="text-green-700">{t('workspace.right.profileSaved')}</span>}
-                {profileSaveState === 'error' && (
-                  <button type="button" onClick={retryProfileSave} className="text-art-red-700 underline">
-                    {t('workspace.right.profileRetry')}
-                  </button>
-                )}
-              </span>
-            <div className="mt-2">
-              <LearningGoalStep
-                answers={profileAnswers}
-                onAnswer={handleProfileAnswer}
-                variant="panel"
-              />
+            <div className="flex flex-col gap-2" data-testid="learning-profile">
+              {PROFILE_QUESTIONS.map((question, index) => {
+                const field = PROFILE_FIELD_BY_QUESTION[question.id];
+                const value = profileAnswers[question.id as keyof LearningGoalAnswers];
+                const selected = question.options.find((option) => option.value === value);
+                const isOpen = openProfileQuestion === question.id;
+                return (
+                  <div key={question.id} className="min-w-0">
+                    {isOpen ? (
+                      <div className="flex flex-col gap-1.5">
+                        <ProfileQuestion
+                          index={index + 1}
+                          textKey={question.textKey}
+                          options={question.options}
+                          selectedValue={value}
+                          disabled={savingProfileField === field}
+                          variant="panel"
+                          onSelect={(option) => { void chooseProfileOption(question.id, option); }}
+                        />
+                        {profileSaveError && (
+                          <div className="flex items-center gap-2 text-[11px] text-art-red-700 dark:text-art-red-300" role="alert">
+                            <span>{t('workspace.right.profileSaveFailed')}</span>
+                            <button type="button" className="font-semibold underline" onClick={() => setProfileSaveError(false)}>
+                              {t('workspace.right.profileRetry')}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex min-h-10 items-center gap-2 rounded-lg bg-star-white/70 px-2.5 py-2 text-[11px] dark:bg-gray-700/40">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[10px] font-semibold text-immigo-gray-500 dark:text-gray-400">
+                            {t(question.shortKey)}
+                          </p>
+                          <p className="truncate text-[11px] font-semibold text-deep-navy dark:text-gray-100">
+                            {selected ? t(selected.labelKey) : t('workspace.right.profileNotSet')}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileSaveError(false);
+                            setOpenProfileQuestion(question.id);
+                          }}
+                          className="min-h-8 shrink-0 text-[11px] font-semibold text-art-blue-700 underline underline-offset-2 dark:text-art-blue-200"
+                        >
+                          {t('workspace.right.profileEdit')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            {profileSaveError && (
-              <p role="alert" className="mt-1 text-[10px] text-art-red-700">
-                {t('workspace.right.profileSaveFailed')}
-              </p>
-            )}
           </PanelSection>
         )}
 
-        {/* Standard Interview has no focus areas, so the whole section stays hidden. */}
+        {/* Interview Simulation has no focus areas, so the whole section stays hidden. */}
         {simulationMode !== 'standard' && (
           <PanelSection
             layoutKey="right.learningGoals"
@@ -557,9 +714,8 @@ export function RightPanel({
             headingLevel={2}
             help={helpGoals}
           >
-            <p className="text-[11px] text-immigo-gray-500">{t('workspace.right.learningGoalsDescription')}</p>
-
-            <div className="mt-2">
+            <PanelSubsection layoutKey="right.focusAreas" title={t('workspace.right.focusAreasTitle')} iconKey="right.focusAreas">
+              <p className="text-[11px] text-immigo-gray-500 dark:text-gray-400">{t('workspace.right.learningGoalsDescription')}</p>
               <FocusAreaCombobox
                 categories={focusCategories}
                 selectedIds={selectedFocusIds}
@@ -572,61 +728,65 @@ export function RightPanel({
                 limitLabel={count => t('workspace.right.focusLimit', { count, max: MAX_FOCUS_CATEGORIES })}
                 idPrefix="right-panel-focus"
               />
-            </div>
+              {goalsSaveError && (
+                <p className="text-[10px] text-art-red-700 dark:text-art-red-300" role="alert" aria-live="polite">
+                  {t('workspace.right.learningGoalsSaveFailed')}
+                </p>
+              )}
+            </PanelSubsection>
 
-            {engineMode === 'on' && recommendationPanel && (
-              <p className="mt-2 text-[10px] text-immigo-gray-600" aria-live="polite">
-                {t('workspace.right.suggestedWeeklyTarget', {
-                  count: recommendationPanel.pacing.proposedWeeklyTarget,
-                })}
-              </p>
-            )}
-            <label className="mt-2 block space-y-1">
-              <span className="text-[11px] font-semibold text-immigo-gray-700">
-                {t('workspace.right.weeklyTargetLabel')}
-              </span>
-              <input
-                type="number"
-                aria-label={t('workspace.right.weeklyTargetLabel')}
-                min={1}
-                max={2_147_483_647}
-                step={1}
-                value={weeklyTarget}
-                onChange={event => setWeeklyTarget(event.target.value)}
-                placeholder={t('workspace.right.weeklyTargetPlaceholder')}
-                className="w-full rounded-lg border border-immigo-gray-300 bg-white px-2 py-1.5 text-[11px] text-deep-navy focus:border-art-blue-600 focus:outline-none focus:ring-2 focus:ring-art-blue-200 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-              />
-            </label>
-            <p className="mt-1 text-[10px] text-immigo-gray-500" aria-live="polite">
-              {goalsSaveError
-                ? t('workspace.right.learningGoalsSaveFailed')
-                : t('workspace.right.learningGoalsAutoSave')}
-            </p>
+            <PanelSubsection layoutKey="right.weeklyGoal" title={t('workspace.right.weeklyGoalTitle')} iconKey="right.weeklyGoal">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold text-immigo-gray-700 dark:text-gray-300">
+                  {t('workspace.right.weeklyTargetLabel')}
+                </span>
+                <input
+                  type="number"
+                  aria-label={t('workspace.right.weeklyTargetLabel')}
+                  min={1}
+                  max={2_147_483_647}
+                  step={1}
+                  value={weeklyTarget}
+                  onChange={event => setWeeklyTarget(event.target.value)}
+                  onBlur={() => { void commitWeeklyTarget(); }}
+                  placeholder={proposedWeeklyTarget ? String(proposedWeeklyTarget) : t('workspace.right.weeklyTargetPlaceholder')}
+                  className="w-full rounded-lg border border-immigo-gray-300 bg-white px-2 py-1.5 text-[11px] text-deep-navy focus:border-art-blue-600 focus:outline-none focus:ring-2 focus:ring-art-blue-200 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                />
+              </label>
+              {engineMode === 'on' && proposedWeeklyTarget !== null && (
+                <p className="text-[10.5px] text-immigo-gray-600 dark:text-gray-300">
+                  {t('workspace.right.weeklyGoalRecommended', { count: proposedWeeklyTarget })}
+                </p>
+              )}
+              {goalsSaveError && (
+                <p className="text-[10px] text-art-red-700 dark:text-art-red-300" role="alert">
+                  {t('workspace.right.learningGoalsSaveFailed')}
+                </p>
+              )}
+            </PanelSubsection>
           </PanelSection>
         )}
 
-        {/* ── Section 2: Session Utilities ── */}
+        {/* ── Session Utilities ── */}
         <PanelSection layoutKey="right.controls" title={t('workspace.right.utilities')} iconKey="right.controls">
-
           <div className="space-y-2">
-            {/* Clear Session */}
             {showClearConfirm ? (
-              <div className="p-3 rounded-xl border-2 border-art-red-300 bg-art-red-50 space-y-2">
+              <div ref={clearConfirmRef} tabIndex={-1} role="group" aria-labelledby="clear-conversation-title" className="space-y-2 rounded-xl border-2 border-art-red-300 bg-art-red-50 p-3 outline-none">
                 <div className="flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-art-red-600 flex-shrink-0" />
-                  <p className="text-xs font-semibold text-art-red-700">{t('workspace.right.clearConfirmTitle')}</p>
+                  <AlertTriangle className="h-4 w-4 flex-shrink-0 text-art-red-600" />
+                  <p id="clear-conversation-title" className="text-xs font-semibold text-art-red-700">{t('workspace.right.clearConfirmTitle')}</p>
                 </div>
                 <p className="text-[11px] text-art-red-600">{t('workspace.right.clearConfirmMessage')}</p>
                 <div className="flex gap-2">
                   <button
                     onClick={handleClearConfirm}
-                    className="flex-1 py-1.5 text-xs font-bold rounded-lg bg-art-red-600 text-star-white hover:bg-art-red-700 transition-colors"
+                    className="flex-1 rounded-lg bg-art-red-600 py-1.5 text-xs font-bold text-star-white transition-colors hover:bg-art-red-700"
                   >
                     {t('workspace.right.confirmClear')}
                   </button>
                   <button
-                    onClick={() => setShowClearConfirm(false)}
-                    className="flex-1 py-1.5 text-xs font-bold rounded-lg border border-immigo-gray-300 text-immigo-gray-600 hover:bg-immigo-gray-100 transition-colors"
+                    onClick={cancelClear}
+                    className="flex-1 rounded-lg border border-immigo-gray-300 py-1.5 text-xs font-bold text-immigo-gray-600 transition-colors hover:bg-immigo-gray-100"
                   >
                     {t('workspace.right.cancel')}
                   </button>
@@ -634,22 +794,22 @@ export function RightPanel({
               </div>
             ) : (
               <button
+                ref={clearButtonRef}
                 onClick={handleClearRequest}
                 disabled={conversationLength === 0 || isRequestInFlight}
-                className="w-full flex items-center gap-3 px-3 py-2 rounded-xl border-2 border-art-red-300 text-art-red-600 hover:bg-art-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 font-semibold text-sm"
+                className="flex w-full items-center gap-3 rounded-xl border-2 border-art-red-300 px-3 py-2 text-sm font-semibold text-art-red-600 transition-all duration-150 hover:bg-art-red-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Trash2 className="w-4 h-4 flex-shrink-0" />
+                <Trash2 className="h-4 w-4 flex-shrink-0" />
                 {t('workspace.right.clear')}
               </button>
             )}
 
-            {/* Download Transcript */}
             <button
               onClick={onDownloadTranscript}
               disabled={conversationLength === 0}
-              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl border-2 border-immigo-gray-200 text-immigo-gray-700 hover:bg-immigo-gray-50 hover:border-immigo-gray-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 font-semibold text-sm"
+              className="flex w-full items-center gap-3 rounded-xl border-2 border-immigo-gray-200 px-3 py-2 text-sm font-semibold text-immigo-gray-700 transition-all duration-150 hover:border-immigo-gray-300 hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Download className="w-4 h-4 flex-shrink-0" />
+              <Download className="h-4 w-4 flex-shrink-0" />
               {t('workspace.right.downloadTranscript')}
             </button>
           </div>
@@ -661,7 +821,7 @@ export function RightPanel({
           <section
             ref={modeDecisionRef}
             tabIndex={-1}
-            dir={isArabic ? 'rtl' : 'ltr'}
+            dir={isRtl ? 'rtl' : 'ltr'}
             role="dialog"
             aria-modal="true"
             aria-labelledby="standard-interview-decision-title"

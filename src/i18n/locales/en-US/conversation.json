@@ -14,14 +14,14 @@
       "accessibility": "Language & accessibility"
     },
     "left": {
-      "title": "Learning & Resources",
+      "title": "Library",
       "collapse": "Collapse panel",
-      "expand": "Expand Learning & Resources panel",
+      "expand": "Expand Library panel",
       "openKnowledgeBank": "Open USCIS Knowledge Bank",
       "openMedia": "Open USCIS Media",
-      "openAnalytics": "Open Session Analytics",
+      "openAnalytics": "Open Today's Analysis",
       "knowledgeBank": "USCIS Knowledge Bank",
-      "studyBank": "USCIS Study Bank",
+      "studyBank": "Study Materials",
       "materials": {
         "civics2008": {
           "title": "2008 Civics Test (100 questions)",
@@ -54,8 +54,8 @@
           "type": "Official website"
         }
       },
-      "performance": "Performance & Exports",
-      "analytics": "Session Analytics",
+      "performance": "Performance & Reports",
+      "analytics": "Today's Analysis",
       "metricsStart": "Start a session to see your live performance metrics.",
       "answerAccuracy": "Answer Accuracy",
       "responseCompleteness": "Response Completeness",
@@ -80,7 +80,7 @@
         "modes": {
           "practice": "Practice Mode",
           "study": "Study Mode",
-          "standard": "Standard Interview"
+          "standard": "Interview Simulation"
         }
       },
       "reportsLoading": "Loading reports…",
@@ -117,21 +117,25 @@
       "graded": "graded",
       "bankSizeUnavailable": "Bank size unavailable",
       "evidenceCapped": "Unique items limited to bank size",
-      "englishPracticeHint": "Practice appears after a Standard Interview when English is on.",
+      "englishPracticeHint": "Practice appears after an Interview Simulation when English is on.",
       "updated": "Updated",
-      "masteryTitle": "Question Bank Mastery",
+      "masteryTitle": "Question Bank Coverage",
       "masteryStrong": "Strong",
       "masteryLearning": "Learning",
-      "masteryNeedsReview": "Needs review",
-      "masteryNew": "New",
+      "masteryNeedsReview": "Review again",
+      "masteryNew": "Not started",
       "masterySeen": "seen",
-      "masteryDue": "due",
+      "masteryDue": "due today",
       "masteryBuildingEvidence": "Building evidence",
       "masteryEngineOff": "Personalized mastery appears when planning is on.",
       "masteryDegraded": "Based on limited data.",
-      "masteryWeakest": "Weakest",
+      "masteryWeakest": "Needs the most work",
       "masteryDetails": "Show details",
-      "masteryHideDetails": "Hide details"
+      "masteryHideDetails": "Hide details",
+      "progressTitle": "Progress",
+      "todayAnswers": "Today's answers",
+      "coverageDetailsShow": "View focus area details",
+      "coverageDetailsHide": "Hide focus area details"
     },
     "center": {
       "title": "Naturalization Interview",
@@ -179,10 +183,11 @@
         "error": "Your focus could not be saved. Please try again."
       },
       "modeIntro": {
-        "standard": "You chose the Standard Interview. Start the interview when you are ready.",
+        "standard": "You chose the Interview Simulation. Start the interview when you are ready.",
         "practice": "Practice Mode is ready. Continue with your saved focus, or edit it before your first question.",
         "study": "Study Mode is ready. Continue with your saved focus, or edit it before your first question."
-      }
+      },
+      "modeIntroStandard": "You chose the Interview Simulation. Start the interview when you are ready."
     },
     "voice": {
       "region": "Voice Interaction Hub",
@@ -261,7 +266,7 @@
       "confirmChoice": "Review your choice before saving it. The learning focus will also become your account goal.",
       "confirmChoicePractice": "Review your Practice choice before saving it. The learning focus will also become your account goal.",
       "confirmChoiceStudy": "Review your Study choice before saving it. The learning focus will also become your account goal.",
-      "confirmChoiceNewInterview": "Review your choice to start a new Standard Interview before saving it.",
+      "confirmChoiceNewInterview": "Review your choice to start a new Interview Simulation before saving it.",
       "confirmChoiceFinishForNow": "Review your choice to finish for now before saving it.",
       "save": "Save",
       "back": "Back",
@@ -273,7 +278,7 @@
       "savedChoices": {
         "practice": "You chose Practice Mode.",
         "study": "You chose Study Mode.",
-        "new_interview": "You chose to start a new Standard Interview.",
+        "new_interview": "You chose to start a new Interview Simulation.",
         "review_answers": "You chose to review the answers in this report.",
         "finish_for_now": "You chose to finish for now."
       },
@@ -283,7 +288,7 @@
         "studyTitle": "Study a focus",
         "studyDescription": "Choose a topic to explore in Study Mode.",
         "newInterviewTitle": "Start a new interview",
-        "newInterviewDescription": "Begin another Standard Interview.",
+        "newInterviewDescription": "Begin another Interview Simulation.",
         "finishTitle": "Finish for now",
         "finishDescription": "Save this as your next step and close the report."
       },
@@ -294,24 +299,24 @@
       "dailyTitle": "Your daily brief",
       "degraded": "Based on limited data.",
       "coverage": "{{seen}} of {{poolSize}} civics questions seen",
-      "weeklyProgress": "{{answered}} of {{target}} graded answers this week",
+      "weeklyProgress": "{{answered}} of {{target}} questions answered this week",
       "applyFailed": "We couldn't start that activity. Try again.",
       "continue": "Continue",
-      "startStandard": "Start a Standard Interview",
+      "startStandard": "Start an Interview Simulation",
       "notNow": "Not now",
       "whereYouStand": "Where you stand",
       "strong": "strong",
       "seen": "seen",
-      "pool": "pool",
+      "pool": "questions in this focus area",
       "dueReviews": "questions due for review",
       "thisWeek": "This week",
-      "graded": "graded",
-      "target": "target",
+      "graded": "answered",
+      "target": "goal",
       "focusToday": "Focus today",
       "details": "Details",
       "yesterdayReport": "Yesterday's report",
       "resumeEyebrow": "Pick up where you left off",
-      "resumeTitle": "Unfinished Standard Interview",
+      "resumeTitle": "Unfinished Interview Simulation",
       "resumeSummary": "{{answered}} answered · {{remaining}} remaining",
       "resume": "Resume",
       "startNew": "Start new",
@@ -324,12 +329,21 @@
         "startVoice": "Start voice for reading",
         "switchToTyping": "Switch to typing",
         "skipReading": "Skip reading practice"
-      }
+      },
+      "resumeCivics": "You have an unfinished {{version}} Interview Simulation. {{remaining}} civics questions are left. How would you like to continue?",
+      "resumeEnglish": "You have an unfinished {{version}} Interview Simulation that is ready to continue with English {{stage}} practice. How would you like to continue?",
+      "briefAnswered": "answered this week",
+      "briefCorrect": "correct this week",
+      "briefSeen": "questions seen in the bank",
+      "briefPriorities": "Today's priorities",
+      "briefDueToday": "{{count}} reviews due today",
+      "briefNoPriorities": "Answer a few questions to see your priorities.",
+      "of": "of"
     },
     "welcome": {
-      "resumeCivics": "You have an unfinished {{version}} Standard Interview. {{remaining}} civics questions are left. How would you like to continue?",
-      "resumeEnglish": "You have an unfinished {{version}} Standard Interview that is ready to continue with English {{stage}} practice. How would you like to continue?",
-      "startMockExam": "Start a Standard Interview",
+      "resumeCivics": "You have an unfinished {{version}} Interview Simulation. {{remaining}} civics questions are left. How would you like to continue?",
+      "resumeEnglish": "You have an unfinished {{version}} Interview Simulation that is ready to continue with English {{stage}} practice. How would you like to continue?",
+      "startMockExam": "Start an Interview Simulation",
       "onboarding": {
         "continuing": "You're all set. Let's begin your {{mode}}.",
         "skipped": "No problem — I've set you up with the {{mode}}. Start whenever you're ready. You can switch modes anytime in Controls.",
@@ -337,28 +351,28 @@
       }
     },
     "right": {
-      "title": "Configuration & Control",
+      "title": "Controls",
       "collapse": "Collapse panel",
-      "expand": "Expand Configuration panel",
+      "expand": "Expand Controls panel",
       "openModes": "Open Learning Modes",
-      "clearTitle": "Clear Session",
+      "clearTitle": "Clear Conversation",
       "downloadTitle": "Download Transcript",
       "simulationModes": "Learning Modes",
       "modeLegend": "Learning mode",
-      "checkingInterview": "Checking for an unfinished Standard Interview…",
-      "interviewCheckFailed": "We couldn't check for an unfinished Standard Interview. Mode changes are paused to protect your progress.",
+      "checkingInterview": "Checking for an unfinished Interview Simulation…",
+      "interviewCheckFailed": "We couldn't check for an unfinished Interview Simulation. Mode changes are paused to protect your progress.",
       "interviewActionFailed": "We couldn't update the interview. Your current mode and progress are unchanged. Please try again.",
       "tryAgain": "Try again",
-      "pauseInterviewTitle": "Pause this Standard Interview?",
+      "pauseInterviewTitle": "Pause this Interview Simulation?",
       "pauseInterviewDescription": "Your interview progress will be saved. You can resume it later.",
-      "unfinishedInterviewTitle": "You have an unfinished Standard Interview",
+      "unfinishedInterviewTitle": "You have an unfinished Interview Simulation",
       "unfinishedInterviewDescription": "Would you like to resume it or start a new one? The unfinished interview will remain saved.",
       "stayInInterview": "Stay in interview",
       "switchToMode": "Switch to {{mode}}",
       "startNewInterview": "Start new",
       "resumeInterview": "Resume interview",
       "standard": {
-        "label": "Standard Interview",
+        "label": "Interview Simulation",
         "description": "Real USCIS interview experience"
       },
       "practice": {
@@ -369,17 +383,17 @@
         "label": "Study Mode",
         "description": "Explain each question & background"
       },
-      "testVersion": "Question bank",
+      "testVersion": "Question Bank",
       "version2008": "2008 · 100 questions",
       "version2020": "2020 · 128 questions",
       "includeEnglishSimulation": "Include reading and writing practice",
       "questionBankSaveFailed": "Question Bank settings could not be saved. Please try again.",
       "questionMastery": "This question’s mastery",
       "masteryStats": "{{correct}} correct of {{attempts}} tries ({{percent}}%)",
-      "mastered": "Mastered",
+      "mastered": "Strong",
       "noMasteryYet": "No graded attempts yet",
       "learningGoals": "Learning Goals",
-      "learningGoalsDescription": "Pick up to three official focus areas. Changes save automatically.",
+      "learningGoalsDescription": "Pick up to three focus areas.",
       "focusLabel": "Focus areas",
       "allFocusAreas": "All focus areas",
       "focusSearchPlaceholder": "Search focus areas",
@@ -387,14 +401,14 @@
       "focusLimit": "{{count}} of {{max}} selected",
       "otherFocusLabel": "Other focus",
       "otherFocusPlaceholder": "For example, practice with my neighbor",
-      "weeklyTargetLabel": "Weekly graded-answer target",
+      "weeklyTargetLabel": "Questions per week",
       "weeklyTargetPlaceholder": "For example, 20",
       "progressTitle": "Your progress",
       "progressCoverage": "{{seen}} of {{poolSize}} questions seen",
-      "progressMastered": "{{count}} mastered",
+      "progressMastered": "{{count}} Strong",
       "categoryCoverage": "{{seen}} of {{poolSize}} seen",
       "recommendedNextStep": "Recommended next step",
-      "suggestedWeeklyTarget": "Suggested weekly target: {{count}}",
+      "suggestedWeeklyTarget": "Recommended for you: {{count}}",
       "profileName": "Your learning profile",
       "profileDescription": "Update the answers that shape your plan.",
       "profileSaveFailed": "We couldn't save your profile. Please try again.",
@@ -404,22 +418,30 @@
       "profileRetry": "Retry",
       "helpModesLabel": "About Learning Modes",
       "helpModesTitle": "Learning Modes",
-      "helpModesBody": "Controls how you practice. Standard Interview is a timed, scored mock of the real interview. Practice drills questions with feedback. Study walks the bank in order. Your choice applies to future sessions; switching mid-interview pauses it. Standard Interview is a practice simulation, not an official USCIS interview.",
+      "helpModesBody": "Controls how you practice. Interview Simulation is a timed, scored mock of the real interview. Practice drills questions with feedback. Study walks the bank in order. Your choice applies to future sessions; switching mid-interview pauses it. Interview Simulation is a practice simulation, not an official USCIS interview.",
       "helpProfileLabel": "About your learning profile",
       "helpProfileTitle": "Learning profile",
-      "helpProfileBody": "Your answers about goal, timing, civics and English shape the plan's recommendations. Changes autosave and affect future recommendations, not the current session. Standard Interview is a practice simulation, not an official USCIS interview.",
+      "helpProfileBody": "Your answers about goal, timing, civics and English shape the plan's recommendations. Changes autosave and affect future recommendations, not the current session. Interview Simulation is a practice simulation, not an official USCIS interview.",
       "helpGoalsLabel": "About Learning Goals",
       "helpGoalsTitle": "Learning Goals",
-      "helpGoalsBody": "Pick up to three focus areas and an optional weekly answer target for Practice and Study. Focus narrows question selection; the target tracks weekly progress. Changes apply to future sessions. Standard Interview ignores focus areas. Standard Interview is a practice simulation, not an official USCIS interview.",
-      "learningGoalsAutoSave": "Saved automatically",
+      "helpGoalsBody": "Pick up to three focus areas and an optional weekly answer target for Practice and Study. Focus narrows question selection; the target tracks weekly progress. Changes apply to future sessions. Interview Simulation ignores focus areas. Interview Simulation is a practice simulation, not an official USCIS interview.",
+      "learningGoalsAutoSave": "Saved",
       "learningGoalsSaveFailed": "We couldn't save your goals. Your last saved goals are unchanged.",
       "utilities": "Session Utilities",
-      "clear": "Clear Session",
-      "clearConfirmTitle": "Clear session?",
-      "clearConfirmMessage": "Current session progress will be cleared.",
+      "clear": "Clear Conversation",
+      "clearConfirmTitle": "Clear this conversation?",
+      "clearConfirmMessage": "This removes today's conversation from this screen. Your graded answers and reports are kept.",
       "confirmClear": "Yes, clear",
       "cancel": "Cancel",
-      "downloadTranscript": "Download Transcript"
+      "downloadTranscript": "Download Transcript",
+      "learnHowTitle": "How do you want to learn?",
+      "focusAreasTitle": "Focus Areas",
+      "weeklyGoalTitle": "Weekly Learning Goal",
+      "weeklyGoalRecommended": "Recommended for you: {{count}}",
+      "profileEdit": "Edit",
+      "profileNotSet": "Not set",
+      "recommendationStale": "Your plan just updated. Review the new recommendation and start again.",
+      "whyRecommendation": "Why this recommendation?"
     },
     "transcript": {
       "title": "ImmiGO Naturalization Interview Transcript",
@@ -448,12 +470,12 @@
       "closeLabel": "Close",
       "content": {
         "performance": {
-          "aboutLabel": "About Performance & Exports",
-          "title": "Performance & Exports",
-          "purpose": "Your session analytics, question bank progress and daily progress reports in one place.",
+          "aboutLabel": "About Performance & Reports",
+          "title": "Performance & Reports",
+          "purpose": "Your session results, question bank coverage and daily progress reports in one place.",
           "options": [
             {
-              "label": "Session analytics",
+              "label": "Today's Analysis",
               "meaning": "Accuracy and completeness for the current session."
             },
             {
@@ -474,7 +496,7 @@
           "purpose": "Official study materials and USCIS videos for the civics test.",
           "options": [
             {
-              "label": "USCIS Study Bank",
+              "label": "Study Materials",
               "meaning": "Study materials, opened in a new tab."
             },
             {
@@ -498,7 +520,7 @@
           "purpose": "Controls how you practice.",
           "options": [
             {
-              "label": "Standard Interview",
+              "label": "Interview Simulation",
               "meaning": "A timed, scored mock of the real interview."
             },
             {
@@ -511,14 +533,14 @@
             }
           ],
           "whenToUse": "Pick the mode that matches what you want to do next.",
-          "goodToKnow": "Your choice applies to future sessions. Switching in the middle of an interview pauses it. Standard Interview is a practice simulation, not an official USCIS interview."
+          "goodToKnow": "Your choice applies to future sessions. Switching in the middle of an interview pauses it. Interview Simulation is a practice simulation, not an official USCIS interview."
         },
         "learningProfile": {
           "aboutLabel": "About your learning profile",
           "title": "Learning profile",
           "purpose": "Your answers about goal, timing, civics and English shape the plan's recommendations.",
           "whenToUse": "Update an answer when your situation changes.",
-          "goodToKnow": "Changes save automatically and affect future recommendations, not the current session. Standard Interview is a practice simulation, not an official USCIS interview."
+          "goodToKnow": "Changes save automatically and affect future recommendations, not the current session. Interview Simulation is a practice simulation, not an official USCIS interview."
         },
         "learningGoals": {
           "aboutLabel": "About Learning Goals",
@@ -530,14 +552,17 @@
               "meaning": "Pick up to three. Focus narrows which questions are chosen."
             },
             {
-              "label": "Weekly graded-answer target",
+              "label": "Weekly Learning Goal",
               "meaning": "An optional weekly target. It tracks your weekly progress."
             }
           ],
           "whenToUse": "Set focus areas when you want to concentrate on specific topics.",
-          "goodToKnow": "Changes apply to future sessions. Standard Interview ignores focus areas."
+          "goodToKnow": "Changes apply to future sessions. Interview Simulation ignores focus areas."
         }
       }
+    },
+    "charts": {
+      "showAsTable": "Show as table"
     }
   },
   "server": {
@@ -579,7 +604,7 @@
     "verdictStudyCorrect": "Correct.",
     "verdictStudyIncorrect": "Not quite right.",
     "verdictStudyPartial": "You’re partly there.",
-    "completionAnnouncement": "That completes your Standard Interview.",
+    "completionAnnouncement": "That completes your Interview Simulation.",
     "completionScoreLinePassed": "You answered {total} questions: {correct} correct and {incorrect} incorrect. You passed at question {passedAt}.",
     "completionScoreLineMissed": "You answered {total} questions: {correct} correct and {incorrect} incorrect. You did not reach the passing threshold of {passAt} correct answers this time.",
     "englishCompletionFallback": "Thank you for completing the English practice.",
@@ -594,10 +619,10 @@
     "modeReadyPractice": "When you are ready, choose Ready. I will ask your first practice question.",
     "modeReadyStudy": "When you are ready, choose Ready. I will show your first study question.",
     "allFocusAreasLabel": "All focus areas",
-    "modeReturningPractice": "Practice Mode is ready. Across the {version} question bank, {mastered} questions are mastered, {practiced} are practiced but not yet mastered, and {notPracticed} have not been practiced.",
-    "modeReturningStudy": "Study Mode is ready. Across the {version} question bank, {mastered} questions are mastered, {practiced} are practiced but not yet mastered, and {notPracticed} have not been practiced.",
+    "modeReturningPractice": "Practice Mode is ready. Across the {version} question bank, {mastered} questions are Strong, {practiced} are practiced but not yet Strong, and {notPracticed} have not been practiced.",
+    "modeReturningStudy": "Study Mode is ready. Across the {version} question bank, {mastered} questions are Strong, {practiced} are practiced but not yet Strong, and {notPracticed} have not been practiced.",
     "modeReturningAllFocus": "You are currently covering All focus areas.",
-    "modeReturningFocus": "In your current focus ({focus}), {mastered} are mastered, {practiced} are practiced but not mastered, and {notPracticed} have not been practiced.",
+    "modeReturningFocus": "In your current focus ({focus}), {mastered} are Strong, {practiced} are practiced but not Strong, and {notPracticed} have not been practiced.",
     "modeSavedAllFocus": "Your saved focus stays All focus areas.",
     "modeSavedFocus": "Your saved focus stays {focus}.",
     "modeReadyGateSuffix": "Choose Ready when you are ready to begin.",
@@ -605,7 +630,7 @@
     "modeKeepFocus": "Keep this focus or choose another one below.",
     "modeFocusConfirmation": "Great. We will use {focus} in {mode}.",
     "modeCycleNotice": "You have completed a full pass through this focus. Starting again from the beginning.",
-    "standardModeSwitch": "You chose the Standard Interview. Start the interview when you are ready.",
+    "standardModeSwitch": "You chose the Interview Simulation. Start the interview when you are ready.",
     "studyQuestionNumber": "Question {n}:",
     "studyQuestionLeadIn": "In English, the USCIS question is:",
     "studyAnswersLeadIn": "USCIS accepts these answers in English:",
@@ -685,11 +710,11 @@
       "nextStep": "Next step: {{title}} — {{reason}}"
     },
     "itemStatus": {
-      "unseen": "Not seen yet",
-      "lapsed": "Needs a refresh",
-      "mastered": "Mastered",
-      "solid": "Solid",
-      "shaky": "Needs review",
+      "unseen": "Not started",
+      "lapsed": "Review again",
+      "mastered": "Strong",
+      "solid": "Strong",
+      "shaky": "Learning",
       "learning": "Learning"
     },
     "reason": {
@@ -740,7 +765,7 @@
     "action": {
       "start_mode": {
         "standard": {
-          "title": "Standard Interview"
+          "title": "Interview Simulation"
         },
         "practice": {
           "title": "Practice"
@@ -791,5 +816,8 @@
         "cta": "Close"
       }
     }
-  }
+  },
+  "modeReturningPractice": "Practice Mode is ready. Across the {version} question bank, {mastered} questions are Strong, {practiced} are practiced but not yet Strong, and {notPracticed} have not been practiced.",
+  "modeReturningStudy": "Study Mode is ready. Across the {version} question bank, {mastered} questions are Strong, {practiced} are practiced but not yet Strong, and {notPracticed} have not been practiced.",
+  "modeReturningFocus": "In your current focus ({focus}), {mastered} are Strong, {practiced} are practiced but not Strong, and {notPracticed} have not been practiced."
 }

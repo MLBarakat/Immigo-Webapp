@@ -36,7 +36,7 @@ async function openWorkspace(page: Page, context: Parameters<typeof ensureAuthen
   await ensureAuthenticated(context, page);
   await page.goto('/');
   await completeOnboardingIfNeeded(page);
-  await expect(page.getByRole('button', { name: 'Performance & Exports', exact: true })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: 'Performance & Reports', exact: true })).toBeVisible({ timeout: 30000 });
 }
 
 async function expectInViewport(page: Page, name: string, height: number): Promise<void> {
@@ -56,7 +56,7 @@ for (const viewport of [
     test('E-1.1 first visit: top-level headers are inside the viewport and the question bank follows the height bucket', async ({ page, context }) => {
       await resetLayoutForE2EUser();
       await openWorkspace(page, context);
-      for (const name of ['Performance & Exports', 'USCIS Knowledge Bank', 'Learning Modes', 'Session Utilities']) {
+      for (const name of ['Performance & Reports', 'USCIS Knowledge Bank', 'Learning Modes', 'Learning Goals', 'Session Utilities']) {
         await expectInViewport(page, name, viewport.height);
       }
       // Learning Modes is open at 640px and taller, and collapsed in the compact band (560–639px).
@@ -64,7 +64,7 @@ for (const viewport of [
       await expect(modes).toHaveAttribute('aria-expanded', viewport.height >= 640 ? 'true' : 'false');
       // The question bank toggle lives inside Learning Modes, so it is only rendered while that section is open.
       if (viewport.height >= 640) {
-        await expect(page.getByRole('button', { name: 'Question bank', exact: true })).toHaveAttribute('aria-expanded', viewport.height >= 780 ? 'true' : 'false');
+        await expect(page.getByRole('button', { name: 'Question Bank', exact: true })).toHaveAttribute('aria-expanded', viewport.height >= 780 ? 'true' : 'false');
       }
       await page.screenshot({ path: `${SCREENSHOT_DIR}/first-visit-${viewport.width}x${viewport.height}.png` });
     });
@@ -72,7 +72,7 @@ for (const viewport of [
     test('E-1.2 a collapsed section stays collapsed after reload (saved per device class)', async ({ page, context }) => {
       await resetLayoutForE2EUser();
       await openWorkspace(page, context);
-      const toggle = page.getByRole('button', { name: 'Performance & Exports', exact: true });
+      const toggle = page.getByRole('button', { name: 'Performance & Reports', exact: true });
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -80,16 +80,16 @@ for (const viewport of [
       await page.waitForResponse((response) => response.url().includes('/rest/v1/user_settings') && response.request().method() === 'PATCH', { timeout: 15000 }).catch(() => undefined);
       await page.reload();
       await completeOnboardingIfNeeded(page);
-      await expect(page.getByRole('button', { name: 'Performance & Exports', exact: true })).toHaveAttribute('aria-expanded', 'false', { timeout: 30000 });
-      await page.getByRole('button', { name: 'Performance & Exports', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Performance & Exports', exact: true })).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('button', { name: 'Performance & Reports', exact: true })).toHaveAttribute('aria-expanded', 'false', { timeout: 30000 });
+      await page.getByRole('button', { name: 'Performance & Reports', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Performance & Reports', exact: true })).toHaveAttribute('aria-expanded', 'true');
     });
 
     test('E-1.3 (partial) a help popover opened near the bottom of a panel stays inside the viewport', async ({ page, context }) => {
       await resetLayoutForE2EUser();
       await openWorkspace(page, context);
-      await page.getByRole('button', { name: 'About Performance & Exports', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'Performance & Exports', exact: true });
+      await page.getByRole('button', { name: 'About Performance & Reports', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Performance & Reports', exact: true });
       await expect(dialog).toBeVisible();
       const box = await dialog.boundingBox();
       expect(box).not.toBeNull();
@@ -112,7 +112,7 @@ test.describe('mobile 390x844', () => {
     await page.goto('/');
     await completeOnboardingIfNeeded(page);
     await page.getByRole('button', { name: 'Library', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Performance & Exports', exact: true })).toHaveAttribute('aria-expanded', 'true', { timeout: 30000 });
+    await expect(page.getByRole('button', { name: 'Performance & Reports', exact: true })).toHaveAttribute('aria-expanded', 'true', { timeout: 30000 });
     await expect(page.getByRole('button', { name: 'USCIS Knowledge Bank', exact: true })).toBeVisible();
     await page.screenshot({ path: `${SCREENSHOT_DIR}/mobile-library-390x844.png` });
   });

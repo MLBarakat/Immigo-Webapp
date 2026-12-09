@@ -106,8 +106,8 @@ describe('i18n configuration and utilities', () => {
     }
 
     expect(i18n.t('workspace.center.title', { ns: 'conversation', lng: 'es-ES' })).toBe('Entrevista de naturalización');
-    expect(i18n.t('workspace.right.title', { ns: 'conversation', lng: 'fr-FR' })).toBe('Configuration et commandes');
-    expect(i18n.t('workspace.left.title', { ns: 'conversation', lng: 'ar-SA' })).toBe('التعلّم والموارد');
+    expect(i18n.t('workspace.right.title', { ns: 'conversation', lng: 'fr-FR' })).toBe('Contrôles');
+    expect(i18n.t('workspace.left.title', { ns: 'conversation', lng: 'ar-SA' })).toBe('المكتبة');
   });
 
   it('uses the approved one-line workspace labels in every locale', () => {

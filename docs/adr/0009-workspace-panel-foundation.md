@@ -80,3 +80,29 @@ Verified by a named test or a recorded browser run:
 | Browser: first-visit headers in viewport at 1280x800, 1280x700, 1024x600; collapse survives reload; popover stays in viewport; mobile Library tab | `tests/e2e/workspace-layout.spec.ts` (10 of 10 passed) |
 
 Not verified yet: the modal leg of E-1.3, the daily-brief layering check (E-1.4), the ar-SA browser run, dark mode, and the second-context sync in E-1.2. The ar-SA help copy awaits native review.
+
+## Addendum — Workspace UI final, PR-1 (2026-12-09)
+
+Verified by a named test:
+
+| Item | Verified by |
+|---|---|
+| `PanelStack` renders one separator between rendered sections and none at the ends | `src/components/panels/__tests__/PanelStack.test.tsx` |
+| A collapsed subsection can render a preview outside the toggle, removed when expanded | `src/components/panels/__tests__/PanelDisclosurePreview.test.tsx` |
+| Four-state question ladder (`Not started`, `Learning`, `Strong`, `Review again`) maps all six engine statuses | `src/utils/__tests__/statusLadder.test.ts` |
+| Status bars and charts use the validated palette tokens, never `emerald`/`amber` | `src/utils/__tests__/statusLadder.test.ts` |
+| Coverage collapses to totals plus one bar and expands to every focus area with a working bar | `src/components/analytics/__tests__/CategoryMastery.test.tsx` |
+| Today's Analysis draws attempts, not unique items, and never a bank bar | `src/components/analytics/__tests__/SessionAnalytics.test.tsx` |
+| Recommended next step renders real details and starts once per action | `src/components/__tests__/RightPanel.test.tsx` |
+| Learning profile rows open one question, save one field and collapse | `src/components/__tests__/RightPanel.test.tsx` |
+| Weekly goal initializes once only when null and the timeframe is answered | `src/components/__tests__/RightPanel.test.tsx` |
+| Daily Brief redesign renders server numbers, mobile details collapse and Latin digits | `src/components/cards/__tests__/DailyBriefCard.test.tsx` |
+| Retired terms are absent from every locale and key parity holds | `src/i18n/__tests__/retiredTerms.test.ts` |
+
+Not verified here: browser screenshots at the four gate viewports, the ar-SA browser
+run, and dark mode. Those are reported as not run in the PR when Playwright cannot
+reach a local Supabase stack.
+
+Known gap: the first-visit "every section header without panel scroll" check includes
+the new Learning Goals header; whether all headers fit at 1024×600 is a browser check,
+not a unit test. If it fails, the plan allows one default adjustment before stopping.

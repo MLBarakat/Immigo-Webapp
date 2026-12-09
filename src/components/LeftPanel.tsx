@@ -105,12 +105,13 @@ export function LeftPanel({
     newCategory: t('workspace.left.masteryNew'),
     seen: t('workspace.left.masterySeen'),
     due: t('workspace.left.masteryDue'),
+    dueToday: t('workspace.left.masteryDue'),
     buildingEvidence: t('workspace.left.masteryBuildingEvidence'),
     engineOff: t('workspace.left.masteryEngineOff'),
     degraded: t('workspace.left.masteryDegraded'),
     weakest: t('workspace.left.masteryWeakest'),
-    details: t('workspace.left.masteryDetails'),
-    hideDetails: t('workspace.left.masteryHideDetails'),
+    showDetails: t('workspace.left.coverageDetailsShow'),
+    hideDetails: t('workspace.left.coverageDetailsHide'),
   };
 
   useEffect(() => {
@@ -297,27 +298,41 @@ export function LeftPanel({
                       correct: t('workspace.left.barCorrect'),
                       partial: t('workspace.left.barPartial'),
                       incorrect: t('workspace.left.barIncorrect'),
-                      ungraded: t('workspace.left.ungraded'),
-                      graded: t('workspace.left.graded'),
-                      bankSizeUnavailable: t('workspace.left.bankSizeUnavailable'),
-                      evidenceCapped: t('workspace.left.evidenceCapped'),
                       englishHint: t('workspace.left.englishPracticeHint'),
                       updated: t('workspace.left.updated'),
+                      todayAnswers: t('workspace.left.todayAnswers'),
                     }}
                   />
                 )}
               </PanelSubsection>
 
-              {/* Question Bank Coverage (B2): per-category strong / learning / needs review / new from the server plan. */}
-              <PanelSubsection layoutKey="left.questionMastery" title={t('workspace.left.masteryTitle')} iconKey="left.questionMastery">
+              {/* Question Bank Coverage (D-7): totals preview while collapsed, every focus area when open. */}
+              <PanelSubsection
+                layoutKey="left.questionMastery"
+                title={t('workspace.left.masteryTitle')}
+                iconKey="left.questionMastery"
+                collapsedPreview={
+                  <CategoryMastery
+                    categories={recommendationPanel?.categories ?? []}
+                    bankTotal={recommendationPanel?.coverage?.poolSize ?? 0}
+                    testVersion={testVersion}
+                    labels={masteryLabels}
+                    engineOff={!recommendationPanel}
+                    degraded={recommendationPanel?.degraded ?? false}
+                    variant="preview"
+                    onExpand={() => setOpen('left.questionMastery', true)}
+                  />
+                }
+              >
                 <CategoryMastery
                   categories={recommendationPanel?.categories ?? []}
                   bankTotal={recommendationPanel?.coverage?.poolSize ?? 0}
                   testVersion={testVersion}
                   labels={masteryLabels}
-                  direction={direction}
                   engineOff={!recommendationPanel}
                   degraded={recommendationPanel?.degraded ?? false}
+                  variant="full"
+                  onCollapse={() => setOpen('left.questionMastery', false)}
                 />
               </PanelSubsection>
 

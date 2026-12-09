@@ -32,6 +32,8 @@ export interface SessionEvaluation {
   bankTotal: number;
   capped: boolean;
   segments: { correct: number; partial: number; incorrect: number; ungraded: number };
+  /** §5 W-3: attempt-level counts for today's answers bar (not per unique item). */
+  answerCounts: { correct: number; partial: number; incorrect: number };
   english: { reading: EnglishEvaluation; writing: EnglishEvaluation };
 }
 
@@ -95,6 +97,7 @@ export function computeSessionEvaluation(
     bankTotal,
     capped: latestByItem.size > bankTotal,
     segments,
+    answerCounts: { correct, partial, incorrect },
     english: {
       reading: makeEnglishEvaluation(englishRows, 'reading'),
       writing: makeEnglishEvaluation(englishRows, 'writing'),

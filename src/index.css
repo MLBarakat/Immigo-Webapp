@@ -14,6 +14,11 @@
   --immigo-gray-500: 173 181 189;
   --immigo-gray-600: 75 85 99;
   --immigo-gray-700: 73 80 87;
+  /* §4.2 status palette (light). CVD-validated; see docs/adr/0009 addendum. */
+  --status-not-started: 203 213 225;
+  --status-learning: 8 145 178;
+  --status-strong: 37 99 235;
+  --status-review: 225 29 72;
 }
 
 html.dark {
@@ -26,6 +31,11 @@ html.dark {
   --immigo-gray-500: 156 163 175;
   --immigo-gray-600: 209 213 219;
   --immigo-gray-700: 229 231 235;
+  /* §4.2 status palette (dark). */
+  --status-not-started: 75 85 99;
+  --status-learning: 10 166 184;
+  --status-strong: 59 130 246;
+  --status-review: 244 63 94;
 }
 
 html.dark .text-deep-navy {
