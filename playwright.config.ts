@@ -35,7 +35,7 @@ try {
 if (supabaseUrl && !supabaseIsLocal && !allowRemote) {
   throw new Error(
     `Refusing to run E2E against non-local Supabase: ${supabaseUrl}. ` +
-      'Set VITE_SUPABASE_URL in .env.e2e to http://127.0.0.1:54321, or set ' +
+      'Set VITE_SUPABASE_URL in .env.e2e to http://127.0.0.1:55321, or set ' +
       'E2E_ALLOW_REMOTE=true only for a deliberate remote run.',
   );
 }

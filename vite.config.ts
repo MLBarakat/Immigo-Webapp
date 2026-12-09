@@ -40,7 +40,7 @@ function servePublicOrtGlue(): Plugin {
  * Authoritative Application Bundling Engine & Production Tuning Definition.
  * Hardened to handle multi-threaded WebAssembly matrices, background Workers, and split asset loads.
  */
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), servePublicOrtGlue()],
 
   resolve: {
@@ -96,6 +96,8 @@ export default defineConfig({
       'amplify/**/node_modules/**',
       'dist',
       'tests/e2e/**/*',
+      // Timing-sensitive (p95 ≤ 50 ms). Excluded from the default run; `npm run test:perf` uses --mode perf to include it.
+      ...(mode === 'perf' ? [] : ['**/performance.test.ts']),
     ],
     coverage: {
       provider: 'v8',
@@ -177,4 +179,4 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['@onnxruntime/web'],
   },
-});
+}));

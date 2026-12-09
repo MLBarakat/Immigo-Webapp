@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage --exclude \"**/performance.test.ts\"",
-    "test:perf": "vitest run amplify/functions/shared/recommendation/__tests__/performance.test.ts --no-file-parallelism",
+    "test:perf": "vitest run --mode perf amplify/functions/shared/recommendation/__tests__/performance.test.ts --no-file-parallelism",
     "test:e2e": "playwright test",
     "seed:e2e": "node scripts/seed-e2e-user.mjs",
     "verify:governance": "node scripts/check-feature-coverage.mjs && node scripts/check-skipped-tests.mjs && node scripts/check-agent-docs.mjs",

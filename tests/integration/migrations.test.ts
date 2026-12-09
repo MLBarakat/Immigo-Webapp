@@ -10,7 +10,7 @@ import { Client, type QueryResultRow } from 'pg';
 const connectionString =
   process.env.SUPABASE_DB_URL ||
   process.env.DATABASE_URL ||
-  'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  'postgresql://postgres:postgres@127.0.0.1:55322/postgres';
 
 let client: Client;
 

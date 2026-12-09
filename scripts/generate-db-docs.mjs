@@ -17,7 +17,7 @@ const checkOnly = process.argv.includes('--check');
 const connectionString =
   process.env.SUPABASE_DB_URL ||
   process.env.DATABASE_URL ||
-  'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  'postgresql://postgres:postgres@127.0.0.1:55322/postgres';
 
 function cell(value) {
   return String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
