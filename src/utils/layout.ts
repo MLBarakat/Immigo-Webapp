@@ -26,16 +26,19 @@ export const LAYOUT_SECTION_KEYS: readonly string[] = [
   'left.performance',
   'left.knowledgeBank',
   'left.sessionAnalytics',
+  'left.progress',
   'left.questionMastery',
-  'left.masteryDetails',
   'left.dailyReports',
   'left.studyBank',
   'left.officialMedia',
   'right.recommendedNextStep',
   'right.learningModes',
+  'right.learnHow',
   'right.questionBank',
   'right.learningProfile',
   'right.learningGoals',
+  'right.focusAreas',
+  'right.weeklyGoal',
   'right.controls',
 ];
 
@@ -117,17 +120,21 @@ export function computeDefaultLayout(deviceClass: DeviceClass, heightBucket: Hei
     left['left.performance'] = heightBucket !== 'veryShort';
     left['left.knowledgeBank'] = false;
     left['left.sessionAnalytics'] = false;
+    left['left.progress'] = false;
     left['left.questionMastery'] = false;
-    left['left.masteryDetails'] = false;
     left['left.dailyReports'] = false;
     left['left.studyBank'] = false;
     left['left.officialMedia'] = false;
 
     right['right.recommendedNextStep'] = heightBucket !== 'veryShort';
     right['right.learningModes'] = false;
+    // §4.5: the one new subsection that stays open inside a collapsed section.
+    right['right.learnHow'] = true;
     right['right.questionBank'] = false;
     right['right.learningProfile'] = false;
     right['right.learningGoals'] = false;
+    right['right.focusAreas'] = false;
+    right['right.weeklyGoal'] = false;
     right['right.controls'] = false;
 
     return { left, right };
@@ -141,17 +148,21 @@ export function computeDefaultLayout(deviceClass: DeviceClass, heightBucket: Hei
     left['left.performance'] = true;
     left['left.knowledgeBank'] = true;
     left['left.sessionAnalytics'] = true;
-    left['left.questionMastery'] = true;
-    left['left.masteryDetails'] = false;
+    // Progress is open; Coverage stays collapsed because its preview bar is visible.
+    left['left.progress'] = true;
+    left['left.questionMastery'] = false;
     left['left.dailyReports'] = false;
     left['left.studyBank'] = false;
     left['left.officialMedia'] = false;
 
     right['right.recommendedNextStep'] = true;
     right['right.learningModes'] = true;
+    right['right.learnHow'] = true;
     right['right.questionBank'] = true;
     right['right.learningProfile'] = false;
     right['right.learningGoals'] = false;
+    right['right.focusAreas'] = true;
+    right['right.weeklyGoal'] = true;
     right['right.controls'] = false;
     return { left, right };
   }
@@ -161,8 +172,8 @@ export function computeDefaultLayout(deviceClass: DeviceClass, heightBucket: Hei
   left['left.performance'] = !isVeryShort;
   left['left.knowledgeBank'] = true;
   left['left.sessionAnalytics'] = false;
+  left['left.progress'] = false;
   left['left.questionMastery'] = false;
-  left['left.masteryDetails'] = false;
   left['left.dailyReports'] = false;
   left['left.studyBank'] = false;
   left['left.officialMedia'] = false;
@@ -170,9 +181,12 @@ export function computeDefaultLayout(deviceClass: DeviceClass, heightBucket: Hei
   right['right.recommendedNextStep'] = !isVeryShort;
   // Compact (560–639px): Learning Modes starts collapsed so every header fits without panel scroll (owner decision, 2026-12-09).
   right['right.learningModes'] = heightBucket !== 'compact';
+  right['right.learnHow'] = true;
   right['right.questionBank'] = false;
   right['right.learningProfile'] = false;
   right['right.learningGoals'] = false;
+  right['right.focusAreas'] = false;
+  right['right.weeklyGoal'] = false;
   right['right.controls'] = false;
 
   return { left, right };

@@ -22,6 +22,8 @@ export interface PanelDisclosureProps {
   help?: PanelHelp;
   stickyHeader?: boolean;
   surfaceClassName: string;
+  /** Opaque background matching the surface, applied while the header is sticky. */
+  headerSurfaceClassName: string;
   titleClassName: string;
   iconClassName: string;
   bodyClassName: string;
@@ -43,6 +45,7 @@ export function PanelDisclosure({
   help,
   stickyHeader = false,
   surfaceClassName,
+  headerSurfaceClassName,
   titleClassName,
   iconClassName,
   bodyClassName,
@@ -60,7 +63,7 @@ export function PanelDisclosure({
 
   return (
     <section aria-labelledby={titleId} data-testid={`${testIdPrefix}-${layoutKey}`} className={surfaceClassName}>
-      <div className={`flex items-center gap-1 ${stickyHeader ? 'sticky top-0 z-panelHeader' : ''}`}>
+      <div className={`flex items-center gap-1 ${stickyHeader ? `sticky top-0 z-panelHeader ${headerSurfaceClassName}` : ''}`}>
         <Heading className="min-w-0 flex-1">
           <button
             type="button"
@@ -88,7 +91,7 @@ export function PanelDisclosure({
         )}
       </div>
       {open && (
-        <div id={contentId} className={bodyClassName}>
+        <div id={contentId} data-testid={`${testIdPrefix}-body-${layoutKey}`} className={bodyClassName}>
           {children}
         </div>
       )}

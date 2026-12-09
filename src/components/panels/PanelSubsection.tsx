@@ -37,9 +37,10 @@ export function PanelSubsection({
       stickyHeader={stickyHeader}
       testIdPrefix="panel-subsection"
       surfaceClassName={`shrink-0 rounded-xl border border-immigo-gray-200 bg-star-white p-2.5 dark:border-gray-700 dark:bg-gray-800 ${className ?? ''}`}
+      headerSurfaceClassName="rounded-t-xl bg-star-white dark:bg-gray-800"
       titleClassName="text-xs font-semibold text-deep-navy dark:text-gray-100"
       iconClassName="h-3.5 w-3.5 text-art-blue-600 dark:text-art-blue-200"
-      bodyClassName="mt-1.5 border-t border-immigo-gray-200 pt-1 dark:border-gray-700"
+      bodyClassName="mt-1 flex flex-col gap-2"
     >
       {children}
     </PanelDisclosure>

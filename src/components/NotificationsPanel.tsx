@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Bell,
   BellRing,
-  CalendarCheck,
   CheckCheck,
   Clock3,
   Sparkles,
@@ -34,7 +33,7 @@ function readPermission(): PermissionState {
 }
 
 const TYPE_ICONS = {
-  reminder: CalendarCheck,
+  reminder: Clock3,
   session: Sparkles,
   system: Bell,
 } as const;

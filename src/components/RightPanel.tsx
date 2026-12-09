@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight, ChevronLeft, Trash2, Download, AlertTriangle } from 'lucide-react';
 import { IDENTITY_ICONS } from '../constants/iconRegistry';
 import { usePanelHelp } from './help/useHelpContent';
-import { PanelSection, PanelSubsection } from './panels';
+import { PanelSection, PanelStack, PanelSubsection } from './panels';
 import {
   AppStatus,
   RecommendationMessageAction,
@@ -390,8 +390,11 @@ export function RightPanel({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-
+      <div
+        data-testid="panel-scroll"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3"
+      >
+        <PanelStack>
         {/* ── F-17 PR-Ib: Your progress (all modes, on engine only). D-02 forbids
             any readiness label, probability, band or projection here. ── */}
         {engineMode === 'on' && recommendationPanel && (
@@ -402,7 +405,7 @@ export function RightPanel({
                 <button
                   type="button"
                   onClick={() => { void onApplyRecommendedAction(primaryAction); }}
-                  className="mt-2 w-full rounded-lg bg-art-blue-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-art-blue-700"
+                  className="w-full rounded-lg bg-art-blue-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-art-blue-700"
                 >
                   {primaryAction.label}
                 </button>
@@ -418,6 +421,15 @@ export function RightPanel({
           iconKey="right.learningModes"
           help={helpModes}
         >
+
+          {currentItemId && (
+            <div className="rounded-lg bg-star-white/70 px-2.5 py-2 text-[11px] text-immigo-gray-600 dark:bg-gray-700/40 dark:text-gray-300">
+              <div className="font-semibold text-immigo-gray-700 dark:text-gray-200">{t('workspace.right.questionMastery')}</div>
+              {engineItem
+                ? <span>{t(`recommendation.itemStatus.${engineItem.status}`)}</span>
+                : <span>{t('workspace.right.noMasteryYet')}</span>}
+            </div>
+          )}
 
           <fieldset className="space-y-1.5" disabled={isModeUnavailable}>
             <legend className="sr-only">{t('workspace.right.modeLegend')}</legend>
@@ -478,7 +490,7 @@ export function RightPanel({
               {t('workspace.right.interviewActionFailed')}
             </p>
           )}
-          <PanelSubsection layoutKey="right.questionBank" title={t('workspace.right.testVersion')} iconKey="right.questionBank" className="mt-3">
+          <PanelSubsection layoutKey="right.questionBank" title={t('workspace.right.testVersion')} iconKey="right.questionBank">
           <div className="space-y-2">
             <fieldset>
               <legend className="mb-1.5 text-[11px] font-semibold text-immigo-gray-600">{t('workspace.right.testVersion')}</legend>
@@ -502,14 +514,6 @@ export function RightPanel({
             )}
           </div>
           </PanelSubsection>
-          {currentItemId && (
-            <div className="mt-2 rounded-lg bg-immigo-gray-50 px-2.5 py-2 text-[11px] text-immigo-gray-600">
-              <div className="font-semibold text-immigo-gray-700">{t('workspace.right.questionMastery')}</div>
-              {engineItem
-                ? <span>{t(`recommendation.itemStatus.${engineItem.status}`)}</span>
-                : <span>{t('workspace.right.noMasteryYet')}</span>}
-            </div>
-          )}
         </PanelSection>
 
         {/* ── F-17 PR-Ib: reuses the existing LearningGoalStep in edit mode. ── */}
@@ -546,66 +550,59 @@ export function RightPanel({
 
         {/* Standard Interview has no focus areas, so the whole section stays hidden. */}
         {simulationMode !== 'standard' && (
-          <>
-            <div className="shrink-0 border-t border-immigo-gray-200" />
+          <PanelSection
+            layoutKey="right.learningGoals"
+            title={t('workspace.right.learningGoals')}
+            iconKey="right.learningGoals"
+            headingLevel={2}
+            help={helpGoals}
+          >
+            <p className="text-[11px] text-immigo-gray-500">{t('workspace.right.learningGoalsDescription')}</p>
 
-            {/* ── Section 2: Learning Goals ── */}
-            <PanelSection
-              layoutKey="right.learningGoals"
-              title={t('workspace.right.learningGoals')}
-              iconKey="right.learningGoals"
-              headingLevel={3}
-              help={helpGoals}
-            >
-              <p className="text-[11px] text-immigo-gray-500">{t('workspace.right.learningGoalsDescription')}</p>
+            <div className="mt-2">
+              <FocusAreaCombobox
+                categories={focusCategories}
+                selectedIds={selectedFocusIds}
+                allFocusAreas={allFocusAreas}
+                onChange={handleFocusSelection}
+                label={t('workspace.right.focusLabel')}
+                allLabel={t('workspace.right.allFocusAreas')}
+                searchPlaceholder={t('workspace.right.focusSearchPlaceholder')}
+                noResultsLabel={t('workspace.right.focusNoResults')}
+                limitLabel={count => t('workspace.right.focusLimit', { count, max: MAX_FOCUS_CATEGORIES })}
+                idPrefix="right-panel-focus"
+              />
+            </div>
 
-              <div className="mt-2">
-                <FocusAreaCombobox
-                  categories={focusCategories}
-                  selectedIds={selectedFocusIds}
-                  allFocusAreas={allFocusAreas}
-                  onChange={handleFocusSelection}
-                  label={t('workspace.right.focusLabel')}
-                  allLabel={t('workspace.right.allFocusAreas')}
-                  searchPlaceholder={t('workspace.right.focusSearchPlaceholder')}
-                  noResultsLabel={t('workspace.right.focusNoResults')}
-                  limitLabel={count => t('workspace.right.focusLimit', { count, max: MAX_FOCUS_CATEGORIES })}
-                  idPrefix="right-panel-focus"
-                />
-              </div>
-
-              {engineMode === 'on' && recommendationPanel && (
-                <p className="mt-2 text-[10px] text-immigo-gray-600" aria-live="polite">
-                  {t('workspace.right.suggestedWeeklyTarget', {
-                    count: recommendationPanel.pacing.proposedWeeklyTarget,
-                  })}
-                </p>
-              )}
-              <label className="mt-2 block space-y-1">
-                <span className="text-[11px] font-semibold text-immigo-gray-700">
-                  {t('workspace.right.weeklyTargetLabel')}
-                </span>
-                <input
-                  type="number"
-                  aria-label={t('workspace.right.weeklyTargetLabel')}
-                  min={1}
-                  max={2_147_483_647}
-                  step={1}
-                  value={weeklyTarget}
-                  onChange={event => setWeeklyTarget(event.target.value)}
-                  placeholder={t('workspace.right.weeklyTargetPlaceholder')}
-                  className="w-full rounded-lg border border-immigo-gray-300 bg-white px-2 py-1.5 text-[11px] text-deep-navy focus:border-art-blue-600 focus:outline-none focus:ring-2 focus:ring-art-blue-200 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-                />
-              </label>
-              <p className="mt-1 text-[10px] text-immigo-gray-500" aria-live="polite">
-                {goalsSaveError
-                  ? t('workspace.right.learningGoalsSaveFailed')
-                  : t('workspace.right.learningGoalsAutoSave')}
+            {engineMode === 'on' && recommendationPanel && (
+              <p className="mt-2 text-[10px] text-immigo-gray-600" aria-live="polite">
+                {t('workspace.right.suggestedWeeklyTarget', {
+                  count: recommendationPanel.pacing.proposedWeeklyTarget,
+                })}
               </p>
-            </PanelSection>
-
-            <div className="shrink-0 border-t border-immigo-gray-200" />
-          </>
+            )}
+            <label className="mt-2 block space-y-1">
+              <span className="text-[11px] font-semibold text-immigo-gray-700">
+                {t('workspace.right.weeklyTargetLabel')}
+              </span>
+              <input
+                type="number"
+                aria-label={t('workspace.right.weeklyTargetLabel')}
+                min={1}
+                max={2_147_483_647}
+                step={1}
+                value={weeklyTarget}
+                onChange={event => setWeeklyTarget(event.target.value)}
+                placeholder={t('workspace.right.weeklyTargetPlaceholder')}
+                className="w-full rounded-lg border border-immigo-gray-300 bg-white px-2 py-1.5 text-[11px] text-deep-navy focus:border-art-blue-600 focus:outline-none focus:ring-2 focus:ring-art-blue-200 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+              />
+            </label>
+            <p className="mt-1 text-[10px] text-immigo-gray-500" aria-live="polite">
+              {goalsSaveError
+                ? t('workspace.right.learningGoalsSaveFailed')
+                : t('workspace.right.learningGoalsAutoSave')}
+            </p>
+          </PanelSection>
         )}
 
         {/* ── Section 2: Session Utilities ── */}
@@ -657,6 +654,7 @@ export function RightPanel({
             </button>
           </div>
         </PanelSection>
+        </PanelStack>
       </div>
       {modeDecision && (
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep-navy/50 p-4" role="presentation" onClick={() => { if (!isApplyingModeDecision) setModeDecision(null); }}>

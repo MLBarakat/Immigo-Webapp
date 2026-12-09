@@ -11,10 +11,11 @@ import {
 } from '../layout';
 
 const SECTION_KEYS = [
-  'left.performance', 'left.knowledgeBank', 'left.sessionAnalytics', 'left.questionMastery',
-  'left.masteryDetails', 'left.dailyReports', 'left.studyBank', 'left.officialMedia',
-  'right.recommendedNextStep', 'right.learningModes', 'right.questionBank',
-  'right.learningProfile', 'right.learningGoals', 'right.controls',
+  'left.performance', 'left.knowledgeBank', 'left.sessionAnalytics', 'left.progress',
+  'left.questionMastery', 'left.dailyReports', 'left.studyBank', 'left.officialMedia',
+  'right.recommendedNextStep', 'right.learningModes', 'right.learnHow', 'right.questionBank',
+  'right.learningProfile', 'right.learningGoals', 'right.focusAreas', 'right.weeklyGoal',
+  'right.controls',
 ];
 
 describe('computeDefaultLayout (§3.5)', () => {
@@ -29,42 +30,42 @@ describe('computeDefaultLayout (§3.5)', () => {
     {
       deviceClass: 'desktop',
       heightBucket: 'tall',
-      expectedLeftOpen: ['left.performance', 'left.knowledgeBank', 'left.sessionAnalytics', 'left.questionMastery'],
-      expectedLeftClosed: ['left.masteryDetails', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
-      expectedRightOpen: ['right.recommendedNextStep', 'right.learningModes', 'right.questionBank'],
+      expectedLeftOpen: ['left.performance', 'left.knowledgeBank', 'left.sessionAnalytics', 'left.progress'],
+      expectedLeftClosed: ['left.questionMastery', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
+      expectedRightOpen: ['right.recommendedNextStep', 'right.learningModes', 'right.learnHow', 'right.questionBank', 'right.focusAreas', 'right.weeklyGoal'],
       expectedRightClosed: ['right.learningProfile', 'right.learningGoals', 'right.controls'],
     },
     {
       deviceClass: 'desktop',
       heightBucket: 'short',
       expectedLeftOpen: ['left.performance', 'left.knowledgeBank'],
-      expectedLeftClosed: ['left.sessionAnalytics', 'left.questionMastery', 'left.masteryDetails', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
-      expectedRightOpen: ['right.recommendedNextStep', 'right.learningModes'],
-      expectedRightClosed: ['right.questionBank', 'right.learningProfile', 'right.learningGoals', 'right.controls'],
+      expectedLeftClosed: ['left.sessionAnalytics', 'left.progress', 'left.questionMastery', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
+      expectedRightOpen: ['right.recommendedNextStep', 'right.learningModes', 'right.learnHow'],
+      expectedRightClosed: ['right.questionBank', 'right.learningProfile', 'right.learningGoals', 'right.focusAreas', 'right.weeklyGoal', 'right.controls'],
     },
     {
       deviceClass: 'desktop',
       heightBucket: 'veryShort',
       expectedLeftOpen: ['left.knowledgeBank'],
-      expectedLeftClosed: ['left.performance', 'left.sessionAnalytics', 'left.questionMastery', 'left.masteryDetails', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
-      expectedRightOpen: ['right.learningModes'],
-      expectedRightClosed: ['right.recommendedNextStep', 'right.questionBank', 'right.learningProfile', 'right.learningGoals', 'right.controls'],
+      expectedLeftClosed: ['left.performance', 'left.sessionAnalytics', 'left.progress', 'left.questionMastery', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
+      expectedRightOpen: ['right.learningModes', 'right.learnHow'],
+      expectedRightClosed: ['right.recommendedNextStep', 'right.questionBank', 'right.learningProfile', 'right.learningGoals', 'right.focusAreas', 'right.weeklyGoal', 'right.controls'],
     },
     {
       deviceClass: 'mobile',
       heightBucket: 'short',
       expectedLeftOpen: ['left.performance'],
-      expectedLeftClosed: ['left.knowledgeBank', 'left.sessionAnalytics', 'left.questionMastery', 'left.masteryDetails', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
-      expectedRightOpen: ['right.recommendedNextStep'],
-      expectedRightClosed: ['right.learningModes', 'right.questionBank', 'right.learningProfile', 'right.learningGoals', 'right.controls'],
+      expectedLeftClosed: ['left.knowledgeBank', 'left.sessionAnalytics', 'left.progress', 'left.questionMastery', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
+      expectedRightOpen: ['right.recommendedNextStep', 'right.learnHow'],
+      expectedRightClosed: ['right.learningModes', 'right.questionBank', 'right.learningProfile', 'right.learningGoals', 'right.focusAreas', 'right.weeklyGoal', 'right.controls'],
     },
     {
       deviceClass: 'mobile',
       heightBucket: 'veryShort',
       expectedLeftOpen: [],
-      expectedLeftClosed: ['left.performance', 'left.knowledgeBank', 'left.sessionAnalytics', 'left.questionMastery', 'left.masteryDetails', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
-      expectedRightOpen: [],
-      expectedRightClosed: ['right.recommendedNextStep', 'right.learningModes', 'right.questionBank', 'right.learningProfile', 'right.learningGoals', 'right.controls'],
+      expectedLeftClosed: ['left.performance', 'left.knowledgeBank', 'left.sessionAnalytics', 'left.progress', 'left.questionMastery', 'left.dailyReports', 'left.studyBank', 'left.officialMedia'],
+      expectedRightOpen: ['right.learnHow'],
+      expectedRightClosed: ['right.recommendedNextStep', 'right.learningModes', 'right.questionBank', 'right.learningProfile', 'right.learningGoals', 'right.focusAreas', 'right.weeklyGoal', 'right.controls'],
     },
   ];
 
@@ -99,8 +100,29 @@ describe('computeDefaultLayout (§3.5)', () => {
     const compact = computeDefaultLayout('desktop', 'compact');
     expect(compact.right['right.learningModes']).toBe(false);
     expect(compact.right['right.recommendedNextStep']).toBe(true);
+    expect(compact.right['right.learnHow']).toBe(true);
     expect(compact.left['left.performance']).toBe(true);
     expect(computeDefaultLayout('desktop', 'short').right['right.learningModes']).toBe(true);
+  });
+
+  it('places the new keys per §4.5: progress open on tall, Coverage collapsed, Weekly Goal inside collapsed goals', () => {
+    const tall = computeDefaultLayout('desktop', 'tall');
+    expect(tall.left['left.progress']).toBe(true);
+    expect(tall.left['left.questionMastery']).toBe(false);
+    expect(tall.right['right.learnHow']).toBe(true);
+    expect(tall.right['right.focusAreas']).toBe(true);
+    expect(tall.right['right.weeklyGoal']).toBe(true);
+    expect(tall.right['right.learningGoals']).toBe(false);
+  });
+
+  it('drops the retired left.masteryDetails key from every bucket', () => {
+    for (const dc of ['desktop', 'mobile'] as DeviceClass[]) {
+      for (const hb of ['tall', 'short', 'compact', 'veryShort'] as HeightBucket[]) {
+        const result = computeDefaultLayout(dc, hb);
+        expect(result.left).not.toHaveProperty('left.masteryDetails');
+      }
+    }
+    expect(normalizeLayoutPatch('desktop', { 'left.masteryDetails': true })).toEqual({});
   });
 
   it('defines every section key for both device classes', () => {

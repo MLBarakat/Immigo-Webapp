@@ -37,10 +37,11 @@ export function PanelSection({
       help={help}
       stickyHeader={stickyHeader}
       testIdPrefix="panel-section"
-      surfaceClassName={`shrink-0 rounded-2xl border border-immigo-gray-200 bg-art-blue-50 p-3 dark:border-gray-700 dark:bg-art-blue-900/10 ${className ?? ''}`}
+      surfaceClassName={`shrink-0 rounded-2xl bg-art-blue-50 p-3 dark:bg-art-blue-900/10 ${className ?? ''}`}
+      headerSurfaceClassName="rounded-t-2xl bg-art-blue-50 dark:bg-art-blue-900/10"
       titleClassName="text-xs font-bold uppercase tracking-widest text-immigo-gray-600 dark:text-gray-200"
       iconClassName="h-4 w-4 text-art-blue-600 dark:text-art-blue-200"
-      bodyClassName="mt-2 border-t border-immigo-gray-200 pt-2 dark:border-gray-700"
+      bodyClassName="mt-2 flex flex-col gap-2"
     >
       {children}
     </PanelDisclosure>

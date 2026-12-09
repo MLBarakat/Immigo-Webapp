@@ -23,6 +23,10 @@ const IDENTITY_ICON_NAMES = new Set([
   'Medal',
   'List',
   'Crosshair',
+  'TrendingUp',
+  'Route',
+  'Tags',
+  'CalendarCheck',
 ]);
 
 describe('icon registry', () => {
@@ -44,6 +48,17 @@ describe('icon registry', () => {
     expect(isIdentityKey('card.dailyBrief')).toBe(true);
     expect(isIdentityKey('mastery.weakest')).toBe(true);
     expect(isIdentityKey('not.a.real.key')).toBe(false);
+  });
+
+  it('adds the four §4.4 identity keys with their approved glyphs', () => {
+    expect(IDENTITY_ICONS['left.progress']).toBeTruthy();
+    expect(IDENTITY_ICONS['right.learnHow']).toBeTruthy();
+    expect(IDENTITY_ICONS['right.focusAreas']).toBeTruthy();
+    expect(IDENTITY_ICONS['right.weeklyGoal']).toBeTruthy();
+    expect(IDENTITY_ICON_NAMES.has('TrendingUp')).toBe(true);
+    expect(IDENTITY_ICON_NAMES.has('Route')).toBe(true);
+    expect(IDENTITY_ICON_NAMES.has('Tags')).toBe(true);
+    expect(IDENTITY_ICON_NAMES.has('CalendarCheck')).toBe(true);
   });
 
   it('detects duplicate identity icons', () => {

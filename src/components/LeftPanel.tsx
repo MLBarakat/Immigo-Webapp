@@ -9,7 +9,7 @@ import {
   Video,
 } from 'lucide-react';
 import { IDENTITY_ICONS } from '../constants/iconRegistry';
-import { PanelSection, PanelSubsection, usePanelLayout } from './panels';
+import { PanelSection, PanelStack, PanelSubsection, usePanelLayout } from './panels';
 import { usePanelHelp } from './help/useHelpContent';
 import { printReport } from './reports/printReport';
 import { LiveSessionStats, SimulationMode } from '../context/conversationContextTypes';
@@ -79,7 +79,7 @@ export function LeftPanel({
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
   const isRtl = direction === 'rtl';
-  const { isOpen, setOpen, toggle } = usePanelLayout();
+  const { isOpen, setOpen } = usePanelLayout();
   const helpPerformance = usePanelHelp('performance');
   const helpKnowledgeBank = usePanelHelp('knowledgeBank');
   const reportsOpen = isOpen('left.dailyReports');
@@ -257,7 +257,11 @@ export function LeftPanel({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      <div
+        data-testid="panel-scroll"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3"
+      >
+        <PanelStack>
         {/* ── Section 1: Performance and Exports ── */}
         <PanelSection
           layoutKey="left.performance"
@@ -266,8 +270,7 @@ export function LeftPanel({
           stickyHeader
           help={helpPerformance}
         >
-          <div className="flex flex-col">
-              {/* Session Analytics */}
+              {/* Today's Analysis */}
               <PanelSubsection layoutKey="left.sessionAnalytics" title={t('workspace.left.analytics')} iconKey="left.sessionAnalytics">
 
                 {evaluationStatus === 'loading' && (
@@ -305,8 +308,8 @@ export function LeftPanel({
                 )}
               </PanelSubsection>
 
-              {/* Question Bank Mastery (B2): per-category strong / learning / needs review / new from the server plan. */}
-              <div className="shrink-0 border-t border-immigo-gray-200 pt-1">
+              {/* Question Bank Coverage (B2): per-category strong / learning / needs review / new from the server plan. */}
+              <PanelSubsection layoutKey="left.questionMastery" title={t('workspace.left.masteryTitle')} iconKey="left.questionMastery">
                 <CategoryMastery
                   categories={recommendationPanel?.categories ?? []}
                   bankTotal={recommendationPanel?.coverage?.poolSize ?? 0}
@@ -316,12 +319,32 @@ export function LeftPanel({
                   engineOff={!recommendationPanel}
                   degraded={recommendationPanel?.degraded ?? false}
                 />
-              </div>
+              </PanelSubsection>
+
+              {/* Daily Progress Reports archive (B3): cursor-paginated, "in progress" / "Final" labels. */}
+              <PanelSubsection layoutKey="left.dailyReports" title={t('workspace.left.dailyProgressReports')} iconKey="left.dailyReports">
+                <ReportArchive
+                  reports={reports}
+                  nextCursor={reportsNextCursor}
+                  isLoading={reportsLoading}
+                  todayDate={todayDate}
+                  onLoadMore={loadMoreReports}
+                  onSelectReport={setSelectedReport}
+                  labels={{
+                    todayInProgress: t('workspace.left.reportsTodayInProgress'),
+                    final: t('workspace.left.reportsFinal'),
+                    updated: t('workspace.left.updated'),
+                    loadMore: t('workspace.left.reportsLoadMore'),
+                    empty: t('workspace.left.reportsEmpty'),
+                    printSavePdf: t('workspace.left.printSavePdf'),
+                  }}
+                />
+              </PanelSubsection>
 
               {learningGoal?.trim() && simulationMode !== 'standard' && canApplySavedFocus && onApplySavedFocus && (
-                <div className="shrink-0 border-t border-immigo-gray-200 px-1 py-2">
+                <div className="shrink-0 rounded-lg bg-star-white/70 px-2.5 py-2 text-[11px] dark:bg-gray-700/40">
                   <div className={`flex items-center justify-between gap-2 ${isRtl ? 'flex-row-reverse' : ''}`}>
-                    <p className="min-w-0 flex-1 truncate text-[11px] text-immigo-gray-600" title={learningGoal}>
+                    <p className="min-w-0 flex-1 truncate text-immigo-gray-600 dark:text-gray-300" title={learningGoal}>
                       {t('workspace.left.savedFocus')}: {learningGoal}
                     </p>
                     <button
@@ -337,34 +360,10 @@ export function LeftPanel({
                   </div>
                 </div>
               )}
-
-              {/* Daily Progress Reports archive (B3): cursor-paginated, "in progress" / "Final" labels. */}
-              <ReportArchive
-                reports={reports}
-                nextCursor={reportsNextCursor}
-                isLoading={reportsLoading}
-                todayDate={todayDate}
-                onLoadMore={loadMoreReports}
-                onSelectReport={setSelectedReport}
-                onToggle={() => toggle('left.dailyReports')}
-                isOpen={reportsOpen}
-                labels={{
-                  title: t('workspace.left.dailyProgressReports'),
-                  todayInProgress: t('workspace.left.reportsTodayInProgress'),
-                  final: t('workspace.left.reportsFinal'),
-                  updated: t('workspace.left.updated'),
-                  loadMore: t('workspace.left.reportsLoadMore'),
-                  empty: t('workspace.left.reportsEmpty'),
-                  printSavePdf: t('workspace.left.printSavePdf'),
-                }}
-              />
-          </div>
         </PanelSection>
 
         {/* ── Section 2: USCIS Knowledge Bank ── */}
-        {/* ── Section 2: USCIS Knowledge Bank ── */}
         <PanelSection layoutKey="left.knowledgeBank" title={t('workspace.left.knowledgeBank')} iconKey="left.knowledgeBank" stickyHeader help={helpKnowledgeBank}>
-          <div className="flex flex-col">
               {/* Study Bank */}
               <PanelSubsection layoutKey="left.studyBank" title={t('workspace.left.studyBank')} iconKey="left.studyBank">
                 <ul className="space-y-1">
@@ -409,9 +408,8 @@ export function LeftPanel({
                   ))}
                 </ul>
               </PanelSubsection>
-          </div>
         </PanelSection>
-
+        </PanelStack>
       </div>
       {savedFocusConfirmationOpen && learningGoal?.trim() && (
         <div

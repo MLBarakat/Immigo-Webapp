@@ -97,27 +97,19 @@ export function CategoryMastery({
 
   if (engineOff || categories.length === 0) {
     return (
-      <section
-        dir={direction}
-        data-testid="mastery-section"
-        className="shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-2.5 dark:border-gray-700 dark:bg-gray-800"
-      >
+      <div dir={direction} data-testid="mastery-section">
         <h3 data-testid="mastery-header" className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
           {header}
         </h3>
         <p data-testid="mastery-empty-message" className="mt-1 text-[11px] text-immigo-gray-500 dark:text-gray-400">
           {engineOff ? labels.engineOff : labels.buildingEvidence}
         </p>
-      </section>
+      </div>
     );
   }
 
   return (
-    <section
-      dir={direction}
-      data-testid="mastery-section"
-      className="shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-2.5 dark:border-gray-700 dark:bg-gray-800"
-    >
+    <div dir={direction} data-testid="mastery-section">
       <h3 data-testid="mastery-header" className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
         {header}
       </h3>
@@ -197,6 +189,6 @@ export function CategoryMastery({
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }
