@@ -1,76 +1,47 @@
-import { useCallback, useId, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { HelpPopover } from '../help/HelpPopover';
-import { useDirection } from '../../hooks/useDirection';
-import { IDENTITY_ICONS, type IdentityKey } from '../../constants/iconRegistry';
+import type { ReactNode } from 'react';
+import type { IdentityKey } from '../../constants/iconRegistry';
+import { PanelDisclosure, type PanelHelp } from './PanelDisclosure';
 
 interface PanelSubsectionProps {
-  /** Layout key used to persist expansion state via useWorkspaceLayout (§3.4). */
-  key: string;
-  /** Visible subsection title. */
+  /** Layout key for expansion state (§3.4), e.g. `left.studyBank`. */
+  layoutKey: string;
   title: string;
-  /** Registry identity icon key rendered beside the title. */
+  /** Identity icon from IDENTITY_ICONS. */
   iconKey: IdentityKey;
-  /** Optional localized help label/title rendered as a help slot in the header. */
-  helpLabel?: string;
-  helpTitle?: string;
-  helpBody?: string;
-  children: React.ReactNode;
+  /** Heading level for the title; defaults to h3 (nested under a section). */
+  headingLevel?: 2 | 3;
+  help?: PanelHelp;
+  stickyHeader?: boolean;
+  children: ReactNode;
   className?: string;
 }
 
+/** Level 2 subsection (§3.1): white surface with a 1px tonal border, rounded-xl. */
 export function PanelSubsection({
-  key: sectionKey,
+  layoutKey,
   title,
   iconKey,
-  helpLabel,
-  helpTitle,
-  helpBody,
+  headingLevel = 3,
+  help,
+  stickyHeader = false,
   children,
   className,
 }: PanelSubsectionProps): JSX.Element {
-  const direction = useDirection();
-  const [isOpen, setIsOpen] = useState(true);
-  const contentId = useId();
-  const Icon = IDENTITY_ICONS[iconKey];
-
-  const toggle = useCallback(() => setIsOpen((prev) => !prev), []);
-
   return (
-    <section
-      className={`shrink-0 rounded-xl p-2.5 shadow-sm border border-immigo-gray-200 bg-star-white dark:border-gray-700 dark:bg-gray-800 ${className ?? ''}`}
-      data-testid={`panel-subsection-${sectionKey}`}
+    <PanelDisclosure
+      layoutKey={layoutKey}
+      title={title}
+      iconKey={iconKey}
+      headingLevel={headingLevel}
+      help={help}
+      stickyHeader={stickyHeader}
+      testIdPrefix="panel-subsection"
+      surfaceClassName={`shrink-0 rounded-xl border border-immigo-gray-200 bg-star-white p-2.5 dark:border-gray-700 dark:bg-gray-800 ${className ?? ''}`}
+      titleClassName="text-xs font-semibold text-deep-navy dark:text-gray-100"
+      iconClassName="h-3.5 w-3.5 text-art-blue-600 dark:text-art-blue-200"
+      bodyClassName="mt-1.5 border-t border-immigo-gray-200 pt-1 dark:border-gray-700"
     >
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={isOpen}
-        aria-controls={contentId}
-        className={`w-full shrink-0 flex items-center justify-between gap-2 px-1 py-1.5 text-xs font-bold uppercase tracking-widest text-immigo-gray-600 hover:bg-immigo-gray-50 transition-colors dark:bg-gray-800 ${direction === 'rtl' ? 'flex-row-reverse' : 'flex-row'}`}
-      >
-        <div className={`flex items-center gap-1.5 ${direction === 'rtl' ? 'flex-row-reverse' : 'flex-row'}`}>
-          <Icon className="w-3.5 h-3.5 shrink-0 text-art-blue-600 dark:text-art-blue-200" aria-hidden="true" />
-          <span className="text-xs font-semibold text-deep-navy dark:text-gray-100">{title}</span>
-        </div>
-        {isOpen ? (
-          <ChevronUp className="w-3 h-3 text-immigo-gray-500" />
-        ) : (
-          <ChevronDown className="w-3 h-3 text-immigo-gray-500" />
-        )}
-        {helpLabel && helpTitle && helpBody && (
-          <HelpPopover label={helpLabel} title={helpTitle}>
-            <p>{helpBody}</p>
-          </HelpPopover>
-        )}
-      </button>
-      {isOpen && (
-        <div
-          id={contentId}
-          className="mt-1.5 pt-1 border-t border-immigo-gray-200 dark:border-gray-700"
-        >
-          {children}
-        </div>
-      )}
-    </section>
+      {children}
+    </PanelDisclosure>
   );
 }

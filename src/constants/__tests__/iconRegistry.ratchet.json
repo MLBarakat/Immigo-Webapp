@@ -16,15 +16,10 @@
     ["src/components/HelpSupportModal.tsx","Copy"],
     ["src/components/InviteFriendsModal.tsx","Copy"],
     ["src/components/InviteFriendsModal.tsx","Share2"],
-    ["src/components/LeftPanel.tsx","BookOpen"],
-    ["src/components/LeftPanel.tsx","BarChart2"],
-    ["src/components/LeftPanel.tsx","GraduationCap"],
     ["src/components/MobileMenuOverlay.tsx","Settings"],
     ["src/components/MobileMenuOverlay.tsx","CreditCard"],
     ["src/components/MobileMenuOverlay.tsx","Share2"],
     ["src/components/NotificationsPanel.tsx","Bell"],
-    ["src/components/RightPanel.tsx","SlidersHorizontal"],
-    ["src/components/RightPanel.tsx","Target"],
     ["src/components/SubscriptionModal.tsx","CreditCard"]
   ]
 }

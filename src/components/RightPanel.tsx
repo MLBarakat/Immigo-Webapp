@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, ChevronLeft, Trash2, Download, SlidersHorizontal, AlertTriangle, Wrench, Target } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Trash2, Download, AlertTriangle } from 'lucide-react';
+import { IDENTITY_ICONS } from '../constants/iconRegistry';
+import { PanelSection, PanelSubsection } from './panels';
 import {
   AppStatus,
   RecommendationMessageAction,
@@ -28,7 +30,6 @@ import { FocusAreaCombobox } from './FocusAreaCombobox';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
 import { LearningGoalStep } from './onboarding/LearningGoalStep';
 import type { LearningGoalAnswers } from './onboarding/optionConfig';
-import { HelpPopover } from './help/HelpPopover';
 
 export interface LearningGoalUpdates {
   learning_goal?: string | null;
@@ -100,6 +101,8 @@ interface RightPanelProps {
 }
 
 const MODE_IDS: SimulationMode[] = ['standard', 'practice', 'study'];
+
+const ModesIcon = IDENTITY_ICONS['right.learningModes'];
 
 export function RightPanel({
   isCollapsed,
@@ -344,7 +347,7 @@ export function RightPanel({
         </button>
         <div className="flex flex-col items-center gap-4 mt-2">
           <button type="button" onClick={onToggleCollapse} title={t('workspace.right.simulationModes')} aria-label={t('workspace.right.openModes')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
-            <SlidersHorizontal className="w-5 h-5" />
+            <ModesIcon className="w-5 h-5" aria-hidden="true" />
           </button>
           <button type="button" title={t('workspace.right.clearTitle')} onClick={handleCollapsedClear} disabled={conversationLength === 0 || isRequestInFlight} aria-label={t('workspace.right.clearTitle')} className="p-2 rounded-lg hover:bg-art-red-50 disabled:opacity-40 text-art-red-600">
             <Trash2 className="w-5 h-5" />
@@ -376,7 +379,7 @@ export function RightPanel({
             {isArabic ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
           <div className={`flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
-            <SlidersHorizontal className="w-4 h-4 text-art-blue-600" />
+            <ModesIcon className="w-4 h-4 text-art-blue-600" aria-hidden="true" />
             <span className="text-sm font-bold text-deep-navy dark:text-gray-100 tracking-tight">{t('workspace.right.title')}</span>
           </div>
         </div>
@@ -387,13 +390,7 @@ export function RightPanel({
         {/* ── F-17 PR-Ib: Your progress (all modes, on engine only). D-02 forbids
             any readiness label, probability, band or projection here. ── */}
         {engineMode === 'on' && recommendationPanel && (
-          <section aria-labelledby="recommendation-progress-title">
-            <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
-              <Target className="w-4 h-4 text-art-blue-600" />
-              <h2 id="recommendation-progress-title" className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">
-                {t('workspace.right.recommendedNextStep')}
-              </h2>
-            </div>
+          <PanelSection layoutKey="right.recommendedNextStep" title={t('workspace.right.recommendedNextStep')} iconKey="right.recommendedNextStep">
             {recommendationPanel.primaryAction && onApplyRecommendedAction && (() => {
               const primaryAction = recommendationPanel.primaryAction;
               return (
@@ -406,18 +403,20 @@ export function RightPanel({
                 </button>
               );
             })()}
-          </section>
+          </PanelSection>
         )}
 
         {/* ── Section 1: Simulation Modes ── */}
-        <section>
-          <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
-            <SlidersHorizontal className="w-4 h-4 text-art-blue-600" />
-            <span className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">{t('workspace.right.simulationModes')}</span>
-            <HelpPopover label={t('workspace.right.helpModesLabel')} title={t('workspace.right.helpModesTitle')}>
-              <p>{t('workspace.right.helpModesBody')}</p>
-            </HelpPopover>
-          </div>
+        <PanelSection
+          layoutKey="right.learningModes"
+          title={t('workspace.right.simulationModes')}
+          iconKey="right.learningModes"
+          help={{
+            label: t('workspace.right.helpModesLabel'),
+            title: t('workspace.right.helpModesTitle'),
+            body: <p>{t('workspace.right.helpModesBody')}</p>,
+          }}
+        >
 
           <fieldset className="space-y-1.5" disabled={isModeUnavailable}>
             <legend className="sr-only">{t('workspace.right.modeLegend')}</legend>
@@ -478,7 +477,8 @@ export function RightPanel({
               {t('workspace.right.interviewActionFailed')}
             </p>
           )}
-          <div className="mt-3 space-y-2 rounded-lg border border-immigo-gray-200 p-2.5">
+          <PanelSubsection layoutKey="right.questionBank" title={t('workspace.right.testVersion')} iconKey="right.questionBank" className="mt-3">
+          <div className="space-y-2">
             <fieldset>
               <legend className="mb-1.5 text-[11px] font-semibold text-immigo-gray-600">{t('workspace.right.testVersion')}</legend>
               <div className="grid grid-cols-2 gap-1">
@@ -500,6 +500,7 @@ export function RightPanel({
               </p>
             )}
           </div>
+          </PanelSubsection>
           {currentItemId && (
             <div className="mt-2 rounded-lg bg-immigo-gray-50 px-2.5 py-2 text-[11px] text-immigo-gray-600">
               <div className="font-semibold text-immigo-gray-700">{t('workspace.right.questionMastery')}</div>
@@ -508,16 +509,20 @@ export function RightPanel({
                 : <span>{t('workspace.right.noMasteryYet')}</span>}
             </div>
           )}
-        </section>
+        </PanelSection>
 
         {/* ── F-17 PR-Ib: reuses the existing LearningGoalStep in edit mode. ── */}
         {engineMode === 'on' && recommendationPanel && (
-          <section aria-labelledby="learning-profile-title" className="rounded-lg border border-immigo-gray-200 p-2.5">
-            <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
-              <Target className="w-4 h-4 text-art-blue-600" />
-              <h2 id="learning-profile-title" className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">
-                {t('workspace.right.learningProfileTitle')}
-              </h2>
+          <PanelSection
+            layoutKey="right.learningProfile"
+            title={t('workspace.right.learningProfileTitle')}
+            iconKey="right.learningProfile"
+            help={{
+              label: t('workspace.right.helpProfileLabel'),
+              title: t('workspace.right.helpProfileTitle'),
+              body: <p>{t('workspace.right.helpProfileBody')}</p>,
+            }}
+          >
               <span className="ms-auto text-[10px] font-semibold" role="status">
                 {profileSaveState === 'saving' && <span className="text-immigo-gray-500">{t('workspace.right.profileSaving')}</span>}
                 {profileSaveState === 'saved' && <span className="text-green-700">{t('workspace.right.profileSaved')}</span>}
@@ -527,10 +532,6 @@ export function RightPanel({
                   </button>
                 )}
               </span>
-              <HelpPopover label={t('workspace.right.helpProfileLabel')} title={t('workspace.right.helpProfileTitle')}>
-                <p>{t('workspace.right.helpProfileBody')}</p>
-              </HelpPopover>
-            </div>
             <div className="mt-2">
               <LearningGoalStep
                 answers={profileAnswers}
@@ -543,7 +544,7 @@ export function RightPanel({
                 {t('workspace.right.profileSaveFailed')}
               </p>
             )}
-          </section>
+          </PanelSection>
         )}
 
         {/* Standard Interview has no focus areas, so the whole section stays hidden. */}
@@ -552,16 +553,17 @@ export function RightPanel({
             <div className="shrink-0 border-t border-immigo-gray-200" />
 
             {/* ── Section 2: Learning Goals ── */}
-            <section aria-labelledby="learning-goals-title">
-              <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
-                <Target className="w-4 h-4 text-art-blue-600" />
-                <h3 id="learning-goals-title" className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">
-                  {t('workspace.right.learningGoals')}
-                </h3>
-                <HelpPopover label={t('workspace.right.helpGoalsLabel')} title={t('workspace.right.helpGoalsTitle')}>
-                  <p>{t('workspace.right.helpGoalsBody')}</p>
-                </HelpPopover>
-              </div>
+            <PanelSection
+              layoutKey="right.learningGoals"
+              title={t('workspace.right.learningGoals')}
+              iconKey="right.learningGoals"
+              headingLevel={3}
+              help={{
+                label: t('workspace.right.helpGoalsLabel'),
+                title: t('workspace.right.helpGoalsTitle'),
+                body: <p>{t('workspace.right.helpGoalsBody')}</p>,
+              }}
+            >
               <p className="text-[11px] text-immigo-gray-500">{t('workspace.right.learningGoalsDescription')}</p>
 
               <div className="mt-2">
@@ -607,18 +609,14 @@ export function RightPanel({
                   ? t('workspace.right.learningGoalsSaveFailed')
                   : t('workspace.right.learningGoalsAutoSave')}
               </p>
-            </section>
+            </PanelSection>
 
             <div className="shrink-0 border-t border-immigo-gray-200" />
           </>
         )}
 
         {/* ── Section 2: Session Utilities ── */}
-        <section>
-          <div className={`mb-2 flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
-            <Wrench className="w-4 h-4 text-art-blue-600" />
-            <span className="text-xs font-bold uppercase tracking-widest text-immigo-gray-600">{t('workspace.right.utilities')}</span>
-          </div>
+        <PanelSection layoutKey="right.controls" title={t('workspace.right.utilities')} iconKey="right.controls">
 
           <div className="space-y-2">
             {/* Clear Session */}
@@ -665,7 +663,7 @@ export function RightPanel({
               {t('workspace.right.downloadTranscript')}
             </button>
           </div>
-        </section>
+        </PanelSection>
       </div>
       {modeDecision && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-deep-navy/50 p-4" role="presentation" onClick={() => { if (!isApplyingModeDecision) setModeDecision(null); }}>

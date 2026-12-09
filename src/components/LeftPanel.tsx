@@ -3,17 +3,13 @@ import { useTranslation } from 'react-i18next';
 import {
   ChevronLeft,
   ChevronRight,
-  BookOpen,
-  Play,
-  BarChart2,
   FileText,
   Download,
   ExternalLink,
-  ChevronDown,
-  ChevronUp,
-  GraduationCap,
   Video,
 } from 'lucide-react';
+import { IDENTITY_ICONS } from '../constants/iconRegistry';
+import { PanelSection, PanelSubsection, usePanelLayout } from './panels';
 import { printReport } from './reports/printReport';
 import { LiveSessionStats, SimulationMode } from '../context/conversationContextTypes';
 import { fetchProgressReports, type ProgressReport } from '../services/liveProgressService';
@@ -59,6 +55,10 @@ const USCIS_MEDIA = [
   { id: 'resourceCenter', url: 'https://www.uscis.gov/citizenship' },
 ];
 
+const LeftPanelIcon = IDENTITY_ICONS['left.panel'];
+const PerformanceIcon = IDENTITY_ICONS['left.performance'];
+const StudyBankIcon = IDENTITY_ICONS['left.studyBank'];
+
 export function LeftPanel({
   isCollapsed,
   onToggleCollapse,
@@ -78,11 +78,8 @@ export function LeftPanel({
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
   const isRtl = direction === 'rtl';
-  const [knowledgeBankOpen, setKnowledgeBankOpen] = useState(true);
-  const [performanceOpen, setPerformanceOpen] = useState(true);
-  const [studyBankOpen, setStudyBankOpen] = useState(false);
-  const [mediaOpen, setMediaOpen] = useState(false);
-  const [reportsOpen, setReportsOpen] = useState(false);
+  const { isOpen, setOpen, toggle } = usePanelLayout();
+  const reportsOpen = isOpen('left.dailyReports');
   const [reports, setReports] = useState<ProgressReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(Boolean(userId));
   const [reportsNextCursor, setReportsNextCursor] = useState<string | null>(null);
@@ -215,16 +212,16 @@ export function LeftPanel({
           <ChevronRight className="w-5 h-5" />
         </button>
         <div className="flex flex-col items-center gap-4 mt-2">
-          <button type="button" onClick={() => { setPerformanceOpen(true); onToggleCollapse(); }} title={t('workspace.left.analytics')} aria-label={t('workspace.left.openAnalytics')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
-            <BarChart2 className="w-5 h-5" />
+          <button type="button" onClick={() => { setOpen('left.performance', true); onToggleCollapse(); }} title={t('workspace.left.analytics')} aria-label={t('workspace.left.openAnalytics')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
+            <PerformanceIcon className="w-5 h-5" aria-hidden="true" />
           </button>
-          <button type="button" onClick={() => { setPerformanceOpen(true); setReportsOpen(true); onToggleCollapse(); }} title={t('workspace.left.dailyProgressReports')} aria-label={t('workspace.left.openDailyProgressReports')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
+          <button type="button" onClick={() => { setOpen('left.performance', true); setOpen('left.dailyReports', true); onToggleCollapse(); }} title={t('workspace.left.dailyProgressReports')} aria-label={t('workspace.left.openDailyProgressReports')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
             <FileText className="w-5 h-5" />
           </button>
-          <button type="button" onClick={() => { setKnowledgeBankOpen(true); setStudyBankOpen(true); onToggleCollapse(); }} title={t('workspace.left.studyBank')} aria-label={t('workspace.left.openKnowledgeBank')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
-            <BookOpen className="w-5 h-5" />
+          <button type="button" onClick={() => { setOpen('left.knowledgeBank', true); setOpen('left.studyBank', true); onToggleCollapse(); }} title={t('workspace.left.studyBank')} aria-label={t('workspace.left.openKnowledgeBank')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
+            <StudyBankIcon className="w-5 h-5" aria-hidden="true" />
           </button>
-          <button type="button" onClick={() => { setKnowledgeBankOpen(true); setMediaOpen(true); onToggleCollapse(); }} title={t('workspace.left.officialMedia')} aria-label={t('workspace.left.openMedia')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
+          <button type="button" onClick={() => { setOpen('left.knowledgeBank', true); setOpen('left.officialMedia', true); onToggleCollapse(); }} title={t('workspace.left.officialMedia')} aria-label={t('workspace.left.openMedia')} className="p-2 rounded-lg hover:bg-immigo-gray-100 text-art-blue-600">
             <Video className="w-5 h-5" />
           </button>
         </div>
@@ -243,7 +240,7 @@ export function LeftPanel({
       {!isMobile && (
         <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-10 ${isRtl ? 'flex-row-reverse' : ''}`}>
           <div className={`flex items-center gap-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
-            <BookOpen className="w-4 h-4 text-art-blue-600" />
+            <LeftPanelIcon className="w-4 h-4 text-art-blue-600" aria-hidden="true" />
             <span className="text-sm font-bold text-deep-navy dark:text-gray-100 tracking-tight">{t('workspace.left.title')}</span>
           </div>
           <button
@@ -259,27 +256,15 @@ export function LeftPanel({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         {/* ── Section 1: Performance and Exports ── */}
-        <section className="shrink-0">
-          <button
-            type="button"
-            className={`sticky top-0 z-panelHeader w-full shrink-0 flex items-center justify-between bg-star-white px-4 py-2 text-xs font-bold uppercase tracking-widest text-immigo-gray-600 hover:bg-immigo-gray-50 transition-colors dark:bg-gray-800 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}
-            onClick={() => setPerformanceOpen(p => !p)}
-            aria-expanded={performanceOpen}
-          >
-            <span>{t('workspace.left.performance')}</span>
-            {performanceOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-
-          {performanceOpen && (
-            <div className="flex flex-col px-3 pb-2">
+        <PanelSection
+          layoutKey="left.performance"
+          title={t('workspace.left.performance')}
+          iconKey="left.performance"
+          stickyHeader
+        >
+          <div className="flex flex-col">
               {/* Session Analytics */}
-              <div className="shrink-0 pb-2">
-                <div className="flex items-center justify-between px-1 py-1.5">
-                  <span className={`flex items-center gap-1.5 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
-                  <BarChart2 className="w-3.5 h-3.5 text-art-blue-600" />
-                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.analytics')}</span>
-                  </span>
-                </div>
+              <PanelSubsection layoutKey="left.sessionAnalytics" title={t('workspace.left.analytics')} iconKey="left.sessionAnalytics">
 
                 {evaluationStatus === 'loading' && (
                   <p role="status" className="px-1 py-2 text-[11px] text-immigo-gray-400">{t('workspace.left.analyticsLoading')}</p>
@@ -314,7 +299,7 @@ export function LeftPanel({
                     }}
                   />
                 )}
-              </div>
+              </PanelSubsection>
 
               {/* Question Bank Mastery (B2): per-category strong / learning / needs review / new from the server plan. */}
               <div className="shrink-0 border-t border-immigo-gray-200 pt-1">
@@ -357,7 +342,7 @@ export function LeftPanel({
                 todayDate={todayDate}
                 onLoadMore={loadMoreReports}
                 onSelectReport={setSelectedReport}
-                onToggle={() => setReportsOpen(p => !p)}
+                onToggle={() => toggle('left.dailyReports')}
                 isOpen={reportsOpen}
                 labels={{
                   title: t('workspace.left.dailyProgressReports'),
@@ -369,34 +354,15 @@ export function LeftPanel({
                   printSavePdf: t('workspace.left.printSavePdf'),
                 }}
               />
-            </div>
-          )}
-        </section>
+          </div>
+        </PanelSection>
 
         {/* ── Section 2: USCIS Knowledge Bank ── */}
-        <section className="shrink-0">
-          <button
-            type="button"
-            className={`sticky top-0 z-panelHeader w-full shrink-0 flex items-center justify-between bg-star-white px-4 py-2 text-xs font-bold uppercase tracking-widest text-immigo-gray-600 hover:bg-immigo-gray-50 transition-colors dark:bg-gray-800 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}
-            onClick={() => setKnowledgeBankOpen(p => !p)}
-            aria-expanded={knowledgeBankOpen}
-          >
-            <span>{t('workspace.left.knowledgeBank')}</span>
-            {knowledgeBankOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-
-          {knowledgeBankOpen && (
-            <div className="flex flex-col px-3 pb-2">
+        {/* ── Section 2: USCIS Knowledge Bank ── */}
+        <PanelSection layoutKey="left.knowledgeBank" title={t('workspace.left.knowledgeBank')} iconKey="left.knowledgeBank" stickyHeader>
+          <div className="flex flex-col">
               {/* Study Bank */}
-              <div className="flex flex-col">
-                <button type="button" onClick={() => setStudyBankOpen(p => !p)} aria-expanded={studyBankOpen} className={`sticky top-0 z-10 w-full shrink-0 flex items-center justify-between bg-star-white px-1 py-1.5 text-start dark:bg-gray-800 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
-                  <span className={`flex items-center gap-1.5 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
-                  <GraduationCap className="w-3.5 h-3.5 text-art-blue-600" />
-                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.studyBank')}</span>
-                  </span>
-                  {studyBankOpen ? <ChevronUp className="w-3 h-3 text-immigo-gray-500" /> : <ChevronDown className="w-3 h-3 text-immigo-gray-500" />}
-                </button>
-                {studyBankOpen && (
+              <PanelSubsection layoutKey="left.studyBank" title={t('workspace.left.studyBank')} iconKey="left.studyBank">
                 <ul className="space-y-1">
                   {STUDY_MATERIALS.map(item => {
                     const material = t(`workspace.left.materials.${item.id}`, { returnObjects: true }) as { title: string; subtitle: string; badge: string };
@@ -416,19 +382,10 @@ export function LeftPanel({
                     );
                   })}
                 </ul>
-                )}
-              </div>
+              </PanelSubsection>
 
               {/* Official USCIS Media */}
-              <div className="flex flex-col">
-                <button type="button" onClick={() => setMediaOpen(p => !p)} aria-expanded={mediaOpen} className="sticky top-0 z-10 w-full shrink-0 flex items-center justify-between bg-star-white px-1 py-1.5 text-start dark:bg-gray-800">
-                  <span className="flex items-center gap-1.5">
-                  <Play className="w-3.5 h-3.5 text-art-blue-600" />
-                  <span className="text-xs font-semibold text-deep-navy">{t('workspace.left.officialMedia')}</span>
-                  </span>
-                  {mediaOpen ? <ChevronUp className="w-3 h-3 text-immigo-gray-500" /> : <ChevronDown className="w-3 h-3 text-immigo-gray-500" />}
-                </button>
-                {mediaOpen && (
+              <PanelSubsection layoutKey="left.officialMedia" title={t('workspace.left.officialMedia')} iconKey="left.officialMedia">
                 <ul className="space-y-1">
                   {USCIS_MEDIA.map(item => (
                     <li key={item.id}>
@@ -447,11 +404,9 @@ export function LeftPanel({
                     </li>
                   ))}
                 </ul>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
+              </PanelSubsection>
+          </div>
+        </PanelSection>
 
       </div>
       {savedFocusConfirmationOpen && learningGoal?.trim() && (

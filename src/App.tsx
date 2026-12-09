@@ -8,6 +8,8 @@ import { TranscriptionProvider } from './context/TranscriptionContext';
 import { ConversationProvider } from './context/ConversationContext';
 import { useConversation } from './hooks/useConversation';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
+import { PanelLayoutProvider } from './components/panels/PanelLayoutProvider';
+import type { PanelLayoutValue } from './components/panels/panelLayoutContext';
 import { ApiClient } from './services/apiClient';
 import { ChatPersistenceService } from './services/chatPersistenceService';
 import { getSupabaseClient } from './supabaseClient';
@@ -894,6 +896,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   const {
     isOpen,
     toggle: toggleLayout,
+    setOpen: setLayoutOpen,
     setPanelsOpen,
   } = useWorkspaceLayout({
     userId: user?.id ?? null,
@@ -911,6 +914,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   const toggleFocusMode = () => {
     setPanelsOpen(isFocusMode);
   };
+
+  // Panel primitives read expansion through this value; they keep no expansion state of their own.
+  const panelLayout = useMemo<PanelLayoutValue>(
+    () => ({ deviceClass, isOpen, toggle: toggleLayout, setOpen: setLayoutOpen }),
+    [deviceClass, isOpen, toggleLayout, setLayoutOpen],
+  );
 
   const displayUser: DisplayUser = {
     name: profile?.full_name || user?.email || 'User',
@@ -958,6 +967,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // ── Mobile layout ──
   if (!isDesktop) {
     return (
+      <PanelLayoutProvider value={panelLayout}>
       <div className="flex flex-col h-dvh w-full bg-immigo-gray-50 dark:bg-gray-900 text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
         {welcomeModal}
         {showAppSettings && (
@@ -1150,11 +1160,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         </nav>
         <Footer />
       </div>
+      </PanelLayoutProvider>
     );
   }
 
   // ── Desktop three-panel layout ──
   return (
+    <PanelLayoutProvider value={panelLayout}>
     <div className="flex flex-col h-dvh w-full bg-immigo-gray-50 dark:bg-gray-900 text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
 
       {/* Modals / Overlays */}
@@ -1339,6 +1351,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       <Footer />
 
     </div>
+    </PanelLayoutProvider>
   );
 }
 

@@ -14,13 +14,13 @@
   Library,
   List,
   Medal,
-  RotateCcw,
-  RotateCw,
+  History,
+  Wrench,
   SlidersHorizontal,
   Sunrise,
   Target,
   User,
-  ClipboardCopy,
+  ClipboardCheck,
 } from 'lucide-react';
 
 /**
@@ -47,12 +47,12 @@ export const IDENTITY_ICONS = {
   'right.questionBank': Library,
   'right.learningProfile': User,
   'right.learningGoals': Target,
-  'right.controls': RotateCcw,
+  'right.controls': Wrench,
 
   // Cards (§3.1)
   'card.dailyBrief': Sunrise,
-  'card.resume': RotateCw,
-  'card.interviewReport': ClipboardCopy,
+  'card.resume': History,
+  'card.interviewReport': ClipboardCheck,
 
   // Report / mastery / focus (§3.3)
   'mastery.weakest': Flag,

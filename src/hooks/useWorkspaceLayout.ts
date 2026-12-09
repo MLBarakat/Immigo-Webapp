@@ -58,6 +58,8 @@ export interface UseWorkspaceLayoutReturn {
   isOpen: (key: string) => boolean;
   /** Toggle one key on the active device class. */
   toggle: (key: string) => void;
+  /** Set one key explicitly on the active device class. */
+  setOpen: (key: string, open: boolean) => void;
   /** Patch one or more keys on the active device class (optimistic, coalesced). */
   patch: (patch: Record<string, boolean>) => void;
   /** Open or close both desktop panels in one patch (Focus mode). */
@@ -328,6 +330,13 @@ export function useWorkspaceLayout({
     [isOpen, patch],
   );
 
+  const setOpen = useCallback(
+    (key: string, open: boolean) => {
+      patch({ [key]: open });
+    },
+    [patch],
+  );
+
   const setPanelsOpen = useCallback(
     (open: boolean) => {
       patch({ 'left.open': open, 'right.open': open });
@@ -340,5 +349,5 @@ export function useWorkspaceLayout({
     void flushRef.current();
   }, []);
 
-  return { isOpen, toggle, patch, setPanelsOpen, writeFailed, isWriting, retry };
+  return { isOpen, toggle, setOpen, patch, setPanelsOpen, writeFailed, isWriting, retry };
 }

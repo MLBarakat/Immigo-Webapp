@@ -1,15 +1,26 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n';
-import { LeftPanel } from '../LeftPanel';
-import { RightPanel } from '../RightPanel';
+import type { ComponentProps } from 'react';
+import { LeftPanel as LeftPanelBase } from '../LeftPanel';
+import { RightPanel as RightPanelBase } from '../RightPanel';
+import { PanelLayoutTestProvider } from '../panels/__tests__/PanelLayoutTestProvider';
+
+// Panels read expansion from the layout provider. Defaults here are the §3.5 desktop-tall table.
+const LeftPanel = (props: ComponentProps<typeof LeftPanelBase>) => (
+  <PanelLayoutTestProvider><LeftPanelBase {...props} /></PanelLayoutTestProvider>
+);
+const RightPanel = (props: ComponentProps<typeof RightPanelBase>) => (
+  <PanelLayoutTestProvider><RightPanelBase {...props} /></PanelLayoutTestProvider>
+);
 import { fetchWeeklyProgressStats } from '../../services/liveProgressService';
 
 vi.mock('../../services/liveProgressService', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/liveProgressService')>();
   return {
     ...actual,
-    fetchProgressReports: vi.fn().mockResolvedValue([]),
+    // Matches the service contract: { reports, nextCursor }.
+    fetchProgressReports: vi.fn().mockResolvedValue({ reports: [], nextCursor: null }),
     fetchWeeklyProgressStats: vi.fn().mockResolvedValue({
       answered: 7,
       correct: 4,
@@ -364,5 +375,24 @@ describe('workspace panel headers', () => {
     const aside = container.querySelector('aside');
     expect(aside?.className).toContain('border-l');
     expect(aside?.className).not.toContain('border-r');
+  });
+  it('runs the 60-second report refresh only while the Daily Progress Reports archive is open', () => {
+    const setIntervalSpy = vi.spyOn(window, 'setInterval');
+    const { unmount } = render(
+      <PanelLayoutTestProvider overrides={{ 'left.dailyReports': false }}>
+        <LeftPanelBase {...leftPanelProps} userId="user-1" />
+      </PanelLayoutTestProvider>,
+    );
+    expect(setIntervalSpy.mock.calls.some(([, ms]) => ms === 60_000)).toBe(false);
+    unmount();
+
+    setIntervalSpy.mockClear();
+    render(
+      <PanelLayoutTestProvider overrides={{ 'left.dailyReports': true }}>
+        <LeftPanelBase {...leftPanelProps} userId="user-1" />
+      </PanelLayoutTestProvider>,
+    );
+    expect(setIntervalSpy.mock.calls.some(([, ms]) => ms === 60_000)).toBe(true);
+    setIntervalSpy.mockRestore();
   });
 });

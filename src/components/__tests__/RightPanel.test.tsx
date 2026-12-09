@@ -1,6 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RightPanel } from '../RightPanel';
+import type { ComponentProps } from 'react';
+import { RightPanel as RightPanelBase } from '../RightPanel';
+import { PanelLayoutTestProvider, ALL_PANELS_OPEN } from '../panels/__tests__/PanelLayoutTestProvider';
+
+// Sections are closed by default (§3.5), so these content tests open every panel first.
+const RightPanel = (props: ComponentProps<typeof RightPanelBase>) => (
+  <PanelLayoutTestProvider overrides={ALL_PANELS_OPEN}><RightPanelBase {...props} /></PanelLayoutTestProvider>
+);
 import type { RecommendationPanelState } from '../../utils/recommendationActions';
 
 function makePanel(overrides: Partial<RecommendationPanelState> = {}): RecommendationPanelState {
@@ -97,7 +104,8 @@ describe('RightPanel learning goals', () => {
   it('shows Learning Goals as its own section under the question bank', () => {
     renderPanel();
 
-    const questionBank = screen.getByText('Question bank');
+    // The question bank subsection is the toggle button; its legend shares the same text.
+    const questionBank = screen.getByRole('button', { name: 'Question bank' });
     const goalsHeading = screen.getByRole('heading', { name: 'Learning Goals' });
     expect(
       questionBank.compareDocumentPosition(goalsHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
