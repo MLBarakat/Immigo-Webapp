@@ -440,6 +440,104 @@
       "reportAvailable": "Interview report available in ImmiGO.",
       "dateRange": "Date range",
       "partialHistory": "Note: Only the most recent portion of the conversation is included."
+    },
+    "help": {
+      "optionsLabel": "Options",
+      "whenToUseLabel": "When to use it",
+      "goodToKnowLabel": "Good to know",
+      "closeLabel": "Close",
+      "content": {
+        "performance": {
+          "aboutLabel": "About Performance & Exports",
+          "title": "Performance & Exports",
+          "purpose": "Your session analytics, question bank progress and daily progress reports in one place.",
+          "options": [
+            {
+              "label": "Session analytics",
+              "meaning": "Accuracy and completeness for the current session."
+            },
+            {
+              "label": "Question bank progress",
+              "meaning": "How many questions you have seen, learned and still need to review."
+            },
+            {
+              "label": "Daily progress reports",
+              "meaning": "One report per day. Open or print any report."
+            }
+          ],
+          "whenToUse": "Check how you are doing before you choose what to practice next.",
+          "goodToKnow": "A value that is not measured yet stays marked as not measured. It is never shown as 0%."
+        },
+        "knowledgeBank": {
+          "aboutLabel": "About USCIS Knowledge Bank",
+          "title": "USCIS Knowledge Bank",
+          "purpose": "Official study materials and USCIS videos for the civics test.",
+          "options": [
+            {
+              "label": "USCIS Study Bank",
+              "meaning": "Study materials, opened in a new tab."
+            },
+            {
+              "label": "Official USCIS Media",
+              "meaning": "Videos from USCIS, opened in a new tab."
+            }
+          ],
+          "whenToUse": "Open the official source when an answer is unclear to you.",
+          "goodToKnow": "These links open USCIS pages. ImmiGO does not change their content."
+        },
+        "recommendedNextStep": {
+          "aboutLabel": "About Recommended next step",
+          "title": "Recommended next step",
+          "purpose": "The next activity suggested by your learning plan.",
+          "whenToUse": "Use it when you are not sure where to start.",
+          "goodToKnow": "Suggestions use your answers so far. When there is little data, the panel says \"Based on limited data.\""
+        },
+        "learningModes": {
+          "aboutLabel": "About Learning Modes",
+          "title": "Learning Modes",
+          "purpose": "Controls how you practice.",
+          "options": [
+            {
+              "label": "Standard Interview",
+              "meaning": "A timed, scored mock of the real interview."
+            },
+            {
+              "label": "Practice Mode",
+              "meaning": "Drills questions with feedback, retries and hints."
+            },
+            {
+              "label": "Study Mode",
+              "meaning": "Explains each question and walks the bank in order."
+            }
+          ],
+          "whenToUse": "Pick the mode that matches what you want to do next.",
+          "goodToKnow": "Your choice applies to future sessions. Switching in the middle of an interview pauses it. Standard Interview is a practice simulation, not an official USCIS interview."
+        },
+        "learningProfile": {
+          "aboutLabel": "About your learning profile",
+          "title": "Learning profile",
+          "purpose": "Your answers about goal, timing, civics and English shape the plan's recommendations.",
+          "whenToUse": "Update an answer when your situation changes.",
+          "goodToKnow": "Changes save automatically and affect future recommendations, not the current session. Standard Interview is a practice simulation, not an official USCIS interview."
+        },
+        "learningGoals": {
+          "aboutLabel": "About Learning Goals",
+          "title": "Learning Goals",
+          "purpose": "Focus areas and a weekly answer target for Practice and Study.",
+          "options": [
+            {
+              "label": "Focus areas",
+              "meaning": "Pick up to three. Focus narrows which questions are chosen."
+            },
+            {
+              "label": "Weekly graded-answer target",
+              "meaning": "An optional weekly target. It tracks your weekly progress."
+            }
+          ],
+          "whenToUse": "Set focus areas when you want to concentrate on specific topics.",
+          "goodToKnow": "Changes apply to future sessions. Standard Interview ignores focus areas."
+        }
+      }
     }
   },
   "server": {

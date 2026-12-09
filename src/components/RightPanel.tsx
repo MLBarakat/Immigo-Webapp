@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, ChevronLeft, Trash2, Download, AlertTriangle } from 'lucide-react';
 import { IDENTITY_ICONS } from '../constants/iconRegistry';
+import { usePanelHelp } from './help/useHelpContent';
 import { PanelSection, PanelSubsection } from './panels';
 import {
   AppStatus,
@@ -135,6 +136,10 @@ export function RightPanel({
   onUpdateLearnerProfile,
   isMobile = false,
 }: RightPanelProps) {
+  const helpRecommendedNextStep = usePanelHelp('recommendedNextStep');
+  const helpModes = usePanelHelp('learningModes');
+  const helpProfile = usePanelHelp('learningProfile');
+  const helpGoals = usePanelHelp('learningGoals');
   const { t, i18n } = useTranslation('conversation');
   const isArabic = i18n.language === 'ar-SA';
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -369,7 +374,7 @@ export function RightPanel({
     >
       {/* The mobile tab bar already names this workspace, so only desktop keeps the panel title. */}
       {!isMobile && (
-        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-10 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-panelHeader ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
           <button
             onClick={onToggleCollapse}
             className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-immigo-gray-100 text-immigo-gray-500 transition-colors"
@@ -390,7 +395,7 @@ export function RightPanel({
         {/* ── F-17 PR-Ib: Your progress (all modes, on engine only). D-02 forbids
             any readiness label, probability, band or projection here. ── */}
         {engineMode === 'on' && recommendationPanel && (
-          <PanelSection layoutKey="right.recommendedNextStep" title={t('workspace.right.recommendedNextStep')} iconKey="right.recommendedNextStep">
+          <PanelSection layoutKey="right.recommendedNextStep" title={t('workspace.right.recommendedNextStep')} iconKey="right.recommendedNextStep" help={helpRecommendedNextStep}>
             {recommendationPanel.primaryAction && onApplyRecommendedAction && (() => {
               const primaryAction = recommendationPanel.primaryAction;
               return (
@@ -411,11 +416,7 @@ export function RightPanel({
           layoutKey="right.learningModes"
           title={t('workspace.right.simulationModes')}
           iconKey="right.learningModes"
-          help={{
-            label: t('workspace.right.helpModesLabel'),
-            title: t('workspace.right.helpModesTitle'),
-            body: <p>{t('workspace.right.helpModesBody')}</p>,
-          }}
+          help={helpModes}
         >
 
           <fieldset className="space-y-1.5" disabled={isModeUnavailable}>
@@ -517,11 +518,7 @@ export function RightPanel({
             layoutKey="right.learningProfile"
             title={t('workspace.right.learningProfileTitle')}
             iconKey="right.learningProfile"
-            help={{
-              label: t('workspace.right.helpProfileLabel'),
-              title: t('workspace.right.helpProfileTitle'),
-              body: <p>{t('workspace.right.helpProfileBody')}</p>,
-            }}
+            help={helpProfile}
           >
               <span className="ms-auto text-[10px] font-semibold" role="status">
                 {profileSaveState === 'saving' && <span className="text-immigo-gray-500">{t('workspace.right.profileSaving')}</span>}
@@ -558,11 +555,7 @@ export function RightPanel({
               title={t('workspace.right.learningGoals')}
               iconKey="right.learningGoals"
               headingLevel={3}
-              help={{
-                label: t('workspace.right.helpGoalsLabel'),
-                title: t('workspace.right.helpGoalsTitle'),
-                body: <p>{t('workspace.right.helpGoalsBody')}</p>,
-              }}
+              help={helpGoals}
             >
               <p className="text-[11px] text-immigo-gray-500">{t('workspace.right.learningGoalsDescription')}</p>
 
@@ -666,7 +659,7 @@ export function RightPanel({
         </PanelSection>
       </div>
       {modeDecision && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-deep-navy/50 p-4" role="presentation" onClick={() => { if (!isApplyingModeDecision) setModeDecision(null); }}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep-navy/50 p-4" role="presentation" onClick={() => { if (!isApplyingModeDecision) setModeDecision(null); }}>
           <section
             ref={modeDecisionRef}
             tabIndex={-1}

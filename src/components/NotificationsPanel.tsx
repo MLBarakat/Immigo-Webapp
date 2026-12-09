@@ -92,7 +92,7 @@ export function NotificationsPanel({
   const remindersEnabled = Boolean(settings.notifications_enabled);
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/50" role="presentation" onClick={handleClose}>
+    <div className="fixed inset-0 z-modal bg-black/50" role="presentation" onClick={handleClose}>
       <div
         ref={modalRef}
         tabIndex={-1}

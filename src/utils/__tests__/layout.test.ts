@@ -95,9 +95,17 @@ describe('computeDefaultLayout (§3.5)', () => {
     }
   });
 
+  it('compact desktop (560–639px) starts Learning Modes collapsed and keeps the other short-bucket defaults', () => {
+    const compact = computeDefaultLayout('desktop', 'compact');
+    expect(compact.right['right.learningModes']).toBe(false);
+    expect(compact.right['right.recommendedNextStep']).toBe(true);
+    expect(compact.left['left.performance']).toBe(true);
+    expect(computeDefaultLayout('desktop', 'short').right['right.learningModes']).toBe(true);
+  });
+
   it('defines every section key for both device classes', () => {
     for (const dc of ['desktop', 'mobile'] as DeviceClass[]) {
-      for (const hb of ['tall', 'short', 'veryShort'] as HeightBucket[]) {
+      for (const hb of ['tall', 'short', 'compact', 'veryShort'] as HeightBucket[]) {
         const result = computeDefaultLayout(dc, hb);
         for (const key of SECTION_KEYS) {
           const deviceMap = key.startsWith('left.') ? result.left : result.right;
@@ -119,8 +127,10 @@ describe('heightBucketForHeight (R1 step 8)', () => {
     expect(heightBucketForHeight(900)).toBe('tall');
     expect(heightBucketForHeight(780)).toBe('tall');
     expect(heightBucketForHeight(779)).toBe('short');
-    expect(heightBucketForHeight(600)).toBe('short');
-    expect(heightBucketForHeight(560)).toBe('short');
+    expect(heightBucketForHeight(640)).toBe('short');
+    expect(heightBucketForHeight(639)).toBe('compact');
+    expect(heightBucketForHeight(600)).toBe('compact');
+    expect(heightBucketForHeight(560)).toBe('compact');
     expect(heightBucketForHeight(559)).toBe('veryShort');
     expect(heightBucketForHeight(400)).toBe('veryShort');
   });

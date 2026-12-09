@@ -34,6 +34,7 @@ export default {
         popover: '55',
         modal: '60',
         toast: '70',
+        critical: '80',
       },
       fontFamily: {
         sans: ['"Inter"', 'sans-serif'],

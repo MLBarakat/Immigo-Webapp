@@ -162,7 +162,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
   const availableVoices = getVoicesForLocale(draft.language);
 
   return (
-    <div className={`fixed inset-0 bg-black bg-opacity-60 flex ${isDesktop ? 'items-center justify-center' : 'items-start'} z-50 p-4`}>
+    <div className={`fixed inset-0 bg-black bg-opacity-60 flex ${isDesktop ? 'items-center justify-center' : 'items-start'} z-modal p-4`}>
       <div ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="application-settings-title" dir={isArabic ? 'rtl' : 'ltr'} className={`bg-star-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full ${isDesktop ? 'max-w-2xl' : 'max-h-full h-full'} flex flex-col ${isDesktop ? 'max-h-[85vh] overflow-hidden' : ''} outline-none`}>
         <header
           onPointerDown={isDesktop ? handlePointerDown : undefined}

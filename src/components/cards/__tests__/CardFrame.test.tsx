@@ -20,6 +20,7 @@ describe('CardFrame responsive layout', () => {
   it('uses a compact mobile treatment when conversation history is present', () => {
     render(<CardFrame id="compact-card" eyebrow="Today" title="Practice" dir="ltr" compact>Card content</CardFrame>);
 
-    expect(screen.getByTestId('compact-card').className).toContain('max-sm:pt-16');
+    // The island no longer overlaps the card on mobile, so the top-padding hack is gone (§3.2).
+    expect(screen.getByTestId('compact-card').className).not.toContain('max-sm:pt-16');
   });
 });

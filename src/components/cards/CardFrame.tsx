@@ -59,7 +59,7 @@ export function CardFrame({
       role="region"
       aria-labelledby={`${id}-title`}
       dir={direction}
-      className={`mx-auto my-3 flex w-full max-w-3xl flex-col rounded-2xl border p-4 shadow-md ${border} bg-star-white dark:bg-gray-800 ${compact ? 'max-sm:my-1 max-sm:p-3 max-sm:pt-16' : 'max-sm:min-h-full max-sm:justify-center'}`}
+      className={`mx-auto my-3 flex min-h-0 max-h-full w-full max-w-3xl flex-col rounded-2xl border p-4 shadow-md ${border} bg-star-white dark:bg-gray-800 ${compact ? 'max-sm:my-1 max-sm:p-3' : 'max-sm:min-h-full max-sm:justify-center'}`}
       data-testid={id}
     >
       <div className="flex items-start gap-2 mb-1">
@@ -80,14 +80,14 @@ export function CardFrame({
       {dismiss && (
         <button
           type="button"
-          className="absolute top-3 right-3 min-h-10 min-w-10 rounded-lg p-1.5 text-immigo-gray-500 hover:text-art-red-600 hover:bg-art-red-50 focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:text-gray-400 dark:hover:text-art-red-400 dark:hover:bg-art-red-900/20"
+          className="absolute top-3 end-3 min-h-10 min-w-10 rounded-lg p-1.5 text-immigo-gray-500 hover:text-art-red-600 hover:bg-art-red-50 focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:text-gray-400 dark:hover:text-art-red-400 dark:hover:bg-art-red-900/20"
           aria-label={dismiss.label}
           onClick={dismiss.onDismiss}
         >
           <span className="sr-only">{dismiss.label}</span>
         </button>
       )}
-      <div className="mt-3 space-y-3 text-sm text-immigo-gray-700 dark:text-gray-200">
+      <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-1 text-sm text-immigo-gray-700 dark:text-gray-200">
         {children}
       </div>
     </section>

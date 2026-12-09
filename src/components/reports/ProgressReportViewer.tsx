@@ -53,7 +53,7 @@ export function ProgressReportViewer({
       >
         <header
           className={`flex items-center justify-between border-b border-immigo-gray-200 px-5 py-4 ${
-            isMobile ? 'sticky top-0 z-[51] bg-star-white/95 backdrop-blur' : ''
+            isMobile ? 'sticky top-0 z-panelHeader bg-star-white/95 backdrop-blur' : ''
           }`}
         >
           <div>

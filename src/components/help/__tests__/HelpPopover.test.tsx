@@ -28,10 +28,12 @@ describe('HelpPopover', () => {
     renderHelp();
     const trigger = screen.getByRole('button', { name: 'About Learning Modes' });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(trigger.getAttribute('aria-controls')).toBeTruthy();
+    // aria-controls points at the open panel only (§3.2): no dangling reference while closed.
+    expect(trigger.getAttribute('aria-controls')).toBeNull();
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('dialog', { name: 'Learning Modes' })).toBeTruthy();
+    const dialog = screen.getByRole('dialog', { name: 'Learning Modes' });
+    expect(trigger.getAttribute('aria-controls')).toBe(dialog.id);
     expect(screen.getByText(/practice simulation/)).toBeTruthy();
   });
 

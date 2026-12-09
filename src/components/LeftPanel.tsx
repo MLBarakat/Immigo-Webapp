@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { IDENTITY_ICONS } from '../constants/iconRegistry';
 import { PanelSection, PanelSubsection, usePanelLayout } from './panels';
+import { usePanelHelp } from './help/useHelpContent';
 import { printReport } from './reports/printReport';
 import { LiveSessionStats, SimulationMode } from '../context/conversationContextTypes';
 import { fetchProgressReports, type ProgressReport } from '../services/liveProgressService';
@@ -79,6 +80,8 @@ export function LeftPanel({
   const direction = useDirection();
   const isRtl = direction === 'rtl';
   const { isOpen, setOpen, toggle } = usePanelLayout();
+  const helpPerformance = usePanelHelp('performance');
+  const helpKnowledgeBank = usePanelHelp('knowledgeBank');
   const reportsOpen = isOpen('left.dailyReports');
   const [reports, setReports] = useState<ProgressReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(Boolean(userId));
@@ -238,7 +241,7 @@ export function LeftPanel({
     >
       {/* The mobile tab bar already names this workspace, so only desktop keeps the panel title. */}
       {!isMobile && (
-        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-10 ${isRtl ? 'flex-row-reverse' : ''}`}>
+        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-panelHeader ${isRtl ? 'flex-row-reverse' : ''}`}>
           <div className={`flex items-center gap-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
             <LeftPanelIcon className="w-4 h-4 text-art-blue-600" aria-hidden="true" />
             <span className="text-sm font-bold text-deep-navy dark:text-gray-100 tracking-tight">{t('workspace.left.title')}</span>
@@ -261,6 +264,7 @@ export function LeftPanel({
           title={t('workspace.left.performance')}
           iconKey="left.performance"
           stickyHeader
+          help={helpPerformance}
         >
           <div className="flex flex-col">
               {/* Session Analytics */}
@@ -359,7 +363,7 @@ export function LeftPanel({
 
         {/* ── Section 2: USCIS Knowledge Bank ── */}
         {/* ── Section 2: USCIS Knowledge Bank ── */}
-        <PanelSection layoutKey="left.knowledgeBank" title={t('workspace.left.knowledgeBank')} iconKey="left.knowledgeBank" stickyHeader>
+        <PanelSection layoutKey="left.knowledgeBank" title={t('workspace.left.knowledgeBank')} iconKey="left.knowledgeBank" stickyHeader help={helpKnowledgeBank}>
           <div className="flex flex-col">
               {/* Study Bank */}
               <PanelSubsection layoutKey="left.studyBank" title={t('workspace.left.studyBank')} iconKey="left.studyBank">
@@ -411,7 +415,7 @@ export function LeftPanel({
       </div>
       {savedFocusConfirmationOpen && learningGoal?.trim() && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-deep-navy/50 p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-deep-navy/50 p-4"
           role="presentation"
           onClick={() => {
             if (!applyingSavedFocus) {

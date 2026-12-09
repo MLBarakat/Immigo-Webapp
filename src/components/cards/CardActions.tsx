@@ -22,7 +22,7 @@ export function CardActions({
   return (
     <div
       data-testid="card-actions"
-      className={`flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:justify-between sm:items-end ${isRtl ? 'sm:flex-row-reverse' : ''}`}
+      className={`sticky bottom-0 flex flex-col gap-2 bg-star-white pb-1 pt-2 dark:bg-gray-800 sm:flex-row sm:flex-nowrap sm:justify-between sm:items-end ${isRtl ? 'sm:flex-row-reverse' : ''}`}
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         {primary && (

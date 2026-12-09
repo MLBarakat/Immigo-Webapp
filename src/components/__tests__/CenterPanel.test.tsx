@@ -56,6 +56,9 @@ describe('CenterPanel text interview flow', () => {
     const emptySlot = screen.getByTestId('card-banner-slot');
     expect(emptySlot.className).toContain('flex-1');
     expect(emptySlot.className).toContain('min-h-0');
+    // Banner sits above the status island and the Focus button (§3.2 / T-1.15).
+    expect(emptySlot.className).toContain('z-card');
+    expect(emptySlot.className).toContain('relative');
     expect(screen.queryByText('Ready to Practice')).toBeNull();
 
     cleanup();

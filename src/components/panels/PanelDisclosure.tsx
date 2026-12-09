@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { HelpPopover } from '../help/HelpPopover';
+import { HelpPopover, type HelpPopoverStructuredContent } from '../help/HelpPopover';
+import { closeAllHelpPopovers } from '../help/helpPopoverRegistry';
 import { useDirection } from '../../hooks/useDirection';
 import { IDENTITY_ICONS, type IdentityKey } from '../../constants/iconRegistry';
 import { usePanelLayout } from './panelLayoutContext';
@@ -9,7 +10,7 @@ import { usePanelLayout } from './panelLayoutContext';
 export interface PanelHelp {
   label: string;
   title: string;
-  body: ReactNode;
+  structured: HelpPopoverStructuredContent;
 }
 
 export interface PanelDisclosureProps {
@@ -65,7 +66,10 @@ export function PanelDisclosure({
             type="button"
             aria-expanded={open}
             aria-controls={open ? contentId : undefined}
-            onClick={() => toggle(layoutKey)}
+            onClick={() => {
+              closeAllHelpPopovers();
+              toggle(layoutKey);
+            }}
             className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-start hover:bg-immigo-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 ${rowDirection}`}
           >
             <span className={`flex min-w-0 items-center gap-1.5 ${rowDirection}`}>
@@ -80,9 +84,7 @@ export function PanelDisclosure({
           </button>
         </Heading>
         {help && (
-          <HelpPopover label={help.label} title={help.title}>
-            {help.body}
-          </HelpPopover>
+          <HelpPopover label={help.label} title={help.title} structured={help.structured} />
         )}
       </div>
       {open && (

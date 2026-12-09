@@ -312,7 +312,7 @@ export function CenterPanel({
         <div
           data-testid="card-banner-slot"
           data-compact={conversationHistory.length > 0 || Boolean(interimTranscript)}
-          className={conversationHistory.length > 0 || interimTranscript ? 'shrink-0 min-h-0' : 'flex-1 min-h-0'}
+          className={`relative z-card ${conversationHistory.length > 0 || interimTranscript ? 'shrink-0 min-h-0' : 'flex-1 min-h-0'}`}
         >
           {bannerCard}
         </div>

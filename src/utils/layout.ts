@@ -12,7 +12,7 @@
 import type { WorkspaceLayout, WorkspaceLayoutDevice } from '../types/settings';
 
 export type DeviceClass = 'desktop' | 'mobile';
-export type HeightBucket = 'tall' | 'short' | 'veryShort';
+export type HeightBucket = 'tall' | 'short' | 'compact' | 'veryShort';
 
 export const LAYOUT_VERSION = 1;
 /** Maximum serialized size of the layout column payload (matches the DB check constraint). */
@@ -42,7 +42,8 @@ export const LAYOUT_SECTION_KEYS: readonly string[] = [
 /** Panel content height thresholds (§3.5 table). */
 export const HEIGHT_BUCKET_THRESHOLDS = {
   tallMin: 780,
-  shortMin: 560,
+  shortMin: 640,
+  compactMin: 560,
 } as const;
 
 export interface LayoutDefaults {
@@ -167,7 +168,8 @@ export function computeDefaultLayout(deviceClass: DeviceClass, heightBucket: Hei
   left['left.officialMedia'] = false;
 
   right['right.recommendedNextStep'] = !isVeryShort;
-  right['right.learningModes'] = true;
+  // Compact (560–639px): Learning Modes starts collapsed so every header fits without panel scroll (owner decision, 2026-12-09).
+  right['right.learningModes'] = heightBucket !== 'compact';
   right['right.questionBank'] = false;
   right['right.learningProfile'] = false;
   right['right.learningGoals'] = false;
@@ -191,6 +193,7 @@ export function getDefaultValue(
 export function heightBucketForHeight(height: number): HeightBucket {
   if (height >= HEIGHT_BUCKET_THRESHOLDS.tallMin) return 'tall';
   if (height >= HEIGHT_BUCKET_THRESHOLDS.shortMin) return 'short';
+  if (height >= HEIGHT_BUCKET_THRESHOLDS.compactMin) return 'compact';
   return 'veryShort';
 }
 

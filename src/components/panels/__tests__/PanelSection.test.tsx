@@ -98,7 +98,7 @@ describe('PanelSection (T-1.10)', () => {
           layoutKey="right.learningProfile"
           title="Learning profile"
           iconKey="right.learningProfile"
-          help={{ label: 'About learning profile', title: 'Learning profile', body: <p>{helpBody}</p> }}
+          help={{ label: 'About learning profile', title: 'Learning profile', structured: { purpose: helpBody } }}
         >
           <p>x</p>
         </PanelSection>
@@ -120,7 +120,7 @@ describe('PanelSection (T-1.10)', () => {
           layoutKey="left.performance"
           title="Performance & Exports"
           iconKey="left.performance"
-          help={{ label: 'About performance', title: 'Performance', body: <p>{helpBody}</p> }}
+          help={{ label: 'About performance', title: 'Performance', structured: { purpose: helpBody } }}
         >
           <p>x</p>
         </PanelSection>

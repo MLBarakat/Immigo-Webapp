@@ -26,7 +26,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({ onClose }) => {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 transition-opacity duration-300">
+    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-modal p-4 transition-opacity duration-300">
       <div dir={isArabic ? 'rtl' : 'ltr'} ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="terms-title" className="bg-star-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col transform transition-all duration-300 scale-95 animate-scale-in outline-none">
         <header className="flex items-center justify-between p-6 border-b border-immigo-gray-200 flex-shrink-0">
           <div>

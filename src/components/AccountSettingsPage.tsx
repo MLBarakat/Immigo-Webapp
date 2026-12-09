@@ -291,7 +291,7 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop }: AccountSettin
   };
 
   const containerClasses = isDesktop
-    ? "fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4"
+    ? "fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-modal p-4"
     : "h-dvh w-screen bg-immigo-gray-100 flex flex-col font-sans";
 
   const contentClasses = isDesktop

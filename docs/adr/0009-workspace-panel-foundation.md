@@ -62,3 +62,21 @@ The workspace left and right panels needed a consistent layering model, collapsi
 - Tests listed in the verification table above.
 - Governance: `npm run verify:governance` (see the R0 receipt for its result).
 - Not yet enforced: the z-index scan test (R3), icon ratchet (R2), E2E viewport matrix (R3/R4), DB tests (R4).
+
+## R3 verification (2026-12-09)
+
+Verified by a named test or a recorded browser run:
+
+| Item | Verified by |
+|---|---|
+| One z-index scale, critical 80 above toast; no raw z-index outside the allowlist | `src/__tests__/zIndexScale.test.ts` |
+| Help popover placement flips and shifts at all four edges, RTL and LTR, visual-viewport aware | `src/components/help/__tests__/helpPositioning.test.ts` |
+| Help popover focus rules, close-all on panel or section collapse, 44 px trigger, no nested paragraphs | `src/components/help/__tests__/HelpPopoverBehavior.test.tsx` |
+| Help closes when a modal opens; help sheets do not count as modals | `src/components/help/__tests__/helpPopoverModalObserver.test.ts` |
+| Mobile help sheet: scroll lock, focus return, scrim close | `src/components/help/__tests__/HelpPopoverMobile.test.tsx` |
+| Structured help parity across four locales; Arabic script in ar-SA | `src/components/help/__tests__/helpContentParity.test.ts` |
+| Banner slot above the island; card body scroll owner; RTL dismiss; sticky action row | `src/components/cards/__tests__/CardLayering.test.tsx`, `src/components/__tests__/CenterPanel.test.tsx` |
+| Compact height bucket (560–639 px) starts Learning Modes collapsed | `src/utils/__tests__/layout.test.ts` |
+| Browser: first-visit headers in viewport at 1280x800, 1280x700, 1024x600; collapse survives reload; popover stays in viewport; mobile Library tab | `tests/e2e/workspace-layout.spec.ts` (10 of 10 passed) |
+
+Not verified yet: the modal leg of E-1.3, the daily-brief layering check (E-1.4), the ar-SA browser run, dark mode, and the second-context sync in E-1.2. The ar-SA help copy awaits native review.

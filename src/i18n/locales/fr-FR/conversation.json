@@ -440,6 +440,104 @@
       "reportAvailable": "Rapport d’entretien disponible dans ImmiGO.",
       "dateRange": "Période",
       "partialHistory": "Note : Seule la portion la plus récente de la conversation est incluse."
+    },
+    "help": {
+      "optionsLabel": "Options",
+      "whenToUseLabel": "Quand l’utiliser",
+      "goodToKnowLabel": "Bon à savoir",
+      "closeLabel": "Fermer",
+      "content": {
+        "performance": {
+          "aboutLabel": "À propos de Performance et exports",
+          "title": "Performance et exports",
+          "purpose": "Vos analyses de session, votre progression dans la banque de questions et vos rapports quotidiens, au même endroit.",
+          "options": [
+            {
+              "label": "Analyses de session",
+              "meaning": "Précision et exhaustivité de la session en cours."
+            },
+            {
+              "label": "Progression dans la banque de questions",
+              "meaning": "Le nombre de questions vues, apprises et à revoir."
+            },
+            {
+              "label": "Rapports quotidiens",
+              "meaning": "Un rapport par jour. Ouvrez ou imprimez-en un."
+            }
+          ],
+          "whenToUse": "Vérifiez votre progression avant de choisir ce que vous allez travailler ensuite.",
+          "goodToKnow": "Une valeur encore non mesurée reste indiquée comme non mesurée. Elle n’est jamais affichée comme 0 %."
+        },
+        "knowledgeBank": {
+          "aboutLabel": "À propos de la base de connaissances USCIS",
+          "title": "Base de connaissances USCIS",
+          "purpose": "Supports d’étude officiels et vidéos USCIS pour l’examen d’instruction civique.",
+          "options": [
+            {
+              "label": "Banque d’étude USCIS",
+              "meaning": "Supports d’étude, ouverts dans un nouvel onglet."
+            },
+            {
+              "label": "Médias officiels USCIS",
+              "meaning": "Vidéos de l’USCIS, ouvertes dans un nouvel onglet."
+            }
+          ],
+          "whenToUse": "Ouvrez la source officielle lorsqu’une réponse vous semble floue.",
+          "goodToKnow": "Ces liens ouvrent des pages de l’USCIS. ImmiGO ne modifie pas leur contenu."
+        },
+        "recommendedNextStep": {
+          "aboutLabel": "À propos de la prochaine étape recommandée",
+          "title": "Prochaine étape recommandée",
+          "purpose": "L’activité suivante proposée par votre plan d’apprentissage.",
+          "whenToUse": "Utilisez-la si vous ne savez pas par où commencer.",
+          "goodToKnow": "Les suggestions s’appuient sur vos réponses jusqu’ici. S’il y a peu de données, le panneau indique « Basé sur des données limitées »."
+        },
+        "learningModes": {
+          "aboutLabel": "À propos des modes d’apprentissage",
+          "title": "Modes d’apprentissage",
+          "purpose": "Définit votre façon de pratiquer.",
+          "options": [
+            {
+              "label": "Entretien standard",
+              "meaning": "Une simulation chronométrée et notée de l’entretien réel."
+            },
+            {
+              "label": "Mode pratique",
+              "meaning": "Exercices avec retour, nouvelles tentatives et indices."
+            },
+            {
+              "label": "Mode étude",
+              "meaning": "Explique chaque question et parcourt la banque dans l’ordre."
+            }
+          ],
+          "whenToUse": "Choisissez le mode qui correspond à votre prochaine activité.",
+          "goodToKnow": "Votre choix s’applique aux sessions futures. Changer au milieu d’un entretien le met en pause. L’entretien standard est une simulation d’entraînement, pas un entretien officiel de l’USCIS."
+        },
+        "learningProfile": {
+          "aboutLabel": "À propos de votre profil d’apprentissage",
+          "title": "Profil d’apprentissage",
+          "purpose": "Vos réponses sur votre objectif, vos délais, l’instruction civique et l’anglais orientent les recommandations du plan.",
+          "whenToUse": "Mettez une réponse à jour lorsque votre situation change.",
+          "goodToKnow": "Les modifications s’enregistrent automatiquement et affectent les recommandations futures, pas la session en cours. L’entretien standard est une simulation d’entraînement, pas un entretien officiel de l’USCIS."
+        },
+        "learningGoals": {
+          "aboutLabel": "À propos des objectifs d’apprentissage",
+          "title": "Objectifs d’apprentissage",
+          "purpose": "Domaines ciblés et objectif hebdomadaire de réponses pour la pratique et l’étude.",
+          "options": [
+            {
+              "label": "Domaines ciblés",
+              "meaning": "Choisissez jusqu’à trois domaines. Le ciblage restreint les questions choisies."
+            },
+            {
+              "label": "Objectif hebdomadaire de réponses notées",
+              "meaning": "Un objectif hebdomadaire facultatif. Il suit votre progression de la semaine."
+            }
+          ],
+          "whenToUse": "Définissez des domaines ciblés pour vous concentrer sur des thèmes précis.",
+          "goodToKnow": "Les modifications s’appliquent aux sessions futures. L’entretien standard ignore les domaines ciblés."
+        }
+      }
     }
   },
   "server": {

@@ -10,6 +10,7 @@ import { useConversation } from './hooks/useConversation';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
 import { PanelLayoutProvider } from './components/panels/PanelLayoutProvider';
 import type { PanelLayoutValue } from './components/panels/panelLayoutContext';
+import { closeAllHelpPopovers } from './components/help/helpPopoverRegistry';
 import { ApiClient } from './services/apiClient';
 import { ChatPersistenceService } from './services/chatPersistenceService';
 import { getSupabaseClient } from './supabaseClient';
@@ -1247,7 +1248,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         {/* LEFT PANEL */}
         <LeftPanel
           isCollapsed={!isOpen('left.open')}
-          onToggleCollapse={() => toggleLayout('left.open')}
+          onToggleCollapse={() => { closeAllHelpPopovers(); toggleLayout('left.open'); }}
           liveStats={manager.liveStats}
           conversationLength={manager.conversationHistory.length}
           userId={user?.id}
@@ -1311,7 +1312,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         {/* RIGHT PANEL */}
         <RightPanel
           isCollapsed={!isOpen('right.open')}
-          onToggleCollapse={() => toggleLayout('right.open')}
+          onToggleCollapse={() => { closeAllHelpPopovers(); toggleLayout('right.open'); }}
           simulationMode={simulationMode}
           onSimulationModeChange={handleSimulationModeChange}
           hasUnfinishedStandardInterview={manager.hasUnfinishedStandardInterview}
@@ -1422,7 +1423,7 @@ function AppContent() {
 
   if (sessionReplacementPending) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-labelledby="session-replaced-title">
+      <div className="fixed inset-0 z-critical flex items-center justify-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-labelledby="session-replaced-title">
         <div ref={sessionReplacedRef} tabIndex={-1} dir={isArabic ? 'rtl' : 'ltr'} className="w-full max-w-md rounded-2xl bg-star-white p-6 shadow-2xl outline-none dark:bg-gray-800">
           <h2 id="session-replaced-title" className="text-lg font-bold text-deep-navy dark:text-gray-100">
             {t('auth.sessionReplaced.title')}

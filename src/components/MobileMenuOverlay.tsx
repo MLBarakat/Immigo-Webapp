@@ -53,7 +53,7 @@ function MobileMenuContent({ onClose, onOpenAppSettings, onOpenAccountSettings, 
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 lg:hidden" role="presentation" onClick={onClose}>
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-modal lg:hidden" role="presentation" onClick={onClose}>
       <div ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" dir={isArabic ? 'rtl' : 'ltr'} className={`absolute inset-y-0 ${isArabic ? 'right-0' : 'left-0'} w-4/5 max-w-sm bg-immigo-gray-50 shadow-2xl flex flex-col outline-none`} onClick={e => e.stopPropagation()}>
         <header className="flex items-center justify-between p-4 border-b border-immigo-gray-200">
           <h2 id="mobile-menu-title" className="text-xl font-bold text-deep-navy font-display">{t('menu.title')}</h2>

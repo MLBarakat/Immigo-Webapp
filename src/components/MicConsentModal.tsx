@@ -26,7 +26,7 @@ export const MicConsentModal: React.FC<MicConsentModalProps> = ({ onAccept, onCa
   }, [onCancel]);
 
   return createPortal(
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 transition-opacity duration-300">
+    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-modal p-4 transition-opacity duration-300">
       <div ref={overlayRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="mic-consent-title" dir={isArabic ? 'rtl' : 'ltr'} className="bg-star-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col transform transition-all duration-300 scale-95 animate-scale-in outline-none">
         <header
           onPointerDown={handlePointerDown}

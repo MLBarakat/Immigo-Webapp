@@ -190,7 +190,7 @@ export function InviteFriendsModal({ isOpen, onClose }: InviteFriendsModalProps)
   ];
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-stretch justify-center bg-black/60 sm:items-center sm:p-4" role="presentation" onClick={handleClose}>
+    <div className="fixed inset-0 z-modal flex items-stretch justify-center bg-black/60 sm:items-center sm:p-4" role="presentation" onClick={handleClose}>
       <div
         ref={modalRef}
         tabIndex={-1}

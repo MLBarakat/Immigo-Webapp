@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated": "2026-11-30",
+  "updated": "2026-12-09",
   "policy": {
     "canonicalContract": "AGENTS.md",
     "constitution": "docs/CONSTITUTION.md",
@@ -873,7 +873,18 @@
         "src/components/__tests__/CenterPanel.test.tsx",
         "src/components/__tests__/ViewportAndInput.test.tsx",
         "src/__tests__/App.cardCharacterization.test.tsx",
-        "tests/e2e/workspace-cards.spec.ts"
+        "tests/e2e/workspace-cards.spec.ts",
+        "src/__tests__/zIndexScale.test.ts",
+        "src/hooks/__tests__/useWorkspaceLayout.test.tsx",
+        "src/services/__tests__/userSettingsService.layout.test.ts",
+        "src/components/panels/__tests__/PanelSection.test.tsx",
+        "src/components/help/__tests__/HelpPopoverBehavior.test.tsx",
+        "src/components/help/__tests__/helpPositioning.test.ts",
+        "src/components/help/__tests__/helpPopoverModalObserver.test.ts",
+        "src/components/help/__tests__/HelpPopoverMobile.test.tsx",
+        "src/components/help/__tests__/helpContentParity.test.ts",
+        "src/components/cards/__tests__/CardLayering.test.tsx",
+        "tests/e2e/workspace-layout.spec.ts"
       ],
       "invariants": [
         "Cards use the shared banner or sheet slot and do not add chat messages, request microphone access, or initiate recommendation-plan generation.",
@@ -892,7 +903,12 @@
         "Visible copy is localized, keyboard-accessible, and directionally correct for RTL locales.",
         "The report sheet uses the card layer (z-40), above the status island (z-30); modal dialogs remain above cards.",
         "Desktop cards are centered within a 768px maximum width. On mobile, an empty-history banner fills the available chat area, a banner above messages stays compact, and the report sheet fills the space above the composer with its own scroll container.",
-        "The Daily Brief shows Where you stand (strong/seen/pool plus due reviews), This week (graded vs target), Focus today (up to two weakest categories with evidence), and a Yesterday's report quick link only when a prior report exists. Coverage is labeled seen, never mastery; no today-only stats are shown at first open."
+        "The Daily Brief shows Where you stand (strong/seen/pool plus due reviews), This week (graded vs target), Focus today (up to two weakest categories with evidence), and a Yesterday's report quick link only when a prior report exists. Coverage is labeled seen, never mastery; no today-only stats are shown at first open.",
+        "Layering (R3, verified by src/__tests__/zIndexScale.test.ts): one z-index scale panelHeader 10 < island 30 < card 40 < popover 55 < modal 60 < toast 70 < critical 80. Raw z-index utilities outside a named allowlist fail the scan test.",
+        "Panel layout persists per device class (desktop at 768px and wider, mobile below) with positive keys left.open and right.open. Defaults depend on device class and height bucket and are merged at read time, never stored (src/utils/__tests__/layout.test.ts; src/hooks/__tests__/useWorkspaceLayout.test.tsx; src/services/__tests__/userSettingsService.layout.test.ts).",
+        "Browser-verified (tests/e2e/workspace-layout.spec.ts): first visit at 1280x800, 1280x700, 1024x600 keeps the top-level headers inside the viewport; a collapsed section stays collapsed after reload; a help popover near the bottom of the panel stays inside the viewport; mobile 390x844 Library tab shows the Performance header open. Not verified: modal leg of E-1.3, daily-brief layering (E-1.4), ar-SA run, dark mode, second-context sync.",
+        "Contextual help popovers render in a portal, flip and shift within the visible viewport, and close on Escape, outside click, modal open, and panel or section collapse. Outside click and the close button do not steal focus from the element the user chose (src/components/help/__tests__/*).",
+        "Help content is structured (purpose, options, when to use it, good to know) for Performance and Exports, USCIS Knowledge Bank, Recommended next step, Learning Modes, Learning profile, and Learning Goals. Locale parity and Arabic script are checked by src/components/help/__tests__/helpContentParity.test.ts. ar-SA copy is pending native review."
       ]
     }
   ]

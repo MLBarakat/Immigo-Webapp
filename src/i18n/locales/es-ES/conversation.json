@@ -440,6 +440,104 @@
       "reportAvailable": "Informe de entrevista disponible en ImmiGO.",
       "dateRange": "Rango de fechas",
       "partialHistory": "Nota: Solo se incluye la porción más reciente de la conversación."
+    },
+    "help": {
+      "optionsLabel": "Opciones",
+      "whenToUseLabel": "Cuándo usarlo",
+      "goodToKnowLabel": "Conviene saber",
+      "closeLabel": "Cerrar",
+      "content": {
+        "performance": {
+          "aboutLabel": "Acerca de Rendimiento y exportaciones",
+          "title": "Rendimiento y exportaciones",
+          "purpose": "Tus análisis de la sesión, tu progreso en el banco de preguntas y tus informes diarios en un solo lugar.",
+          "options": [
+            {
+              "label": "Análisis de la sesión",
+              "meaning": "Precisión y exhaustividad de la sesión actual."
+            },
+            {
+              "label": "Progreso del banco de preguntas",
+              "meaning": "Cuántas preguntas has visto, aprendido y aún debes repasar."
+            },
+            {
+              "label": "Informes diarios de progreso",
+              "meaning": "Un informe por día. Abre o imprime cualquiera."
+            }
+          ],
+          "whenToUse": "Revisa cómo vas antes de elegir qué practicar después.",
+          "goodToKnow": "Un valor que aún no se ha medido se muestra como no medido. Nunca se muestra como 0 %."
+        },
+        "knowledgeBank": {
+          "aboutLabel": "Acerca del Banco de conocimientos de USCIS",
+          "title": "Banco de conocimientos de USCIS",
+          "purpose": "Materiales de estudio oficiales y videos de USCIS para el examen de civismo.",
+          "options": [
+            {
+              "label": "Banco de estudio de USCIS",
+              "meaning": "Materiales de estudio, se abren en una pestaña nueva."
+            },
+            {
+              "label": "Videos oficiales de USCIS",
+              "meaning": "Videos de USCIS, se abren en una pestaña nueva."
+            }
+          ],
+          "whenToUse": "Abre la fuente oficial cuando una respuesta no te quede clara.",
+          "goodToKnow": "Estos enlaces abren páginas de USCIS. ImmiGO no cambia su contenido."
+        },
+        "recommendedNextStep": {
+          "aboutLabel": "Acerca del siguiente paso recomendado",
+          "title": "Siguiente paso recomendado",
+          "purpose": "La siguiente actividad que sugiere tu plan de aprendizaje.",
+          "whenToUse": "Úsalo cuando no sepas por dónde empezar.",
+          "goodToKnow": "Las sugerencias usan tus respuestas hasta ahora. Cuando hay pocos datos, el panel dice «Basado en datos limitados»."
+        },
+        "learningModes": {
+          "aboutLabel": "Acerca de los modos de aprendizaje",
+          "title": "Modos de aprendizaje",
+          "purpose": "Controla cómo practicas.",
+          "options": [
+            {
+              "label": "Entrevista estándar",
+              "meaning": "Simulación cronometrada y calificada de la entrevista real."
+            },
+            {
+              "label": "Modo práctica",
+              "meaning": "Ejercicios con retroalimentación, reintentos y pistas."
+            },
+            {
+              "label": "Modo estudio",
+              "meaning": "Explica cada pregunta y recorre el banco en orden."
+            }
+          ],
+          "whenToUse": "Elige el modo que quieras usar a continuación.",
+          "goodToKnow": "Tu elección se aplica a las sesiones futuras. Cambiar en medio de una entrevista la pausa. La entrevista estándar es una simulación de práctica, no una entrevista oficial de USCIS."
+        },
+        "learningProfile": {
+          "aboutLabel": "Acerca de tu perfil de aprendizaje",
+          "title": "Perfil de aprendizaje",
+          "purpose": "Tus respuestas sobre objetivo, plazos, civismo e inglés dan forma a las recomendaciones del plan.",
+          "whenToUse": "Actualiza una respuesta cuando cambie tu situación.",
+          "goodToKnow": "Los cambios se guardan automáticamente y afectan a las recomendaciones futuras, no a la sesión actual. La entrevista estándar es una simulación de práctica, no una entrevista oficial de USCIS."
+        },
+        "learningGoals": {
+          "aboutLabel": "Acerca de los objetivos de aprendizaje",
+          "title": "Objetivos de aprendizaje",
+          "purpose": "Áreas de enfoque y una meta semanal de respuestas para Práctica y Estudio.",
+          "options": [
+            {
+              "label": "Áreas de enfoque",
+              "meaning": "Elige hasta tres. El enfoque reduce las preguntas que se eligen."
+            },
+            {
+              "label": "Meta semanal de respuestas calificadas",
+              "meaning": "Una meta semanal opcional. Sigue tu progreso semanal."
+            }
+          ],
+          "whenToUse": "Define áreas de enfoque cuando quieras concentrarte en temas concretos.",
+          "goodToKnow": "Los cambios se aplican a las sesiones futuras. La entrevista estándar ignora las áreas de enfoque."
+        }
+      }
     }
   },
   "server": {
