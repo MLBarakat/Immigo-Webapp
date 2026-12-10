@@ -1,15 +1,29 @@
+// PR-3 (F-08): Daily Report viewer with chart sections.
+//
+// Desktop: max-w-3xl modal. Mobile: full-screen sheet.
+// When report_facts is valid, renders chart sections in the approved order.
+// When facts are null/invalid, renders markdown only (old reports unchanged).
 import { useCallback, useEffect } from 'react';
 import { Download, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { analytics } from '../../analytics';
 import { ReportMarkdown } from './ReportMarkdown';
+import { ReportFactsView } from './ReportFactsView';
+import { parseReportFacts } from '../../types/reportFacts';
 import type { ProgressReport } from '../../services/liveProgressService';
+
+const DESIGN_VERSION = 1;
 
 interface ProgressReportViewerProps {
   report: ProgressReport;
   onClose: () => void;
   onPrint: (report: ProgressReport) => void;
   isMobile: boolean;
+  /** When true, the "Start practice" CTA is shown for today's report. */
+  isToday?: boolean;
+  /** Starts practice mode for today's report. */
+  onStartPractice?: () => void;
 }
 
 export function ProgressReportViewer({
@@ -17,9 +31,14 @@ export function ProgressReportViewer({
   onClose,
   onPrint,
   isMobile,
+  isToday = false,
+  onStartPractice,
 }: ProgressReportViewerProps): JSX.Element {
   const { t, i18n } = useTranslation('conversation');
   const containerRef = useFocusTrap(true);
+  // A malformed block is treated exactly like a report without facts: the
+  // stored markdown renders, and no chart invents a number.
+  const facts = parseReportFacts(report.report_facts ?? null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -29,8 +48,35 @@ export function ProgressReportViewer({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  // Analytics: report_opened with has_facts, design_version, account_date only.
+  useEffect(() => {
+    analytics.track('report_opened', {
+      has_facts: Boolean(facts),
+      design_version: DESIGN_VERSION,
+      account_date: report.date,
+    });
+  }, [report.date, facts]);
+
   const formattedDate = new Date(`${report.date}T00:00:00`).toLocaleDateString(i18n.language);
-  const handlePrint = useCallback(() => onPrint(report), [onPrint, report]);
+  const handlePrint = useCallback(() => {
+    analytics.track('report_printed', {
+      has_facts: Boolean(facts),
+      design_version: DESIGN_VERSION,
+      account_date: report.date,
+    });
+    onPrint(report);
+  }, [facts, onPrint, report]);
+
+  const handleTableToggle = useCallback(
+    (blockId: string) => {
+      analytics.track('report_table_toggled', {
+        block_id: blockId,
+        design_version: DESIGN_VERSION,
+        account_date: report.date,
+      });
+    },
+    [report.date]
+  );
 
   return (
     <div
@@ -46,7 +92,7 @@ export function ProgressReportViewer({
           flex flex-col rounded-xl bg-star-white shadow-xl outline-none ${
             isMobile
               ? 'fixed inset-0 h-full w-full max-h-full'
-              : 'mx-auto my-4 max-w-2xl w-full'
+              : 'mx-auto my-4 max-w-3xl w-full'
           }
         `}
         onClick={(event) => event.stopPropagation()}
@@ -82,7 +128,17 @@ export function ProgressReportViewer({
           </div>
         </header>
         <div className="flex-1 overflow-y-auto p-5 text-immigo-gray-700 dark:text-gray-300">
-          <ReportMarkdown markdown={report.report_markdown} />
+          {facts ? (
+            <ReportFactsView
+              report={report}
+              facts={facts}
+              isToday={isToday}
+              onStartPractice={onStartPractice}
+              onTableToggle={handleTableToggle}
+            />
+          ) : (
+            <ReportMarkdown markdown={report.report_markdown} />
+          )}
         </div>
       </section>
     </div>

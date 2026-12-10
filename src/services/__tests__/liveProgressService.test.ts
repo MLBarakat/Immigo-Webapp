@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { getSupabaseClient } from '../../supabaseClient';
-import { computeLiveStats, fetchSessionEvaluation, fetchWeeklyProgressStats, getAccountWeekRange, getUtcDayBounds } from '../liveProgressService';
+import { computeLiveStats, fetchProgressReports, fetchSessionEvaluation, fetchWeeklyProgressStats, getAccountWeekRange, getUtcDayBounds } from '../liveProgressService';
+import { activeFacts } from '../../../tests/fixtures/reportFacts';
 
 vi.mock('../../supabaseClient', () => ({ getSupabaseClient: vi.fn() }));
 
@@ -165,6 +166,51 @@ describe('fetchSessionEvaluation', () => {
     expect(english.calls).toContainEqual(['eq', 'user_id', 'user-1']);
     expect(english.calls).toContainEqual(['in', 'exam_id', ['exam-1']]);
     expect(evaluation.english.reading.uncertain).toBe(1);
+  });
+});
+
+describe('fetchProgressReports', () => {
+  it('selects report_facts and validates them, keeping old rows markdown-only', async () => {
+    const query = makeQuery({
+      data: [
+        {
+          id: 'r-new',
+          date: '2026-12-08',
+          report_markdown: '## New',
+          report_facts: activeFacts,
+          updated_at: '2026-12-08T10:00:00Z',
+        },
+        {
+          id: 'r-old',
+          date: '2026-12-07',
+          report_markdown: '## Old',
+          report_facts: null,
+          updated_at: '2026-12-07T10:00:00Z',
+        },
+        {
+          id: 'r-bad',
+          date: '2026-12-06',
+          report_markdown: '## Bad',
+          report_facts: { v: 1 },
+          updated_at: '2026-12-06T10:00:00Z',
+        },
+      ],
+      error: null,
+    });
+    vi.mocked(getSupabaseClient).mockReturnValue({
+      from: vi.fn(() => query.query),
+    } as never);
+
+    const page = await fetchProgressReports('user-1');
+
+    expect(query.calls).toContainEqual([
+      'select',
+      'id, date, report_markdown, report_facts, updated_at',
+    ]);
+    expect(query.calls).toContainEqual(['eq', 'user_id', 'user-1']);
+    expect(page.reports[0].report_facts).toEqual(activeFacts);
+    expect(page.reports[1].report_facts).toBeNull();
+    expect(page.reports[2].report_facts).toBeNull();
   });
 });
 

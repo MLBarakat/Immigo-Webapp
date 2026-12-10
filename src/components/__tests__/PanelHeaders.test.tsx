@@ -14,6 +14,7 @@ const RightPanel = (props: ComponentProps<typeof RightPanelBase>) => (
   <PanelLayoutTestProvider><RightPanelBase {...props} /></PanelLayoutTestProvider>
 );
 import { fetchWeeklyProgressStats } from '../../services/liveProgressService';
+import { activePlan } from '../../../tests/fixtures/reportFacts';
 
 vi.mock('../../services/liveProgressService', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/liveProgressService')>();
@@ -289,9 +290,42 @@ describe('workspace panel headers', () => {
   });
 
   it('does not fetch weekly progress for the left panel', () => {
+    vi.mocked(fetchWeeklyProgressStats).mockClear();
     render(<LeftPanel {...leftPanelProps} userId="user-1" accountTimezone="America/Chicago" />);
 
     expect(fetchWeeklyProgressStats).not.toHaveBeenCalled();
+  });
+
+  it('shows Progress between Today\'s Analysis and coverage only when reporting exists', async () => {
+    vi.mocked(fetchWeeklyProgressStats).mockClear();
+    const { rerender } = render(
+      <LeftPanel
+        {...leftPanelProps}
+        userId="user-1"
+        recommendationPanel={activePlan}
+        weeklyGradedAnswerTarget={60}
+      />,
+    );
+
+    const progress = screen.getByRole('button', { name: 'Progress' });
+    const analytics = screen.getByRole('button', { name: "Today's Analysis" });
+    const coverage = screen.getByRole('button', { name: 'Question Bank Coverage' });
+    expect(analytics.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(progress.compareDocumentPosition(coverage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('progress-panel')).toBeDefined();
+
+    await waitFor(() => expect(fetchWeeklyProgressStats).toHaveBeenCalled());
+    expect(fetchWeeklyProgressStats).toHaveBeenCalledWith('user-1', 'UTC', undefined, '2020');
+
+    rerender(
+      <LeftPanel
+        {...leftPanelProps}
+        userId="user-1"
+        recommendationPanel={null}
+        weeklyGradedAnswerTarget={60}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Progress' })).toBeNull();
   });
 
   it('keeps focus confirmation open and reports when the saved focus cannot be applied', async () => {

@@ -14,6 +14,7 @@ import { getSupabaseClient } from '../supabaseClient';
 import { logger } from '../logger';
 import { ChatPersistenceService } from './chatPersistenceService';
 import { computeSessionEvaluation, type EnglishAttemptRow, type SessionEvaluation, type SessionGradedRow, type TestVersion } from './sessionEvaluationService';
+import { parseReportFacts, type ReportFactsV1 } from '../types/reportFacts';
 
 export interface LiveSessionStats {
   answered: number;
@@ -28,6 +29,8 @@ export interface ProgressReport {
   id: string;
   date: string;
   report_markdown: string;
+  /** Reports written before the facts migration carry no block. */
+  report_facts?: ReportFactsV1 | null;
   updated_at?: string;
 }
 
@@ -256,7 +259,7 @@ export async function fetchProgressReports(
   const supabase = getSupabaseClient();
   let query = supabase
     .from('daily_progress_reports')
-    .select('id, date, report_markdown, updated_at')
+    .select('id, date, report_markdown, report_facts, updated_at')
     .eq('user_id', userId)
     .order('date', { ascending: false })
     .order('updated_at', { ascending: false })
@@ -278,6 +281,7 @@ export async function fetchProgressReports(
     id: row.id,
     date: row.date,
     report_markdown: row.report_markdown,
+    report_facts: parseReportFacts(row.report_facts ?? null),
     updated_at: row.updated_at,
   }));
   const nextCursor =

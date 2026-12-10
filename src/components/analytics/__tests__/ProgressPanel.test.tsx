@@ -1,0 +1,260 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { analytics } from '../../../analytics';
+import { ProgressPanel } from '../ProgressPanel';
+import {
+  activeFacts,
+  activePlan,
+  activeWeeklyStats,
+  earlyFacts,
+  earlyPlan,
+  earlyWeeklyStats,
+  newFacts,
+  newPlan,
+  newWeeklyStats,
+} from '../../../../tests/fixtures/reportFacts';
+import type { ReportFactsV1 } from '../../../types/reportFacts';
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const todayReport = {
+  id: 'report-today',
+  date: '2026-12-08',
+  report_markdown: '## Recorded Civics Results',
+  report_facts: activeFacts,
+};
+
+function renderPanel(overrides: Partial<Parameters<typeof ProgressPanel>[0]> = {}) {
+  return render(
+    <ProgressPanel
+      plan={activePlan}
+      facts={activeFacts}
+      weeklyStats={activeWeeklyStats}
+      weeklyTarget={60}
+      accountDate="2026-12-08"
+      accountTimezone="UTC"
+      todayReport={todayReport}
+      onOpenReport={vi.fn()}
+      onStartSimulation={vi.fn()}
+      onReviewNow={vi.fn()}
+      onOpenCoverage={vi.fn()}
+      {...overrides}
+    />,
+  );
+}
+
+describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5)', () => {
+  it('renders every block for an active learner in mockup order', () => {
+    const { container } = renderPanel();
+    const panel = screen.getByTestId('progress-panel');
+    const text = panel.textContent ?? '';
+
+    // Summary tiles.
+    expect(within(panel).getByText('4/5')).toBeDefined();
+    expect(within(panel).getByText('simulations passed')).toBeDefined();
+    expect(within(panel).getByText('34')).toBeDefined();
+    expect(within(panel).getByText('+8')).toBeDefined();
+    expect(within(panel).getByText('questions Strong')).toBeDefined();
+    expect(within(panel).getAllByText('due today').length).toBeGreaterThan(0);
+
+    // Interview simulations.
+    expect(text).toContain('You passed 4 of your last 5');
+    expect(text).toContain('Last: 9 of 10 correct · pass mark 6');
+    expect(text).toContain('Most missed in simulations');
+    expect(text).toContain('Geography · 4 of 9');
+    expect(within(panel).getByTestId('score-bars')).toBeDefined();
+
+    // Reviews.
+    expect(text).toContain('Review now');
+    expect(text).toContain('3 need review again — you knew them, then missed them');
+    expect(text).toContain('Scheduled check-ins for the next 7 days.');
+
+    // Weekly goal.
+    expect(text).toContain('18 to go this week');
+    expect(text).toContain('4 days left · questions answered');
+    expect(within(panel).getByTestId('week-goal-bars')).toBeDefined();
+
+    // Bank journey.
+    expect(text).toContain('+8 Strong since last week');
+    expect(text).toContain('61 of 128 questions started · 2 to review again');
+    expect(within(panel).getByTestId('stacked-weeks')).toBeDefined();
+
+    // First try.
+    expect(text).toContain('21 of 34');
+    expect(text).toContain('62% · last 30 days');
+    expect(text).not.toContain('Early estimate');
+    expect(within(panel).getByTestId('trend-line')).toBeDefined();
+
+    // Activity.
+    expect(text).toContain('Active on 11 of the last 14 days');
+    expect(text).toContain('Breaks are normal — short, regular sessions help most.');
+
+    // Footer and block order.
+    expect(text).toContain("Open today's full report →");
+    const blocks = Array.from(container.querySelectorAll('[data-progress-block]')).map(
+      (element) => element.getAttribute('data-progress-block'),
+    );
+    expect(blocks).toEqual(['simulations', 'reviews', 'goal', 'journey', 'firstTry', 'activity']);
+  });
+
+  it('renders the new-learner empty states without zero percentages', () => {
+    const { container } = renderPanel({
+      plan: newPlan,
+      facts: newFacts,
+      weeklyStats: newWeeklyStats,
+      weeklyTarget: 40,
+      todayReport: null,
+    });
+    const text = container.textContent ?? '';
+
+    expect(text).toContain('—');
+    expect(text).toContain('No simulation yet');
+    expect(text).toContain('Start Interview Simulation');
+    expect(text).toContain('No reviews scheduled yet');
+    expect(text).not.toContain('Review now');
+    expect(text).toContain('40 to go this week');
+    expect(text).toContain('6 days left · questions answered');
+    expect(text).toContain('Your journey starts with the first answer');
+    expect(text).toContain('Not measured yet');
+    expect(text).toContain('0 of 10 answers');
+    expect(text).toContain('Starting today');
+    expect(text).toContain('Your first report appears after your first session');
+    expect(text).not.toMatch(/\b0%/);
+  });
+
+  it('renders the week-1 state with an early estimate and a single simulation', () => {
+    const { container } = renderPanel({
+      plan: earlyPlan,
+      facts: earlyFacts,
+      weeklyStats: earlyWeeklyStats,
+      weeklyTarget: 40,
+      todayReport: null,
+    });
+    const text = container.textContent ?? '';
+
+    expect(text).toContain('First simulation done');
+    expect(text).toContain('Last: 5 of 10 correct · pass mark 6');
+    expect(text).toContain('“Most missed” appears after 2 simulations.');
+    expect(text).not.toContain('need review again');
+    expect(text).toContain('22 to go this week');
+    expect(text).toContain('4 days left · questions answered');
+    expect(text).toContain('+5 Strong since last week');
+    expect(text).toContain('22 of 128 questions started');
+    expect(text).toContain('8 of 14');
+    expect(text).toContain('57% · last 30 days');
+    expect(text).toContain('Early estimate');
+    expect(text).not.toContain('At 30 answers');
+    expect(text).toContain('Active on 4 of the last 14 days');
+    expect(screen.queryByTestId('trend-line')).toBeNull();
+  });
+
+  it('shows the limited-data line when the plan is degraded', () => {
+    renderPanel({ plan: { ...activePlan, degraded: true } });
+    expect(screen.getByTestId('progress-degraded').textContent).toBe('Based on limited data.');
+  });
+
+  it('returns nothing when there is no reporting block', () => {
+    const { container } = renderPanel({ plan: null });
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('scrolls to and focuses the matching block when a tile is clicked', () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    renderPanel();
+    fireEvent.click(screen.getByTestId('progress-tile-simulations'));
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(document.activeElement?.getAttribute('data-progress-block')).toBe('simulations');
+
+    fireEvent.click(screen.getByTestId('progress-tile-journey'));
+    expect(document.activeElement?.getAttribute('data-progress-block')).toBe('journey');
+  });
+
+  it('applies the first-try thresholds at 9, 10, 29 and 30 eligible answers', () => {
+    const cases = [
+      { eligible: 9, clean: 5, measured: false, early: false },
+      { eligible: 10, clean: 6, measured: true, early: true },
+      { eligible: 29, clean: 18, measured: true, early: true },
+      { eligible: 30, clean: 19, measured: true, early: false },
+    ];
+
+    for (const entry of cases) {
+      const facts: ReportFactsV1 = {
+        ...activeFacts,
+        firstTry30d: {
+          eligible: entry.eligible,
+          clean: entry.clean,
+          weekly: [{ weekStart: '2026-12-08', eligible: entry.eligible, clean: entry.clean }],
+        },
+      };
+      const plan = {
+        ...activePlan,
+        reporting: {
+          ...activePlan.reporting!,
+          firstTry30d: facts.firstTry30d!,
+        },
+      };
+      const { unmount } = renderPanel({ facts, plan });
+      const panel = screen.getByTestId('progress-panel');
+      const text = panel.textContent ?? '';
+
+      if (entry.measured) {
+        expect(text).toContain(`${entry.clean} of ${entry.eligible}`);
+      } else {
+        expect(text).toContain('Not measured yet');
+        expect(text).toContain('9 of 10 answers');
+      }
+      expect(text.includes('Early estimate')).toBe(entry.early);
+      unmount();
+    }
+  });
+
+  it('never shows most-missed chips for a single simulation and always labels pass/fail', () => {
+    renderPanel({
+      plan: earlyPlan,
+      facts: earlyFacts,
+      weeklyStats: earlyWeeklyStats,
+      weeklyTarget: 40,
+    });
+
+    const sims = screen.getByTestId('score-bars');
+    expect(sims.querySelectorAll('[data-score-bar]')).toHaveLength(1);
+    expect(sims.textContent).toContain('Not passed');
+    expect(screen.getByTestId('progress-panel').textContent).not.toContain('Most missed in simulations');
+  });
+
+  it('contains no streak text and uses the exact activity copy', () => {
+    for (const props of [
+      { plan: activePlan, facts: activeFacts, weeklyStats: activeWeeklyStats, weeklyTarget: 60 },
+      { plan: earlyPlan, facts: earlyFacts, weeklyStats: earlyWeeklyStats, weeklyTarget: 40 },
+      { plan: newPlan, facts: newFacts, weeklyStats: newWeeklyStats, weeklyTarget: 40 },
+    ]) {
+      const { unmount } = renderPanel(props);
+      const text = screen.getByTestId('progress-panel').textContent ?? '';
+      expect(text).not.toMatch(/streak/i);
+      expect(text).toContain('Breaks are normal — short, regular sessions help most.');
+      unmount();
+    }
+  });
+
+  it('tracks progress_viewed and progress_block_opened with only allowed fields', () => {
+    const track = vi.spyOn(analytics, 'track');
+    renderPanel();
+
+    expect(track).toHaveBeenCalledWith('progress_viewed', {
+      design_version: 1,
+      account_date: '2026-12-08',
+    });
+
+    fireEvent.click(screen.getByTestId('progress-tile-reviews'));
+    expect(track).toHaveBeenCalledWith('progress_block_opened', {
+      block_id: 'reviews',
+      design_version: 1,
+      account_date: '2026-12-08',
+    });
+  });
+});

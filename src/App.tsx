@@ -384,6 +384,17 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     }
   };
 
+  // PR-3: the Progress block's two actions reuse the existing start paths.
+  const startProgressSimulation = () => {
+    void startStandardInterview('new');
+  };
+
+  const startProgressReview = () => {
+    const action = manager.recommendationPanel?.primaryAction;
+    if (!action) return;
+    void handleAcceptRecommendedAction(action);
+  };
+
   const continueWithGoal = async (_goal: string, mode: SimulationMode): Promise<boolean> => {
     // The saved goal pre-fills the focus card; the mode transition now owns
     // the onboarding and starts the first question only after Continue.
@@ -1092,6 +1103,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               onApplySavedFocus={applySavedLearningFocus}
               isGeneratingProgressReport={manager.isGeneratingProgressReport}
               recommendationPanel={manager.recommendationPanel}
+              onStartSimulation={startProgressSimulation}
+              onReviewNow={startProgressReview}
             />
           )}
           {mobileWorkspace === 'interview' && (
@@ -1312,6 +1325,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onApplySavedFocus={applySavedLearningFocus}
           isGeneratingProgressReport={manager.isGeneratingProgressReport}
           recommendationPanel={manager.recommendationPanel}
+          onStartSimulation={startProgressSimulation}
+          onReviewNow={startProgressReview}
         />
 
         {/* CENTER PANEL */}

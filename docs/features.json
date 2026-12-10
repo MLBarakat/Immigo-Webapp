@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "policy": {
     "canonicalContract": "AGENTS.md",
     "constitution": "docs/CONSTITUTION.md",
@@ -431,7 +431,12 @@
         "amplify/functions/aggregateSession/reportCopy.ts",
         "amplify/functions/shared/reporting/types.ts",
         "amplify/functions/shared/reporting/compute.ts",
-        "src/types/reportFacts.ts"
+        "src/types/reportFacts.ts",
+        "src/components/reports/ProgressReportViewer.tsx",
+        "src/components/reports/ReportFactsView.tsx",
+        "src/components/reports/reportFactsSections.tsx",
+        "src/components/reports/reportNarrative.ts",
+        "src/components/charts/ProgressCharts.tsx"
       ],
       "tests": [
         "src/components/__tests__/ApplicationSettingsModal.test.tsx",
@@ -448,7 +453,10 @@
         "tests/e2e/settings-persistence.spec.ts",
         "amplify/functions/aggregateSession/__tests__/reportCopy.test.ts",
         "src/types/__tests__/reportFacts.test.ts",
-        "tests/integration/migrations.test.ts"
+        "tests/integration/migrations.test.ts",
+        "src/components/reports/__tests__/ProgressReportViewer.test.tsx",
+        "src/components/reports/__tests__/printReport.test.ts",
+        "src/components/reports/__tests__/ReportArchive.test.tsx"
       ],
       "invariants": [
         "Settings persist per user and survive reloads.",
@@ -469,7 +477,8 @@
         "The exact string All focus areas is stored in learning_goal as the All sentinel. Existing free-text goals are preserved as Other and are never discarded.",
         "Standard Interview hides the entire Learning Goals section, including the weekly target; focus settings apply only to Practice and Study.",
         "The English reading and writing preference defaults on when nothing has ever been saved; an existing saved value, including off, is always respected once loaded, so the client never flashes false first.",
-        "When RECOMMENDATION_ENGINE_MODE=on, a practice_english recommendation enables English through the existing account setting and save path, and location, test-version, weekly-target and interview-date recommendations open only the existing settings UI. No new profile flow or setting is introduced."
+        "When RECOMMENDATION_ENGINE_MODE=on, a practice_english recommendation enables English through the existing account setting and save path, and location, test-version, weekly-target and interview-date recommendations open only the existing settings UI. No new profile flow or setting is introduced.",
+        "The daily report viewer renders stored report facts as hand-built SVG charts in the approved order (glance, today's answers, last 14 days, weekly goal, bank journey, focus areas, simulations, reviews, first try, English, then the server narrative), with a table view on every chart; null or malformed facts fall back to the stored markdown only, and older reports open unchanged (src/components/reports/__tests__/ProgressReportViewer.test.tsx). Printed reports embed the same static SVG charts and tables, localized from the same locale strings, while keeping lang and dir (src/components/reports/__tests__/printReport.test.ts)."
       ]
     },
     {
@@ -755,7 +764,9 @@
         "src/components/onboarding/OnboardingShell.tsx",
         "src/components/WelcomeModal.tsx",
         "src/components/english/EnglishStageActions.tsx",
-        "amplify/functions/shared/recommendation/reporting.ts"
+        "amplify/functions/shared/recommendation/reporting.ts",
+        "src/components/analytics/ProgressPanel.tsx",
+        "src/components/reports/reportFactsSections.tsx"
       ],
       "tests": [
         "src/hooks/__tests__/useConversation.test.tsx",
@@ -794,7 +805,11 @@
         "src/types/__tests__/settings.test.ts",
         "src/components/english/__tests__/EnglishStageActions.test.tsx",
         "src/utils/__tests__/statusLadder.test.ts",
-        "src/components/charts/__tests__/SegmentBar.test.tsx"
+        "src/components/charts/__tests__/SegmentBar.test.tsx",
+        "src/components/analytics/__tests__/ProgressPanel.test.tsx",
+        "src/components/charts/__tests__/ProgressCharts.test.tsx",
+        "src/components/charts/__tests__/ProgressCharts.interaction.test.tsx",
+        "src/components/__tests__/PanelHeaders.test.tsx"
       ],
       "invariants": [
         "One engine module is the only producer of recommendations; no legacy recommendation logic remains in the transcript Lambda, the client or the database (the question_mastery view is dropped by migration M5).",
@@ -817,7 +832,8 @@
         "The Daily Brief consumes the existing daily_first_open response; it does not request a plan. Its shown, accepted, and dismissed events use welcome_banner and the real persisted snapshot id. A cached per-user/per-account-day record preserves the first snapshot and actions across reloads; no event is sent without a snapshot id.",
         "The Practice/Study focus card pre-selects the validated server focus as a local suggestion with a 'Suggested for you' label; the learner still confirms and the suggestion is never persisted before confirmation. When the engine is off the saved-goal prefill applies.",
         "The daily report prompt is daily-report-qualitative-v2: Bedrock writes only Overall Session Summary and What Went Well, any model-authored What to Practice Next text is stripped, and the server appends a deterministic section with the suggested mode, focus names, due-item count and English practice when relevant. The Lambda persists a session_end snapshot; when the engine is off none of this is rendered or persisted, and no readiness label, probability, band or projection ever appears.",
-        "Recommended next step renders the server title, mode and focus areas with reasons collapsed; Start is guarded and reports stale/save failure/start failure without claiming a start (src/components/__tests__/RightPanel.test.tsx). Learner profile rows save one field and collapse."
+        "Recommended next step renders the server title, mode and focus areas with reasons collapsed; Start is guarded and reports stale/save failure/start failure without claiming a start (src/components/__tests__/RightPanel.test.tsx). Learner profile rows save one field and collapse.",
+        "The Progress subsection appears between Today's Analysis and Question Bank Coverage only when the server plan carries a reporting block, and it renders only server facts: engine off hides it, degraded shows the limited-data line, and the first-try block stays 'Not measured yet' below 10 eligible answers (src/components/analytics/__tests__/ProgressPanel.test.tsx, src/components/__tests__/PanelHeaders.test.tsx). Its charts are hand-built SVG with a keyboard-accessible tooltip and a table view, and no readiness, composite score or streak appears anywhere (src/components/charts/__tests__/ProgressCharts.interaction.test.tsx)."
       ]
     },
     {

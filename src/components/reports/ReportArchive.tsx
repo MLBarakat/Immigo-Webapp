@@ -71,6 +71,11 @@ export function ReportArchive({
                   { hour: 'numeric', minute: '2-digit' },
                 )}
               </span>
+              {report.report_facts && (
+                <span className="block text-[10px] text-immigo-gray-500 truncate">
+                  {report.report_facts.today.answered} answered · {report.report_facts.today.correct} correct
+                </span>
+              )}
             </button>
             <button
               type="button"

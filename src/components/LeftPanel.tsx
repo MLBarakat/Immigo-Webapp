@@ -13,7 +13,11 @@ import { PanelSection, PanelStack, PanelSubsection, usePanelLayout } from './pan
 import { usePanelHelp } from './help/useHelpContent';
 import { printReport } from './reports/printReport';
 import { LiveSessionStats, SimulationMode } from '../context/conversationContextTypes';
-import { fetchProgressReports, type ProgressReport } from '../services/liveProgressService';
+import {
+  fetchProgressReports,
+  fetchWeeklyProgressStats,
+  type ProgressReport,
+} from '../services/liveProgressService';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useDirection } from '../hooks/useDirection';
 import { logger } from '../logger';
@@ -24,6 +28,7 @@ import { CategoryMastery, type CategoryMasteryLabels } from './analytics/Categor
 import { useSessionEvaluation } from '../hooks/useSessionEvaluation';
 import { ReportArchive } from './reports/ReportArchive';
 import { ProgressReportViewer } from './reports/ProgressReportViewer';
+import { ProgressPanel } from './analytics/ProgressPanel';
 
 interface LeftPanelProps {
   isCollapsed: boolean;
@@ -42,6 +47,9 @@ interface LeftPanelProps {
   onApplySavedFocus?: (goal: string) => Promise<boolean>;
   isGeneratingProgressReport?: boolean;
   isMobile?: boolean;
+  /** Progress block actions; they reuse the existing recommendation/start paths. */
+  onStartSimulation?: () => void;
+  onReviewNow?: () => void;
 }
 
 const STUDY_MATERIALS = [
@@ -75,6 +83,9 @@ export function LeftPanel({
   isMobile = false,
   recommendationPanel = null,
   accountTimezone = 'UTC',
+  weeklyGradedAnswerTarget = null,
+  onStartSimulation,
+  onReviewNow,
 }: LeftPanelProps) {
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
@@ -87,6 +98,7 @@ export function LeftPanel({
   const [reportsLoading, setReportsLoading] = useState(Boolean(userId));
   const [reportsNextCursor, setReportsNextCursor] = useState<string | null>(null);
   const [selectedReport, setSelectedReport] = useState<ProgressReport | null>(null);
+  const [weeklyStats, setWeeklyStats] = useState<LiveSessionStats | null>(null);
   // Today's account-local date, used to label today's report "in progress".
   const todayDate = new Date().toLocaleDateString('en-CA', {
     timeZone: accountTimezone || 'UTC',
@@ -200,6 +212,26 @@ export function LeftPanel({
     };
   }, [userId, isGeneratingProgressReport, reportsOpen, t]);
 
+  // Progress (§U-1) reads the same Monday-start account-local week as the
+  // server and the latest report's stored facts. Nothing is computed here.
+  const progressAvailable = Boolean(recommendationPanel?.reporting);
+  useEffect(() => {
+    if (!userId || !progressAvailable) return;
+    let isMounted = true;
+    fetchWeeklyProgressStats(userId, accountTimezone, undefined, testVersion)
+      .then((stats) => {
+        if (isMounted) setWeeklyStats(stats);
+      })
+      .catch(() => {
+        if (isMounted) setWeeklyStats(null);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [userId, accountTimezone, testVersion, progressAvailable]);
+
+  const todayReport = reports.find((report) => report.date === todayDate) ?? null;
+
   // Collapsed rail
   if (isCollapsed) {
     return (
@@ -306,6 +338,37 @@ export function LeftPanel({
                 )}
               </PanelSubsection>
 
+              {/* Progress (U-1): every block from the server plan plus stored facts. */}
+              {recommendationPanel?.reporting && (
+                <PanelSubsection
+                  layoutKey="left.progress"
+                  title={t('workspace.progress.title')}
+                  iconKey="left.progress"
+                >
+                  <ProgressPanel
+                    plan={recommendationPanel}
+                    facts={todayReport?.report_facts ?? null}
+                    weeklyStats={weeklyStats}
+                    weeklyTarget={
+                      weeklyGradedAnswerTarget ??
+                      recommendationPanel.pacing.proposedWeeklyTarget
+                    }
+                    accountDate={todayDate}
+                    accountTimezone={accountTimezone}
+                    todayReport={todayReport}
+                    onOpenReport={(report) => setSelectedReport(report)}
+                    onStartSimulation={() => onStartSimulation?.()}
+                    onReviewNow={() => onReviewNow?.()}
+                    onOpenCoverage={() => {
+                      setOpen('left.questionMastery', true);
+                      document
+                        .getElementById('question-bank-coverage')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  />
+                </PanelSubsection>
+              )}
+
               {/* Question Bank Coverage (D-7): totals preview while collapsed, every focus area when open. */}
               <PanelSubsection
                 layoutKey="left.questionMastery"
@@ -324,16 +387,18 @@ export function LeftPanel({
                   />
                 }
               >
-                <CategoryMastery
-                  categories={recommendationPanel?.categories ?? []}
-                  bankTotal={recommendationPanel?.coverage?.poolSize ?? 0}
-                  testVersion={testVersion}
-                  labels={masteryLabels}
-                  engineOff={!recommendationPanel}
-                  degraded={recommendationPanel?.degraded ?? false}
-                  variant="full"
-                  onCollapse={() => setOpen('left.questionMastery', false)}
-                />
+                <div id="question-bank-coverage">
+                  <CategoryMastery
+                    categories={recommendationPanel?.categories ?? []}
+                    bankTotal={recommendationPanel?.coverage?.poolSize ?? 0}
+                    testVersion={testVersion}
+                    labels={masteryLabels}
+                    engineOff={!recommendationPanel}
+                    degraded={recommendationPanel?.degraded ?? false}
+                    variant="full"
+                    onCollapse={() => setOpen('left.questionMastery', false)}
+                  />
+                </div>
               </PanelSubsection>
 
               {/* Daily Progress Reports archive (B3): cursor-paginated, "in progress" / "Final" labels. */}
@@ -494,6 +559,8 @@ export function LeftPanel({
           onClose={() => setSelectedReport(null)}
           onPrint={(report) => void printReport(report, i18n.language, direction)}
           isMobile={isMobile}
+          isToday={selectedReport.date === todayDate}
+          onStartPractice={onStartSimulation ? () => onStartSimulation() : undefined}
         />
       )}
     </aside>
