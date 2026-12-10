@@ -266,7 +266,7 @@
       "confirmChoice": "Revisa tu elección antes de guardarla. El enfoque también se guardará como tu objetivo de aprendizaje.",
       "confirmChoicePractice": "Revisa tu elección de práctica antes de guardarla. El enfoque también se guardará como tu objetivo de aprendizaje.",
       "confirmChoiceStudy": "Revisa tu elección de estudio antes de guardarla. El enfoque también se guardará como tu objetivo de aprendizaje.",
-      "confirmChoiceNewInterview": "Revisa tu elección de iniciar una nueva entrevista estándar antes de guardarla.",
+      "confirmChoiceNewInterview": "Revisa tu elección de iniciar una nueva simulación de entrevista antes de guardarla.",
       "confirmChoiceFinishForNow": "Revisa tu elección de terminar por ahora antes de guardarla.",
       "save": "Guardar",
       "back": "Volver",
@@ -278,7 +278,7 @@
       "savedChoices": {
         "practice": "Elegiste el Modo práctica.",
         "study": "Elegiste el Modo estudio.",
-        "new_interview": "Elegiste empezar una nueva entrevista estándar.",
+        "new_interview": "Elegiste empezar una nueva simulación de entrevista.",
         "review_answers": "Elegiste revisar las respuestas de este informe.",
         "finish_for_now": "Elegiste terminar por ahora."
       },
@@ -288,7 +288,7 @@
         "studyTitle": "Estudiar un tema",
         "studyDescription": "Elige un tema para explorar en el Modo estudio.",
         "newInterviewTitle": "Empezar una nueva entrevista",
-        "newInterviewDescription": "Comienza otra entrevista estándar.",
+        "newInterviewDescription": "Comienza otra simulación de entrevista.",
         "finishTitle": "Terminar por ahora",
         "finishDescription": "Guarda este paso y cierra el informe."
       },
@@ -418,13 +418,13 @@
       "profileRetry": "Reintentar",
       "helpModesLabel": "Acerca de los modos de aprendizaje",
       "helpModesTitle": "Modos de aprendizaje",
-      "helpModesBody": "Controla cómo practicas. La entrevista estándar es un simulacro cronometrado y calificado. Práctica ejercita preguntas con comentarios. Estudio recorre el banco en orden. Tu elección se aplica a futuras sesiones; cambiar a mitad de una entrevista la pausa. La entrevista estándar es una simulación de práctica, no una entrevista oficial del USCIS.",
+      "helpModesBody": "Controla cómo practicas. La simulación de entrevista es un simulacro cronometrado y calificado. Práctica ejercita preguntas con comentarios. Estudio recorre el banco en orden. Tu elección se aplica a futuras sesiones; cambiar a mitad de una entrevista la pausa. La simulación de entrevista es una simulación de práctica, no una entrevista oficial del USCIS.",
       "helpProfileLabel": "Acerca de tu perfil de aprendizaje",
       "helpProfileTitle": "Perfil de aprendizaje",
-      "helpProfileBody": "Tus respuestas sobre meta, plazo, civismo e inglés dan forma a las recomendaciones del plan. Los cambios se guardan automáticamente y afectan a futuras recomendaciones, no a la sesión actual. La entrevista estándar es una simulación de práctica, no una entrevista oficial del USCIS.",
+      "helpProfileBody": "Tus respuestas sobre meta, plazo, civismo e inglés dan forma a las recomendaciones del plan. Los cambios se guardan automáticamente y afectan a futuras recomendaciones, no a la sesión actual. La simulación de entrevista es una simulación de práctica, no una entrevista oficial del USCIS.",
       "helpGoalsLabel": "Acerca de las metas de aprendizaje",
       "helpGoalsTitle": "Metas de aprendizaje",
-      "helpGoalsBody": "Elige hasta tres áreas de enfoque y una meta semanal opcional de respuestas para Práctica y Estudio. El enfoque limita la selección de preguntas; la meta sigue el progreso semanal. Los cambios se aplican a futuras sesiones. La entrevista estándar ignora las áreas de enfoque. La entrevista estándar es una simulación de práctica, no una entrevista oficial del USCIS.",
+      "helpGoalsBody": "Elige hasta tres áreas de enfoque y una meta semanal opcional de respuestas para Práctica y Estudio. El enfoque limita la selección de preguntas; la meta sigue el progreso semanal. Los cambios se aplican a futuras sesiones. La simulación de entrevista ignora las áreas de enfoque. La simulación de entrevista es una simulación de práctica, no una entrevista oficial del USCIS.",
       "learningGoalsAutoSave": "Guardado",
       "learningGoalsSaveFailed": "No pudimos guardar tus objetivos. Tus últimos objetivos guardados no han cambiado.",
       "utilities": "Herramientas de sesión",
@@ -533,14 +533,14 @@
             }
           ],
           "whenToUse": "Elige el modo que quieras usar a continuación.",
-          "goodToKnow": "Tu elección se aplica a las sesiones futuras. Cambiar en medio de una entrevista la pausa. La entrevista estándar es una simulación de práctica, no una entrevista oficial de USCIS."
+          "goodToKnow": "Tu elección se aplica a las sesiones futuras. Cambiar en medio de una entrevista la pausa. La simulación de entrevista es una simulación de práctica, no una entrevista oficial de USCIS."
         },
         "learningProfile": {
           "aboutLabel": "Acerca de tu perfil de aprendizaje",
           "title": "Perfil de aprendizaje",
           "purpose": "Tus respuestas sobre objetivo, plazos, civismo e inglés dan forma a las recomendaciones del plan.",
           "whenToUse": "Actualiza una respuesta cuando cambie tu situación.",
-          "goodToKnow": "Los cambios se guardan automáticamente y afectan a las recomendaciones futuras, no a la sesión actual. La entrevista estándar es una simulación de práctica, no una entrevista oficial de USCIS."
+          "goodToKnow": "Los cambios se guardan automáticamente y afectan a las recomendaciones futuras, no a la sesión actual. La simulación de entrevista es una simulación de práctica, no una entrevista oficial de USCIS."
         },
         "learningGoals": {
           "aboutLabel": "Acerca de los objetivos de aprendizaje",
@@ -557,7 +557,7 @@
             }
           ],
           "whenToUse": "Define áreas de enfoque cuando quieras concentrarte en temas concretos.",
-          "goodToKnow": "Los cambios se aplican a las sesiones futuras. La entrevista estándar ignora las áreas de enfoque."
+          "goodToKnow": "Los cambios se aplican a las sesiones futuras. La simulación de entrevista ignora las áreas de enfoque."
         }
       }
     },
@@ -648,7 +648,7 @@
     "examIntroOfficer": "Me llamo {name} y seré quien realice su entrevista.",
     "examIntroResumeOfficer": "Bienvenido de nuevo. Me llamo {name} y seré quien realice su entrevista.",
     "examIntroReady": "Elige Listo para comenzar.",
-    "examIntroReturning": "La última vez respondiste {correct} correctas y {incorrect} incorrectas ({total} respuestas calificadas).",
+    "examIntroReturning": "La última vez respondiste {correct} correctas y {incorrect} incorrectas ({total} respuestas).",
     "examIntroReturningPassed": "Alcanzaste el umbral de aprobación esa vez.",
     "examIntroReturningMissed": "No alcanzaste el umbral de aprobación esa vez.",
     "examIntroReturningEndedEarly": "La entrevista terminó antes al alcanzarse un umbral.",
@@ -765,7 +765,7 @@
     "action": {
       "start_mode": {
         "standard": {
-          "title": "simulación de entrevista"
+          "title": "Simulación de entrevista"
         },
         "practice": {
           "title": "Práctica"

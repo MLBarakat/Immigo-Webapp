@@ -94,6 +94,28 @@ describe('server copy catalog (F5 typed catalog with safeReplyKey)', () => {
     expect(serverCopy('legalAdvice', 'ar-SA')).toMatch(/مشورة قانونية/);
   });
 
+  it('T2.13 contains no retired Standard Interview or graded-answer wording in any language', () => {
+    const forbidden = [
+      /standard interview/i,
+      /graded[- ]answer/i,
+      /entrevista estándar/i,
+      /entretien standard/i,
+      /مقابلة قياسية/,
+      /مقابلتك القياسية/,
+    ];
+    const keys: ServerCopyKey[] = Object.keys(SERVER_COPY) as ServerCopyKey[];
+    for (const key of keys) {
+      for (const language of languages) {
+        for (const pattern of forbidden) {
+          expect(
+            SERVER_COPY[key][language],
+            `${key} (${language}) still contains retired wording ${pattern}`,
+          ).not.toMatch(pattern);
+        }
+      }
+    }
+  });
+
   it('keeps every key string non-empty and distinct per locale where meaningful', () => {
     const keys: ServerCopyKey[] = Object.keys(SERVER_COPY) as ServerCopyKey[];
     const nonEnglish = languages.filter((lng) => lng !== 'en-US');

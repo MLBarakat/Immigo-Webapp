@@ -143,9 +143,31 @@ describe('buildProgressQueryPrompt — mode-specific progress, no prediction', (
       .toContain('Never predict pass or fail, and never say the user passed or failed.');
   });
 
-  it('grounds Practice progress in activity and weekly target', () => {
+  it('grounds Practice progress in activity and the Weekly Learning Goal', () => {
     expect(buildProgressQueryPrompt('facts', 'How am I doing?', undefined, 'practice').system)
-      .toContain('the next ten-answer milestone, and the weekly graded-answer target');
+      .toContain('the next ten-answer milestone, and the Weekly Learning Goal');
+  });
+
+  it('T2.13 uses Interview Simulation and Weekly Learning Goal instead of retired wording', () => {
+    const standard = buildProgressQueryPrompt('facts', 'How am I doing?', undefined, 'standard').system;
+    expect(standard).toContain('This is Interview Simulation progress.');
+    expect(standard).not.toMatch(/standard interview|graded[- ]answer/i);
+
+    const practice = buildProgressQueryPrompt('facts', 'How am I doing?', undefined, 'practice').system;
+    expect(practice).toContain('Weekly Learning Goal');
+    expect(practice).not.toMatch(/standard interview|graded[- ]answer/i);
+
+    const completion = buildCompletionSummaryPrompt({
+      correct: 12,
+      incorrect: 3,
+      total: 15,
+      accuracyPercent: 80,
+      passAt: 12,
+      passedAtQuestion: 15,
+      thresholdReached: true,
+    }).system;
+    expect(completion).toContain('closing an Interview Simulation');
+    expect(completion).not.toMatch(/standard interview|graded[- ]answer/i);
   });
 
   it('grounds Study progress in sequential bank position', () => {

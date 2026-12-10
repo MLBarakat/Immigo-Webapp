@@ -427,7 +427,11 @@
         "src/constants/voicePreview.ts",
         "src/hooks/useVoicePreview.ts",
         "src/utils/fontSize.ts",
-        "src/utils/theme.ts"
+        "src/utils/theme.ts",
+        "amplify/functions/aggregateSession/reportCopy.ts",
+        "amplify/functions/shared/reporting/types.ts",
+        "amplify/functions/shared/reporting/compute.ts",
+        "src/types/reportFacts.ts"
       ],
       "tests": [
         "src/components/__tests__/ApplicationSettingsModal.test.tsx",
@@ -441,7 +445,10 @@
         "src/constants/__tests__/voicePreview.test.ts",
         "src/hooks/__tests__/useVoicePreview.test.tsx",
         "src/utils/__tests__/fontSize.test.ts",
-        "tests/e2e/settings-persistence.spec.ts"
+        "tests/e2e/settings-persistence.spec.ts",
+        "amplify/functions/aggregateSession/__tests__/reportCopy.test.ts",
+        "src/types/__tests__/reportFacts.test.ts",
+        "tests/integration/migrations.test.ts"
       ],
       "invariants": [
         "Settings persist per user and survive reloads.",
@@ -747,7 +754,8 @@
         "amplify/functions/shared/recommendation/io/engineMode.ts",
         "src/components/onboarding/OnboardingShell.tsx",
         "src/components/WelcomeModal.tsx",
-        "src/components/english/EnglishStageActions.tsx"
+        "src/components/english/EnglishStageActions.tsx",
+        "amplify/functions/shared/recommendation/reporting.ts"
       ],
       "tests": [
         "src/hooks/__tests__/useConversation.test.tsx",

@@ -122,6 +122,28 @@ export type RecommendationItemStatus =
   | 'shaky'
   | 'learning';
 
+/** F-08 PR-2: the plan's reporting summary for the Progress block. */
+export interface RecommendationReportingView {
+  v: 1;
+  review: {
+    dueNow: number;
+    reviewAgain: number;
+    next7: { date: string; count: number }[];
+  };
+  firstTry30d: {
+    eligible: number;
+    clean: number;
+    weekly: { weekStart: string; eligible: number; clean: number }[];
+  };
+  activity: { activeDaysLast14: number; daysSinceLastMock: number | null };
+  simulations: {
+    passMark: number;
+    questionsAsked: number;
+    recent: { completedAt: string; correct: number; incorrect: number; passed: boolean }[];
+    mostMissed: { categoryId: string; title: string; misses: number; asked: number }[];
+  } | null;
+}
+
 /** F-17 PR-Ib: only the server-owned right-panel facts the client renders. */
 export interface RecommendationProgressView {
   coverage: {
@@ -142,6 +164,7 @@ export interface RecommendationProgressView {
     proposedWeeklyTarget: number;
   };
   items: Record<string, { status: RecommendationItemStatus; dueAt: string | null }>;
+  reporting?: RecommendationReportingView;
 }
 
 export interface RecommendationPlanView {
@@ -171,9 +194,6 @@ export interface RecommendationPlanResponse {
 export interface RecommendationHistoryPoint {
   createdAt: string;
   stage: string;
-  readiness: number | null;
-  readinessLow: number | null;
-  readinessHigh: number | null;
   coverage: number;
   masteredItems: number;
   poolSize: number;
@@ -869,17 +889,10 @@ function isRecommendationActionView(value: unknown): value is RecommendationActi
   return true;
 }
 
-function isNullableNumber(value: unknown): value is number | null {
-  return value === null || (typeof value === 'number' && Number.isFinite(value));
-}
-
 function isRecommendationHistoryPoint(value: unknown): value is RecommendationHistoryPoint {
   return isRecord(value)
     && typeof value.createdAt === 'string'
     && typeof value.stage === 'string'
-    && isNullableNumber(value.readiness)
-    && isNullableNumber(value.readinessLow)
-    && isNullableNumber(value.readinessHigh)
     && typeof value.coverage === 'number'
     && typeof value.masteredItems === 'number'
     && typeof value.poolSize === 'number'
@@ -912,6 +925,32 @@ function narrowRecommendationItems(
   return items;
 }
 
+function isRecommendationReportingView(value: unknown): value is RecommendationReportingView {
+  if (!isRecord(value) || value.v !== 1) return false;
+  const review = value.review;
+  if (!isRecord(review) || !isFiniteNumber(review.dueNow) || !isFiniteNumber(review.reviewAgain)) return false;
+  if (!Array.isArray(review.next7) || !review.next7.every((row) => isRecord(row)
+    && typeof row.date === 'string' && isFiniteNumber(row.count))) return false;
+  const firstTry = value.firstTry30d;
+  if (!isRecord(firstTry) || !isFiniteNumber(firstTry.eligible) || !isFiniteNumber(firstTry.clean)) return false;
+  if (!Array.isArray(firstTry.weekly) || !firstTry.weekly.every((row) => isRecord(row)
+    && typeof row.weekStart === 'string' && isFiniteNumber(row.eligible) && isFiniteNumber(row.clean))) return false;
+  const activity = value.activity;
+  if (!isRecord(activity) || !isFiniteNumber(activity.activeDaysLast14)) return false;
+  if (activity.daysSinceLastMock !== null && !isFiniteNumber(activity.daysSinceLastMock)) return false;
+  if (value.simulations !== null) {
+    const sims = value.simulations;
+    if (!isRecord(sims) || !isFiniteNumber(sims.passMark) || !isFiniteNumber(sims.questionsAsked)) return false;
+    if (!Array.isArray(sims.recent) || !sims.recent.every((row) => isRecord(row)
+      && typeof row.completedAt === 'string' && isFiniteNumber(row.correct)
+      && isFiniteNumber(row.incorrect) && typeof row.passed === 'boolean')) return false;
+    if (!Array.isArray(sims.mostMissed) || !sims.mostMissed.every((row) => isRecord(row)
+      && typeof row.categoryId === 'string' && typeof row.title === 'string'
+      && isFiniteNumber(row.misses) && isFiniteNumber(row.asked))) return false;
+  }
+  return true;
+}
+
 function isRecommendationProgressView(value: unknown): value is RecommendationProgressView {
   if (!isRecord(value)) return false;
   const coverage = value.coverage;
@@ -939,6 +978,8 @@ function isRecommendationProgressView(value: unknown): value is RecommendationPr
   })) {
     return false;
   }
+  // An optional malformed reporting block is dropped by
+  // recommendationProgressFromPlan; it must not invalidate the other facts.
   return narrowRecommendationItems(value.items) !== null;
 }
 
@@ -949,7 +990,9 @@ function isRecommendationProgressView(value: unknown): value is RecommendationPr
 export function recommendationProgressFromPlan(plan: unknown): RecommendationProgressView | null {
   if (!isRecord(plan)) return null;
   if (plan.progress !== undefined) {
-    return isRecommendationProgressView(plan.progress) ? plan.progress : null;
+    if (!isRecommendationProgressView(plan.progress)) return null;
+    const { reporting, ...progress } = plan.progress;
+    return isRecommendationReportingView(reporting) ? { ...progress, reporting } : progress;
   }
   const { coverage, categories, pacing, items } = plan;
   if (!isRecord(coverage) || !Array.isArray(categories) || !isRecord(pacing)) return null;
@@ -967,6 +1010,7 @@ export function recommendationProgressFromPlan(plan: unknown): RecommendationPro
     categories: factView.categories,
     pacing: factView.pacing,
     items: narrowItems,
+    ...(isRecommendationReportingView(plan.reporting) ? { reporting: plan.reporting } : {}),
   };
 }
 

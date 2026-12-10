@@ -168,6 +168,54 @@ export class ChatPersistenceService {
   }
 
   /**
+   * PR-2 catch-up: returns the session of today's latest completed exam when
+   * the day's report is missing or older than that exam. Never reports while
+   * an unfinished simulation is active (the caller owns that guard).
+   */
+  static async getReportCatchUpSession(userId: string, localDate: string): Promise<string | null> {
+    if (!userId || !localDate) return null;
+    try {
+      const supabase = getSupabaseClient();
+      const { data: sessions, error: sessionsError } = await supabase
+        .from('sessions')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('local_date', localDate);
+      if (sessionsError) throw sessionsError;
+      const sessionIds = (sessions ?? []).map((row) => row.id);
+      if (sessionIds.length === 0) return null;
+
+      const { data: exam, error: examError } = await supabase
+        .from('mock_exams')
+        .select('session_id, completed_at')
+        .eq('user_id', userId)
+        .eq('status', 'completed')
+        .in('session_id', sessionIds)
+        .not('completed_at', 'is', null)
+        .order('completed_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (examError) throw examError;
+      if (!exam?.session_id || !exam.completed_at) return null;
+
+      const { data: report, error: reportError } = await supabase
+        .from('daily_progress_reports')
+        .select('updated_at')
+        .eq('user_id', userId)
+        .eq('date', localDate)
+        .maybeSingle();
+      if (reportError) throw reportError;
+      if (!report?.updated_at) return exam.session_id;
+      return exam.completed_at > report.updated_at ? exam.session_id : null;
+    } catch (error) {
+      logger.error('Could not check whether today\'s report needs a catch-up.', undefined, {
+        error: String(error),
+      });
+      return null;
+    }
+  }
+
+  /**
    * Persists a single message bubble into the `messages` table.
    */
   static async persistMessage(

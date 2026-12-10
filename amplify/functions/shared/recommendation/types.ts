@@ -458,6 +458,27 @@ export interface SelectedItem {
   cycleRestarted: boolean;
 }
 
+export interface PlanReporting {
+  v: 1;
+  review: {
+    dueNow: number;
+    reviewAgain: number;
+    next7: { date: string; count: number }[];
+  };
+  firstTry30d: {
+    eligible: number;
+    clean: number;
+    weekly: { weekStart: string; eligible: number; clean: number }[];
+  };
+  activity: { activeDaysLast14: number; daysSinceLastMock: number | null };
+  simulations: {
+    passMark: number;
+    questionsAsked: number;
+    recent: { completedAt: string; correct: number; incorrect: number; passed: boolean }[];
+    mostMissed: { categoryId: string; title: string; misses: number; asked: number }[];
+  } | null;
+}
+
 export interface RecommendationPlan {
   engineVersion: string;
   generatedAt: string;
@@ -495,6 +516,8 @@ export interface RecommendationPlan {
     measuredFirstAttemptRate: number | null;
     gap: CalibrationLabel;
   };
+  /** F-08 PR-2: optional reporting summary for the left-panel Progress block. */
+  reporting?: PlanReporting;
 }
 
 export interface PlanContext {

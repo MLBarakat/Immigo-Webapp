@@ -648,7 +648,7 @@
     "examIntroOfficer": "My name is Officer {name}, and I will be conducting your interview.",
     "examIntroResumeOfficer": "Welcome back. My name is Officer {name}, and I will be conducting your interview.",
     "examIntroReady": "Choose Ready to begin.",
-    "examIntroReturning": "Last time you answered {correct} correctly and {incorrect} incorrectly ({total} graded answers).",
+    "examIntroReturning": "Last time you answered {correct} correctly and {incorrect} incorrectly ({total} answers).",
     "examIntroReturningPassed": "You reached the passing threshold that time.",
     "examIntroReturningMissed": "You did not reach the passing threshold that time.",
     "examIntroReturningEndedEarly": "The interview ended early when a threshold was reached.",

@@ -90,6 +90,7 @@ describe('fetchWeeklyProgressStats', () => {
       'user-1',
       'America/Chicago',
       new Date('2026-11-04T02:00:00.000Z'),
+      '2020',
     )).resolves.toMatchObject({
       answered: 4,
       correct: 2,
@@ -99,8 +100,29 @@ describe('fetchWeeklyProgressStats', () => {
 
     expect(sessions.calls).toContainEqual(['gte', 'local_date', '2026-11-02']);
     expect(sessions.calls).toContainEqual(['lte', 'local_date', '2026-11-03']);
+    expect(sessions.calls).not.toContainEqual(['eq', 'test_version', expect.anything()]);
     expect(answers.calls).toContainEqual(['in', 'session_id', ['standard-session', 'practice-session', 'study-session']]);
+    expect(answers.calls).toContainEqual(['eq', 'test_version', '2020']);
     expect(answers.calls).not.toContainEqual(['eq', 'simulation_mode', expect.anything()]);
+  });
+
+  it('counts a mid-day bank switch per answer version instead of per session version', async () => {
+    const sessions = makeQuery({ data: [{ id: 'mixed-session' }], error: null });
+    const answers = makeQuery({
+      data: [
+        { item_id: 'q-2020', verdict: 'correct' },
+        { item_id: 'q-2008', verdict: 'incorrect' },
+      ],
+      error: null,
+    });
+    vi.mocked(getSupabaseClient).mockReturnValue({
+      from: vi.fn((table: string) => (table === 'sessions' ? sessions.query : answers.query)),
+    } as never);
+
+    await fetchWeeklyProgressStats('user-1', 'UTC', new Date('2026-11-04T12:00:00.000Z'), '2020');
+
+    expect(sessions.calls).not.toContainEqual(['eq', 'test_version', '2020']);
+    expect(answers.calls).toContainEqual(['eq', 'test_version', '2020']);
   });
 });
 

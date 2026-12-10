@@ -52,7 +52,7 @@ interface QueryResult {
 
 function makeBuilder(result: QueryResult) {
   const builder: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'gte', 'lt', 'order', 'limit', 'upsert']) {
+  for (const method of ['select', 'eq', 'gte', 'lte', 'lt', 'in', 'not', 'order', 'limit', 'upsert']) {
     builder[method] = vi.fn(() => builder);
   }
   builder.maybeSingle = vi.fn(() => Promise.resolve(result));
@@ -197,8 +197,11 @@ describe('aggregateSession handler contract', () => {
       },
       error: null,
     });
+    const sessionRow = { id: 'session-1', local_date: '2026-10-31' };
+    const sessionsTable = makeBuilder({ data: [sessionRow], error: null });
+    sessionsTable.maybeSingle = vi.fn(() => Promise.resolve({ data: sessionRow, error: null }));
     installTables({
-      sessions: makeBuilder({ data: { local_date: '2026-10-31' }, error: null }),
+      sessions: sessionsTable,
       messages: makeBuilder({
         data: [
           { role: 'user', content: 'The President is elected for four years.', created_at: '2026-10-31T10:00:00Z' },
@@ -209,8 +212,8 @@ describe('aggregateSession handler contract', () => {
       daily_progress_reports: reportTable,
       graded_answers: makeBuilder({
         data: [
-          { item_id: 'q-1', verdict: 'correct', simulation_mode: 'standard', test_version: '2020' },
-          { item_id: 'q-2', verdict: 'partial', simulation_mode: 'practice', test_version: '2020' },
+          { item_id: 'q-1', verdict: 'correct', simulation_mode: 'standard', test_version: '2020', session_id: 'session-1' },
+          { item_id: 'q-2', verdict: 'partial', simulation_mode: 'practice', test_version: '2020', session_id: 'session-1' },
         ],
         error: null,
       }),
@@ -233,9 +236,13 @@ describe('aggregateSession handler contract', () => {
     expect(body.success).toBe(true);
     expect(body.date).toBe('2026-10-31');
     expect(body.reportMarkdown).toContain('# Daily Report');
-    expect(body.reportMarkdown).toContain('## Recorded Civics Results');
-    expect(body.reportMarkdown).toContain('Questions graded: 2');
-    expect(body.reportMarkdown).toContain('Accuracy: 50%');
+    expect(body.reportMarkdown).toContain("## Today's results");
+    expect(body.reportMarkdown).toContain('Questions answered: 2');
+    expect(body.reportMarkdown).toContain('Correct: 1');
+    expect(body.reportMarkdown).toContain('Partial: 1');
+    expect(body.reportMarkdown).toContain('Incorrect: 0');
+    expect(body.reportMarkdown).toContain('## Weekly Learning Goal');
+    expect(body.reportMarkdown).not.toContain('## Recorded Civics Results');
     expect(body.reportMarkdown).toContain('not affiliated with or endorsed by USCIS');
 
     const prompt = bedrockText(0);
@@ -254,14 +261,44 @@ describe('aggregateSession handler contract', () => {
         user_id: 'user-1',
         date: '2026-10-31',
         report_markdown: expect.stringContaining('# Daily Report'),
+        report_facts: expect.objectContaining({
+          v: 1,
+          accountDate: '2026-10-31',
+          language: 'en-US',
+          testVersion: '2020',
+          today: expect.objectContaining({
+            answered: 2,
+            correct: 1,
+            partial: 1,
+            incorrect: 0,
+          }),
+        }),
         embedding: [0.1, 0.2, 0.3],
       }),
       { onConflict: 'user_id,date' },
     );
+    const storedFacts = ((reportTable.upsert as unknown as {
+      mock: { calls: unknown[][] };
+    }).mock.calls[0]?.[0] as {
+      report_facts: {
+        last14Days: Array<{ date: string; correct: number; partial: number; incorrect: number }>;
+        weeklyGoal: { weeks: Array<{ weekStart: string; answered: number }> };
+      };
+    }).report_facts;
+    expect(JSON.stringify(storedFacts)).not.toMatch(/readiness|probability|\bband\b|projected/i);
+    // The previous-session history query must read the awaited list, not a
+    // nested `.data` property, so recorded days reach the facts block.
+    expect(storedFacts.last14Days).toContainEqual({
+      date: '2026-10-31',
+      correct: 1,
+      partial: 1,
+      incorrect: 0,
+    });
+    expect(storedFacts.weeklyGoal.weeks.at(-1)).toEqual({ weekStart: '2026-10-26', answered: 2 });
   });
 
-  it('PLAN-REC-01 PR-15 L-16 pins report prompt v2 and removes LLM-authored next steps', async () => {
-    expect(DAILY_REPORT_PROMPT_VERSION).toBe('daily-report-qualitative-v2');
+  it('PLAN-REC-01 PR-15 L-16 pins report prompt v3 and removes LLM-authored next steps', async () => {
+    expect(DAILY_REPORT_PROMPT_VERSION).toBe('daily-report-qualitative-v3');
     expect(DAILY_REPORT_SYSTEM_PROMPT).toContain('What Went Well');
     expect(DAILY_REPORT_SYSTEM_PROMPT).not.toContain('practical next steps');
     expect(DAILY_REPORT_SYSTEM_PROMPT).toMatch(/Do not write.*What to Practice Next/i);
@@ -333,7 +370,7 @@ describe('aggregateSession handler contract', () => {
     expect(report).toContain('## What to Practice Next');
     expect(report).toContain('Suggested mode: Practice');
     expect(report).toContain('Focus: all official categories');
-    const nextSection = report.split('## What to Practice Next')[1]?.split('## Recorded Civics Results')[0] ?? '';
+    const nextSection = report.split('## What to Practice Next')[1]?.split("## Today's results")[0] ?? '';
     expect(nextSection).not.toMatch(/readiness|probab|\bband\b|\d+%/i);
     expect(mocks.persistPlanSnapshot).toHaveBeenCalledWith(
       expect.anything(),

@@ -11,7 +11,7 @@ export interface RecordedCivicsResults {
   missedQuestions: string[];
 }
 
-export const DAILY_REPORT_PROMPT_VERSION = 'daily-report-qualitative-v2';
+export const DAILY_REPORT_PROMPT_VERSION = 'daily-report-qualitative-v3';
 
 const EDUCATIONAL_DISCLAIMER = '*Disclaimer: ImmiGO is an independent educational study aid and is not affiliated with or endorsed by USCIS or the U.S. Government. ImmiGO does not provide legal advice, immigration counsel, or statutory eligibility evaluations. Official civics study materials are available at uscis.gov.*';
 

@@ -13,6 +13,7 @@ import { isProfileComplete } from './onboardingTable';
 import { computePacing } from './pacing';
 import { computePolicy } from './policy';
 import { resolvePool } from './pool';
+import { computePlanReporting } from './reporting';
 import { computeMarginalGains, computeReadiness } from './readiness';
 import { computeStage } from './stages';
 import { toMillis } from './time';
@@ -108,7 +109,7 @@ export function computePlan(snapshot: LearnerSnapshot): RecommendationPlan {
     };
   }
 
-  return {
+  const plan: RecommendationPlan = {
     engineVersion: ENGINE_VERSION,
     generatedAt: snapshot.now,
     degraded: snapshot.degradedReasons.length > 0,
@@ -149,4 +150,7 @@ export function computePlan(snapshot: LearnerSnapshot): RecommendationPlan {
       gap: model.calibration.label,
     },
   };
+
+  plan.reporting = computePlanReporting(snapshot, plan, aggregate.activity);
+  return plan;
 }

@@ -31,9 +31,6 @@ export const RECOMMENDATION_SURFACES = [
 export interface HistoryPoint {
   createdAt: string;
   stage: string;
-  readiness: number | null;
-  readinessLow: number | null;
-  readinessHigh: number | null;
   coverage: number;
   masteredItems: number;
   poolSize: number;
@@ -235,17 +232,18 @@ export async function loadRecommendationHistory(
   db: RecommendationDb,
   userId: string,
   limit: number,
+  testVersion?: '2008' | '2020',
 ): Promise<{ points: HistoryPoint[] }> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 365) {
     throw new RecommendationRequestError('History limit must be between 1 and 365.');
   }
 
+  let query = db.from('learner_progress_snapshots')
+    .select('created_at,stage,coverage,mastered_items,pool_size,test_version,trigger')
+    .eq('user_id', userId);
+  if (testVersion) query = query.eq('test_version', testVersion);
   const rows = await loadRows(
-    db.from('learner_progress_snapshots')
-      .select('created_at,stage,readiness,readiness_low,readiness_high,coverage,mastered_items,pool_size,test_version,trigger')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(limit),
+    query.order('created_at', { ascending: false }).limit(limit),
     'history_read_failed',
   );
 
@@ -263,9 +261,6 @@ export async function loadRecommendationHistory(
     points.push({
       createdAt,
       stage,
-      readiness: asNumber(row.readiness),
-      readinessLow: asNumber(row.readiness_low),
-      readinessHigh: asNumber(row.readiness_high),
       coverage,
       masteredItems,
       poolSize,

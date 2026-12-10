@@ -214,10 +214,14 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 365) {
         throw invalid('History limit must be between 1 and 365.');
       }
+      const rawVersion = parsedBody.testVersion;
+      if (rawVersion !== undefined && rawVersion !== '2008' && rawVersion !== '2020') {
+        throw invalid('History testVersion must be 2008 or 2020.');
+      }
       return {
         statusCode: 200,
         headers,
-        body: JSON.stringify(await loadRecommendationHistory(db, userId, limit)),
+        body: JSON.stringify(await loadRecommendationHistory(db, userId, limit, rawVersion)),
       };
     }
 

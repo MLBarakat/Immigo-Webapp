@@ -194,3 +194,88 @@ describe('loadOlderMessages', () => {
     expect(orderCalls[1]).toEqual(['id', { ascending: false }]);
   });
 });
+
+describe('getReportCatchUpSession', () => {
+  afterEach(() => vi.clearAllMocks());
+
+  interface QueryResult {
+    data: unknown;
+    error: { message: string } | null;
+  }
+
+  function builder(result: QueryResult): Record<string, unknown> {
+    const query: Record<string, unknown> = {};
+    for (const method of ['select', 'eq', 'in', 'not', 'order', 'limit']) {
+      query[method] = vi.fn(() => query);
+    }
+    query.maybeSingle = vi.fn().mockResolvedValue(result);
+    query.then = (
+      onFulfilled?: (value: QueryResult) => unknown,
+      onRejected?: (reason: unknown) => unknown,
+    ) => Promise.resolve(result).then(onFulfilled, onRejected);
+    return query;
+  }
+
+  function install(rows: {
+    sessions?: QueryResult;
+    exam?: QueryResult;
+    report?: QueryResult;
+  }): void {
+    const sessions = builder(rows.sessions ?? { data: [], error: null });
+    const exam = builder(rows.exam ?? { data: null, error: null });
+    const report = builder(rows.report ?? { data: null, error: null });
+    const from = vi.fn((table: string) => {
+      if (table === 'sessions') return sessions;
+      if (table === 'mock_exams') return exam;
+      if (table === 'daily_progress_reports') return report;
+      return builder({ data: null, error: null });
+    });
+    vi.mocked(getSupabaseClient).mockReturnValue({ from } as never);
+  }
+
+  it('returns today\'s session when the latest completed exam is newer than the report', async () => {
+    install({
+      sessions: { data: [{ id: 'session-1' }], error: null },
+      exam: { data: { session_id: 'session-1', completed_at: '2026-12-09T15:00:00.000Z' }, error: null },
+      report: { data: { updated_at: '2026-12-09T14:00:00.000Z' }, error: null },
+    });
+
+    await expect(ChatPersistenceService.getReportCatchUpSession('user-1', '2026-12-09'))
+      .resolves.toBe('session-1');
+  });
+
+  it('returns the session when no report exists yet', async () => {
+    install({
+      sessions: { data: [{ id: 'session-1' }], error: null },
+      exam: { data: { session_id: 'session-1', completed_at: '2026-12-09T15:00:00.000Z' }, error: null },
+      report: { data: null, error: null },
+    });
+
+    await expect(ChatPersistenceService.getReportCatchUpSession('user-1', '2026-12-09'))
+      .resolves.toBe('session-1');
+  });
+
+  it('returns null when the report is newer than the exam', async () => {
+    install({
+      sessions: { data: [{ id: 'session-1' }], error: null },
+      exam: { data: { session_id: 'session-1', completed_at: '2026-12-09T15:00:00.000Z' }, error: null },
+      report: { data: { updated_at: '2026-12-09T16:00:00.000Z' }, error: null },
+    });
+
+    await expect(ChatPersistenceService.getReportCatchUpSession('user-1', '2026-12-09'))
+      .resolves.toBeNull();
+  });
+
+  it('returns null without a day session or a completed exam', async () => {
+    install({ sessions: { data: [], error: null } });
+    await expect(ChatPersistenceService.getReportCatchUpSession('user-1', '2026-12-09'))
+      .resolves.toBeNull();
+
+    install({
+      sessions: { data: [{ id: 'session-1' }], error: null },
+      exam: { data: null, error: null },
+    });
+    await expect(ChatPersistenceService.getReportCatchUpSession('user-1', '2026-12-09'))
+      .resolves.toBeNull();
+  });
+});

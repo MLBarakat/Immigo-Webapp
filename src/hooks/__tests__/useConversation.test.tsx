@@ -140,6 +140,7 @@ vi.mock('../../services/chatPersistenceService', async () => {
       persistMessage: vi.fn().mockResolvedValue(null),
       loadRecentMessages: vi.fn().mockResolvedValue({ messages: [], hasMore: false, oldestCursor: null }),
       loadOlderMessages: vi.fn().mockResolvedValue({ messages: [], hasMore: false, oldestCursor: null }),
+      getReportCatchUpSession: vi.fn().mockResolvedValue(null),
     },
   };
 });
@@ -220,6 +221,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       include_english_simulation: false,
     });
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
+    vi.mocked(ChatPersistenceService.getReportCatchUpSession).mockResolvedValue(null);
 
     // 1. FIXED: Inject a resilient, runtime mock for the global HTMLAudioElement tracking fixture
     mockAudioInstance = {
@@ -515,7 +517,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledTimes(2));
   });
 
-  it('refreshes a Standard Interview report at ten scored answers in the current exam, not the daily count', async () => {
+  it('never refreshes a Standard Interview report mid-simulation; it refreshes once when the interview completes', async () => {
     mockContextValue.state.sessionId = 'report-session';
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-1',
@@ -540,14 +542,6 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       nextQuestion: 'Next question?',
       examRunId: 'exam-1',
     }));
-    vi.mocked(fetchDailyProgressStats).mockResolvedValue({
-      answered: 10,
-      correct: 9,
-      incorrect: 0,
-      partial: 0,
-      accuracyPct: 100,
-      missedItemIds: [],
-    });
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
@@ -560,33 +554,233 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       simulationMode: 'standard',
     }), { wrapper });
     await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
-    await waitFor(() => expect(fetchDailyProgressStats).toHaveBeenCalled());
-    const progressReadsBeforeAnswers = vi.mocked(fetchDailyProgressStats).mock.calls.length;
 
     await act(async () => {
       await result.current.startStandardInterview('resume', { origin: 'resume' });
     });
-    await act(async () => {
-      await result.current.sendTextMessage('Answer nine');
-      await new Promise(resolve => setTimeout(resolve, 0));
-    });
-    await waitFor(() => expect(fetchDailyProgressStats).toHaveBeenCalledTimes(progressReadsBeforeAnswers + 1));
+    for (let answer = 0; answer < 10; answer += 1) {
+      await act(async () => {
+        await result.current.sendTextMessage(`Answer ${answer + 1}`);
+      });
+    }
     expect(mockApiClient.completeSession).not.toHaveBeenCalled();
 
+    mockApiClient.postTranscript.mockResolvedValueOnce(transcriptResponse({
+      responseText: 'Your interview is complete.',
+      examCompleted: true,
+      examReviewId: 'review-1',
+    }));
     await act(async () => {
-      await result.current.sendTextMessage('Answer ten');
+      await result.current.sendTextMessage('Final answer');
     });
-    await waitFor(() => expect(fetchDailyProgressStats).toHaveBeenCalledTimes(progressReadsBeforeAnswers + 2));
-    await waitFor(() => expect(mockApiClient.postTranscript).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
-    const dispatchedAssistantContent = mockDispatch.mock.calls
-      .map(([action]) => action)
-      .filter((action): action is AssistantMessageAction =>
-        action.type === 'ADD_STANDALONE_ASSISTANT_MESSAGE'
-        || action.type === 'ADD_ASSISTANT_MESSAGE'
-      )
-      .map(action => action.payload.content);
-    expect(dispatchedAssistantContent.join('\n')).not.toContain('You answered ten questions.');
+    expect(mockApiClient.completeSession).toHaveBeenCalledWith('daily-session');
+  });
+
+  it('T2.2 reports a completed interview once and ignores a replayed completion event', async () => {
+    mockContextValue.state.sessionId = 'daily-session';
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-dup',
+      test_version: '2020',
+      current_index: 18,
+      question_ids: ['q-1', 'q-2'],
+      correct_count: 12,
+      incorrect_count: 2,
+      include_english_simulation: false,
+      english_stage: 'none',
+      session_id: 'daily-session',
+    });
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: 'Question nineteen?',
+      nextItemId: 'q-19',
+      nextQuestion: 'Question nineteen?',
+      examRunId: 'exam-dup',
+    }));
+    mockApiClient.postTranscript
+      .mockResolvedValueOnce(transcriptResponse({
+        responseText: 'Your interview is complete.',
+        examCompleted: true,
+        examReviewId: 'review-dup',
+      }))
+      .mockResolvedValueOnce(transcriptResponse({
+        responseText: 'Your interview is complete.',
+        examCompleted: true,
+        examReviewId: 'review-dup',
+      }));
+
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-dup', simulationMode: 'standard' }),
+      { wrapper: ConversationProvider },
+    );
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+    await act(async () => {
+      await result.current.startStandardInterview('resume', { origin: 'resume' });
+    });
+
+    await act(async () => {
+      await result.current.sendTextMessage('Final answer');
+    });
+    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
+
+    await act(async () => {
+      await result.current.sendTextMessage('Replayed completion');
+    });
+    await act(async () => { await Promise.resolve(); });
+    expect(mockApiClient.completeSession).toHaveBeenCalledOnce();
+  });
+
+  it('T2.3 regenerates the superseded interview report once after a successful Start new', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-superseded',
+      test_version: '2020',
+      current_index: 4,
+      question_ids: ['q-1', 'q-2'],
+      correct_count: 2,
+      incorrect_count: 1,
+      include_english_simulation: false,
+      english_stage: 'none',
+      session_id: 'superseded-session',
+    });
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: 'Question one?',
+      nextItemId: 'q-1',
+      nextQuestion: 'Question one?',
+      examRunId: 'exam-new',
+    }));
+
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-start-new', simulationMode: 'standard' }),
+      { wrapper: ConversationProvider },
+    );
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+    await act(async () => {
+      await result.current.startStandardInterview('new', { origin: 'recommended' });
+    });
+
+    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
+    expect(mockApiClient.completeSession).toHaveBeenCalledWith('superseded-session');
+  });
+
+  it('T2.3 does not regenerate a report when Start new fails', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-start-fail',
+      test_version: '2020',
+      current_index: 4,
+      question_ids: ['q-1', 'q-2'],
+      correct_count: 2,
+      incorrect_count: 1,
+      include_english_simulation: false,
+      english_stage: 'none',
+      session_id: 'superseded-session',
+    });
+    mockApiClient.postSessionStart.mockRejectedValue(new Error('session start failed'));
+
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-start-fail', simulationMode: 'standard' }),
+      { wrapper: ConversationProvider },
+    );
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+
+    let started = true;
+    await act(async () => {
+      started = await result.current.startStandardInterview('new', { origin: 'recommended' });
+    });
+
+    expect(started).toBe(false);
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
+  }, 10000);
+
+  it('T2.4 ending or clearing an unfinished interview writes no report', async () => {
+    mockContextValue.state.sessionId = 'daily-session';
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-unfinished-end',
+      test_version: '2020',
+      current_index: 4,
+      question_ids: ['q-1', 'q-2'],
+      correct_count: 2,
+      incorrect_count: 1,
+      include_english_simulation: false,
+      english_stage: 'none',
+      session_id: 'daily-session',
+    });
+
+    const ended = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-end', simulationMode: 'standard' }),
+      { wrapper: ConversationProvider },
+    );
+    await waitFor(() => expect(ended.result.current.hasUnfinishedStandardInterview).toBe(true));
+    await act(async () => {
+      await ended.result.current.endSession();
+    });
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
+
+    cleanup();
+    mockContextValue.state.sessionId = 'daily-session';
+    const cleared = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-clear', simulationMode: 'standard' }),
+      { wrapper: ConversationProvider },
+    );
+    await waitFor(() => expect(cleared.result.current.hasUnfinishedStandardInterview).toBe(true));
+    await act(async () => {
+      await cleared.result.current.clearConversation();
+    });
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
+  });
+
+  it('T2.4 a reload during an unfinished interview skips catch-up', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-unfinished-reload',
+      test_version: '2020',
+      current_index: 4,
+      question_ids: ['q-1', 'q-2'],
+      correct_count: 2,
+      incorrect_count: 1,
+      include_english_simulation: false,
+      english_stage: 'none',
+      session_id: 'daily-session',
+    });
+    vi.mocked(ChatPersistenceService.getReportCatchUpSession).mockResolvedValue('catch-up-session');
+
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-reload', simulationMode: 'standard' }),
+      { wrapper: ConversationProvider },
+    );
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+    await act(async () => { await Promise.resolve(); });
+
+    expect(ChatPersistenceService.getReportCatchUpSession).not.toHaveBeenCalled();
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
+  });
+
+  it('T2.5 catches up one report per user and local day and retries nothing on rerender', async () => {
+    vi.mocked(ChatPersistenceService.getReportCatchUpSession).mockResolvedValue('catch-up-session');
+
+    const { rerender } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-catch-up', simulationMode: 'practice' }),
+      { wrapper: ConversationProvider },
+    );
+
+    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
+    expect(mockApiClient.completeSession).toHaveBeenCalledWith('catch-up-session');
+    expect(ChatPersistenceService.getReportCatchUpSession)
+      .toHaveBeenCalledWith('user-catch-up', '2026-10-26');
+
+    rerender();
+    await act(async () => { await Promise.resolve(); });
+    expect(ChatPersistenceService.getReportCatchUpSession).toHaveBeenCalledOnce();
+    expect(mockApiClient.completeSession).toHaveBeenCalledOnce();
+  });
+
+  it('T2.5 skips catch-up when the report is already newer than the exam', async () => {
+    vi.mocked(ChatPersistenceService.getReportCatchUpSession).mockResolvedValue(null);
+
+    renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-catch-up-current', simulationMode: 'practice' }),
+      { wrapper: ConversationProvider },
+    );
+
+    await waitFor(() => expect(ChatPersistenceService.getReportCatchUpSession).toHaveBeenCalledOnce());
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
   it('shows a silent full-width progress card after the ten-answer milestone', async () => {

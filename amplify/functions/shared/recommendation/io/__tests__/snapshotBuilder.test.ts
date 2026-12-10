@@ -37,6 +37,51 @@ function makeDb(state: FakeState): RecommendationDb {
   return { from: queryFor };
 }
 
+/** Applies equality filters so version scoping is observable in tests. */
+function makeFilteringDb(rows: Record<string, RecommendationRow[]>): RecommendationDb {
+  const queryFor = (table: string): RecommendationQuery => {
+    const filters: Array<[string, unknown]> = [];
+    let order: { column: string; ascending: boolean } | null = null;
+    let limit = Number.POSITIVE_INFINITY;
+    const selected = (): RecommendationRow[] => {
+      let result = [...(rows[table] ?? [])];
+      for (const [column, value] of filters) {
+        result = result.filter((row) => row[column] === value);
+      }
+      if (order) {
+        const { column, ascending } = order;
+        result.sort((left, right) =>
+          String(left[column]).localeCompare(String(right[column])) * (ascending ? 1 : -1));
+      }
+      return result.slice(0, limit);
+    };
+    const query: Record<string, unknown> = {
+      select: () => query,
+      eq: (column: string, value: unknown) => {
+        filters.push([column, value]);
+        return query;
+      },
+      gte: () => query,
+      order: (column: string, options: { ascending: boolean }) => {
+        order = { column, ascending: options.ascending };
+        return query;
+      },
+      limit: (count: number) => {
+        limit = count;
+        return query;
+      },
+      insert: () => query,
+      maybeSingle: async () => ({ data: selected()[0] ?? null, error: null }),
+      then: (
+        onFulfilled?: (value: { data: RecommendationRow[]; error: null }) => unknown,
+        onRejected?: (reason: unknown) => unknown,
+      ) => Promise.resolve({ data: selected(), error: null }).then(onFulfilled, onRejected),
+    };
+    return query as unknown as RecommendationQuery;
+  };
+  return { from: queryFor };
+}
+
 const NOW = '2026-11-29T12:00:00.000Z';
 
 describe('recommendation snapshot builder', () => {
@@ -149,5 +194,46 @@ describe('recommendation snapshot builder', () => {
 
     expect(snapshot.accountTimezone).toBe('UTC');
     expect(snapshot.localDate).toBe('2026-11-29');
+  });
+
+  it('scopes evidence and simulations to the active test version', async () => {
+    const graded = (itemId: string, testVersion: string): RecommendationRow => ({
+      user_id: 'user-1',
+      item_id: itemId,
+      verdict: 'correct',
+      simulation_mode: 'practice',
+      test_version: testVersion,
+      used_hint: false,
+      attempt_number: 1,
+      input_method: 'typed',
+      reasked: false,
+      session_id: 'session-1',
+      created_at: '2026-11-20T12:00:00.000Z',
+    });
+    const exam = (id: string, testVersion: string): RecommendationRow => ({
+      user_id: 'user-1',
+      id,
+      test_version: testVersion,
+      status: 'completed',
+      correct_count: 12,
+      incorrect_count: 2,
+      question_ids: ['q-001'],
+      include_english_simulation: false,
+      created_at: '2026-11-21T12:00:00.000Z',
+    });
+    const db = makeFilteringDb({
+      user_settings: [{
+        user_id: 'user-1',
+        account_timezone: 'UTC',
+        question_bank_test_version: '2020',
+      }],
+      graded_answers: [graded('q-001', '2020'), graded('2008-001', '2008')],
+      mock_exams: [exam('exam-2020', '2020'), exam('exam-2008', '2008')],
+    });
+
+    const snapshot = await buildLearnerSnapshot(db, 'user-1', NOW);
+
+    expect(snapshot.gradedAnswers.map((row) => row.itemId)).toEqual(['q-001']);
+    expect(snapshot.mockExams.map((row) => row.id)).toEqual(['exam-2020']);
   });
 });

@@ -312,9 +312,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     setCurrentItemId(itemId);
   }, []);
   const examRunIdRef = useRef<string | null>(null);
-  const standardExamRunIdRef = useRef<string | null>(null);
-  const standardExamAnsweredCountRef = useRef(0);
-  const lastReportedStandardExamMilestoneRef = useRef(0);
   const completedExamIdRef = useRef<string | null>(null);
   const [standardInterviewElapsedSeconds, setStandardInterviewElapsedSeconds] = useState<number | null>(null);
   const standardInterviewTimerExamIdRef = useRef<string | null>(null);
@@ -401,6 +398,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   }, []);
   const openingResponseRef = useRef(false);
   const reportMilestoneDateRef = useRef(ChatPersistenceService.getSessionDate(accountTimezone || 'UTC'));
+  const reportCatchUpKeyRef = useRef<string | null>(null);
   const hydratedHistoryUserIdRef = useRef<string | null>(null);
   const skipNextHistoryCacheWriteRef = useRef(false);
   const historyChangedBeforeHydrationRef = useRef(false);
@@ -1371,6 +1369,20 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     }
   }, [apiClient]);
 
+  // PR-2 catch-up: once per user and account-local day, refresh a report that
+  // is older than today's latest completed simulation. An unfinished
+  // simulation suppresses it; the next terminal event retries the same row.
+  useEffect(() => {
+    if (!userId || isCheckingStandardInterview || hasUnfinishedStandardInterview) return;
+    const localDate = ChatPersistenceService.getSessionDate(accountTimezoneRef.current);
+    const key = `${userId}:${localDate}`;
+    if (reportCatchUpKeyRef.current === key) return;
+    reportCatchUpKeyRef.current = key;
+    void ChatPersistenceService.getReportCatchUpSession(userId, localDate).then((sessionId) => {
+      if (sessionId) void generatePeriodicProgressReport(sessionId);
+    });
+  }, [userId, isCheckingStandardInterview, hasUnfinishedStandardInterview, generatePeriodicProgressReport]);
+
   /**
    * Silent full-width activity card for the ten-answer cadence. It is
    * ephemeral: never persisted, never spoken, and excluded from the LLM
@@ -1427,7 +1439,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     };
     assistantRequestPendingRef.current = true;
     const submittedMode = simulationModeRef.current;
-    const submittedExamRunId = examRunIdRef.current;
     pendingTranscriptClearRef.current = true;
     const isModeReadyRequest = options.modeReady === true;
     const isOpeningResponse = !isModeReadyRequest
@@ -1619,19 +1630,23 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           verdictSegmentIndex = res.verdictSegmentIndex;
           examCompleted = res.examCompleted;
           if (res.examRunId !== null) {
-            if (submittedMode === 'standard' && standardExamRunIdRef.current !== res.examRunId) {
-              standardExamRunIdRef.current = res.examRunId;
-              standardExamAnsweredCountRef.current = 0;
-              lastReportedStandardExamMilestoneRef.current = 0;
-            }
             examRunIdRef.current = res.examRunId;
           }
           if (res.examCompleted) examRunIdRef.current = null;
           setEnglishStage(res.examStage ?? null);
           if (res.examCompleted && res.examReviewId) {
+            // A replayed completion event must not refresh the day's report a
+            // second time; the stored report is keyed by user and date.
+            const alreadyCompleted = completedExamIdRef.current === res.examReviewId;
             completedExamIdRef.current = res.examReviewId;
             setPostExamId(res.examReviewId);
-            assistantSegments.push(`[[MOCK_EXAM_REVIEW:${res.examReviewId}]]`);
+            if (!alreadyCompleted) {
+              assistantSegments.push(`[[MOCK_EXAM_REVIEW:${res.examReviewId}]]`);
+              // A completed Interview Simulation is the only terminal event that
+              // refreshes the day's report for Standard mode. Intermediate
+              // answers never generate one.
+              if (activeSessionId) void generatePeriodicProgressReport(activeSessionId);
+            }
           }
           modeGoalPendingRef.current = res.modeGoalPending;
           modeReadyPendingRef.current = res.modeReadyPending;
@@ -1675,35 +1690,16 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       //  - otherwise                        -> clear it (the round is over)
       awaitingConfirmationRef.current = needsConfirmation ? nextItemId : null;
 
-      // Only committed grades advance report milestones. Standard Interview
-      // counts belong to the active exam; Practice and Study use the daily
-      // account-local graded-answer total.
-      if (verdict !== null && userId) {
+      // Practice and Study keep the ten-answer daily cadence. Interview
+      // Simulations report only when the simulation itself finishes.
+      if (verdict !== null && userId && submittedMode !== 'standard') {
         const todaySessionDate = getCurrentSessionDate();
         if (reportMilestoneDateRef.current !== todaySessionDate) {
           reportMilestoneDateRef.current = todaySessionDate;
           lastReportedDailyMilestoneRef.current = 0;
         }
-        let standardReportDue = false;
-        if (submittedMode === 'standard' && submittedExamRunId) {
-          if (standardExamRunIdRef.current !== submittedExamRunId) {
-            standardExamRunIdRef.current = submittedExamRunId;
-            standardExamAnsweredCountRef.current = 0;
-            lastReportedStandardExamMilestoneRef.current = 0;
-          }
-          standardExamAnsweredCountRef.current += 1;
-          const examMilestone = Math.floor(standardExamAnsweredCountRef.current / 10) * 10;
-          if (examMilestone > 0 && examMilestone > lastReportedStandardExamMilestoneRef.current) {
-            lastReportedStandardExamMilestoneRef.current = examMilestone;
-            standardReportDue = true;
-          }
-        }
         void fetchDailyProgressStats(userId, accountTimezoneRef.current).then((stats) => {
           if (stats) dispatch({ type: 'SET_LIVE_STATS', payload: stats });
-          if (submittedMode === 'standard') {
-            if (standardReportDue && activeSessionId) void generatePeriodicProgressReport(activeSessionId);
-            return;
-          }
 
           // The short spoken/on-screen summary is a ten-answer cadence, not a
           // per-answer running commentary. The detailed report rides the same
@@ -1720,9 +1716,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           logger.error('Daily progress refresh failed after a committed answer.', undefined, {
             error: error instanceof Error ? error.message : String(error),
           });
-          if (submittedMode === 'standard' && standardReportDue && activeSessionId) {
-            void generatePeriodicProgressReport(activeSessionId);
-          }
         });
       }
 
@@ -2215,17 +2208,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         }
       }
       examRunIdRef.current = res.examRunId;
-      if (simulationModeRef.current === 'standard') {
-        if (standardExamRunIdRef.current !== res.examRunId) {
-          standardExamAnsweredCountRef.current = 0;
-          lastReportedStandardExamMilestoneRef.current = 0;
-        }
-        standardExamRunIdRef.current = res.examRunId;
-      } else {
-        standardExamRunIdRef.current = null;
-        standardExamAnsweredCountRef.current = 0;
-        lastReportedStandardExamMilestoneRef.current = 0;
-      }
       nextExamActionRef.current = undefined;
       awaitingConfirmationRef.current = res.needsConfirmation ? res.nextItemId : null;
       if (newSessionId) {
@@ -2491,7 +2473,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         });
       }
       try {
-        if (apiClient) await apiClient.completeSession(activeSessionId);
+        const unfinishedSimulation = simulationModeRef.current === 'standard' && hasUnfinishedStandardInterview;
+        if (apiClient && !unfinishedSimulation) await apiClient.completeSession(activeSessionId);
       } catch (error: unknown) {
           logger.error('Session progress report request failed.', undefined, {
             sessionId: activeSessionId,
@@ -2501,7 +2484,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         setIsGeneratingProgressReport(false);
       }
     }
-  }, [conversationState.sessionId, conversationState.sessionTime, apiClient, dispatch, stopRecording, clearAudioPlayback, cancelTextModeSegments, updateCurrentItemId, pauseStandardInterviewTimer]);
+  }, [conversationState.sessionId, conversationState.sessionTime, apiClient, dispatch, stopRecording, clearAudioPlayback, cancelTextModeSegments, updateCurrentItemId, pauseStandardInterviewTimer, hasUnfinishedStandardInterview]);
 
   /**
    * Microphone control: activate voice capture only. It deliberately does not
@@ -2603,12 +2586,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     const preserveVoiceMode = voiceSessionRef.current;
     const previousMode = simulationModeRef.current;
     simulationModeRef.current = 'standard';
-    const resumedExam = examAction === 'resume' && standardInterviewLookup?.status === 'ready'
-      ? standardInterviewLookup.exam
+    // Starting a new simulation supersedes an unfinished one. Its day report
+    // is regenerated only after the new start succeeds, and only for the
+    // superseded exam's session.
+    const supersededSessionId = examAction === 'new' && hasUnfinishedStandardInterview
+      ? standardInterviewLookup?.status === 'ready' ? standardInterviewLookup.exam?.session_id ?? null : null
       : null;
-    standardExamRunIdRef.current = resumedExam?.id ?? null;
-    standardExamAnsweredCountRef.current = resumedExam?.current_index ?? 0;
-    lastReportedStandardExamMilestoneRef.current = Math.floor(standardExamAnsweredCountRef.current / 10) * 10;
     nextExamActionRef.current = examAction;
     completedExamIdRef.current = null;
     setPostExamId(null);
@@ -2620,6 +2603,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         return false;
       }
       standardInterviewLookupRequestRef.current = null;
+      if (supersededSessionId) void generatePeriodicProgressReport(supersededSessionId);
       await refreshStandardInterviewLookup();
       return true;
     } catch (error) {
@@ -2627,7 +2611,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       nextExamActionRef.current = undefined;
       throw error;
     }
-  }, [apiClient, userId, standardInterviewLookup, hasUnfinishedStandardInterview, initiateSession, refreshStandardInterviewLookup, pauseStandardInterviewTimer]);
+  }, [apiClient, userId, standardInterviewLookup, hasUnfinishedStandardInterview, initiateSession, refreshStandardInterviewLookup, pauseStandardInterviewTimer, generatePeriodicProgressReport]);
 
   const chooseWelcomeAction = useCallback(async (examAction: MockExamAction, messageId: string): Promise<boolean> => {
     const started = await startStandardInterview(examAction, { origin: 'user' });
@@ -2893,9 +2877,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     completedExamIdRef.current = null;
     setPostExamId(null);
     examRunIdRef.current = null;
-    standardExamRunIdRef.current = null;
-    standardExamAnsweredCountRef.current = 0;
-    lastReportedStandardExamMilestoneRef.current = 0;
     assistantRequestGenerationRef.current += 1;
     assistantRequestPendingRef.current = false;
     assistantReplyPendingRef.current = false;
@@ -2933,7 +2914,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         });
       }
       try {
-        if (apiClient) await apiClient.completeSession(activeSessionId);
+        // Clearing during an unfinished simulation closes it without producing
+        // a report; Practice and Study keep the existing behaviour.
+        const unfinishedSimulation = simulationModeRef.current === 'standard' && hasUnfinishedStandardInterview;
+        if (apiClient && !unfinishedSimulation) await apiClient.completeSession(activeSessionId);
       } catch (error: unknown) {
         logger.error('Session report generation after clearing failed.', undefined, {
           sessionId: activeSessionId,
@@ -2943,7 +2927,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         setIsGeneratingProgressReport(false);
       }
     }
-  }, [conversationState.isSessionActive, conversationState.sessionId, clearAudioPlayback, cancelTextModeSegments, stopRecording, apiClient, dispatch, updateCurrentItemId, pauseStandardInterviewTimer]);
+  }, [conversationState.isSessionActive, conversationState.sessionId, clearAudioPlayback, cancelTextModeSegments, stopRecording, apiClient, dispatch, updateCurrentItemId, pauseStandardInterviewTimer, hasUnfinishedStandardInterview]);
 
   const exportTranscriptFile = useCallback(() => {
     const exportedAt = new Date();

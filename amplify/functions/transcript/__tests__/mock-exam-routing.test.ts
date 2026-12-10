@@ -1046,7 +1046,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.examIntro?.kind).toBe('returning');
     expect(body.responseText).toContain('Good morning.');
     expect(body.responseText).toContain('My name is Officer Ruth, and I will be conducting your interview.');
-    expect(body.responseText).toContain('Last time you answered 14 correctly and 3 incorrectly (17 graded answers).');
+    expect(body.responseText).toContain('Last time you answered 14 correctly and 3 incorrectly (17 answers).');
     expect(body.responseText).toContain('You reached the passing threshold that time.');
     expect(body.responseText).toContain('The interview ended early when a threshold was reached.');
     expect(body.responseText).toContain('up to 20 civics questions');

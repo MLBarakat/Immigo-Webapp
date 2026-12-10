@@ -2,7 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-
+  
   "graphql_public": {
           Tables: {
             [_ in never]: never
@@ -35,21 +35,21 @@ export type Database = {
                     "created_at"?: string,"device_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"daily_progress_reports": {
                   Row: {
-                    "created_at": string,"date": string,"embedding": string | null,"id": string,"report_markdown": string,"updated_at": string,"user_id": string
+                    "created_at": string,"date": string,"embedding": string | null,"id": string,"report_facts": Json | null,"report_markdown": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date"?: string,"embedding"?: string | null,"id"?: string,"report_markdown": string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"date"?: string,"embedding"?: string | null,"id"?: string,"report_facts"?: Json | null,"report_markdown": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"date"?: string,"embedding"?: string | null,"id"?: string,"report_markdown"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"date"?: string,"embedding"?: string | null,"id"?: string,"report_facts"?: Json | null,"report_markdown"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"feedback": {
                   Row: {
@@ -63,7 +63,7 @@ export type Database = {
                     "app_version"?: string | null,"category"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"include_diagnostics"?: boolean,"locale"?: string | null,"message"?: string,"status"?: string,"updated_at"?: string,"user_agent"?: string | null,"user_id"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"graded_answers": {
                   Row: {
@@ -97,7 +97,7 @@ isOneToOne: false
                     "coverage"?: number,"created_at"?: string,"engine_version"?: string,"id"?: string,"mastered_items"?: number,"plan"?: NonNullable<Json>,"pool_kind"?: string,"pool_size"?: number,"primary_action_type"?: string,"readiness"?: number | null,"readiness_high"?: number | null,"readiness_low"?: number | null,"stage"?: string,"test_version"?: string,"trigger"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"messages": {
                   Row: {
@@ -191,7 +191,7 @@ isOneToOne: false
                     "created_at"?: string,"full_name"?: string | null,"id"?: string,"language"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"recommendation_events": {
                   Row: {
@@ -225,7 +225,7 @@ isOneToOne: false
                     "analytics_data"?: Json | null,"created_at"?: string,"id"?: string,"session_id"?: string | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
-
+                    
                   ]
                 },"sessions": {
                   Row: {
@@ -239,21 +239,21 @@ isOneToOne: false
                     "current_goal"?: string | null,"current_item_attempts"?: number,"current_item_hint_used"?: boolean,"current_item_id"?: string | null,"current_mode"?: string,"ended_at"?: string | null,"id"?: string,"include_english_simulation"?: boolean,"local_date"?: string | null,"local_timezone"?: string | null,"mode_goal_pending"?: boolean,"mode_ready_pending"?: boolean,"started_at"?: string,"status"?: string,"test_version"?: string,"user_id"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"user_settings": {
                   Row: {
-                    "account_timezone": string | null,"age_residency_exception": string | null,"ai_voice_id": string,"barge_in": string,"barge_in_sensitivity": number,"created_at": string,"font_size": string,"has_seen_welcome": boolean | null,"include_english_simulation": boolean | null,"input_device_id": string | null,"interview_timeframe": string | null,"language": string,"learning_goal": string | null,"learning_motivation": string | null,"learning_profile_updated_at": string | null,"learning_profile_version": number | null,"live_feedback_enabled": boolean,"location_state": string | null,"mic_consent_version": string | null,"mic_mode": string,"n400_filing_window": string | null,"notifications_enabled": boolean,"onboarding_completed_at": string | null,"onboarding_skipped_at": string | null,"onboarding_status": string,"output_device_id": string | null,"preferred_mode": string | null,"progress_report_frequency": string,"question_bank_test_version": string | null,"reminder_time": string,"self_rated_civics": string | null,"spoken_english_level": string | null,"theme": string,"updated_at": string,"user_id": string,"weekly_graded_answer_target": number | null
+                    "account_timezone": string | null,"age_residency_exception": string | null,"ai_voice_id": string,"barge_in": string,"barge_in_sensitivity": number,"created_at": string,"font_size": string,"has_seen_welcome": boolean | null,"include_english_simulation": boolean | null,"input_device_id": string | null,"interview_timeframe": string | null,"language": string,"learning_goal": string | null,"learning_motivation": string | null,"learning_profile_updated_at": string | null,"learning_profile_version": number | null,"live_feedback_enabled": boolean,"location_state": string | null,"mic_consent_version": string | null,"mic_mode": string,"n400_filing_window": string | null,"notifications_enabled": boolean,"onboarding_completed_at": string | null,"onboarding_skipped_at": string | null,"onboarding_status": string,"output_device_id": string | null,"preferred_mode": string | null,"progress_report_frequency": string,"question_bank_test_version": string | null,"reminder_time": string,"self_rated_civics": string | null,"spoken_english_level": string | null,"theme": string,"updated_at": string,"user_id": string,"weekly_graded_answer_target": number | null,"workspace_layout": Json | null,"workspace_layout_rev": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_timezone"?: string | null,"age_residency_exception"?: string | null,"ai_voice_id"?: string,"barge_in"?: string,"barge_in_sensitivity"?: number,"created_at"?: string,"font_size"?: string,"has_seen_welcome"?: boolean | null,"include_english_simulation"?: boolean | null,"input_device_id"?: string | null,"interview_timeframe"?: string | null,"language"?: string,"learning_goal"?: string | null,"learning_motivation"?: string | null,"learning_profile_updated_at"?: string | null,"learning_profile_version"?: number | null,"live_feedback_enabled"?: boolean,"location_state"?: string | null,"mic_consent_version"?: string | null,"mic_mode"?: string,"n400_filing_window"?: string | null,"notifications_enabled"?: boolean,"onboarding_completed_at"?: string | null,"onboarding_skipped_at"?: string | null,"onboarding_status"?: string,"output_device_id"?: string | null,"preferred_mode"?: string | null,"progress_report_frequency"?: string,"question_bank_test_version"?: string | null,"reminder_time"?: string,"self_rated_civics"?: string | null,"spoken_english_level"?: string | null,"theme"?: string,"updated_at"?: string,"user_id": string,"weekly_graded_answer_target"?: number | null
+                    "account_timezone"?: string | null,"age_residency_exception"?: string | null,"ai_voice_id"?: string,"barge_in"?: string,"barge_in_sensitivity"?: number,"created_at"?: string,"font_size"?: string,"has_seen_welcome"?: boolean | null,"include_english_simulation"?: boolean | null,"input_device_id"?: string | null,"interview_timeframe"?: string | null,"language"?: string,"learning_goal"?: string | null,"learning_motivation"?: string | null,"learning_profile_updated_at"?: string | null,"learning_profile_version"?: number | null,"live_feedback_enabled"?: boolean,"location_state"?: string | null,"mic_consent_version"?: string | null,"mic_mode"?: string,"n400_filing_window"?: string | null,"notifications_enabled"?: boolean,"onboarding_completed_at"?: string | null,"onboarding_skipped_at"?: string | null,"onboarding_status"?: string,"output_device_id"?: string | null,"preferred_mode"?: string | null,"progress_report_frequency"?: string,"question_bank_test_version"?: string | null,"reminder_time"?: string,"self_rated_civics"?: string | null,"spoken_english_level"?: string | null,"theme"?: string,"updated_at"?: string,"user_id": string,"weekly_graded_answer_target"?: number | null,"workspace_layout"?: Json | null,"workspace_layout_rev"?: number
                   }
                   Update: {
-                    "account_timezone"?: string | null,"age_residency_exception"?: string | null,"ai_voice_id"?: string,"barge_in"?: string,"barge_in_sensitivity"?: number,"created_at"?: string,"font_size"?: string,"has_seen_welcome"?: boolean | null,"include_english_simulation"?: boolean | null,"input_device_id"?: string | null,"interview_timeframe"?: string | null,"language"?: string,"learning_goal"?: string | null,"learning_motivation"?: string | null,"learning_profile_updated_at"?: string | null,"learning_profile_version"?: number | null,"live_feedback_enabled"?: boolean,"location_state"?: string | null,"mic_consent_version"?: string | null,"mic_mode"?: string,"n400_filing_window"?: string | null,"notifications_enabled"?: boolean,"onboarding_completed_at"?: string | null,"onboarding_skipped_at"?: string | null,"onboarding_status"?: string,"output_device_id"?: string | null,"preferred_mode"?: string | null,"progress_report_frequency"?: string,"question_bank_test_version"?: string | null,"reminder_time"?: string,"self_rated_civics"?: string | null,"spoken_english_level"?: string | null,"theme"?: string,"updated_at"?: string,"user_id"?: string,"weekly_graded_answer_target"?: number | null
+                    "account_timezone"?: string | null,"age_residency_exception"?: string | null,"ai_voice_id"?: string,"barge_in"?: string,"barge_in_sensitivity"?: number,"created_at"?: string,"font_size"?: string,"has_seen_welcome"?: boolean | null,"include_english_simulation"?: boolean | null,"input_device_id"?: string | null,"interview_timeframe"?: string | null,"language"?: string,"learning_goal"?: string | null,"learning_motivation"?: string | null,"learning_profile_updated_at"?: string | null,"learning_profile_version"?: number | null,"live_feedback_enabled"?: boolean,"location_state"?: string | null,"mic_consent_version"?: string | null,"mic_mode"?: string,"n400_filing_window"?: string | null,"notifications_enabled"?: boolean,"onboarding_completed_at"?: string | null,"onboarding_skipped_at"?: string | null,"onboarding_status"?: string,"output_device_id"?: string | null,"preferred_mode"?: string | null,"progress_report_frequency"?: string,"question_bank_test_version"?: string | null,"reminder_time"?: string,"self_rated_civics"?: string | null,"spoken_english_level"?: string | null,"theme"?: string,"updated_at"?: string,"user_id"?: string,"weekly_graded_answer_target"?: number | null,"workspace_layout"?: Json | null,"workspace_layout_rev"?: number
                   }
                   Relationships: [
-
+                    
                   ]
                 }
           }
@@ -417,11 +417,11 @@ export type CompositeTypes<
 export const Constants = {
   "graphql_public": {
           Enums: {
-
+            
           }
         },"public": {
           Enums: {
-
+            
           }
         }
 } as const

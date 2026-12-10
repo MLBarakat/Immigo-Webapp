@@ -920,6 +920,118 @@ describe('supabase schema and RLS', () => {
     }
   });
 
+  it('F-08 PR-2 stores validated report facts with owner-only access', async () => {
+    const columns = await query<{ column_name: string; data_type: string; is_nullable: string }>(`
+      select column_name, data_type, is_nullable
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'daily_progress_reports'
+        and column_name = 'report_facts'
+    `);
+    expect(columns).toEqual([
+      { column_name: 'report_facts', data_type: 'jsonb', is_nullable: 'YES' },
+    ]);
+
+    const constraints = await query<{ conname: string; definition: string }>(`
+      select conname, pg_get_constraintdef(oid) as definition
+      from pg_constraint
+      where conrelid = 'public.daily_progress_reports'::regclass
+        and conname = 'daily_progress_reports_report_facts_check'
+    `);
+    expect(constraints).toHaveLength(1);
+    expect(constraints[0]?.definition).toContain("jsonb_typeof(report_facts) = 'object'");
+    expect(constraints[0]?.definition).toContain('24576');
+
+    const ownerId = randomUUID();
+    const otherUserId = randomUUID();
+
+    await client.query('BEGIN');
+    try {
+      for (const userId of [ownerId, otherUserId]) {
+        await client.query(
+          `insert into auth.users (id, aud, role, email, encrypted_password)
+           values ($1, 'authenticated', 'authenticated', $2, '')`,
+          [userId, `${userId}@report-facts.test`],
+        );
+      }
+
+      await client.query('set local role authenticated');
+      await client.query(
+        `select pg_catalog.set_config('request.jwt.claim.sub', $1, true)`,
+        [ownerId],
+      );
+
+      const inserted = await client.query<{ id: string }>(`
+        insert into public.daily_progress_reports (user_id, date, report_markdown, report_facts)
+        values ($1, '2026-12-09', 'report', '{"v":1,"today":{"answered":10}}'::jsonb)
+        returning id
+      `, [ownerId]);
+      const reportId = inserted.rows[0]?.id;
+      if (!reportId) throw new Error('Report insert did not return an id.');
+
+      async function expectRejected(label: string, sql: string, params: unknown[] = []): Promise<void> {
+        await client.query('savepoint rejection');
+        let rejected = false;
+        try {
+          await client.query(sql, params);
+        } catch {
+          rejected = true;
+        }
+        await client.query('rollback to savepoint rejection');
+        expect(rejected, `${label} must be rejected`).toBe(true);
+      }
+
+      await expectRejected('an array payload', `
+        insert into public.daily_progress_reports (user_id, date, report_markdown, report_facts)
+        values ($1, '2026-12-10', 'report', '[]'::jsonb)
+      `, [ownerId]);
+
+      await expectRejected('a scalar payload', `
+        insert into public.daily_progress_reports (user_id, date, report_markdown, report_facts)
+        values ($1, '2026-12-11', 'report', '"not an object"'::jsonb)
+      `, [ownerId]);
+
+      await expectRejected('an oversized payload', `
+        insert into public.daily_progress_reports (user_id, date, report_markdown, report_facts)
+        values ($1, '2026-12-12', 'report', $2::jsonb)
+      `, [ownerId, JSON.stringify({ v: 1, pad: 'x'.repeat(24576) })]);
+
+      const readable = await client.query<{ id: string }>(
+        'select id from public.daily_progress_reports where id = $1',
+        [reportId],
+      );
+      expect(readable.rows).toEqual([{ id: reportId }]);
+
+      await client.query(
+        `select pg_catalog.set_config('request.jwt.claim.sub', $1, true)`,
+        [otherUserId],
+      );
+      const hidden = await client.query<{ id: string }>(
+        'select id from public.daily_progress_reports where id = $1',
+        [reportId],
+      );
+      expect(hidden.rows).toEqual([]);
+
+      await expectRejected('another user\'s report', `
+        insert into public.daily_progress_reports (user_id, date, report_markdown, report_facts)
+        values ($1, '2026-12-13', 'report', '{"v":1}'::jsonb)
+      `, [ownerId]);
+
+      const update = await client.query(
+        `update public.daily_progress_reports set report_markdown = 'tampered' where id = $1`,
+        [reportId],
+      );
+      expect(update.rowCount).toBe(0);
+      const removed = await client.query(
+        'delete from public.daily_progress_reports where id = $1',
+        [reportId],
+      );
+      expect(removed.rowCount).toBe(0);
+    } finally {
+      await client.query('rollback');
+    }
+  });
+
   it('PLAN-REC-01 PR-05 cascades history on account deletion and nulls events on snapshot deletion', async () => {
     const ownerId = randomUUID();
     const otherUserId = randomUUID();

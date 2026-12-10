@@ -266,7 +266,7 @@
       "confirmChoice": "Vérifiez votre choix avant de l’enregistrer. Votre axe de travail deviendra aussi votre objectif d’apprentissage.",
       "confirmChoicePractice": "Vérifiez votre choix de pratique avant de l’enregistrer. Votre axe de travail deviendra aussi votre objectif d’apprentissage.",
       "confirmChoiceStudy": "Vérifiez votre choix d’étude avant de l’enregistrer. Votre axe de travail deviendra aussi votre objectif d’apprentissage.",
-      "confirmChoiceNewInterview": "Vérifiez votre choix de commencer un nouvel entretien standard avant de l’enregistrer.",
+      "confirmChoiceNewInterview": "Vérifiez votre choix de commencer une nouvelle simulation d’entretien avant de l’enregistrer.",
       "confirmChoiceFinishForNow": "Vérifiez votre choix de terminer pour le moment avant de l’enregistrer.",
       "save": "Enregistrer",
       "back": "Retour",
@@ -278,7 +278,7 @@
       "savedChoices": {
         "practice": "Vous avez choisi le mode pratique.",
         "study": "Vous avez choisi le mode étude.",
-        "new_interview": "Vous avez choisi de commencer un nouvel entretien standard.",
+        "new_interview": "Vous avez choisi de commencer une nouvelle simulation d’entretien.",
         "review_answers": "Vous avez choisi de revoir les réponses de ce rapport.",
         "finish_for_now": "Vous avez choisi de terminer pour le moment."
       },
@@ -288,7 +288,7 @@
         "studyTitle": "Étudier un sujet",
         "studyDescription": "Choisissez un sujet à approfondir en mode étude.",
         "newInterviewTitle": "Commencer un nouvel entretien",
-        "newInterviewDescription": "Démarrer un autre entretien standard.",
+        "newInterviewDescription": "Démarrer une autre simulation d’entretien.",
         "finishTitle": "Terminer pour le moment",
         "finishDescription": "Enregistrer cette étape et fermer le rapport."
       },
@@ -418,13 +418,13 @@
       "profileRetry": "Réessayer",
       "helpModesLabel": "À propos des modes d'apprentissage",
       "helpModesTitle": "Modes d'apprentissage",
-      "helpModesBody": "Contrôle votre façon de pratiquer. L'entretien standard est une simulation chronométrée et notée. Pratique exerce des questions avec retour. Étude parcourt la banque dans l'ordre. Votre choix s'applique aux sessions futures ; changer en cours d'entretien le met en pause. L'entretien standard est une simulation d'entraînement, pas un entretien officiel de l'USCIS.",
+      "helpModesBody": "Contrôle votre façon de pratiquer. La simulation d'entretien est un exercice chronométré et noté. Pratique exerce des questions avec retour. Étude parcourt la banque dans l'ordre. Votre choix s'applique aux sessions futures ; changer en cours d'entretien le met en pause. La simulation d'entretien est un exercice d'entraînement, pas un entretien officiel de l'USCIS.",
       "helpProfileLabel": "À propos de votre profil d'apprentissage",
       "helpProfileTitle": "Profil d'apprentissage",
-      "helpProfileBody": "Vos réponses sur l'objectif, le délai, le civisme et l'anglais façonnent les recommandations du plan. Les changements s'enregistrent automatiquement et affectent les recommandations futures, pas la session en cours. L'entretien standard est une simulation d'entraînement, pas un entretien officiel de l'USCIS.",
+      "helpProfileBody": "Vos réponses sur l'objectif, le délai, le civisme et l'anglais façonnent les recommandations du plan. Les changements s'enregistrent automatiquement et affectent les recommandations futures, pas la session en cours. La simulation d'entretien est un exercice d'entraînement, pas un entretien officiel de l'USCIS.",
       "helpGoalsLabel": "À propos des objectifs d'apprentissage",
       "helpGoalsTitle": "Objectifs d'apprentissage",
-      "helpGoalsBody": "Choisissez jusqu'à trois domaines de concentration et un objectif hebdomadaire optionnel de réponses pour Pratique et Étude. La concentration restreint la sélection des questions ; l'objectif suit la progression hebdomadaire. Les changements s'appliquent aux sessions futures. L'entretien standard ignore les domaines de concentration. L'entretien standard est une simulation d'entraînement, pas un entretien officiel de l'USCIS.",
+      "helpGoalsBody": "Choisissez jusqu'à trois domaines de concentration et un objectif hebdomadaire optionnel de réponses pour Pratique et Étude. La concentration restreint la sélection des questions ; l'objectif suit la progression hebdomadaire. Les changements s'appliquent aux sessions futures. La simulation d'entretien ignore les domaines de concentration. La simulation d'entretien est un exercice d'entraînement, pas un entretien officiel de l'USCIS.",
       "learningGoalsAutoSave": "Enregistré",
       "learningGoalsSaveFailed": "Nous n’avons pas pu enregistrer tes objectifs. Tes derniers objectifs enregistrés restent inchangés.",
       "utilities": "Outils de session",
@@ -533,14 +533,14 @@
             }
           ],
           "whenToUse": "Choisissez le mode qui correspond à votre prochaine activité.",
-          "goodToKnow": "Votre choix s’applique aux sessions futures. Changer au milieu d’un entretien le met en pause. L’entretien standard est une simulation d’entraînement, pas un entretien officiel de l’USCIS."
+          "goodToKnow": "Votre choix s’applique aux sessions futures. Changer au milieu d’un entretien le met en pause. La simulation d’entretien est un exercice d’entraînement, pas un entretien officiel de l’USCIS."
         },
         "learningProfile": {
           "aboutLabel": "À propos de votre profil d’apprentissage",
           "title": "Profil d’apprentissage",
           "purpose": "Vos réponses sur votre objectif, vos délais, l’instruction civique et l’anglais orientent les recommandations du plan.",
           "whenToUse": "Mettez une réponse à jour lorsque votre situation change.",
-          "goodToKnow": "Les modifications s’enregistrent automatiquement et affectent les recommandations futures, pas la session en cours. L’entretien standard est une simulation d’entraînement, pas un entretien officiel de l’USCIS."
+          "goodToKnow": "Les modifications s’enregistrent automatiquement et affectent les recommandations futures, pas la session en cours. La simulation d’entretien est un exercice d’entraînement, pas un entretien officiel de l’USCIS."
         },
         "learningGoals": {
           "aboutLabel": "À propos des objectifs d’apprentissage",
@@ -557,7 +557,7 @@
             }
           ],
           "whenToUse": "Définissez des domaines ciblés pour vous concentrer sur des thèmes précis.",
-          "goodToKnow": "Les modifications s’appliquent aux sessions futures. L’entretien standard ignore les domaines ciblés."
+          "goodToKnow": "Les modifications s’appliquent aux sessions futures. La simulation d’entretien ignore les domaines ciblés."
         }
       }
     },
@@ -604,7 +604,7 @@
     "verdictStudyCorrect": "C’est exact.",
     "verdictStudyIncorrect": "Pas tout à fait exact.",
     "verdictStudyPartial": "Vous avez une partie de la réponse.",
-    "completionAnnouncement": "Votre entretien standard est terminé.",
+    "completionAnnouncement": "Votre simulation d’entretien est terminé.",
     "completionScoreLinePassed": "Vous avez répondu à {total} questions : {correct} correctes et {incorrect} incorrectes. Vous avez réussi à la question {passedAt}.",
     "completionScoreLineMissed": "Vous avez répondu à {total} questions : {correct} correctes et {incorrect} incorrectes. Vous n’avez pas atteint cette fois le seuil de réussite de {passAt} bonnes réponses.",
     "englishCompletionFallback": "Merci d’avoir terminé l’exercice d’anglais.",
@@ -648,7 +648,7 @@
     "examIntroOfficer": "Je m’appelle {name} et je conduirai votre entretien.",
     "examIntroResumeOfficer": "Bon retour. Je m’appelle {name} et je conduirai votre entretien.",
     "examIntroReady": "Choisissez Prêt pour commencer.",
-    "examIntroReturning": "La dernière fois, vous avez répondu correctement à {correct} questions et incorrectement à {incorrect} ({total} réponses évaluées).",
+    "examIntroReturning": "La dernière fois, vous avez répondu correctement à {correct} questions et incorrectement à {incorrect} ({total} réponses).",
     "examIntroReturningPassed": "Vous avez atteint le seuil de réussite cette fois-là.",
     "examIntroReturningMissed": "Vous n’avez pas atteint le seuil de réussite cette fois-là.",
     "examIntroReturningEndedEarly": "L’entretien s’est arrêté tôt lorsqu’un seuil a été atteint.",

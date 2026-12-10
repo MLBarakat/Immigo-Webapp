@@ -92,16 +92,14 @@ export async function fetchWeeklyProgressStats(
 
   const { start, end } = getAccountWeekRange(accountTimezone, now);
   const supabase = getSupabaseClient();
-  let query = supabase
+  // The session-date window stays the outer scope; the version filter belongs
+  // to each answer so a mid-day bank switch is counted correctly.
+  const { data: sessions, error: sessionsError } = await supabase
     .from('sessions')
     .select('id')
     .eq('user_id', userId)
     .gte('local_date', start)
     .lte('local_date', end);
-  if (testVersion) {
-    query = query.eq('test_version', testVersion);
-  }
-  const { data: sessions, error: sessionsError } = await query;
 
   if (sessionsError) {
     logger.error('[LiveProgress] Failed to load weekly sessions:', undefined, { error: sessionsError.message });
@@ -111,12 +109,13 @@ export async function fetchWeeklyProgressStats(
   const sessionIds = (sessions ?? []).map((session) => session.id);
   if (sessionIds.length === 0) return computeLiveStats([]);
 
-  const { data, error } = await supabase
+  let answersQuery = supabase
     .from('graded_answers')
     .select('item_id, verdict')
     .eq('user_id', userId)
-    .in('session_id', sessionIds)
-    .order('created_at', { ascending: false });
+    .in('session_id', sessionIds);
+  if (testVersion) answersQuery = answersQuery.eq('test_version', testVersion);
+  const { data, error } = await answersQuery.order('created_at', { ascending: false });
 
   if (error) {
     logger.error('[LiveProgress] Failed to load weekly graded answers:', undefined, { error: error.message });

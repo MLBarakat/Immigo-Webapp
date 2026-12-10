@@ -23,6 +23,7 @@
 | 20261129012051 | recommendation_history |
 | 20261130220000 | drop_question_mastery |
 | 20261207000000 | workspace_layout |
+| 20261209000000 | report_facts |
 
 ## Tables
 
@@ -66,6 +67,7 @@ Row level security: **enabled**
 | `embedding` | `vector(1024)` | yes |  |
 | `created_at` | `timestamp with time zone` | no | `now()` |
 | `updated_at` | `timestamp with time zone` | no | `now()` |
+| `report_facts` | `jsonb` | yes |  |
 
 Policies:
 

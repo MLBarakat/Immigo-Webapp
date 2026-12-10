@@ -208,9 +208,6 @@ describe('POST /recommendations contract', () => {
     const points = [{
       createdAt: '2026-11-29T00:00:00.000Z',
       stage: 'foundation',
-      readiness: 0.5,
-      readinessLow: 0.4,
-      readinessHigh: 0.6,
       coverage: 0.1,
       masteredItems: 1,
       poolSize: 128,
@@ -223,7 +220,19 @@ describe('POST /recommendations contract', () => {
 
     expect(result.statusCode).toBe(200);
     expect(bodyOf(result)).toEqual({ points });
-    expect(mocks.loadRecommendationHistory).toHaveBeenCalledWith(expect.anything(), 'user-1', 30);
+    expect(mocks.loadRecommendationHistory).toHaveBeenCalledWith(expect.anything(), 'user-1', 30, undefined);
+  });
+
+  it('passes an optional testVersion filter to history', async () => {
+    mocks.loadRecommendationHistory.mockResolvedValue({ points: [] });
+    const handler = await loadHandler();
+    const result = await handler(makeEvent(
+      { action: 'history', limit: 30, testVersion: '2008' },
+      { authorization: 'Bearer token' },
+    ));
+
+    expect(result.statusCode).toBe(200);
+    expect(mocks.loadRecommendationHistory).toHaveBeenCalledWith(expect.anything(), 'user-1', 30, '2008');
   });
 
   it('returns a typed 500 code when the engine fails instead of fabricating a plan', async () => {

@@ -80,7 +80,7 @@
         "modes": {
           "practice": "وضع التدريب",
           "study": "وضع الدراسة",
-          "standard": "مقابلة قياسية"
+          "standard": "محاكاة المقابلة"
         }
       },
       "reportsLoading": "جارٍ تحميل التقارير…",
@@ -266,7 +266,7 @@
       "confirmChoice": "راجع اختيارك قبل حفظه. وسيُحفظ مجال التركيز أيضًا كهدف تعلّم لحسابك.",
       "confirmChoicePractice": "راجع اختيارك لممارسة التركيز قبل حفظه. وسيُحفظ مجال التركيز أيضًا كهدف تعلّم لحسابك.",
       "confirmChoiceStudy": "راجع اختيارك للدراسة قبل حفظه. وسيُحفظ مجال التركيز أيضًا كهدف تعلّم لحسابك.",
-      "confirmChoiceNewInterview": "راجع اختيارك لبدء مقابلة قياسية جديدة قبل حفظه.",
+      "confirmChoiceNewInterview": "راجع اختيارك لبدء محاكاة مقابلة جديدة قبل حفظه.",
       "confirmChoiceFinishForNow": "راجع اختيارك لإنهاء الجلسة الآن قبل حفظه.",
       "save": "حفظ",
       "back": "رجوع",
@@ -278,7 +278,7 @@
       "savedChoices": {
         "practice": "اخترت وضع التدريب.",
         "study": "اخترت وضع الدراسة.",
-        "new_interview": "اخترت بدء مقابلة قياسية جديدة.",
+        "new_interview": "اخترت بدء محاكاة مقابلة جديدة.",
         "review_answers": "اخترت مراجعة إجابات هذا التقرير.",
         "finish_for_now": "اخترت الانتهاء الآن."
       },
@@ -288,7 +288,7 @@
         "studyTitle": "ادرس مجالًا محددًا",
         "studyDescription": "اختر موضوعًا لاستكشافه في وضع الدراسة.",
         "newInterviewTitle": "ابدأ مقابلة جديدة",
-        "newInterviewDescription": "ابدأ مقابلة قياسية أخرى.",
+        "newInterviewDescription": "ابدأ محاكاة مقابلة أخرى.",
         "finishTitle": "الانتهاء الآن",
         "finishDescription": "احفظ هذه الخطوة وأغلق التقرير."
       },
@@ -604,7 +604,7 @@
     "verdictStudyCorrect": "صحيح.",
     "verdictStudyIncorrect": "ليس صحيحًا تمامًا.",
     "verdictStudyPartial": "لديك جزء من الإجابة.",
-    "completionAnnouncement": "بهذا تكتمل مقابلتك القياسية.",
+    "completionAnnouncement": "بهذا تكتمل محاكاة مقابلتك.",
     "completionScoreLinePassed": "أجبت عن {total} سؤالًا: {correct} إجابة صحيحة و{incorrect} إجابة غير صحيحة. نجحت عند السؤال {passedAt}.",
     "completionScoreLineMissed": "أجبت عن {total} سؤالًا: {correct} إجابة صحيحة و{incorrect} إجابة غير صحيحة. لم تصل هذه المرة إلى حد النجاح البالغ {passAt} إجابات صحيحة.",
     "englishCompletionFallback": "شكرًا لإكمال تدريب اللغة الإنجليزية.",
@@ -648,7 +648,7 @@
     "examIntroOfficer": "اسمي الضابط {name} وسأجري مقابلتك.",
     "examIntroResumeOfficer": "مرحبًا بعودتك. اسمي الضابط {name} وسأجري مقابلتك.",
     "examIntroReady": "اختر \"جاهز\" للبدء.",
-    "examIntroReturning": "في المرة الماضية أجبت عن {correct} إجابة صحيحة و{incorrect} خاطئة ({total} إجابات مصححة).",
+    "examIntroReturning": "في المرة الماضية أجبت عن {correct} إجابة صحيحة و{incorrect} خاطئة ({total} إجابات).",
     "examIntroReturningPassed": "لقد بلغت حد النجاح في تلك المرة.",
     "examIntroReturningMissed": "لم تبلغ حد النجاح في تلك المرة.",
     "examIntroReturningEndedEarly": "انتهت المقابلة مبكرًا عند بلوغ أحد الحدود.",
@@ -765,7 +765,7 @@
     "action": {
       "start_mode": {
         "standard": {
-          "title": "مقابلة قياسية"
+          "title": "محاكاة المقابلة"
         },
         "practice": {
           "title": "تدريب"

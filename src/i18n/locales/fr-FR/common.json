@@ -446,7 +446,7 @@
       "loading": "Chargement de votre recommandation…",
       "options": {
         "standard": {
-          "label": "Entretien Standard",
+          "label": "Simulation d’entretien",
           "description": "Pratiquez un entretien naturel avec l'USCIS. Répondez comme si vous parliez à un officier de l'USCIS."
         },
         "practice": {

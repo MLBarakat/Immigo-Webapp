@@ -10,10 +10,22 @@ import bank2008 from '../transcript/civics-bank.2008-100.json';
 import {
   buildDailyProgressReport,
   buildEnginePracticeNextSection,
+  containsUnverifiedNumericContent,
+  stripModelNextSteps,
   DAILY_REPORT_SYSTEM_PROMPT,
   DAILY_REPORT_PROMPT_VERSION,
   getQualitativeReportContext,
 } from './reportFormat';
+import { buildLocalizedReport, reportCopy, resolveReportLanguage } from './reportCopy';
+import {
+  bankJourneyFromSnapshots,
+  completedSimulations,
+  computeReportFacts,
+  mondayStart,
+  mostMissedFromAnswers,
+  strongBaselineByCategory,
+  type PlanSnapshotHistoryRow,
+} from '../shared/reporting/compute';
 import { computePlan } from '../shared/recommendation';
 import { buildLearnerSnapshot } from '../shared/recommendation/io/snapshotBuilder';
 import { persistPlanSnapshot } from '../shared/recommendation/io/persistence';
@@ -248,7 +260,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     // 2b. Fetch authoritative per-answer verdicts for this account-local session.
     const { data: gradedRows, error: gradedErr } = await db
       .from('graded_answers')
-      .select('item_id, verdict, created_at, simulation_mode, test_version')
+      .select('item_id, verdict, created_at, simulation_mode, test_version, attempt_number, used_hint, reasked')
       .eq('user_id', userId)
       .eq('session_id', sessionId);
 
@@ -256,7 +268,15 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       console.warn(`[Aggregator-Grade] [${traceId}] graded_answers query error: ${gradedErr.message}`);
     }
 
-    const graded = (gradedRows ?? []) as Array<{ item_id: string; verdict: string; simulation_mode?: string; test_version?: string }>;
+    const graded = (gradedRows ?? []) as Array<{
+      item_id: string;
+      verdict: string;
+      simulation_mode?: string;
+      test_version?: string;
+      attempt_number?: number | null;
+      used_hint?: boolean | null;
+      reasked?: boolean | null;
+    }>;
     if (sessionTranscript.length === 0 && graded.length === 0) {
       console.log(`[Aggregator-Execution] No messages or graded answers found for session ${sessionId}. Skipping aggregation.`);
       return {
@@ -288,16 +308,24 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     console.log(`[Aggregator-Grade] [${traceId}] answered=${answered} correct=${correct} partial=${partial} incorrect=${incorrect} accuracy=${accuracyPct}%`);
 
     const recommendationDb = db as unknown as RecommendationDb;
+    const { data: settingsRow } = await db
+      .from('user_settings')
+      .select('language')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const language = resolveReportLanguage(settingsRow?.language);
 
-    // The engine owns the next-step section and the plan is retained for the session_end trigger. Both are non-fatal: a report can
-    // still be generated if the engine or snapshot write is unavailable.
+    // The snapshot and plan are needed for facts even when the engine is off;
+    // only the persisted snapshot and next-step section are engine-owned.
     let engineNextSection: string | undefined;
-    if (getEngineMode() === 'on') {
-      try {
-        const snapshot = await buildLearnerSnapshot(recommendationDb, userId, new Date().toISOString(), {
-          trigger: 'session_end',
-        });
-        const plan = computePlan(snapshot);
+    let snapshot: Awaited<ReturnType<typeof buildLearnerSnapshot>> | null = null;
+    let plan: ReturnType<typeof computePlan> | null = null;
+    try {
+      snapshot = await buildLearnerSnapshot(recommendationDb, userId, new Date().toISOString(), {
+        trigger: 'session_end',
+      });
+      plan = computePlan(snapshot);
+      if (getEngineMode() === 'on') {
         engineNextSection = buildEnginePracticeNextSection(plan);
         await persistPlanSnapshot(
           recommendationDb,
@@ -306,12 +334,153 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           'session_end',
           snapshot.accountTimezone,
         );
+      }
+    } catch (error) {
+      console.warn(`[Aggregator-Engine] [${traceId}] Next-step facts unavailable; report continues without them.`, {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
+    // Recorded history for the facts block: the last 14 local days and the
+    // last four Monday-start weeks. Missing rows are zeros, never estimates.
+    const fourteenStart = new Date(new Date(`${today}T00:00:00.000Z`).getTime() - 13 * 86400000).toISOString().slice(0, 10);
+    const fourWeeksStart = new Date(new Date(`${mondayStart(today)}T00:00:00.000Z`).getTime() - 21 * 86400000).toISOString().slice(0, 10);
+    const { data: recentSessions } = await db
+      .from('sessions')
+      .select('id, local_date')
+      .eq('user_id', userId)
+      .gte('local_date', fourWeeksStart)
+      .lte('local_date', today);
+    const recentSessionRows = Array.isArray(recentSessions) ? recentSessions : [];
+    const recentSessionIds = recentSessionRows.map((row) => row.id);
+    const { data: recentGraded } = recentSessionIds.length > 0
+      ? await db
+        .from('graded_answers')
+        .select('session_id, verdict')
+        .eq('user_id', userId)
+        .in('session_id', recentSessionIds)
+      : { data: [] as Array<{ session_id: string; verdict: string }> };
+    const sessionDateById = new Map(recentSessionRows.map((row) => [row.id, row.local_date]));
+    const byDate = new Map<string, { correct: number; partial: number; incorrect: number }>();
+    const byWeek = new Map<string, number>();
+    for (const row of recentGraded ?? []) {
+      const date = sessionDateById.get(row.session_id);
+      if (!date) continue;
+      const bucket = byDate.get(date) ?? { correct: 0, partial: 0, incorrect: 0 };
+      if (row.verdict === 'correct') bucket.correct += 1;
+      else if (row.verdict === 'partial') bucket.partial += 1;
+      else bucket.incorrect += 1;
+      byDate.set(date, bucket);
+      const weekStart = mondayStart(date);
+      byWeek.set(weekStart, (byWeek.get(weekStart) ?? 0) + 1);
+    }
+    const last14Days = Array.from({ length: 14 }, (_, index) => {
+      const date = new Date(new Date(`${fourteenStart}T00:00:00.000Z`).getTime() + index * 86400000).toISOString().slice(0, 10);
+      return { date, ...(byDate.get(date) ?? { correct: 0, partial: 0, incorrect: 0 }) };
+    });
+    const weeklyAnswers = Array.from({ length: 4 }, (_, index) => {
+      const weekStart = new Date(new Date(`${mondayStart(today)}T00:00:00.000Z`).getTime() - (3 - index) * 7 * 86400000).toISOString().slice(0, 10);
+      return { weekStart, answered: byWeek.get(weekStart) ?? 0 };
+    });
+
+    // Bank journey and the seven-day baseline come from stored plan snapshots
+    // of the same test version. Missing rows are omitted, never interpolated.
+    let bankJourney: ReturnType<typeof bankJourneyFromSnapshots> = [];
+    let baselineStrongByCategory: ReturnType<typeof strongBaselineByCategory> = null;
+    let mostMissed: ReturnType<typeof mostMissedFromAnswers> = [];
+    if (snapshot && plan) {
+      try {
+        const testVersion = plan.examFormat.testVersion;
+        const historyStart = new Date(
+          new Date(`${mondayStart(today)}T00:00:00.000Z`).getTime() - 7 * 7 * 86400000,
+        ).toISOString();
+        const { data: historyRows } = await db
+          .from('learner_progress_snapshots')
+          .select('created_at,plan')
+          .eq('user_id', userId)
+          .eq('test_version', testVersion)
+          .gte('created_at', historyStart)
+          .order('created_at', { ascending: true });
+        const history: PlanSnapshotHistoryRow[] = (Array.isArray(historyRows) ? historyRows : [])
+          .flatMap((row) => (
+            typeof row?.created_at === 'string' && row.created_at.length > 0
+              ? [{ createdAt: row.created_at, plan: row.plan }]
+              : []
+          ));
+        bankJourney = bankJourneyFromSnapshots(history, plan, today, snapshot.accountTimezone);
+
+        const baselineCutoff = new Date(Date.now() - 7 * 86400000).toISOString();
+        const { data: baselineRow } = await db
+          .from('learner_progress_snapshots')
+          .select('created_at,plan')
+          .eq('user_id', userId)
+          .eq('test_version', testVersion)
+          .lte('created_at', baselineCutoff)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const baseline = baselineRow && typeof baselineRow.created_at === 'string'
+          ? { createdAt: baselineRow.created_at, plan: baselineRow.plan }
+          : null;
+        baselineStrongByCategory = strongBaselineByCategory(baseline);
+
+        const recentExams = completedSimulations(snapshot, plan).slice(-5);
+        if (recentExams.length >= 2) {
+          const { data: answerRows } = await db
+            .from('mock_exam_answers')
+            .select('item_id,verdict')
+            .eq('user_id', userId)
+            .in('exam_id', recentExams.map((exam) => exam.id));
+          const answers = (Array.isArray(answerRows) ? answerRows : []).flatMap((row) => (
+            typeof row?.item_id === 'string' && typeof row.verdict === 'string'
+              ? [{ itemId: row.item_id, verdict: row.verdict }]
+              : []
+          ));
+          mostMissed = mostMissedFromAnswers(answers, plan);
+        }
       } catch (error) {
-        console.warn(`[Aggregator-Engine] [${traceId}] Next-step facts unavailable; report continues without them.`, {
+        console.warn(`[Aggregator-Facts] [${traceId}] Snapshot history unavailable; facts continue without it.`, {
           error: error instanceof Error ? error.message : String(error),
         });
       }
     }
+
+    const facts = snapshot && plan
+      ? computeReportFacts({
+        snapshot,
+        plan,
+        language,
+        generatedAt: new Date().toISOString(),
+        accountDate: today,
+        timezone: snapshot.accountTimezone,
+        engineMode: getEngineMode() === 'on' ? 'on' : 'off',
+        today: {
+          answered,
+          correct,
+          partial,
+          incorrect,
+          byMode: [...new Set(graded.map((g) => g.simulation_mode ?? 'standard'))].map((mode) => {
+            const rows = graded.filter((g) => (g.simulation_mode ?? 'standard') === mode);
+            return {
+              mode: mode === 'practice' || mode === 'study' ? mode : 'standard' as const,
+              answered: rows.length,
+              correct: rows.filter((g) => g.verdict === 'correct').length,
+            };
+          }),
+          firstTry: graded.some((g) => g.attempt_number !== null && g.attempt_number !== undefined)
+            ? {
+              eligible: graded.filter((g) => g.attempt_number !== null && g.attempt_number !== undefined).length,
+              clean: graded.filter((g) => g.attempt_number === 1 && g.used_hint === false && g.reasked !== true).length,
+            }
+            : null,
+        },
+        last14Days,
+        weeklyAnswers,
+        bankJourney,
+        baselineStrongByCategory,
+        mostMissed,
+      })
+      : null;
 
     // 3. Build Bedrock Evaluation Prompt
     const previousQualitativeContext = getQualitativeReportContext(previousReportMarkdown);
@@ -327,7 +496,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           content: [
             {
               type: 'text',
-              text: `Previous qualitative report context:\n${previousQualitativeContext || 'No previous qualitative notes are available.'}\n\nToday's Conversation Transcript:\n${sessionTranscript}\n\nPlease write qualitative observations for the account-local calendar date ${today}. Do not repeat scores, ratings, percentages, counts, or category breakdowns; the server adds recorded results separately.`
+              text: `Previous qualitative report context:\n${previousQualitativeContext || 'No previous qualitative notes are available.'}\n\nToday's Conversation Transcript:\n${sessionTranscript}\n\nPlease write qualitative observations for the account-local calendar date ${today}. ${reportCopy(language).languageInstruction} Do not repeat scores, ratings, percentages, counts, or category breakdowns; the server adds recorded results separately.`
             }
           ]
         }
@@ -347,19 +516,35 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const parsedData = JSON.parse(bodyString) as BedrockResponseShape;
     const rawReportMarkdown = parsedData.content?.[0]?.text?.trim() || '';
 
-    const reportMarkdown = buildDailyProgressReport(
-      rawReportMarkdown,
-      {
-        answered,
-        correct,
-        partial,
-        incorrect,
-        accuracyPct,
-        modeBreakdown,
+    const qualitative = stripModelNextSteps(rawReportMarkdown).trim();
+    if (!qualitative) {
+      throw new Error('Evaluation Exception: Bedrock returned empty report text.');
+    }
+    if (containsUnverifiedNumericContent(qualitative)) {
+      throw new Error('Evaluation Exception: Bedrock returned unverified numeric content.');
+    }
+
+    const reportMarkdown = facts
+      ? buildLocalizedReport({
+        qualitativeMarkdown: qualitative,
+        facts,
+        language,
+        nextSection: engineNextSection,
         missedQuestions: missed,
-      },
-      engineNextSection,
-    );
+      })
+      : buildDailyProgressReport(
+        qualitative,
+        {
+          answered,
+          correct,
+          partial,
+          incorrect,
+          accuracyPct,
+          modeBreakdown,
+          missedQuestions: missed,
+        },
+        engineNextSection,
+      );
 
     console.log(`[Aggregator-Execution] Generated progress report (${reportMarkdown.length} chars)`);
 
@@ -374,6 +559,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           user_id: userId,
           date: today,
           report_markdown: reportMarkdown,
+          report_facts: facts,
           embedding: embeddingVector,
         },
         { onConflict: 'user_id,date' }

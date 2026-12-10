@@ -654,15 +654,15 @@ async function answerProgressQuery(
       `Today's activity: ${answered} practice questions answered, ${correct} right, ${accuracy}% accuracy.`,
       `Next ten-answer milestone: ${milestone} answers (${untilMilestone} away).`,
       weeklyTarget === null
-        ? 'Weekly graded-answer target: not set.'
-        : `Weekly graded-answer target: ${weeklyTarget} graded answers.`,
+        ? 'Weekly Learning Goal: not set.'
+        : `Weekly Learning Goal: ${weeklyTarget} answers per week.`,
     ].join(' ');
     fallback = [
       `Today you've worked through ${answered} practice questions and got ${correct} right — that's ${accuracy}% accuracy.`,
       `You're ${untilMilestone} answers away from your next ten-answer milestone.`,
       weeklyTarget === null
-        ? "Your weekly target isn't set yet — we can add one whenever you like."
-        : `Your weekly target is ${weeklyTarget} graded answers.`,
+        ? "Your weekly learning goal isn't set yet — we can add one whenever you like."
+        : `Your weekly learning goal is ${weeklyTarget} answers per week.`,
       'Would you like to continue practicing?',
     ].join(' ');
   } else {
@@ -1794,7 +1794,7 @@ async function advanceMockExam(
       : '';
     const civicsReport = [
       `${exam.test_version} Civics Mock Exam`,
-      `${status} Score: ${correct} correct and ${incorrect} incorrect out of ${scored} graded answers (${accuracy}% accuracy).`,
+      `${status} Score: ${correct} correct and ${incorrect} incorrect out of ${scored} answers (${accuracy}% accuracy).`,
       `Passing threshold: ${passAt} correct answers.`,
       weakLines.length ? `Areas to strengthen: ${[...new Set(weakLines)].join(' | ')}` : 'No incorrect answers were recorded.',
       englishLine,

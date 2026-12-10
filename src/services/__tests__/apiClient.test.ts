@@ -439,6 +439,60 @@ describe('ApiClient recommendation route contracts', () => {
     });
   });
 
+  it('keeps a valid plan reporting summary on progress facts', async () => {
+    const reporting = {
+      v: 1,
+      review: { dueNow: 3, reviewAgain: 1, next7: [{ date: '2026-11-30', count: 2 }] },
+      firstTry30d: { eligible: 12, clean: 9, weekly: [{ weekStart: '2026-11-24', eligible: 12, clean: 9 }] },
+      activity: { activeDaysLast14: 5, daysSinceLastMock: 2 },
+      simulations: null,
+    };
+    const serverPlan = {
+      ...planResponse,
+      plan: {
+        ...planResponse.plan,
+        coverage: { seen: 12, mastered: 8, poolSize: 128 },
+        categories: [],
+        pacing: { proposedWeeklyTarget: 25 },
+        items: {},
+        reporting,
+      },
+      engineMode: 'on' as const,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(serverPlan), { status: 200 }),
+    ));
+
+    const result = await new ApiClient('token', 'https://api.example.test')
+      .postRecommendationPlan({ trigger: 'daily_first_open' });
+
+    expect(result.plan.progress?.reporting).toEqual(reporting);
+  });
+
+  it('drops an invalid plan reporting block without dropping progress facts', async () => {
+    const serverPlan = {
+      ...planResponse,
+      plan: {
+        ...planResponse.plan,
+        coverage: { seen: 12, mastered: 8, poolSize: 128 },
+        categories: [],
+        pacing: { proposedWeeklyTarget: 25 },
+        items: {},
+        reporting: { v: 2, review: 'malformed' },
+      },
+      engineMode: 'on' as const,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(serverPlan), { status: 200 }),
+    ));
+
+    const result = await new ApiClient('token', 'https://api.example.test')
+      .postRecommendationPlan({ trigger: 'daily_first_open' });
+
+    expect(result.plan.progress?.items).toEqual({});
+    expect(result.plan.progress?.reporting).toBeUndefined();
+  });
+
   it('rejects progress facts when a category status count is malformed', async () => {
     const malformed = JSON.parse(JSON.stringify(planResponse)) as typeof planResponse & {
       plan: { progress?: unknown };
@@ -549,9 +603,6 @@ describe('ApiClient recommendation route contracts', () => {
     const point = {
       createdAt: '2026-11-29T00:00:00.000Z',
       stage: 'foundation',
-      readiness: 0.5,
-      readinessLow: null,
-      readinessHigh: null,
       coverage: 0.1,
       masteredItems: 1,
       poolSize: 128,

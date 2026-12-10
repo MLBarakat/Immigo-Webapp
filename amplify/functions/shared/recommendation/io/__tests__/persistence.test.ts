@@ -132,9 +132,6 @@ describe('recommendation persistence', () => {
           {
             created_at: NOW,
             stage: 'building',
-            readiness: 0.5,
-            readiness_low: 0.4,
-            readiness_high: 0.6,
             coverage: 0.25,
             mastered_items: 3,
             pool_size: 128,
@@ -154,9 +151,6 @@ describe('recommendation persistence', () => {
       points: [{
         createdAt: NOW,
         stage: 'building',
-        readiness: 0.5,
-        readinessLow: 0.4,
-        readinessHigh: 0.6,
         coverage: 0.25,
         masteredItems: 3,
         poolSize: 128,

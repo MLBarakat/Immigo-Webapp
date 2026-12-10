@@ -14,6 +14,11 @@ function baseWeight(mode: SimulationMode, legacy: boolean, unassisted: boolean):
   return unassisted ? weights.unassisted : weights.assisted;
 }
 
+/** One clean first try: attempt 1, no hint, not re-asked. */
+export function isCleanFirstTry(answer: GradedAnswer): boolean {
+  return answer.attemptNumber === 1 && answer.usedHint === false && answer.reasked !== true;
+}
+
 function isUnassisted(answer: GradedAnswer, legacy: boolean): boolean {
   if (legacy) {
     // Standard turns never offer hints, so a pre-M2 Standard row still

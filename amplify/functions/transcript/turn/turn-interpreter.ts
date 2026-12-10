@@ -350,9 +350,9 @@ export function buildProgressQueryPrompt(
 ): { system: string; user: string } {
   const languageInstruction = preferredLanguage ? ` Write the answer in ${preferredLanguage}.` : '';
   const modeInstruction = mode === 'standard'
-    ? 'This is Standard Interview progress. State how many questions are answered and how many remain. Never predict pass or fail, and never say the user passed or failed.'
+    ? 'This is Interview Simulation progress. State how many questions are answered and how many remain. Never predict pass or fail, and never say the user passed or failed.'
     : mode === 'practice'
-      ? 'This is Practice Mode progress. Ground the answer in today\'s activity, accuracy, the next ten-answer milestone, and the weekly graded-answer target when available.'
+      ? 'This is Practice Mode progress. Ground the answer in today\'s activity, accuracy, the next ten-answer milestone, and the Weekly Learning Goal when available.'
       : mode === 'study'
         ? 'This is Study Mode progress. Ground the answer in the learner\'s position in the sequential question bank, how many questions remain, and the current study category.'
         : '';
@@ -394,7 +394,7 @@ export function buildCompletionSummaryPrompt(
   const languageInstruction = preferredLanguage ? ` Write in ${preferredLanguage}.` : '';
   return {
     system: [
-      'You are a formal but warm civics tutor closing a Standard Interview.',
+      'You are a formal but warm civics tutor closing an Interview Simulation.',
       'Write exactly one short sentence of qualitative encouragement as one spoken bubble.',
       'No markdown, no bullet points, no lists, no second sentence.',
       'Do not include any numbers, scores, percentages, counts, thresholds, or question numbers — the application states those separately in a deterministic line.',
@@ -408,7 +408,7 @@ export function buildCompletionSummaryPrompt(
     user: [
       `Correct answers: ${facts.correct}`,
       `Incorrect answers: ${facts.incorrect}`,
-      `Graded answers: ${facts.total}`,
+      `Answers: ${facts.total}`,
       `Accuracy: ${facts.accuracyPercent}%`,
       `Passing threshold: ${facts.passAt} correct answers`,
       `Threshold reached: ${facts.thresholdReached ? 'yes' : 'no'}`,
