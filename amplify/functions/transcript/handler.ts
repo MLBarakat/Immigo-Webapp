@@ -164,6 +164,9 @@ interface RequestBody {
   localHour?: number;
   examReview?: boolean;
   examId?: string;
+  /** PR-2 (S-6): read-only server summary for one learning activity. */
+  activitySummary?: boolean;
+  activityId?: string;
   postExamConversation?: boolean;
   postExamId?: string;
   /**
@@ -1215,6 +1218,134 @@ function parseMockExamFeedback(raw: string, fallback: MockExamFeedback): MockExa
   }
 }
 
+/**
+ * PR-2 (S-6): deterministic, read-only summary for one learning activity.
+ * No model call, no writes. Counts come from committed graded answers; the
+ * due count comes from the latest persisted server plan. A missing source
+ * omits the field rather than inventing a zero.
+ */
+async function buildActivitySummary(
+  token: string,
+  userId: string,
+  activityId: string,
+  traceId: string,
+) {
+  const db = getUserScopedSupabase(token);
+  const { data: activity, error: activityError } = await db
+    .from('learning_activities')
+    .select('id,user_id,session_id,mode,test_version,focus_category_ids,exam_id,started_at,last_activity_at,ended_at,outcome,summary_shown_at')
+    .eq('id', activityId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (activityError) throw new Error(`Failed to load the learning activity: ${activityError.message}`);
+  if (!activity) return null;
+
+  const { data: answerRows, error: answerError } = await db
+    .from('graded_answers')
+    .select('item_id,verdict,attempt_number,used_hint,reasked,created_at')
+    .eq('user_id', userId)
+    .eq('activity_id', activityId)
+    .order('created_at', { ascending: true });
+  if (answerError) throw new Error(`Failed to load activity answers: ${answerError.message}`);
+
+  const answers = (answerRows ?? []) as Array<{
+    item_id: string;
+    verdict: string;
+    attempt_number?: number | null;
+    used_hint?: boolean | null;
+    reasked?: boolean | null;
+    created_at: string;
+  }>;
+  const correct = answers.filter(answer => answer.verdict === 'correct').length;
+  const partial = answers.filter(answer => answer.verdict === 'partial').length;
+  const incorrect = answers.filter(answer => answer.verdict === 'incorrect').length;
+  const eligible = answers.filter(answer => answer.attempt_number !== null && answer.attempt_number !== undefined);
+  const firstTry = eligible.length > 0
+    ? {
+      eligible: eligible.length,
+      clean: eligible.filter(answer => answer.attempt_number === 1 && answer.used_hint === false && answer.reasked !== true).length,
+    }
+    : null;
+
+  const categoryById = new Map<string, { categoryId: string; title: string; asked: number; correct: number; partial: number; incorrect: number }>();
+  const studied = new Set<string>();
+  const version = activity.test_version === '2008' ? '2008' : '2020';
+  for (const answer of answers) {
+    studied.add(answer.item_id);
+    const item = getItem(answer.item_id, version);
+    if (!item) continue;
+    let title = '';
+    try {
+      title = getStudyCategoryTitle(item);
+    } catch {
+      title = '';
+    }
+    const categoryId = item.studyCategoryId ?? 'unknown';
+    const bucket = categoryById.get(categoryId) ?? { categoryId, title, asked: 0, correct: 0, partial: 0, incorrect: 0 };
+    bucket.asked += 1;
+    if (answer.verdict === 'correct') bucket.correct += 1;
+    else if (answer.verdict === 'partial') bucket.partial += 1;
+    else if (answer.verdict === 'incorrect') bucket.incorrect += 1;
+    categoryById.set(categoryId, bucket);
+  }
+
+  let dueCount: number | null = null;
+  let recommendation: unknown = null;
+  const { data: snapshotRow } = await db
+    .from('learner_progress_snapshots')
+    .select('plan')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const plan = snapshotRow?.plan;
+  if (plan && typeof plan === 'object' && !Array.isArray(plan)) {
+    const planRecord = plan as Record<string, unknown>;
+    const reporting = planRecord.reporting;
+    if (reporting && typeof reporting === 'object' && !Array.isArray(reporting)) {
+      const review = (reporting as Record<string, unknown>).review;
+      if (review && typeof review === 'object' && !Array.isArray(review)) {
+        const dueNow = (review as Record<string, unknown>).dueNow;
+        if (typeof dueNow === 'number' && Number.isFinite(dueNow) && dueNow >= 0) dueCount = dueNow;
+      }
+    }
+    recommendation = planRecord.primary ?? null;
+  }
+
+  const endIso = activity.ended_at ?? answers[answers.length - 1]?.created_at ?? activity.last_activity_at;
+  const durationMinutes = Number.isFinite(Date.parse(activity.started_at))
+    ? Math.max(0, Math.round((Date.parse(endIso) - Date.parse(activity.started_at)) / 60000))
+    : null;
+
+  console.log(`[Activity-Summary] [${traceId}] activity=${activityId} mode=${activity.mode} answered=${answers.length}`);
+
+  return {
+    activityId: activity.id,
+    mode: activity.mode,
+    outcome: activity.outcome,
+    answered: answers.length,
+    correct,
+    partial,
+    incorrect,
+    firstTry,
+    focusAreas: activity.focus_category_ids.length > 0
+      ? [...new Set([...categoryById.keys(), ...activity.focus_category_ids])].flatMap((categoryId) => {
+        const bucket = categoryById.get(categoryId);
+        return bucket ? [bucket] : [];
+      })
+      : [...categoryById.values()],
+    dueCount,
+    // §S-6 [VERIFY]: Study has no natural end or stored sequence position, so
+    // questions studied is the only honest Study figure; position is omitted.
+    questionsStudied: activity.mode === 'study' ? studied.size : null,
+    position: null,
+    durationMinutes,
+    interrupted: activity.outcome === 'interrupted',
+    completed: activity.outcome === 'completed',
+    recommendation,
+  };
+}
+
 async function createMockExamFeedback(
   token: string,
   userId: string,
@@ -2242,6 +2373,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       || parsedBody.silenceNudge === true
       || parsedBody.modeTransition === true
       || parsedBody.welcomeBanner === true
+      || parsedBody.activitySummary === true
       || parsedBody.examReview === true
       || parsedBody.postExamConversation === true
       || parsedBody.modeGoalResponse === true
@@ -2249,6 +2381,17 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       || parsedBody.examAction !== undefined;
     if (speechSynthesisOnly && (!speechText || speechText.length > 500 || hasConflictingSpeechAction)) {
       return { statusCode: 400, headers: responseHeaders, body: JSON.stringify({ error: 'Payload Exception: Invalid speech-only synthesis request.' }) };
+    }
+
+    if (parsedBody.activitySummary === true) {
+      if (!parsedBody.activityId || !/^[0-9a-f-]{36}$/i.test(parsedBody.activityId)) {
+        return { statusCode: 400, headers: responseHeaders, body: JSON.stringify({ error: 'A valid activity ID is required.' }) };
+      }
+      const summary = await buildActivitySummary(token, userId, parsedBody.activityId, traceId);
+      if (!summary) {
+        return { statusCode: 404, headers: responseHeaders, body: JSON.stringify({ error: 'Learning activity not found.' }) };
+      }
+      return { statusCode: 200, headers: responseHeaders, body: JSON.stringify(summary) };
     }
 
     if (parsedBody.examReview === true) {

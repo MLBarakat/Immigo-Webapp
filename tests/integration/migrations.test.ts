@@ -1100,4 +1100,141 @@ describe('supabase schema and RLS', () => {
       await client.query('rollback');
     }
   });
+
+  it('PR-2 §4.1 stores one open learning activity per owner with owner-only access', async () => {
+    const rls = await query<{ relrowsecurity: boolean }>(`
+      select relrowsecurity
+      from pg_class
+      where oid = 'public.learning_activities'::regclass
+    `);
+    expect(rls[0]?.relrowsecurity).toBe(true);
+
+    const policies = await query<{ cmd: string; roles: string[]; qual: string | null; with_check: string | null }>(`
+      select cmd, roles::text[] as roles, qual, with_check
+      from pg_policies
+      where schemaname = 'public' and tablename = 'learning_activities'
+      order by cmd
+    `);
+    expect(policies.map((policy) => policy.cmd)).toEqual(['INSERT', 'SELECT', 'UPDATE']);
+    for (const policy of policies) {
+      expect(policy.roles).toEqual(['authenticated']);
+      expect((policy.qual ?? policy.with_check ?? '')).toContain('auth.uid()');
+    }
+
+    const columns = await query<{ column_name: string; data_type: string; is_nullable: string }>(`
+      select column_name, data_type, is_nullable
+      from information_schema.columns
+      where table_schema = 'public' and table_name = 'graded_answers' and column_name = 'activity_id'
+    `);
+    expect(columns).toEqual([{ column_name: 'activity_id', data_type: 'uuid', is_nullable: 'YES' }]);
+
+    const foreignKeys = await query<{ conname: string; confdeltype: string }>(`
+      select conname, confdeltype
+      from pg_constraint
+      where conrelid = 'public.graded_answers'::regclass and conname = 'graded_answers_activity_id_fkey'
+    `);
+    expect(foreignKeys).toEqual([{ conname: 'graded_answers_activity_id_fkey', confdeltype: 'n' }]);
+
+    const indexes = await query<{ indexname: string; indexdef: string }>(`
+      select indexname, indexdef
+      from pg_indexes
+      where schemaname = 'public' and tablename = 'learning_activities'
+    `);
+    const oneOpen = indexes.find((index) => index.indexname === 'learning_activities_one_open_per_user');
+    expect(oneOpen?.indexdef).toContain('UNIQUE');
+    expect(oneOpen?.indexdef).toContain('ended_at IS NULL');
+
+    const ownerId = randomUUID();
+    const otherUserId = randomUUID();
+
+    await client.query('BEGIN');
+    try {
+      for (const userId of [ownerId, otherUserId]) {
+        await client.query(
+          `insert into auth.users (id, aud, role, email, encrypted_password)
+           values ($1, 'authenticated', 'authenticated', $2, '')`,
+          [userId, `${userId}@activity.test`],
+        );
+      }
+
+      await client.query('set local role authenticated');
+      await client.query(
+        `select pg_catalog.set_config('request.jwt.claim.sub', $1, true)`,
+        [ownerId],
+      );
+
+      const inserted = await client.query<{ id: string }>(`
+        insert into public.learning_activities (user_id, mode, test_version, focus_category_ids)
+        values ($1, 'practice', '2020', array['geography'])
+        returning id
+      `, [ownerId]);
+      const activityId = inserted.rows[0]?.id;
+      if (!activityId) throw new Error('Activity insert did not return an id.');
+
+      const readable = await client.query<{ id: string }>(
+        'select id from public.learning_activities where id = $1',
+        [activityId],
+      );
+      expect(readable.rows).toEqual([{ id: activityId }]);
+
+      async function expectRejected(label: string, sql: string, params: unknown[] = []): Promise<void> {
+        await client.query('savepoint rejection');
+        let rejected = false;
+        try {
+          await client.query(sql, params);
+        } catch {
+          rejected = true;
+        }
+        await client.query('rollback to savepoint rejection');
+        expect(rejected, `${label} must be rejected`).toBe(true);
+      }
+
+      await expectRejected('a second open activity for the same user', `
+        insert into public.learning_activities (user_id, mode, test_version)
+        values ($1, 'study', '2020')
+      `, [ownerId]);
+
+      await expectRejected('an activity for another user', `
+        insert into public.learning_activities (user_id, mode, test_version)
+        values ($1, 'practice', '2020')
+      `, [otherUserId]);
+
+      await expectRejected('an ended row without an outcome', `
+        update public.learning_activities set ended_at = now() where id = $1
+      `, [activityId]);
+
+      const update = await client.query(
+        `update public.learning_activities
+         set ended_at = now(), outcome = 'exited'
+         where id = $1`,
+        [activityId],
+      );
+      expect(update.rowCount).toBe(1);
+
+      const reopened = await client.query<{ id: string }>(`
+        insert into public.learning_activities (user_id, mode, test_version)
+        values ($1, 'study', '2020')
+        returning id
+      `, [ownerId]);
+      expect(reopened.rows).toHaveLength(1);
+
+      const deleted = await client.query(
+        'delete from public.learning_activities where id = $1',
+        [activityId],
+      );
+      expect(deleted.rowCount).toBe(0);
+
+      await client.query(
+        `select pg_catalog.set_config('request.jwt.claim.sub', $1, true)`,
+        [otherUserId],
+      );
+      const hidden = await client.query<{ id: string }>(
+        'select id from public.learning_activities where user_id = $1',
+        [ownerId],
+      );
+      expect(hidden.rows).toEqual([]);
+    } finally {
+      await client.query('rollback');
+    }
+  });
 });

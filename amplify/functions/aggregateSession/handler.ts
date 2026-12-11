@@ -85,6 +85,8 @@ const LambdaUnsupportedRealtimeTransport: WebSocketLikeConstructor = class {
 
 interface RequestBody {
   sessionId?: string;
+  /** PR-2 (I-2, S-13): why this report is being written. */
+  reason?: 'activity_started' | 'activity_ended' | 'viewed';
 }
 
 interface BedrockResponseShape {
@@ -212,6 +214,11 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         body: JSON.stringify({ error: 'Payload Exception: Invalid or malformed sessionId.' })
       };
     }
+    const reason = parsedBody.reason === 'activity_started'
+      || parsedBody.reason === 'viewed'
+      || parsedBody.reason === 'activity_ended'
+      ? parsedBody.reason
+      : 'activity_ended';
 
     console.log(`[Aggregator-Execution] [${traceId}] Processing session aggregation for session: ${sessionId}, user: ${userId}`);
 
@@ -276,15 +283,61 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       attempt_number?: number | null;
       used_hint?: boolean | null;
       reasked?: boolean | null;
+      created_at?: string;
     }>;
-    if (sessionTranscript.length === 0 && graded.length === 0) {
-      console.log(`[Aggregator-Execution] No messages or graded answers found for session ${sessionId}. Skipping aggregation.`);
-      return {
-        statusCode: 200,
-        headers: responseHeaders,
-        body: JSON.stringify({ success: true, date: today, reportMarkdown: '' })
-      };
+
+    // PR-2 (I-2): opening or downloading today's report mid-activity refreshes
+    // only when an answer was committed after the stored report. Otherwise the
+    // stored report is returned untouched and no model call is made.
+    const { data: storedReport } = await db
+      .from('daily_progress_reports')
+      .select('report_markdown,updated_at')
+      .eq('user_id', userId)
+      .eq('date', today)
+      .maybeSingle();
+    const newestAnswerAt = graded.reduce<string | null>((latest, row) => {
+      if (typeof row.created_at !== 'string') return latest;
+      return latest === null || row.created_at > latest ? row.created_at : latest;
+    }, null);
+    if (reason === 'viewed' && storedReport?.report_markdown) {
+      const reportUpdatedAt = typeof storedReport.updated_at === 'string' ? storedReport.updated_at : null;
+      const hasNewAnswers = newestAnswerAt !== null
+        && (reportUpdatedAt === null || newestAnswerAt > reportUpdatedAt);
+      if (!hasNewAnswers) {
+        console.log(`[Aggregator-Execution] [${traceId}] Stored report is current; returning it without regeneration.`);
+        return {
+          statusCode: 200,
+          headers: responseHeaders,
+          body: JSON.stringify({ success: true, date: today, reportMarkdown: storedReport.report_markdown })
+        };
+      }
     }
+
+    // An unfinished interview is a fact for today's report, never a result.
+    const { data: openExam } = await db
+      .from('mock_exams')
+      .select('current_index,test_version')
+      .eq('user_id', userId)
+      .eq('status', 'in_progress')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const simulationInProgress = openExam
+      ? {
+        answered: typeof openExam.current_index === 'number' ? openExam.current_index : 0,
+        testVersion: openExam.test_version === '2008' ? '2008' as const : '2020' as const,
+      }
+      : null;
+
+    const { data: openActivity } = await db
+      .from('learning_activities')
+      .select('mode')
+      .eq('user_id', userId)
+      .is('ended_at', null)
+      .order('started_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const todayMode = typeof openActivity?.mode === 'string' ? openActivity.mode : 'learning';
 
     const answered = graded.length;
     const correct = graded.filter((g) => g.verdict === 'correct').length;
@@ -479,10 +532,17 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         bankJourney,
         baselineStrongByCategory,
         mostMissed,
+        simulationInProgress,
       })
       : null;
 
-    // 3. Build Bedrock Evaluation Prompt
+    // PR-2 (I-2): with zero graded answers today the report is facts only. No
+    // qualitative model call and no embedding — both would be Bedrock calls.
+    const copy = reportCopy(language);
+    let qualitative = '';
+    if (graded.length === 0) {
+      qualitative = copy.factsOnly(todayMode);
+    } else {
     const previousQualitativeContext = getQualitativeReportContext(previousReportMarkdown);
 
     const bedrockEvaluationPayload = {
@@ -516,15 +576,16 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const parsedData = JSON.parse(bodyString) as BedrockResponseShape;
     const rawReportMarkdown = parsedData.content?.[0]?.text?.trim() || '';
 
-    const qualitative = stripModelNextSteps(rawReportMarkdown).trim();
+    qualitative = stripModelNextSteps(rawReportMarkdown).trim();
     if (!qualitative) {
       throw new Error('Evaluation Exception: Bedrock returned empty report text.');
     }
     if (containsUnverifiedNumericContent(qualitative)) {
       throw new Error('Evaluation Exception: Bedrock returned unverified numeric content.');
     }
+    }
 
-    const reportMarkdown = facts
+    let reportMarkdown = facts
       ? buildLocalizedReport({
         qualitativeMarkdown: qualitative,
         facts,
@@ -546,10 +607,15 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         engineNextSection,
       );
 
+    if (simulationInProgress) {
+      reportMarkdown += `\n\n## ${copy.inProgress}\n- ${copy.inProgressLine(simulationInProgress.answered, simulationInProgress.testVersion)}`;
+    }
+
     console.log(`[Aggregator-Execution] Generated progress report (${reportMarkdown.length} chars)`);
 
-    // 4. Generate Embedding Vector using Titan v2
-    const embeddingVector = await getTitanEmbedding(reportMarkdown);
+    // 4. Generate Embedding Vector using Titan v2. Facts-only reports skip it:
+    // the lifecycle requirement is no Bedrock call before the first answer.
+    const embeddingVector = graded.length === 0 ? null : await getTitanEmbedding(reportMarkdown);
 
     // 5. UPSERT into daily_progress_reports (on conflict user_id, date)
     const { error: upsertError } = await db

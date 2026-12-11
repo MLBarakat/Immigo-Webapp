@@ -5,7 +5,6 @@ import { useConversation } from '../useConversation';
 import { ConversationContext, conversationReducer } from '../../context/conversationContextTypes';
 import { ConversationProvider } from '../../context/ConversationContext';
 import { useWhisper } from '../useWhisper';
-import type { TranscriptionState } from '../../context/transcriptionReducer';
 import { ApiClient, ApiError } from '../../services/apiClient';
 import { ChatPersistenceService } from '../../services/chatPersistenceService';
 import { fetchDailyProgressStats } from '../../services/liveProgressService';
@@ -15,9 +14,6 @@ import { buildRecommendedActions } from '../../utils/recommendationActions';
 
 type TranscriptResponse = Awaited<ReturnType<ApiClient['postTranscript']>>;
 type ConversationAction = Parameters<typeof conversationReducer>[1];
-type AssistantMessageAction = Extract<ConversationAction, {
-  type: 'ADD_ASSISTANT_MESSAGE' | 'ADD_STANDALONE_ASSISTANT_MESSAGE' | 'RECEIVE_ASSISTANT_CHUNK';
-}>;
 type StandaloneAssistantAction = Extract<ConversationAction, {
   type: 'ADD_STANDALONE_ASSISTANT_MESSAGE';
 }>;
@@ -389,12 +385,11 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(result.current.interimTranscript).toBe('I think the answer is the executive branch');
   });
 
-  it('refreshes detailed progress reports silently and shows one silent Practice activity card at the ten-answer milestone', async () => {
+  it('does not show a progress card or write a report at the ten-answer milestone', async () => {
     mockContextValue.state.sessionId = 'report-session';
-    let statsReadCount = 0;
     vi.mocked(fetchDailyProgressStats).mockImplementation(async () => ({
-      answered: ++statsReadCount,
-      correct: statsReadCount,
+      answered: 10,
+      correct: 10,
       incorrect: 0,
       partial: 0,
       accuracyPct: 100,
@@ -418,7 +413,6 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       simulationMode: 'practice',
     }), { wrapper });
     await waitFor(() => expect(fetchDailyProgressStats).toHaveBeenCalled());
-    statsReadCount = 0;
 
     for (let answer = 0; answer < 10; answer += 1) {
       await act(async () => {
@@ -426,54 +420,31 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       });
     }
 
-    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
+    // PR-2 removed the ten-answer milestone: the report is written by the
+    // activity lifecycle at start/end, never by a mid-practice count.
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
     const progressCards = mockDispatch.mock.calls
       .map(([action]) => action)
       .filter((action): action is StandaloneAssistantAction =>
         action.type === 'ADD_STANDALONE_ASSISTANT_MESSAGE'
         && action.payload.presentation === 'progress'
       );
-    expect(progressCards).toHaveLength(1);
-    expect(progressCards[0]?.payload.content).toBe("Today's activity: 10 of 10 correct (100%).");
-    expect(progressCards[0]?.payload.progress).toEqual({ answered: 10, correct: 10, accuracyPct: 100 });
-    expect(mockApiClient.synthesizeSpeechText).not.toHaveBeenCalled();
-    expect(vi.mocked(ChatPersistenceService.persistMessage).mock.calls.some(
-      call => String(call[3]).includes("Today's activity")
-    )).toBe(false);
-    const dispatchedAssistantContent = mockDispatch.mock.calls
-      .map(([action]) => action)
-      .filter((action): action is AssistantMessageAction =>
-        action.type === 'ADD_STANDALONE_ASSISTANT_MESSAGE'
-        || action.type === 'ADD_ASSISTANT_MESSAGE'
-      )
-      .map(action => action.payload.content);
-    expect(dispatchedAssistantContent.join('\n')).not.toContain('You answered ten questions.');
+    expect(progressCards).toHaveLength(0);
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: 'SET_LIVE_STATS',
+      payload: expect.objectContaining({ answered: 10 }),
+    });
   });
 
-  it('coalesces a report refresh triggered while another report is in flight', async () => {
-    let statsReadCount = 0;
-    vi.mocked(fetchDailyProgressStats).mockImplementation(async () => {
-      const answered = ++statsReadCount;
-      return {
-        answered,
-        correct: answered,
-        incorrect: 0,
-        partial: 0,
-        accuracyPct: 100,
-        missedItemIds: [],
-      };
+  it('keeps practice answer writes independent of report generation after the milestone removal', async () => {
+    vi.mocked(fetchDailyProgressStats).mockResolvedValue({
+      answered: 20,
+      correct: 20,
+      incorrect: 0,
+      partial: 0,
+      accuracyPct: 100,
+      missedItemIds: [],
     });
-    const reportResult = {
-      date: '2026-10-12',
-      reportMarkdown: 'Overall Session Summary\nYou answered ten questions.',
-    };
-    let resolveFirstReport!: (value: typeof reportResult) => void;
-    const firstReport = new Promise<typeof reportResult>((resolve) => {
-      resolveFirstReport = resolve;
-    });
-    mockApiClient.completeSession
-      .mockReturnValueOnce(firstReport)
-      .mockResolvedValueOnce(reportResult);
     mockApiClient.postTranscript.mockResolvedValue(transcriptResponse({
       responseText: 'Correct. Next question.',
       verdict: 'correct',
@@ -492,29 +463,17 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       simulationMode: 'practice',
     }), { wrapper });
 
-    for (let answer = 0; answer < 10; answer += 1) {
+    for (let answer = 0; answer < 20; answer += 1) {
       await act(async () => {
-        await result.current.sendTextMessage(`First batch answer ${answer + 1}`);
+        await result.current.sendTextMessage(`Answer ${answer + 1}`);
       });
     }
-    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
 
-    for (let answer = 0; answer < 10; answer += 1) {
-      await act(async () => {
-        await result.current.sendTextMessage(`Second batch answer ${answer + 1}`);
-      });
-    }
     await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith({
       type: 'SET_LIVE_STATS',
       payload: expect.objectContaining({ answered: 20 }),
     }));
-    expect(mockApiClient.completeSession).toHaveBeenCalledOnce();
-
-    await act(async () => {
-      resolveFirstReport(reportResult);
-      await firstReport;
-    });
-    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledTimes(2));
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
   it('never refreshes a Standard Interview report mid-simulation; it refreshes once when the interview completes', async () => {
@@ -783,7 +742,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
-  it('shows a silent full-width progress card after the ten-answer milestone', async () => {
+  it('never adds a progress card after ten voice answers', async () => {
     mockContextValue.state.sessionId = 'voice-session';
     mockContextValue.state.isSessionActive = true;
     vi.mocked(fetchDailyProgressStats).mockResolvedValue({
@@ -813,13 +772,11 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       simulationMode: 'practice',
     }), { wrapper });
     await waitFor(() => expect(fetchDailyProgressStats).toHaveBeenCalled());
-    const progressReadsBeforeAnswer = vi.mocked(fetchDailyProgressStats).mock.calls.length;
 
     await act(async () => {
       await result.current.startVoiceMode();
       await result.current.sendTextMessage('The answer', 'voice');
     });
-    await waitFor(() => expect(fetchDailyProgressStats).toHaveBeenCalledTimes(progressReadsBeforeAnswer + 1));
 
     const progressCard = mockDispatch.mock.calls
       .map(([action]) => action)
@@ -827,40 +784,21 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
         action.type === 'ADD_STANDALONE_ASSISTANT_MESSAGE'
         && action.payload.presentation === 'progress'
       );
-    expect(progressCard).toBeDefined();
-    expect(progressCard?.payload.content).toBe("Today's activity: 10 of 10 correct (100%).");
-    expect(progressCard?.payload.progress).toEqual({ answered: 10, correct: 10, accuracyPct: 100 });
+    expect(progressCard).toBeUndefined();
     expect(mockApiClient.synthesizeSpeechText).not.toHaveBeenCalled();
-
-    act(() => mockAudioInstance.onended());
-    await act(async () => new Promise(resolve => setTimeout(resolve, 350)));
-    expect(mockApiClient.synthesizeSpeechText).not.toHaveBeenCalled();
-    expect(mockDispatch.mock.calls.some(([action]) =>
-      (action.type === 'ADD_ASSISTANT_MESSAGE' || action.type === 'RECEIVE_ASSISTANT_CHUNK')
-      && action.payload.content.includes("Today's activity")
-    )).toBe(false);
   });
 
-  it('shows the silent activity card while the user is already transcribing and never speaks it', async () => {
+  it('never adds a silent activity card while the user is already transcribing', async () => {
     mockContextValue.state.sessionId = 'voice-session';
     mockContextValue.state.isSessionActive = true;
-    const stats = {
+    vi.mocked(fetchDailyProgressStats).mockResolvedValue({
       answered: 10,
       correct: 10,
       incorrect: 0,
       partial: 0,
       accuracyPct: 100,
       missedItemIds: [],
-    };
-    let resolveStats: (value: typeof stats | null) => void = () => {
-      throw new Error('Progress statistics were not requested.');
-    };
-    const pendingStats = new Promise<typeof stats | null>((resolve) => {
-      resolveStats = resolve;
     });
-    vi.mocked(fetchDailyProgressStats)
-      .mockResolvedValueOnce(null)
-      .mockReturnValueOnce(pendingStats);
     mockApiClient.postTranscript.mockResolvedValue(transcriptResponse({
       responseText: 'Correct. Next question.',
       audioData: new ArrayBuffer(8),
@@ -869,49 +807,21 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       nextQuestion: 'Next question?',
     }));
 
-    let transcriptionState: TranscriptionState = 'LISTENING';
-    vi.mocked(useWhisper).mockImplementation(() => ({
-      currentState: transcriptionState,
-      displayTranscript: '',
-      finalTranscript: '',
-      isModelLoading: false,
-      isVadReady: true,
-      isTranscribing: transcriptionState === 'VERIFYING',
-      prepareMicrophoneAccess: vi.fn().mockResolvedValue(true),
-      releasePreparedMicrophone: vi.fn(),
-      startRecording: mockStartRecording,
-      stopRecording: mockStopRecording,
-      clearTranscript: vi.fn(),
-      clearMicError: vi.fn(),
-      pauseVAD: vi.fn(),
-      resumeVAD: vi.fn(),
-    }));
-
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
         {children}
       </ConversationContext.Provider>
     );
-    const { result, rerender } = renderHook(() => useConversation({
+    const { result } = renderHook(() => useConversation({
       apiClient: mockApiClient,
       userId: 'user-1',
       simulationMode: 'practice',
     }), { wrapper });
-    await waitFor(() => expect(fetchDailyProgressStats).toHaveBeenCalledOnce());
+    await waitFor(() => expect(fetchDailyProgressStats).toHaveBeenCalled());
 
     await act(async () => {
       await result.current.startVoiceMode();
       await result.current.sendTextMessage('The answer', 'voice');
-    });
-    expect(fetchDailyProgressStats).toHaveBeenCalledTimes(2);
-    act(() => mockAudioInstance.onended());
-    await act(async () => new Promise(resolve => setTimeout(resolve, 350)));
-
-    transcriptionState = 'SPECULATIVE';
-    rerender();
-    await act(async () => {
-      resolveStats(stats);
-      await pendingStats;
     });
 
     const progressCard = mockDispatch.mock.calls
@@ -920,17 +830,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
         action.type === 'ADD_STANDALONE_ASSISTANT_MESSAGE'
         && action.payload.presentation === 'progress'
       );
-    expect(progressCard?.payload.content).toBe("Today's activity: 10 of 10 correct (100%).");
+    expect(progressCard).toBeUndefined();
     expect(mockApiClient.synthesizeSpeechText).not.toHaveBeenCalled();
-
-    transcriptionState = 'LISTENING';
-    rerender();
-    await act(async () => new Promise(resolve => setTimeout(resolve, 350)));
-    expect(mockApiClient.synthesizeSpeechText).not.toHaveBeenCalled();
-    expect(mockDispatch.mock.calls.some(([action]) =>
-      (action.type === 'ADD_ASSISTANT_MESSAGE' || action.type === 'RECEIVE_ASSISTANT_CHUNK')
-      && action.payload.content.includes("Today's activity")
-    )).toBe(false);
   });
 
   it('creates a reportable Practice session for text-only graded answers', async () => {
@@ -998,7 +899,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       expect.objectContaining({ openingResponse: true }),
     );
     expect(analytics.track).toHaveBeenCalledWith('session_started', { mode: 'text' });
-    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledWith('daily-session'));
+    // PR-2: the hook no longer writes a report at a ten-answer milestone.
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
     expect(mockStartRecording).not.toHaveBeenCalled();
   });
 

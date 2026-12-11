@@ -10,6 +10,8 @@ export interface EnglishStageActionsProps {
   section: 'reading' | 'writing';
   inputMethod: 'text' | 'voice';
   micAvailable: boolean;
+  /** PR-2: English-stage actions are closed outside an active activity. */
+  disabled?: boolean;
   onAction: (action: {
     kind: 'english';
     section: 'reading' | 'writing';
@@ -23,6 +25,7 @@ export function EnglishStageActions({
   section,
   inputMethod,
   micAvailable,
+  disabled = false,
   onAction,
 }: EnglishStageActionsProps): JSX.Element | null {
   const { t } = useTranslation('conversation');
@@ -100,8 +103,9 @@ export function EnglishStageActions({
             <button
               key={`${button.action.kind}-${button.action.section}`}
               type="button"
+              disabled={disabled}
               onClick={() => onAction(button.action)}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                 button.variant === 'primary'
                   ? 'bg-art-blue-600 text-white hover:bg-art-blue-700 dark:hover:bg-art-blue-700'
                   : 'border border-immigo-gray-300 text-deep-navy hover:bg-immigo-gray-50 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'

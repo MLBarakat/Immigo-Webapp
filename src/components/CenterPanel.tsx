@@ -8,6 +8,9 @@ import { FocusOnboardingCard } from './FocusOnboardingCard';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
 import type { FocusOnboardingState } from '../types/focus';
 import { EnglishStageActions } from './english/EnglishStageActions';
+import { ActivityExitButton } from './activity/ActivityExitButton';
+import { EndedComposer, type EndedComposerSituation } from './activity/EndedComposer';
+import type { ActivityState } from '../hooks/useLearningActivity';
 import { AppStatus, Message, MessageAction, RecommendationMessageAction, SimulationMode, TestVersion } from '../context/conversationContextTypes';
 import { DisplayUser } from '../types/user';
 import { useDirection } from '../hooks/useDirection';
@@ -65,6 +68,17 @@ interface CenterPanelProps {
   onClearTransitionError?: () => void;
   bannerCard?: ReactNode;
   sheetCard?: ReactNode;
+  /** PR-2: the activity lifecycle gate. Undefined keeps the pre-PR-2 composer
+   * behaviour for isolated renders and tests. */
+  activityState?: ActivityState;
+  activityMode?: SimulationMode;
+  /** True while the intro/Ready gate owns the first turn. */
+  awaitingReady?: boolean;
+  /** Replaces the composer with the locked ended line (§3.2). */
+  endedSituation?: EndedComposerSituation | null;
+  onExitActivity?: () => void;
+  /** PR-2 (§3.11): after Pause and switch, the paused interview stays visible. */
+  pausedNotice?: ReactNode;
 }
 
 const STATUS_COLORS: Record<AppStatus, string> = {
@@ -142,6 +156,12 @@ export function CenterPanel({
   onClearTransitionError,
   bannerCard,
   sheetCard,
+  activityState,
+  activityMode = 'standard',
+  awaitingReady = false,
+  endedSituation = null,
+  onExitActivity,
+  pausedNotice = null,
 }: CenterPanelProps) {
   const [message, setMessage] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
@@ -150,6 +170,14 @@ export function CenterPanel({
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
   const isReadyStatus = appStatus === 'idle' || appStatus === 'connecting';
+  // A supplied lifecycle gates the composer. Before PR-2 callers omit it and
+  // keep the previous always-editable composer.
+  const lifecycleOwned = activityState !== undefined;
+  const inputUnlocked = !lifecycleOwned || (activityState === 'active' && !awaitingReady);
+  const exitVisible = lifecycleOwned && activityState === 'active' && !awaitingReady;
+  const exitDisabled = activityState === 'ending';
+  const showEndedComposer = Boolean(endedSituation)
+    && (!lifecycleOwned || (activityState !== 'active' && activityState !== 'starting'));
   const statusLabelKeys: Record<AppStatus, string> = {
     idle: 'workspace.center.status.ready',
     connecting: 'workspace.center.status.ready',
@@ -176,7 +204,7 @@ export function CenterPanel({
 
   const handleSend = () => {
     const text = message.trim();
-    if (!text || isVoiceSessionActive || appStatus === 'preparing' || appStatus === 'processing') return;
+    if (!text || !inputUnlocked || isVoiceSessionActive || appStatus === 'preparing' || appStatus === 'processing') return;
     setSendError(null);
     const result = onSendMessage(text);
     // Keep the typed text until the request has been accepted, so a failed
@@ -357,6 +385,7 @@ export function CenterPanel({
             onOpenExamReview={onOpenExamReview}
             onMessageAction={onMessageAction}
             onDismissMessageAction={onDismissMessageAction}
+            actionsDisabled={lifecycleOwned && !inputUnlocked}
           />
           {(englishStage === 'reading' || englishStage === 'writing') && conversationHistory.length > 0 && (
             <EnglishStageActions
@@ -364,6 +393,7 @@ export function CenterPanel({
               inputMethod={isVoiceSessionActive ? 'voice' : 'text'}
               micAvailable={isVoiceSessionActive}
               onAction={onEnglishAction}
+              disabled={lifecycleOwned && !inputUnlocked}
             />
           )}
         </div>
@@ -383,9 +413,20 @@ export function CenterPanel({
         </>
       )}
 
+      {pausedNotice}
+
       {/* Input Area. While Practice/Study onboarding is pending, the card
           replaces the composer so no text or voice turn can skip the choice. */}
-      {focusOnboarding ? (
+      {showEndedComposer && endedSituation ? (
+        <div className="shrink-0 border-t border-immigo-gray-200 bg-star-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+          <EndedComposer situation={endedSituation} />
+          {activityState === 'ending' && (
+            <p role="status" className="mt-2 text-xs text-immigo-gray-500 dark:text-gray-400">
+              {t('workspace.activity.pausing')}
+            </p>
+          )}
+        </div>
+      ) : focusOnboarding ? (
         <div className="max-h-[60%] shrink-0 overflow-y-auto border-t border-immigo-gray-200 bg-star-white px-4 py-4 dark:border-gray-700 dark:bg-gray-800">
           <FocusOnboardingCard
             key={focusOnboarding.mode}
@@ -412,45 +453,57 @@ export function CenterPanel({
           )}
           <div className="relative">
             <div className="relative min-h-[68px] rounded-xl border-2 border-immigo-gray-200 dark:border-gray-600 bg-star-white dark:bg-gray-800 transition-colors duration-150 focus-within:border-art-blue-500">
+              {exitVisible && (
+                <div className="absolute top-2.5 start-1.5">
+                  <ActivityExitButton
+                    mode={activityMode}
+                    disabled={exitDisabled}
+                    onExit={() => onExitActivity?.()}
+                  />
+                </div>
+              )}
               <textarea
                 rows={2}
                 dir={direction}
-                className="block w-full min-h-[64px] py-3 ps-4 pe-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-base text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400 sm:text-sm"
+                className={`block w-full min-h-[64px] py-3 pe-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-base text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400 sm:text-sm ${exitVisible ? 'ps-14' : 'ps-4'}`}
                 style={{ maxHeight: '120px', overflowY: 'hidden' }}
                 placeholder={t(`workspace.center.inputPlaceholders.${simulationMode}`)}
                 value={message}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
-                disabled={isVoiceSessionActive || appStatus === 'preparing'}
+                disabled={!inputUnlocked || isVoiceSessionActive || appStatus === 'preparing'}
                 aria-label={t('workspace.center.inputAria')} data-testid="centerpanel-input"
               />
 
               <div className="absolute top-1/2 end-1.5 flex -translate-y-1/2 items-center gap-1.5">
                 <button
                   onClick={handleSend}
-                  disabled={isEmpty || isVoiceSessionActive || appStatus === 'preparing' || appStatus === 'processing'}
+                  disabled={isEmpty || !inputUnlocked || isVoiceSessionActive || appStatus === 'preparing' || appStatus === 'processing'}
                   className="w-11 h-11 flex items-center justify-center rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shrink-0 shadow-sm hover:shadow-md active:scale-95"
                   aria-label={t('workspace.center.send')} data-testid="centerpanel-send"
                 >
                   <Send className="w-4 h-4" />
                 </button>
 
-                <VoiceHub
-                  status={appStatus}
-                  isModelLoading={isModelLoading}
-                  isVadReady={isVadReady}
-                  isSessionActive={isSessionActive}
-                  onStartSession={onStartSession}
-                  onEndSession={onEndSession}
-                  micConsentVersion={micConsentVersion}
-                  onMicConsent={onMicConsent}
-                  onPrepareMic={onPrepareMic}
-                  onReleasePreparedMic={onReleasePreparedMic}
-                  micAccessError={micAccessError}
-                  onClearMicAccessError={onClearMicAccessError}
-                  initError={initError}
-                  isAudioRetryPending={isAudioRetryPending}
-                />
+                <div className={inputUnlocked ? undefined : 'pointer-events-none opacity-50'} aria-disabled={!inputUnlocked || undefined}>
+                  <VoiceHub
+                    status={appStatus}
+                    isModelLoading={isModelLoading}
+                    isVadReady={isVadReady}
+                    isSessionActive={isSessionActive}
+                    onStartSession={onStartSession}
+                    onEndSession={onEndSession}
+                    micConsentVersion={micConsentVersion}
+                    onMicConsent={onMicConsent}
+                    onPrepareMic={onPrepareMic}
+                    onReleasePreparedMic={onReleasePreparedMic}
+                    micAccessError={micAccessError}
+                    onClearMicAccessError={onClearMicAccessError}
+                    initError={initError}
+                    isAudioRetryPending={isAudioRetryPending}
+                    disabled={!inputUnlocked}
+                  />
+                </div>
               </div>
             </div>
           </div>

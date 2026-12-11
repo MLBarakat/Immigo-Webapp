@@ -17,7 +17,12 @@ export function createInitialCardState(
     pendingAutoReportExamId: null,
     activeReportExamId: null,
     autoOpenedExamIds: [],
+    dismissedActivityCards: [],
   };
+}
+
+function cardKey(card: string, id: string): string {
+  return `${card}:${id}`;
 }
 
 export function cardReducer(
@@ -82,7 +87,17 @@ export function cardReducer(
       return state.daily === 'idle' || state.daily === 'presented'
         ? { ...state, daily: 'superseded' }
         : state;
+    case 'activity_dismissed':
+      // The caller's dismiss key is derived from the resolved card id, so the
+      // same card never reappears for that activity or day this load.
+      return state.dismissedActivityCards.includes(signal.card)
+        ? state
+        : { ...state, dismissedActivityCards: [...state.dismissedActivityCards, signal.card] };
   }
+}
+
+function isDismissed(state: CardState, key: string): boolean {
+  return state.dismissedActivityCards.includes(key);
 }
 
 export function resolveCards(state: CardState, context: CardContext): ResolvedCards {
@@ -127,6 +142,52 @@ export function resolveCards(state: CardState, context: CardContext): ResolvedCa
         payload: { kind: 'error' },
       },
     };
+  }
+
+  // §3.6: Interview not started appears only right after the Exit that caused
+  // it; the app clears the payload once the learner moves on.
+  if (context.interviewNotStarted) {
+    const id = `interview_not_started:${context.userId}:${context.accountDate}:${context.interviewNotStarted.weeklyAnswered ?? 0}:${context.interviewNotStarted.simulationsThisWeek ?? 0}`;
+    if (!isDismissed(state, cardKey('interview_not_started', id))) {
+      return {
+        sheet,
+        banner: { type: 'interview_not_started', id, payload: context.interviewNotStarted },
+      };
+    }
+  }
+
+  // §3.8: a same-day open Practice/Study activity. The Resume card already
+  // won above when an unfinished interview exists.
+  if (context.activityInProgress) {
+    const id = `activity_in_progress:${context.activityInProgress.activityId}`;
+    if (!isDismissed(state, cardKey('activity_in_progress', id))) {
+      return {
+        sheet,
+        banner: { type: 'activity_in_progress', id, payload: context.activityInProgress },
+      };
+    }
+  }
+
+  // §3.7: Session Summary for a just-ended or interrupted Practice/Study.
+  if (context.sessionSummary) {
+    const id = `session_summary:${context.sessionSummary.activityId}`;
+    if (!isDismissed(state, cardKey('session_summary', id))) {
+      return {
+        sheet,
+        banner: { type: 'session_summary', id, payload: context.sessionSummary },
+      };
+    }
+  }
+
+  // §3.9: Welcome back outranks the Daily Brief once per load.
+  if (context.welcomeBack) {
+    const id = `welcome_back:${context.userId}:${context.accountDate}`;
+    if (!isDismissed(state, cardKey('welcome_back', id))) {
+      return {
+        sheet,
+        banner: { type: 'welcome_back', id, payload: context.welcomeBack },
+      };
+    }
   }
 
   if (

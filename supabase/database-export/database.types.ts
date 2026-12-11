@@ -67,17 +67,23 @@ export type Database = {
                   ]
                 },"graded_answers": {
                   Row: {
-                    "attempt_number": number | null,"confidence": number | null,"created_at": string,"id": string,"input_method": string | null,"item_id": string,"reasked": boolean | null,"session_id": string | null,"simulation_mode": string,"test_version": string,"updated_at": string,"used_hint": boolean,"user_id": string,"verdict": string
+                    "activity_id": string | null,"attempt_number": number | null,"confidence": number | null,"created_at": string,"id": string,"input_method": string | null,"item_id": string,"reasked": boolean | null,"session_id": string | null,"simulation_mode": string,"test_version": string,"updated_at": string,"used_hint": boolean,"user_id": string,"verdict": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id": string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id": string,"verdict": string
+                    "activity_id"?: string | null,"attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id": string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id": string,"verdict": string
                   }
                   Update: {
-                    "attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id"?: string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id"?: string,"verdict"?: string
+                    "activity_id"?: string | null,"attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id"?: string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id"?: string,"verdict"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "graded_answers_activity_id_fkey"
+      columns: ["activity_id"]
+isOneToOne: false
+      referencedRelation: "learning_activities"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "graded_answers_session_id_fkey"
       columns: ["session_id"]
 isOneToOne: false
@@ -98,6 +104,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"learning_activities": {
+                  Row: {
+                    "created_at": string,"ended_at": string | null,"exam_id": string | null,"focus_category_ids": (string)[],"id": string,"last_activity_at": string,"mode": string,"outcome": string | null,"session_id": string | null,"started_at": string,"summary_shown_at": string | null,"test_version": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ended_at"?: string | null,"exam_id"?: string | null,"focus_category_ids"?: (string)[],"id"?: string,"last_activity_at"?: string,"mode": string,"outcome"?: string | null,"session_id"?: string | null,"started_at"?: string,"summary_shown_at"?: string | null,"test_version": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"ended_at"?: string | null,"exam_id"?: string | null,"focus_category_ids"?: (string)[],"id"?: string,"last_activity_at"?: string,"mode"?: string,"outcome"?: string | null,"session_id"?: string | null,"started_at"?: string,"summary_shown_at"?: string | null,"test_version"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "learning_activities_exam_id_fkey"
+      columns: ["exam_id"]
+isOneToOne: false
+      referencedRelation: "mock_exams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "learning_activities_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"messages": {
                   Row: {

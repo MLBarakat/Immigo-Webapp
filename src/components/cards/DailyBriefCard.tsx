@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { analytics } from '../../analytics';
 import type { RecommendationMessageAction } from '../../context/conversationContextTypes';
-import type { DailyBriefPayload, DailyBriefReportSnapshot } from '../../utils/cards/cardTypes';
-import { CardActions } from './CardActions';
+import type { DailyBriefPayload, DailyBriefReportSnapshot, DailyBriefYesterday } from '../../utils/cards/cardTypes';
+import { CardActionGrid } from './CardActionGrid';
 import { CardFrame } from './CardFrame';
 import { ReasonChips } from './ReasonChips';
 import { useDirection } from '../../hooks/useDirection';
@@ -101,6 +101,49 @@ export function DailyBriefCard({
   const priorities = (payload.focusToday ?? []).slice(0, 2);
   const reasonChips = (primary?.reasons ?? []).slice(0, 3);
 
+  const yesterday = payload.yesterday ?? null;
+  const yesterdayStrong = (item: Extract<DailyBriefYesterday, { kind: 'practice' }>): string => {
+    if (!item.strongArea || !item.strongDelta) return '';
+    return ` · ${t('workspace.cards.briefYesterdayStrong', { count: item.strongDelta, area: item.strongArea })}`;
+  };
+  const yesterdayAreaNames = (item: Extract<DailyBriefYesterday, { kind: 'interview_completed' }>): string =>
+    item.mostMissed.map(miss => `${miss.title} (${miss.count})`).join(', ');
+  const yesterdayStrip = yesterday === null ? null : yesterday.kind === 'interview_completed' ? (
+    <div className="rounded-xl border border-art-green-200 bg-emerald-50 p-3 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100" data-testid="brief-yesterday">
+      <p className="text-[10.5px] font-bold uppercase tracking-wide">{t('workspace.cards.briefYesterday')}</p>
+      <p className="mt-1 text-[14.5px] font-bold">
+        {t(yesterday.passed
+          ? 'workspace.cards.briefYesterdayInterviewPassed'
+          : 'workspace.cards.briefYesterdayInterviewNotPassed', {
+          correct: yesterday.correct,
+          asked: yesterday.asked,
+        })}
+      </p>
+      <p className="mt-0.5 text-[12.5px] opacity-90">
+        {t('workspace.cards.briefYesterdayMostMissed', {
+          areas: yesterdayAreaNames(yesterday),
+          choice: yesterday.savedChoice ?? '—',
+        })}
+      </p>
+    </div>
+  ) : yesterday.kind === 'interview_paused' ? (
+    <div className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
+      <b>{t('workspace.cards.briefYesterday')}:</b>{' '}
+      {t('workspace.cards.briefYesterdayPaused', { count: yesterday.answered })}
+    </div>
+  ) : yesterday.kind === 'practice' ? (
+    <div className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
+      <b>{t('workspace.cards.briefYesterday')}:</b>{' '}
+      {t('workspace.cards.briefYesterdayPractice', { answered: yesterday.answered, correct: yesterday.correct })}
+      {yesterdayStrong(yesterday)}
+    </div>
+  ) : (
+    <div className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
+      <b>{t('workspace.cards.briefYesterday')}:</b>{' '}
+      {t('workspace.cards.briefYesterdayStudy', { answered: yesterday.answered })}
+    </div>
+  );
+
   const metrics = (
     <div data-testid="brief-metrics" className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-deep-navy p-3 text-star-white sm:grid-cols-3">
       <div className="min-w-0">
@@ -163,6 +206,7 @@ export function DailyBriefCard({
       compact={compact}
       dismiss={{ label: t('workspace.cards.notNow'), onDismiss }}
     >
+      {yesterdayStrip}
       {metrics}
       {payload.coachNote && (
         <p className="whitespace-pre-wrap">{payload.coachNote}</p>
@@ -195,31 +239,12 @@ export function DailyBriefCard({
 
       {payload.engineMode === 'on' && primary && (
         <section className="space-y-1.5 rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
-          <p className="text-xs font-bold leading-snug text-deep-navy dark:text-gray-100">
+          <p className="text-[10.5px] font-bold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200">
+            {t('workspace.cards.welcomeRecommended')}
+          </p>
+          <p className="text-[15px] font-bold leading-snug text-deep-navy dark:text-gray-100">
             {t(primary.titleKey ?? 'workspace.cards.dailyTitle')}
           </p>
-          <button
-            type="button"
-            disabled={isLoading}
-            aria-busy={applyingActionId === primary.actionId}
-            onClick={() => { void apply(primary); }}
-            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-art-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-art-blue-700 disabled:opacity-60 ${isWide ? '' : 'w-full'}`}
-          >
-            {t(primary.ctaKey ?? 'workspace.cards.continue')}
-            {applyingActionId === primary.actionId && (
-              <span aria-hidden="true" className="inline-block h-4 w-4 motion-safe:animate-spin rounded-full border-2 border-current border-r-transparent" />
-            )}
-          </button>
-          {secondary && (
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => { void apply(secondary); }}
-              className="block min-h-9 text-xs font-semibold text-art-blue-700 underline underline-offset-2 disabled:opacity-60 dark:text-art-blue-200"
-            >
-              {t(secondary.ctaKey ?? 'workspace.cards.continue')}
-            </button>
-          )}
         </section>
       )}
 
@@ -238,30 +263,51 @@ export function DailyBriefCard({
         </p>
       )}
 
-      {payload.yesterdayReport && onOpenReport && (
-        <button
-          type="button"
-          onClick={() => void onOpenReport(payload.yesterdayReport!)}
-          className="min-h-9 text-xs text-art-blue-600 underline underline-offset-4 dark:text-art-blue-300"
-        >
-          {t('workspace.cards.yesterdayReport')}
-        </button>
-      )}
-
-      <CardActions
-        primary={payload.engineMode === 'off' ? {
-          label: t('workspace.cards.startStandard'),
-          onClick: () => { void apply(); },
-          disabled: isLoading,
-          busy: applyingActionId === 'standard',
-        } : undefined}
-        dismiss={{
-          label: t('workspace.cards.notNow'),
-          onClick: onDismiss,
-          disabled: isLoading,
-          busy: isLoading,
-        }}
-        dir={direction}
+      <CardActionGrid
+        actions={[
+          ...(payload.engineMode === 'on' && primary
+            ? [{
+              id: 'primary',
+              label: t(primary.ctaKey ?? 'workspace.cards.continue'),
+              onClick: () => { void apply(primary); },
+              variant: 'primary' as const,
+              disabled: isLoading,
+              busy: applyingActionId === primary.actionId,
+            }]
+            : [{
+              id: 'standard',
+              label: t('workspace.cards.startStandard'),
+              onClick: () => { void apply(); },
+              variant: 'primary' as const,
+              disabled: isLoading,
+              busy: applyingActionId === 'standard',
+            }]),
+          ...(payload.engineMode === 'on' && secondary
+            ? [{
+              id: 'secondary',
+              label: t(secondary.ctaKey ?? 'workspace.cards.continue'),
+              onClick: () => { void apply(secondary); },
+              variant: 'secondary' as const,
+              disabled: isLoading,
+            }]
+            : []),
+          ...(payload.yesterdayReport && onOpenReport
+            ? [{
+              id: 'yesterday-report',
+              label: t('workspace.cards.yesterdayReport'),
+              onClick: () => void onOpenReport(payload.yesterdayReport!),
+              variant: 'tertiary' as const,
+              disabled: isLoading,
+            }]
+            : []),
+          {
+            id: 'not-now',
+            label: t('workspace.cards.notNow'),
+            onClick: onDismiss,
+            variant: 'tertiary' as const,
+            disabled: isLoading,
+          },
+        ]}
       />
     </CardFrame>
   );

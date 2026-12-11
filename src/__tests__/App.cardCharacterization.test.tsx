@@ -195,6 +195,8 @@ function makeManager() {
     isTranscribing: false,
     isVadReady: true,
     isVoiceSessionActive: false,
+    appendSystemLine: vi.fn(),
+    modeReadyPending: false,
     liveStats: null,
     loadOlderMessages: vi.fn(),
     micError: null,

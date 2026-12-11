@@ -1,7 +1,7 @@
 # ImmiGO Feature Registry
 
 **Version:** 1.0.0  
-**Updated:** 2026-11-28  
+**Updated:** 2026-12-11  
 **Machine-readable source:** `docs/features.json`  
 **Policy:** `docs/CONSTITUTION.md`
 
@@ -95,7 +95,6 @@ This registry is the contract between the product, the tests, and every AI codin
 - Microphone access is user-initiated and consent-gated.
 - Workers, audio nodes, media streams, timers, and subscriptions are released on session end, unmount, and visibility changes.
 - Barge-in must not leave two playback paths active.
-- The ten-answer activity card is silent: it never synthesizes or queues Polly audio, and it does not delay listening beyond the post-playback AEC settle window.
 - Device preferences are applied before the next session starts.
 - Long-running audio work stays out of synchronous Lambda requests.
 
@@ -106,7 +105,7 @@ This registry is the contract between the product, the tests, and every AI codin
 ## F-04 — Conversation modes and Standard Interviews
 
 **Status:** protected  
-**Entry points:** `src/hooks/useConversation.ts`, `src/App.tsx`, `src/utils/recommendationActions.ts`, `src/context/conversationContextTypes.ts`, `src/components/ConversationHistory.tsx`, `src/components/CenterPanel.tsx`, `src/services/chatPersistenceService.ts`, `src/components/WelcomeModal.tsx`, `src/utils/onboardingHandoff.ts`, `src/services/userSettingsService.ts`, `src/context/ConversationContext.tsx`, `src/services/mockExamService.ts`, `src/components/cards/InterviewReportCard.tsx`, `src/components/cards/report/InterviewReportContent.tsx`, `src/hooks/useInterviewReport.ts`, `src/components/FocusOnboardingCard.tsx`, `src/components/FocusAreaCombobox.tsx`, `src/constants/focusCategories.ts`, `amplify/functions/transcript/handler.ts`, `amplify/functions/transcript/turn/engine-selection.ts`, `amplify/functions/shared/recommendation/scheduler/index.ts`, `amplify/functions/transcript/turn/focus.ts`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/seeded-random.ts`, `amplify/functions/transcript/english-exercises.ts`
+**Entry points:** `src/hooks/useConversation.ts`, `src/App.tsx`, `src/utils/recommendationActions.ts`, `src/context/conversationContextTypes.ts`, `src/components/ConversationHistory.tsx`, `src/components/CenterPanel.tsx`, `src/services/chatPersistenceService.ts`, `src/components/WelcomeModal.tsx`, `src/utils/onboardingHandoff.ts`, `src/services/userSettingsService.ts`, `src/context/ConversationContext.tsx`, `src/services/mockExamService.ts`, `src/hooks/useLearningActivity.ts`, `src/services/learningActivityService.ts`, `src/constants/examLimits.ts`, `src/components/cards/InterviewReportCard.tsx`, `src/components/cards/report/InterviewReportContent.tsx`, `src/hooks/useInterviewReport.ts`, `src/components/FocusOnboardingCard.tsx`, `src/components/FocusAreaCombobox.tsx`, `src/constants/focusCategories.ts`, `amplify/functions/transcript/handler.ts`, `amplify/functions/transcript/turn/engine-selection.ts`, `amplify/functions/shared/recommendation/scheduler/index.ts`, `amplify/functions/transcript/turn/focus.ts`, `amplify/functions/transcript/turn/mode-onboarding.ts`, `amplify/functions/transcript/turn/seeded-random.ts`, `amplify/functions/transcript/english-exercises.ts`
 
 **Invariants**
 
@@ -125,14 +124,14 @@ This registry is the contract between the product, the tests, and every AI codin
 - Standard Interview, Practice, and Study workflows preserve their turn semantics.
 - In text mode, consecutive assistant bubbles from one turn appear sequentially with a short readable delay; voice mode continues to reveal them in step with Polly playback.
 - Mode changes do not lose persisted history or corrupt the active exam run.
-- Leaving an unfinished Standard Interview by selecting a different mode is itself the pause decision — the timer pauses immediately with no confirmation dialog; its progress remains saved.
+- Switching modes during an active activity ends it through a confirmation dialog (Pause and switch for an unfinished Interview Simulation, Switch for Practice/Study); the activity is recorded as exited and its progress remains saved (ADR 0011).
 - Returning to an unfinished Standard Interview explicitly offers resume or start new.
 - Starting a new Standard Interview marks every previously unfinished Standard Interview as completed; those closed interviews do not receive a new report or scorecard.
 - The Daily Brief appears at most once per account-local date, even when prior conversation history is present; existing history is preserved and no welcome chat message is added.
 - The Daily Brief's next-step actions come only from the existing `POST /recommendations` plan: the server's primary action plus at most one secondary. The client maps server ids and i18n keys but never computes an action; shown is recorded at most once per persisted snapshot on `welcome_banner`, and accepted or dismissed is recorded on click. When the engine is off, only the coach-note-backed neutral action can appear; when the plan is unavailable, no card appears.
 - Capturing a resume or start-new decision never activates or deactivates voice mode: a text conversation stays text-only, and an active voice session keeps its microphone and playback.
 - Starting a Standard Interview immediately displays its one-bubble intro and waits for Ready; resuming shows the resume intro and current question. The persisted intro, including its Ready action, survives refresh until the first question starts.
-- Detailed progress reports refresh silently after every ten scored civics answers in the active Standard Interview.
+- The daily report is created (facts-only, no Bedrock call) when the first activity of the account-local day starts via completeSession reason activity_started, and is regenerated when any activity ends via reason activity_ended, including Exit of an unfinished interview (shown in progress, never pass/fail, excluded from simulations); there is no ten-answer report trigger (PR-2/I-2, ADR 0011).
 - Reading/writing stages and stable prompt selections are preserved.
 - An interview review is server-generated; the client renders it without inventing scores.
 - The final graded answer of a Standard Interview explicitly states that the interview is complete and includes a deterministic score line with the total answered, correct, and incorrect counts plus the question at which the learner passed, when applicable; the next assistant bubble is one formal-but-warm qualitative sentence with no numbers, scores, or recommendations.
@@ -228,21 +227,20 @@ This registry is the contract between the product, the tests, and every AI codin
 - The report includes the educational disclaimer and is upserted by `(user_id, date)`.
 - Bedrock or database failures return a typed error, not a fabricated report.
 - Learners can request a progress report at any time; the answer states current progress and the distance remaining, uses warm encouraging phrasing, and offers to continue.
-- A requested progress report is grounded in mode-specific recorded facts: Standard reports questions answered and remaining, Practice reports today's activity, accuracy, the next ten-answer milestone, and the weekly target, and Study reports the position in the sequential bank, questions ahead, and the current category.
+- A requested progress report is grounded in mode-specific recorded facts: Standard reports questions answered and remaining, Practice reports today's activity, accuracy, and the weekly target, and Study reports the position in the sequential bank, questions ahead, and the current category.
 - Weekly progress counts persisted graded answers from Monday through the current account-local date in the account time zone, across all three modes and all verdicts.
 - A weekly target is optional and disabled when unset; the learning-goal card distinguishes an unset target from zero progress.
 - Applying a saved focus in Practice or Study requires confirmation and sends it through the existing conversation message flow.
-- Detailed reports refresh silently every ten account-local daily graded answers in Practice and Study.
-- Practice and Study show a silent, full-width, one-line activity card only at every ten-answer milestone, based only on recorded account-day grading counts; there is no per-answer running commentary.
-- The silent activity card and the silent detailed report share the same ten-answer milestone.
+- There is no ten-answer milestone: no chat progress card and no per-answer report refresh; the next step after an activity is shown only through cards (PR-2).
 - The activity card, the Practice progress answer, and the left-panel counters all use the same account-day daily stats.
+- Opening today's report mid-activity uses reason viewed and regenerates only when newer graded answers exist, otherwise returns the stored report (PR-2/I-2).
 - The left panel places Performance and Exports before USCIS Knowledge Bank, uses one panel-body scroller with sticky section headers, and keeps the weekly target in Learning Goals rather than a duplicate left-panel summary. Study Bank, Official USCIS Media, and Daily Progress Reports start collapsed; saved-focus confirmation remains available in Practice and Study.
 - The activity card is never spoken, persisted, exported, or included in the LLM conversation window.
 - Mastery means at least three graded attempts with more than 85% correct, counting every graded answer including Standard Interview answers.
 - Practice and Study returning onboarding reports per-version mastered, practiced-but-not-mastered, and not-yet-practiced counts from authoritative graded answers, plus the same counts for the selected focus subset; this copy is deterministic and never model-generated.
 - Suggested focus is derived from structured signals only: question mastery, previous exam misses, and recent graded answers by category. Qualitative report prose is never read by a model to produce it.
 
-**Tests:** `src/services/__tests__/liveProgressService.test.ts`, `src/hooks/__tests__/useConversation.test.tsx`, `src/components/__tests__/PanelHeaders.test.tsx`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `eval/reports/__tests__/reports-eval.test.ts`, `tests/e2e/network-chaos.spec.ts`, `tests/e2e/workspace-cards.spec.ts` (E-A1 left-panel structure)
+**Tests:** `src/services/__tests__/liveProgressService.test.ts`, `src/hooks/__tests__/useConversation.test.tsx`, `src/hooks/__tests__/useLearningActivity.test.tsx`, `src/components/__tests__/PanelHeaders.test.tsx`, `amplify/functions/aggregateSession/__tests__/handler.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `eval/reports/__tests__/reports-eval.test.ts`, `tests/e2e/network-chaos.spec.ts`, `tests/e2e/workspace-cards.spec.ts` (E-A1 left-panel structure)
 
 ---
 
@@ -526,7 +524,7 @@ If a feature cannot be tested at the unit level, document the integration or E2E
 ## F-19 - Workspace Card System
 
 **Status:** protected
-**Entry points:** `src/utils/cards/cardTypes.ts`, `src/utils/cards/cardPolicy.ts`, `src/utils/cards/dailyBriefState.ts`, `src/hooks/useCardCoordinator.ts`, `src/hooks/useDailyBrief.ts`, `src/hooks/useInterviewReport.ts`, `src/components/cards/`, `src/components/CenterPanel.tsx`, `src/components/ConversationHistory.tsx`, `src/App.tsx`, `src/context/AuthContext.tsx`
+**Entry points:** `src/utils/cards/cardTypes.ts`, `src/utils/cards/cardPolicy.ts`, `src/utils/cards/dailyBriefState.ts`, `src/hooks/useCardCoordinator.ts`, `src/hooks/useDailyBrief.ts`, `src/hooks/useInterviewReport.ts`, `src/components/cards/`, `src/components/CenterPanel.tsx`, `src/components/ConversationHistory.tsx`, `src/App.tsx`, `src/context/AuthContext.tsx`, `src/hooks/useLearningActivity.ts`, `src/services/learningActivityService.ts`
 
 **Invariants**
 
@@ -542,5 +540,7 @@ If a feature cannot be tested at the unit level, document the integration or E2E
 - Desktop cards are centered within a 768px maximum width. On mobile, an empty-history banner fills the available chat area, while a banner above messages stays compact; the sheet occupies the space above the composer and owns its scroll.
 - All visible copy is localized; controls remain keyboard-accessible and layout supports RTL.
 - The Daily Brief shows Where you stand (strong/seen/pool plus due reviews), This week (graded vs target), Focus today (up to two weakest categories with evidence), and a Yesterday's report quick link only when a prior report exists. Coverage is labeled seen, never mastery; no today-only stats are shown at first open.
+- Banner precedence is Resume > Interview not started (when resume offers nothing new) > Activity in progress > Session summary > Welcome back > Daily Brief; the Interview Report sheet is outside banner policy.
+- Every card/dialog action row uses the shared CardActionGrid: one equal-width column per button (max 4) on desktop and one full-width column under 560 px; never content-sized buttons.
 
 **Tests:** `src/utils/cards/__tests__/cardPolicy.test.ts`, `src/utils/cards/__tests__/dailyBriefState.test.ts`, `src/hooks/__tests__/useCardCoordinator.test.tsx`, `src/hooks/__tests__/useDailyBrief.test.tsx`, `src/hooks/__tests__/useInterviewReport.test.tsx`, `src/hooks/__tests__/useConversation.test.tsx`, `src/components/cards/__tests__/CardHost.test.tsx`, `src/components/cards/__tests__/CardFrame.test.tsx`, `src/components/cards/__tests__/DailyBriefCard.test.tsx`, `src/components/cards/__tests__/DailyBriefCard.sections.test.tsx`, `src/components/cards/__tests__/InterviewReportCard.test.tsx`, `src/components/__tests__/CenterPanel.test.tsx`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/__tests__/App.cardCharacterization.test.tsx`, `tests/e2e/workspace-cards.spec.ts`

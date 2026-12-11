@@ -6,7 +6,12 @@ import type { DailyBriefReportSnapshot } from '../../utils/cards/cardTypes';
 import { DailyBriefCard } from './DailyBriefCard';
 import { ResumeInterviewCard } from './ResumeInterviewCard';
 import { InterviewReportCard } from './InterviewReportCard';
+import { SessionSummaryCard } from './SessionSummaryCard';
+import { ActivityInProgressBanner } from './ActivityInProgressBanner';
+import { WelcomeBackCard } from './WelcomeBackCard';
+import { InterviewNotStartedCard } from './InterviewNotStartedCard';
 import { useDirection } from '../../hooks/useDirection';
+import type { SimulationMode } from '../../context/conversationContextTypes';
 
 interface CardHostProps {
   cards: ResolvedCards;
@@ -17,7 +22,15 @@ interface CardHostProps {
   onStartStandard: () => Promise<boolean>;
   onResumeInterview: () => Promise<boolean>;
   onStartNewInterview: () => Promise<boolean>;
+  onWarmUpInterview?: (action: RecommendationMessageAction) => Promise<boolean>;
   onRetryResumeLookup: () => void;
+  onDismissCard?: (cardId: string) => void;
+  onContinueActivity?: () => void;
+  onEndActivity?: () => void;
+  onStartMode?: (mode: SimulationMode) => void;
+  onStartInterview?: () => void;
+  onFinishForNow?: () => void;
+  onOpenTodayReport?: () => void;
   onDismissDailyBrief: () => void;
   onDismissResume: () => void;
   conversationLength?: number;
@@ -62,14 +75,15 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
       </div>
     );
   }
-  if (!cards.banner) return null;
+  const banner = cards.banner;
+  if (!banner) return null;
 
-  switch (cards.banner.type) {
+  switch (banner.type) {
     case 'daily_brief':
       return (
         <div dir={direction} data-testid="card-host" className="h-full">
         <DailyBriefCard
-          payload={cards.banner.payload}
+          payload={banner.payload}
           accountDate={props.accountDate}
           onApply={props.onApplyRecommendation}
           onStartStandard={props.onStartStandard}
@@ -84,13 +98,63 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
       return (
         <div dir={direction} data-testid="card-host" className="h-full">
         <ResumeInterviewCard
-          payload={cards.banner.payload}
+          payload={banner.payload}
           onResume={props.onResumeInterview}
           onStartNew={props.onStartNewInterview}
+          onWarmUp={props.onWarmUpInterview}
           onRetry={props.onRetryResumeLookup}
           onDismiss={props.onDismissResume}
           compact={props.compactBanner}
         />
+        </div>
+      );
+    case 'session_summary':
+      return (
+        <div dir={direction} data-testid="card-host" className="h-full">
+          <SessionSummaryCard
+            payload={banner.payload}
+            onApply={props.onApplyRecommendation}
+            onKeep={() => props.onStartMode?.(banner.payload.mode)}
+            onFinish={() => props.onFinishForNow?.()}
+            onDismiss={() => props.onDismissCard?.(banner.id)}
+            onChooseMode={mode => props.onStartMode?.(mode)}
+          />
+        </div>
+      );
+    case 'activity_in_progress':
+      return (
+        <div dir={direction} data-testid="card-host" className="h-full">
+          <ActivityInProgressBanner
+            payload={banner.payload}
+            onContinue={() => props.onContinueActivity?.()}
+            onEnd={() => props.onEndActivity?.()}
+          />
+        </div>
+      );
+    case 'welcome_back':
+      return (
+        <div dir={direction} data-testid="card-host" className="h-full">
+          <WelcomeBackCard
+            payload={banner.payload}
+            accountDate={props.accountDate}
+            onApply={props.onApplyRecommendation}
+            onChooseMode={mode => props.onStartMode?.(mode)}
+            onOpenTodayReport={() => props.onOpenTodayReport?.()}
+            onDismiss={() => props.onDismissCard?.(banner.id)}
+          />
+        </div>
+      );
+    case 'interview_not_started':
+      return (
+        <div dir={direction} data-testid="card-host" className="h-full">
+          <InterviewNotStartedCard
+            payload={banner.payload}
+            onApply={props.onApplyRecommendation}
+            onStartInterview={() => props.onStartInterview?.()}
+            onChooseMode={mode => props.onStartMode?.(mode)}
+            onFinishForNow={() => props.onFinishForNow?.()}
+            onDismiss={() => props.onDismissCard?.(banner.id)}
+          />
         </div>
       );
     case 'interview_report':

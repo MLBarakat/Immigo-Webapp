@@ -15,6 +15,14 @@ export interface InProgressMockExam {
   include_english_simulation: boolean;
   english_stage: 'none' | 'reading' | 'writing' | 'complete';
   session_id?: string | null;
+  /** Last time the attempt moved; the Resume card reads it as the pause time. */
+  updated_at?: string | null;
+}
+
+export type MockExamAnswerVerdict = 'correct' | 'partial' | 'incorrect';
+
+function isAnswerVerdict(value: unknown): value is MockExamAnswerVerdict {
+  return value === 'correct' || value === 'partial' || value === 'incorrect';
 }
 
 export interface RecordMockExamReviewDecisionResult {
@@ -109,7 +117,7 @@ export class MockExamService {
     try {
       const { data, error } = await getSupabaseClient()
         .from('mock_exams')
-        .select('id,test_version,current_index,question_ids,correct_count,incorrect_count,include_english_simulation,english_stage,session_id')
+        .select('id,test_version,current_index,question_ids,correct_count,incorrect_count,include_english_simulation,english_stage,session_id,updated_at')
         .eq('user_id', userId)
         .eq('status', 'in_progress')
         // A freshly created, zero-answer interview is not resumable: only rows
@@ -125,6 +133,35 @@ export class MockExamService {
     } catch (error) {
       logger.error('Could not check for an unfinished Standard Interview.', undefined, { error: String(error) });
       throw error;
+    }
+  }
+
+  /**
+   * PR-2 (§3.5): the verdict sequence in ask order, for the Resume card's
+   * progress dots. Owner-scoped by RLS; a read failure returns no dots rather
+   * than inventing verdicts.
+   */
+  static async getVerdictSequence(
+    userId: string,
+    examId: string,
+  ): Promise<MockExamAnswerVerdict[]> {
+    if (!userId || !examId) return [];
+    try {
+      const { data, error } = await getSupabaseClient()
+        .from('mock_exam_answers')
+        .select('verdict')
+        .eq('user_id', userId)
+        .eq('exam_id', examId)
+        .order('created_at', { ascending: true });
+      if (error) throw error;
+      return (data ?? [])
+        .map((row) => row.verdict)
+        .filter(isAnswerVerdict);
+    } catch (error) {
+      logger.error('Could not read the unfinished interview verdict sequence.', undefined, {
+        error: String(error),
+      });
+      return [];
     }
   }
 

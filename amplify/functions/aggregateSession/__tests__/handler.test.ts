@@ -52,7 +52,7 @@ interface QueryResult {
 
 function makeBuilder(result: QueryResult) {
   const builder: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'gte', 'lte', 'lt', 'in', 'not', 'order', 'limit', 'upsert']) {
+  for (const method of ['select', 'eq', 'gte', 'lte', 'lt', 'in', 'not', 'is', 'order', 'limit', 'upsert']) {
     builder[method] = vi.fn(() => builder);
   }
   builder.maybeSingle = vi.fn(() => Promise.resolve(result));
@@ -156,7 +156,7 @@ describe('aggregateSession handler contract', () => {
     expect(bodyOf(invalidId).error).toMatch(/invalid or malformed sessionid/i);
   });
 
-  it('returns an empty report without calling Bedrock when the session has no data', async () => {
+  it('returns a facts-only report without calling Bedrock when the session has no data', async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     installTables({
       sessions: makeBuilder({ data: { local_date: '2026-10-31' }, error: null }),
@@ -171,11 +171,10 @@ describe('aggregateSession handler contract', () => {
     );
 
     expect(result.statusCode).toBe(200);
-    expect(bodyOf(result)).toMatchObject({
-      success: true,
-      date: '2026-10-31',
-      reportMarkdown: '',
-    });
+    // PR-2 (I-2): before the first answer the report is deterministic facts
+    // only. No qualitative model call and no embedding.
+    expect(bodyOf(result)).toMatchObject({ success: true, date: '2026-10-31' });
+    expect(String(bodyOf(result).reportMarkdown)).toContain('No questions have been answered yet');
     expect(mocks.send).not.toHaveBeenCalled();
   });
 
@@ -423,7 +422,7 @@ describe('aggregateSession handler contract', () => {
         error: null,
       }),
       daily_progress_reports: makeBuilder({ data: null, error: null }),
-      graded_answers: makeBuilder({ data: [], error: null }),
+      graded_answers: makeBuilder({ data: [{ item_id: 'q-1', verdict: 'correct', simulation_mode: 'practice', test_version: '2020' }], error: null }),
     });
     mocks.send.mockResolvedValueOnce({
       body: Buffer.from(JSON.stringify({ content: [] })),

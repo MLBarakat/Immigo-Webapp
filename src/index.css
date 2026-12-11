@@ -106,3 +106,22 @@ html[data-font-size="extra-large"] {
     transform: scale(1);
     transition: opacity 300ms, transform 300ms;
 }
+
+/* PR-2 §3.0: one shared action layout for every card and dialog.
+   Every button gets the same width in one column per button (max four) on a
+   wide card, and one full-width column below 560 px of card width. The
+   container lives on the wrapper so the grid can respond to the card, not the
+   viewport. */
+.card-action-region {
+  container-type: inline-size;
+}
+.card-action-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+@container (min-width: 560px) {
+  .card-action-grid {
+    grid-template-columns: repeat(var(--card-action-count, 2), minmax(0, 1fr));
+  }
+}

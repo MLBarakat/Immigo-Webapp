@@ -26,6 +26,7 @@
 | 20261209000000 | report_facts |
 | 20261210000000 | remove_review_answers |
 | 20261210000100 | abandon_incomplete_completed_interviews |
+| 20261211000000 | learning_activities |
 
 ## Tables
 
@@ -144,6 +145,7 @@ Row level security: **enabled**
 | `attempt_number` | `smallint` | yes |  |
 | `input_method` | `text` | yes |  |
 | `reasked` | `boolean` | yes |  |
+| `activity_id` | `uuid` | yes |  |
 
 Policies:
 
@@ -153,6 +155,7 @@ Policies:
 
 Foreign keys:
 
+- `graded_answers_activity_id_fkey`: `FOREIGN KEY (activity_id) REFERENCES learning_activities(id) ON DELETE SET NULL`
 - `graded_answers_session_id_fkey`: `FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL`
 - `graded_answers_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE`
 
@@ -202,6 +205,47 @@ Indexes:
 
 - `CREATE INDEX idx_learner_progress_snapshots_user_created ON public.learner_progress_snapshots USING btree (user_id, created_at DESC)`
 - `CREATE UNIQUE INDEX learner_progress_snapshots_pkey ON public.learner_progress_snapshots USING btree (id)`
+
+### `public.learning_activities`
+
+Row level security: **enabled**
+
+| Column | Type | Nullable | Default |
+| --- | --- | --- | --- |
+| `id` | `uuid` | no | `gen_random_uuid()` |
+| `user_id` | `uuid` | no |  |
+| `session_id` | `uuid` | yes |  |
+| `mode` | `text` | no |  |
+| `test_version` | `text` | no |  |
+| `focus_category_ids` | `text[]` | no | `'{}'::text[]` |
+| `exam_id` | `uuid` | yes |  |
+| `started_at` | `timestamp with time zone` | no | `now()` |
+| `last_activity_at` | `timestamp with time zone` | no | `now()` |
+| `ended_at` | `timestamp with time zone` | yes |  |
+| `outcome` | `text` | yes |  |
+| `summary_shown_at` | `timestamp with time zone` | yes |  |
+| `created_at` | `timestamp with time zone` | no | `now()` |
+| `updated_at` | `timestamp with time zone` | no | `now()` |
+
+Policies:
+
+| Policy | Command | Roles | USING | WITH CHECK |
+| --- | --- | --- | --- | --- |
+| Users can insert their own learning activities | INSERT | authenticated |  | `(( SELECT auth.uid() AS uid) = user_id)` |
+| Users can read their own learning activities | SELECT | authenticated | `(( SELECT auth.uid() AS uid) = user_id)` |  |
+| Users can update their own learning activities | UPDATE | authenticated | `(( SELECT auth.uid() AS uid) = user_id)` | `(( SELECT auth.uid() AS uid) = user_id)` |
+
+Foreign keys:
+
+- `learning_activities_exam_id_fkey`: `FOREIGN KEY (exam_id) REFERENCES mock_exams(id) ON DELETE SET NULL`
+- `learning_activities_session_id_fkey`: `FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL`
+- `learning_activities_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE`
+
+Indexes:
+
+- `CREATE UNIQUE INDEX learning_activities_one_open_per_user ON public.learning_activities USING btree (user_id) WHERE (ended_at IS NULL)`
+- `CREATE UNIQUE INDEX learning_activities_pkey ON public.learning_activities USING btree (id)`
+- `CREATE INDEX learning_activities_user_started_idx ON public.learning_activities USING btree (user_id, started_at DESC)`
 
 ### `public.messages`
 

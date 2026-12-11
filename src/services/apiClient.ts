@@ -563,8 +563,8 @@ export class ApiClient {
     conversationWindow: Array<{ role: string; content: string }> = [],
     sessionId?: string | null,
     currentItemId?: string | null,
-    confirmationRetryOrOptions?: boolean | { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; skipEnglishExercise?: boolean },
-    options: { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; skipEnglishExercise?: boolean } = {}
+    confirmationRetryOrOptions?: boolean | { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; skipEnglishExercise?: boolean; activityId?: string },
+    options: { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; skipEnglishExercise?: boolean; activityId?: string } = {}
   ): Promise<{
     responseText: string;
     audioData: ArrayBuffer;
@@ -636,6 +636,7 @@ export class ApiClient {
           ...(effectiveOptions.postExamId ? { postExamConversation: true, postExamId: effectiveOptions.postExamId } : {}),
           ...(effectiveOptions.openingResponse ? { openingResponse: true } : {}),
           ...(effectiveOptions.voiceId ? { voiceId: effectiveOptions.voiceId } : {}),
+          ...(effectiveOptions.activityId ? { activityId: effectiveOptions.activityId } : {}),
           ...(clientMessageId ? { client_message_id: clientMessageId } : {})
         },
         effectiveOptions
@@ -646,6 +647,85 @@ export class ApiClient {
       markDocTombstone({ submitErrorAt: new Date().toISOString() });
       throw error;
     }
+  }
+
+  /**
+   * PR-2 (S-6): deterministic summary for one learning activity. The response
+   * is server-authored; the client only narrows it and never computes a count.
+   */
+  async getActivitySummary(activityId: string, signal?: AbortSignal): Promise<{
+    activityId: string;
+    mode: 'standard' | 'practice' | 'study';
+    outcome: 'completed' | 'exited' | 'interrupted' | null;
+    answered: number;
+    correct: number;
+    partial: number;
+    incorrect: number;
+    firstTry: { eligible: number; clean: number } | null;
+    focusAreas: { categoryId: string; title: string; asked: number; correct: number; partial: number; incorrect: number }[];
+    dueCount: number | null;
+    questionsStudied: number | null;
+    position: { index: number; total: number } | null;
+    durationMinutes: number | null;
+    interrupted: boolean;
+    completed: boolean;
+    recommendation: RecommendationActionView | null;
+  }> {
+    const response = await this.fetchWithAuth('/transcript', {
+      method: 'POST',
+      signal,
+      body: JSON.stringify({ activitySummary: true, activityId }),
+    });
+    const data: unknown = await response.json();
+    if (!isRecord(data)
+      || data.activityId !== activityId
+      || (data.mode !== 'standard' && data.mode !== 'practice' && data.mode !== 'study')
+      || !isFiniteNumber(data.answered) || !isFiniteNumber(data.correct)
+      || !isFiniteNumber(data.partial) || !isFiniteNumber(data.incorrect)) {
+      throw new ApiError('The activity summary response was incomplete.', 500, data);
+    }
+    return {
+      activityId,
+      mode: data.mode,
+      outcome: data.outcome === 'completed' || data.outcome === 'exited' || data.outcome === 'interrupted'
+        ? data.outcome
+        : null,
+      answered: data.answered,
+      correct: data.correct,
+      partial: data.partial,
+      incorrect: data.incorrect,
+      firstTry: isRecord(data.firstTry)
+        && isFiniteNumber(data.firstTry.eligible) && isFiniteNumber(data.firstTry.clean)
+        ? { eligible: data.firstTry.eligible, clean: data.firstTry.clean }
+        : null,
+      focusAreas: Array.isArray(data.focusAreas)
+        ? data.focusAreas.flatMap((entry) => (
+          isRecord(entry)
+            && typeof entry.categoryId === 'string' && typeof entry.title === 'string'
+            && isFiniteNumber(entry.asked) && isFiniteNumber(entry.correct)
+            && isFiniteNumber(entry.partial) && isFiniteNumber(entry.incorrect)
+            ? [{
+              categoryId: entry.categoryId,
+              title: entry.title,
+              asked: entry.asked,
+              correct: entry.correct,
+              partial: entry.partial,
+              incorrect: entry.incorrect,
+            }]
+            : []
+        ))
+        : [],
+      dueCount: isFiniteNumber(data.dueCount) ? data.dueCount : null,
+      questionsStudied: isFiniteNumber(data.questionsStudied) ? data.questionsStudied : null,
+      position: isRecord(data.position)
+        && isFiniteNumber(data.position.index) && isFiniteNumber(data.position.total)
+        ? { index: data.position.index, total: data.position.total }
+        : null,
+      durationMinutes: isFiniteNumber(data.durationMinutes) ? data.durationMinutes : null,
+      interrupted: data.interrupted === true,
+      completed: data.completed === true,
+      recommendation: isRecommendationActionView(data.recommendation) ? data.recommendation : null,
+    };
   }
 
   async getMockExamFeedback(examId: string, preferredLanguage: string, signal?: AbortSignal): Promise<MockExamReview> {
@@ -815,7 +895,16 @@ export class ApiClient {
     return { message: data.responseText, isNewUser: data.isNewUser };
   }
 
-  async completeSession(sessionId: string): Promise<{ date: string; reportMarkdown: string }> {
+  /**
+   * PR-2 (§S-9, S-13): the report is now written when the day's first activity
+   * starts and whenever any activity ends, plus on demand when today's report
+   * is opened mid-activity. `reason` is optional; old callers mean
+   * `activity_ended` and the server keeps that default.
+   */
+  async completeSession(
+    sessionId: string,
+    options: { reason?: 'activity_started' | 'activity_ended' | 'viewed' } = {},
+  ): Promise<{ date: string; reportMarkdown: string }> {
     if (!sessionId) {
       throw new Error('Cannot generate a progress report without a saved session ID.');
     }
@@ -829,7 +918,7 @@ export class ApiClient {
       const res = await fetch(fullUrl, {
         method: 'POST',
         headers: headersInstance,
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId, ...(options.reason ? { reason: options.reason } : {}) }),
         keepalive: true,
       });
       logger.info(`[ApiClient] completeSession response status: ${res.status}`);

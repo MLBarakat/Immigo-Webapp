@@ -10,7 +10,7 @@ interface CardFrameProps {
   /** Visual accent tone: 'brief' (art-blue), 'resume' (accent-cyan), 'report' (art-blue-700/neutral). */
   tone?: 'brief' | 'resume' | 'report';
   /** Optional lucide icon rendered beside the eyebrow. */
-  icon?: ComponentType<{ size?: number; className?: string }>;
+  icon?: ComponentType<{ size?: number | string; className?: string }>;
   /** Optional dismiss action rendered as an icon button. */
   dismiss?: { label: string; onDismiss: () => void };
   /** Compact variant for mobile banner: title + primary CTA + dismiss, details collapsed. */

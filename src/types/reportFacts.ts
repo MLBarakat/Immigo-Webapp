@@ -65,6 +65,11 @@ export interface ReportFactsV1 {
     weekly: { weekStart: string; eligible: number; clean: number }[];
   } | null;
   english: { required: boolean; reading: boolean[]; writing: boolean[] } | null;
+  /** PR-2: an unfinished interview; optional so old stored facts stay valid. */
+  simulationInProgress?: {
+    answered: number;
+    testVersion: ReportTestVersion;
+  } | null;
 }
 
 export const REPORT_FACTS_MAX_BYTES = 24576;
@@ -159,6 +164,13 @@ export function parseReportFacts(value: unknown): ReportFactsV1 | null {
     if (!isRecord(english) || typeof english.required !== 'boolean') return null;
     if (!Array.isArray(english.reading) || !english.reading.every((entry) => typeof entry === 'boolean')) return null;
     if (!Array.isArray(english.writing) || !english.writing.every((entry) => typeof entry === 'boolean')) return null;
+  }
+
+  // PR-2: tolerated (not required) so reports written before it still parse.
+  if (value.simulationInProgress !== undefined && value.simulationInProgress !== null) {
+    const inProgress = value.simulationInProgress;
+    if (!isRecord(inProgress) || !isCount(inProgress.answered)) return null;
+    if (inProgress.testVersion !== '2008' && inProgress.testVersion !== '2020') return null;
   }
 
   return value as unknown as ReportFactsV1;

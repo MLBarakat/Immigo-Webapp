@@ -6,14 +6,36 @@ import type { RecommendationMessageAction } from '../../context/conversationCont
 import type { InProgressMockExam } from '../../services/mockExamService';
 import type { LiveSessionStats } from '../../services/liveProgressService';
 
-export type CardType = 'daily_brief' | 'resume_interview' | 'interview_report';
+export type CardType =
+  | 'daily_brief'
+  | 'resume_interview'
+  | 'interview_report'
+  | 'session_summary'
+  | 'activity_in_progress'
+  | 'welcome_back'
+  | 'interview_not_started';
 export type CardSlot = 'banner' | 'sheet';
 
 export const CARD_SLOT: Record<CardType, CardSlot> = {
   daily_brief: 'banner',
   resume_interview: 'banner',
   interview_report: 'sheet',
+  session_summary: 'banner',
+  activity_in_progress: 'banner',
+  welcome_back: 'banner',
+  interview_not_started: 'banner',
 };
+
+/** §3.12 order; the sheet report is resolved before any banner. */
+export const CARD_ORDER: readonly CardType[] = [
+  'resume_interview',
+  'interview_report',
+  'activity_in_progress',
+  'session_summary',
+  'welcome_back',
+  'daily_brief',
+  'interview_not_started',
+];
 
 export interface DailyBriefCategorySnapshot {
   categoryId: string;
@@ -45,13 +67,99 @@ export interface DailyBriefPayload {
   dueCount?: number;
   focusToday?: DailyBriefCategorySnapshot[];
   yesterdayReport?: DailyBriefReportSnapshot;
+  /** §3.10 Yesterday strip; omitted when nothing happened yesterday. */
+  yesterday?: DailyBriefYesterday | null;
 }
 
 export interface ResumePayload {
   exam: InProgressMockExam;
   answered: number;
   remaining: number;
+  /** §3.5 additions. All optional so an older cached payload still renders. */
+  examId?: string;
+  testVersion?: '2008' | '2020';
+  correct?: number;
+  incorrect?: number;
+  neededToPass?: number;
+  remainingMax?: number;
+  failRemaining?: number;
+  maxQuestions?: number;
+  verdictSequence?: ('correct' | 'partial' | 'incorrect')[];
+  includeEnglish?: boolean;
+  pausedAt?: string | null;
+  versionDiffers?: boolean;
+  recommendation?: RecommendationMessageAction | null;
+  warmUp?: { action: RecommendationMessageAction; dueCount: number } | null;
 }
+
+export interface ActivitySummaryFocusArea {
+  categoryId: string;
+  title: string;
+  asked: number;
+  correct: number;
+  partial: number;
+  incorrect: number;
+  strongDelta?: number | null;
+}
+
+/** Server `activity_summary` for one activity (§3.7, S-6). */
+export interface ActivitySummaryPayload {
+  activityId: string;
+  mode: 'standard' | 'practice' | 'study';
+  outcome: 'completed' | 'exited' | 'interrupted';
+  answered: number;
+  correct: number;
+  partial: number;
+  incorrect: number;
+  firstTry: { eligible: number; clean: number } | null;
+  focusAreas: ActivitySummaryFocusArea[];
+  dueCount: number | null;
+  questionsStudied: number | null;
+  position: { index: number; total: number } | null;
+  durationMinutes: number | null;
+  interrupted: boolean;
+  completed: boolean;
+  recommendation?: RecommendationMessageAction | null;
+}
+
+export interface ActivityInProgressPayload {
+  activityId: string;
+  mode: 'practice' | 'study';
+  focusCategoryIds: string[];
+  answered: number;
+  lastActivityAt: string;
+}
+
+export interface WelcomeBackPayload {
+  weeklyAnswered: number | null;
+  weeklyTarget: number | null;
+  today:
+    | { kind: 'interview'; passed: boolean; correct: number; asked: number }
+    | { kind: 'practice'; answered: number; correct: number }
+    | null;
+  savedNextStep: {
+    action: RecommendationMessageAction;
+    decidedAt: string;
+    missed: { title: string; count: number }[];
+  } | null;
+  recommendation: RecommendationMessageAction | null;
+  dueCount: number | null;
+  strongDelta: number | null;
+}
+
+export interface InterviewNotStartedPayload {
+  simulationsThisWeek: number | null;
+  passedThisWeek: number | null;
+  weeklyAnswered: number | null;
+  weeklyTarget: number | null;
+  primary: RecommendationMessageAction | null;
+}
+
+export type DailyBriefYesterday =
+  | { kind: 'interview_completed'; passed: boolean; correct: number; asked: number; mostMissed: { title: string; count: number }[]; savedChoice: string | null }
+  | { kind: 'interview_paused'; answered: number }
+  | { kind: 'practice'; answered: number; correct: number; strongArea: string | null; strongDelta: number | null }
+  | { kind: 'study'; answered: number };
 
 export interface ResumeErrorPayload {
   kind: 'error';
@@ -72,6 +180,11 @@ export interface CardContext {
   unfinished: ResumePayload | null;
   engineMode: 'on' | 'off' | 'unknown';
   dailyPlan: DailyPlanSnapshot | null;
+  /** PR-2 card signals (all optional so older callers keep working). */
+  activityInProgress?: ActivityInProgressPayload | null;
+  sessionSummary?: ActivitySummaryPayload | null;
+  welcomeBack?: WelcomeBackPayload | null;
+  interviewNotStarted?: InterviewNotStartedPayload | null;
 }
 
 export type CardSignal =
@@ -88,7 +201,8 @@ export type CardSignal =
     status: 'presented' | 'acted' | 'dismissed' | 'superseded' | null;
   }
   | { kind: 'daily_acted' }
-  | { kind: 'session_started' };
+  | { kind: 'session_started' }
+  | { kind: 'activity_dismissed'; card: 'session_summary' | 'activity_in_progress' | 'welcome_back' | 'interview_not_started' };
 
 export interface CardState {
   ownerUserId: string | null;
@@ -98,12 +212,18 @@ export interface CardState {
   pendingAutoReportExamId: string | null;
   activeReportExamId: string | null;
   autoOpenedExamIds: readonly string[];
+  /** Dismissal keys are card type + activity id (or date) per §3.12. */
+  dismissedActivityCards: readonly string[];
 }
 
 export type ResolvedCard =
   | { type: 'daily_brief'; id: string; payload: DailyBriefPayload }
   | { type: 'resume_interview'; id: string; payload: ResumePayload | ResumeErrorPayload }
-  | { type: 'interview_report'; id: string; payload: { examId: string } };
+  | { type: 'interview_report'; id: string; payload: { examId: string } }
+  | { type: 'session_summary'; id: string; payload: ActivitySummaryPayload }
+  | { type: 'activity_in_progress'; id: string; payload: ActivityInProgressPayload }
+  | { type: 'welcome_back'; id: string; payload: WelcomeBackPayload }
+  | { type: 'interview_not_started'; id: string; payload: InterviewNotStartedPayload };
 
 export interface ResolvedCards {
   sheet: ResolvedCard | null;

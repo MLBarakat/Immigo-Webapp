@@ -66,6 +66,11 @@ export interface ReportFactsV1 {
     weekly: { weekStart: string; eligible: number; clean: number }[];
   } | null;
   english: { required: boolean; reading: boolean[]; writing: boolean[] } | null;
+  /**
+   * PR-2: an unfinished Interview Simulation on this local day. It is never a
+   * result: no pass/fail, and it is excluded from `simulations`.
+   */
+  simulationInProgress?: { answered: number; testVersion: ReportTestVersion } | null;
 }
 
 export type ReportMostMissed = { categoryId: string; title: string; misses: number; asked: number }[];

@@ -28,6 +28,10 @@ interface ReportCopy {
   missed: string;
   disclaimer: string;
   languageInstruction: string;
+  /** PR-2 (I-2): deterministic copy when the day has no answers yet. */
+  factsOnly: (mode: string) => string;
+  inProgress: string;
+  inProgressLine: (answered: number, version: string) => string;
 }
 
 const COPY: Record<ReportLanguage, ReportCopy> = {
@@ -56,6 +60,9 @@ const COPY: Record<ReportLanguage, ReportCopy> = {
     missed: 'Missed or partial questions',
     disclaimer: '*Disclaimer: ImmiGO is an independent educational study aid and is not affiliated with or endorsed by USCIS or the U.S. Government. ImmiGO does not provide legal advice, immigration counsel, or statutory eligibility evaluations. Official civics study materials are available at uscis.gov.*',
     languageInstruction: 'Write the qualitative summary in English (en-US).',
+    factsOnly: (mode) => `Today's ${mode} activity has started. No questions have been answered yet, so this report records facts only.`,
+    inProgress: 'Interview Simulation in progress',
+    inProgressLine: (answered, version) => `In progress: ${answered} answered on the ${version} test. No result yet.`,
   },
   'es-ES': {
     today: 'Resultados de hoy',
@@ -82,6 +89,9 @@ const COPY: Record<ReportLanguage, ReportCopy> = {
     missed: 'Preguntas falladas o parciales',
     disclaimer: '*Aviso: ImmiGO es una ayuda de estudio educativa independiente y no está afiliada ni respaldada por USCIS ni por el Gobierno de EE. UU. ImmiGO no ofrece asesoramiento legal, representación migratoria ni evaluaciones de elegibilidad. Los materiales oficiales de estudio están en uscis.gov.*',
     languageInstruction: 'Escribe el resumen cualitativo en español (es-ES).',
+    factsOnly: (mode) => `La actividad de ${mode} de hoy ha comenzado. Aún no se ha respondido ninguna pregunta, así que este informe solo registra hechos.`,
+    inProgress: 'Simulación de entrevista en curso',
+    inProgressLine: (answered, version) => `En curso: ${answered} respondidas en la prueba de ${version}. Aún no hay resultado.`,
   },
   'fr-FR': {
     today: 'Résultats du jour',
@@ -108,6 +118,9 @@ const COPY: Record<ReportLanguage, ReportCopy> = {
     missed: 'Questions manquées ou partielles',
     disclaimer: "*Avis : ImmiGO est une aide pédagogique indépendante, sans affiliation ni approbation de l'USCIS ou du gouvernement américain. ImmiGO ne fournit pas de conseil juridique, d'accompagnement en immigration ni d'évaluation d'éligibilité. Les supports officiels sont disponibles sur uscis.gov.*",
     languageInstruction: 'Rédige le résumé qualitatif en français (fr-FR).',
+    factsOnly: (mode) => `L'activité ${mode} d'aujourd'hui a commencé. Aucune question n'a encore de réponse : ce rapport ne consigne donc que des faits.`,
+    inProgress: "Simulation d'entretien en cours",
+    inProgressLine: (answered, version) => `En cours : ${answered} réponses au test ${version}. Pas encore de résultat.`,
   },
   'ar-SA': {
     today: 'نتائج اليوم',
@@ -134,6 +147,9 @@ const COPY: Record<ReportLanguage, ReportCopy> = {
     missed: 'أسئلة خاطئة أو جزئية',
     disclaimer: '*إخلاء مسؤولية: ImmiGO أداة تعليمية مستقلة ولا تتبع USCIS أو الحكومة الأمريكية ولا تحظى بتأييدها. لا تقدم ImmiGO مشورة قانونية أو تمثيلاً في الهجرة أو تقييماً للأهلية. المواد الرسمية متاحة على uscis.gov.*',
     languageInstruction: 'اكتب الملخص النوعي باللغة العربية (ar-SA).',
+    factsOnly: (mode) => `بدأ نشاط ${mode} اليوم. لم تتم الإجابة عن أي سؤال بعد، لذا يسجّل هذا التقرير الوقائع فقط.`,
+    inProgress: 'محاكاة المقابلة قيد التقدم',
+    inProgressLine: (answered, version) => `قيد التقدم: ${answered} إجابة في اختبار ${version}. لا توجد نتيجة بعد.`,
   },
 };
 

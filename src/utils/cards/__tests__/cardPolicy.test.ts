@@ -163,4 +163,103 @@ describe('card policy', () => {
     expect(superseded.daily).toBe('superseded');
     expect(resumeDismissed.resumeDismissedThisLoad).toBe(true);
   });
+
+  it('orders Resume > Interview not started > in-progress > summary > welcome back > brief', () => {
+    const state = createInitialCardState('user-1', '2026-11-29');
+    const summary = {
+      activityId: 'activity-9',
+      mode: 'practice' as const,
+      outcome: 'exited' as const,
+      answered: 3,
+      correct: 2,
+      partial: 1,
+      incorrect: 0,
+      firstTry: null,
+      focusAreas: [],
+      dueCount: 1,
+      questionsStudied: null,
+      position: null,
+      durationMinutes: 4,
+      interrupted: false,
+      completed: false,
+    };
+    const inProgress = {
+      activityId: 'activity-9',
+      mode: 'study' as const,
+      focusCategoryIds: ['history'],
+      answered: 2,
+      lastActivityAt: '2026-11-29T10:00:00.000Z',
+    };
+    const welcome = {
+      weeklyAnswered: 4,
+      weeklyTarget: 20,
+      today: null,
+      savedNextStep: null,
+      recommendation: null,
+      dueCount: 2,
+      strongDelta: null,
+    };
+    const notStarted = {
+      simulationsThisWeek: 0,
+      passedThisWeek: 0,
+      weeklyAnswered: 0,
+      weeklyTarget: 20,
+      primary: null,
+    };
+
+    expect(resolveCards(state, context({
+      unfinished,
+      interviewNotStarted: notStarted,
+      activityInProgress: inProgress,
+      sessionSummary: summary,
+      welcomeBack: welcome,
+    })).banner?.type).toBe('resume_interview');
+
+    expect(resolveCards(state, context({
+      interviewNotStarted: notStarted,
+      activityInProgress: inProgress,
+      sessionSummary: summary,
+      welcomeBack: welcome,
+    })).banner?.type).toBe('interview_not_started');
+
+    expect(resolveCards(state, context({
+      activityInProgress: inProgress,
+      sessionSummary: summary,
+      welcomeBack: welcome,
+    })).banner?.type).toBe('activity_in_progress');
+
+    expect(resolveCards(state, context({
+      sessionSummary: summary,
+      welcomeBack: welcome,
+    })).banner?.type).toBe('session_summary');
+
+    expect(resolveCards(state, context({ welcomeBack: welcome })).banner?.type).toBe('welcome_back');
+  });
+
+  it('does not repeat a dismissed activity card for the same activity in this load', () => {
+    const summary = {
+      activityId: 'activity-9',
+      mode: 'practice' as const,
+      outcome: 'exited' as const,
+      answered: 3,
+      correct: 2,
+      partial: 1,
+      incorrect: 0,
+      firstTry: null,
+      focusAreas: [],
+      dueCount: 1,
+      questionsStudied: null,
+      position: null,
+      durationMinutes: 4,
+      interrupted: false,
+      completed: false,
+    };
+    const id = 'session_summary:activity-9';
+    const next = cardReducer(
+      createInitialCardState('user-1', '2026-11-29'),
+      { kind: 'activity_dismissed', card: `session_summary:${id}` as 'session_summary' },
+      context({ sessionSummary: summary }),
+    );
+    expect(resolveCards(next, context({ sessionSummary: summary })).banner?.type).toBe('daily_brief');
+  });
 });

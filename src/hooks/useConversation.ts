@@ -18,7 +18,7 @@ import {
 } from '../context/conversationContextTypes';
 import { ChatPersistenceService, buildTranscriptText } from '../services/chatPersistenceService';
 import type { MessageSpeaker } from '../types/persistence';
-import { fetchDailyProgressStats, type LiveSessionStats } from '../services/liveProgressService';
+import { fetchDailyProgressStats } from '../services/liveProgressService';
 import { MockExamService } from '../services/mockExamService';
 import type { InProgressMockExam } from '../services/mockExamService';
 import { useWhisper } from './useWhisper';
@@ -94,6 +94,12 @@ interface UseConversationManagerProps {
   welcomeBannerSuppressed?: boolean;
   /** F-17: opens UI that a recommendation action asks for (settings/profile). */
   onRecommendedUiIntent?: (intent: RecommendedUiIntent) => void;
+  /**
+   * PR-2: the activity lifecycle gate. Undefined keeps the pre-PR-2 behaviour
+   * for isolated tests. When present, text, voice and English actions are
+   * refused unless the activity is active, and a lost gate drops late replies.
+   */
+  activityGate?: { isActive: boolean; activityId: string | null };
 }
 
 interface AssistantReveal {
@@ -169,8 +175,14 @@ function mockExamReviewIdOf(content: string): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
-export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent }: UseConversationManagerProps) {
+const OPEN_ACTIVITY_GATE = { isActive: true, activityId: null } as const;
+
+export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent, activityGate }: UseConversationManagerProps) {
   const { t, i18n } = useTranslation('conversation');
+  const activityGateRef = useRef(activityGate ?? OPEN_ACTIVITY_GATE);
+  useEffect(() => {
+    activityGateRef.current = activityGate ?? OPEN_ACTIVITY_GATE;
+  }, [activityGate]);
   const context = useContext(ConversationContext);
   if (!context) {
     throw new Error('useConversation must be used within a ConversationProvider');
@@ -388,6 +400,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const nextExamActionRef = useRef<MockExamAction | undefined>(undefined);
   const modeGoalPendingRef = useRef(false);
   const modeReadyPendingRef = useRef(false);
+  const [modeReadyPending, setModeReadyPendingState] = useState(false);
+  const setModeReadyPending = useCallback((pending: boolean) => {
+    modeReadyPendingRef.current = pending;
+    setModeReadyPendingState(pending);
+  }, []);
   const modeIntroMessageIdRef = useRef<string | null>(null);
   const [focusOnboarding, setFocusOnboarding] = useState<FocusOnboardingState | null>(null);
   const focusOnboardingRef = useRef<FocusOnboardingState | null>(null);
@@ -397,7 +414,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     setFocusOnboarding(next);
   }, []);
   const openingResponseRef = useRef(false);
-  const reportMilestoneDateRef = useRef(ChatPersistenceService.getSessionDate(accountTimezone || 'UTC'));
   const reportCatchUpKeyRef = useRef<string | null>(null);
   const hydratedHistoryUserIdRef = useRef<string | null>(null);
   const skipNextHistoryCacheWriteRef = useRef(false);
@@ -415,7 +431,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   // While set (and matching the current item), the next answer is sent as a
   // confirmation retry so the server commits the honest final verdict.
   const awaitingConfirmationRef = useRef<string | null>(null);
-  const lastReportedDailyMilestoneRef = useRef<number>(0);
   const assistantReplyPendingRef = useRef(false);
   const assistantRequestPendingRef = useRef(false);
   const assistantRequestGenerationRef = useRef(0);
@@ -1188,7 +1203,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       sessionIdRef.current = dailySession.id;
       updateCurrentItemId(dailySession.current_item_id);
       modeGoalPendingRef.current = dailySession.mode_goal_pending;
-      modeReadyPendingRef.current = dailySession.mode_ready_pending === true;
+      setModeReadyPending(dailySession.mode_ready_pending === true);
       if (dailySession.mode_goal_pending
         && (dailySession.current_mode === 'practice' || dailySession.current_mode === 'study')) {
         updateFocusOnboarding({
@@ -1272,7 +1287,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     return () => {
       isMounted = false;
     };
-  }, [userId, accountTimezone, dispatch, updateCurrentItemId, updateFocusOnboarding]);
+  }, [userId, accountTimezone, dispatch, updateCurrentItemId, updateFocusOnboarding, setModeReadyPending]);
 
   useEffect(() => {
     if (!userId || hydratedHistoryUserIdRef.current !== userId) return;
@@ -1383,32 +1398,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     });
   }, [userId, isCheckingStandardInterview, hasUnfinishedStandardInterview, generatePeriodicProgressReport]);
 
-  /**
-   * Silent full-width activity card for the ten-answer cadence. It is
-   * ephemeral: never persisted, never spoken, and excluded from the LLM
-   * window and transcript export.
-   */
-  const showProgressCard = useCallback((stats: LiveSessionStats | null) => {
-    if (!stats || stats.answered <= 0) return;
-    dispatch({
-      type: 'ADD_STANDALONE_ASSISTANT_MESSAGE',
-      payload: {
-        assistantMessageId: `progress-card-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        content: t('workspace.center.progressSummary', {
-          answered: stats.answered,
-          correct: stats.correct,
-          accuracyPct: stats.accuracyPct,
-        }),
-        presentation: 'progress',
-        progress: {
-          answered: stats.answered,
-          correct: stats.correct,
-          accuracyPct: stats.accuracyPct,
-        },
-      },
-    });
-  }, [dispatch, t]);
-
   /** Reopens the microphone after the AEC settle window when voice is active. */
   const resumeListeningAfterPlayback = useCallback(() => {
     if (voiceSessionRef.current
@@ -1418,6 +1407,19 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     }
   }, [resumeVAD]);
 
+  /**
+   * PR-2: a non-interactive transcript line (for example the Interview paused
+   * notice). It is never sent to the server and carries no actions.
+   */
+  const appendSystemLine = useCallback((content: string) => {
+    if (!content.trim()) return;
+    const assistantMessageId = `system-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    dispatch({
+      type: 'ADD_STANDALONE_ASSISTANT_MESSAGE',
+      payload: { assistantMessageId, content, speaker: 'system' },
+    });
+  }, [dispatch]);
+
   const sendTextMessage = useCallback(async (
     text: string,
     inputMethod: 'text' | 'voice' = 'text',
@@ -1426,6 +1428,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     // The focus card is a blocking onboarding step. Keyboard, voice, and
     // programmatic sends stay closed until the learner presses Continue.
     if (focusOnboardingRef.current || modeGoalPendingRef.current) return false;
+    // PR-2 §2.2: outside an active activity, typed input is refused here as
+    // well as in the composer. The gate is the only authority.
+    if (!activityGateRef.current.isActive) return false;
     // Unlock audible playback while still inside the user gesture — play()
     // calls below happen after an async gap where the gesture is long gone.
     // Text-only turns never create audio, so skip the unlock there.
@@ -1544,7 +1549,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           sessionIdRef.current = activeSessionId;
           updateCurrentItemId(dailySession?.current_item_id ?? null);
           modeGoalPendingRef.current = dailySession?.mode_goal_pending ?? false;
-          modeReadyPendingRef.current = dailySession?.mode_ready_pending === true;
+          setModeReadyPending(dailySession?.mode_ready_pending === true);
           if (dailySession?.mode_goal_pending
             && (dailySession.current_mode === 'practice' || dailySession.current_mode === 'study')) {
             updateFocusOnboarding({
@@ -1619,7 +1624,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             activeSessionId,
             currentItemIdRef.current,
             isConfirmationRetry,
-              { headers: { 'x-correlation-trace-id': traceId }, signal: turnController.signal, voiceId: voiceIdRef.current ?? undefined, simulationMode: simulationModeRef.current, preferredLanguage: preferredLanguageRef.current, openingResponse: isOpeningResponse, testVersion: testVersionRef.current, includeEnglishSimulation: includeEnglishSimulationRef.current, examRunId: examRunIdRef.current, modeGoalResponse: modeGoalPendingRef.current, modeReady: isModeReadyRequest, examAction: nextExamActionRef.current, inputMethod, requestId: traceId, postExamId: simulationModeRef.current === 'standard' && !examRunIdRef.current ? completedExamIdRef.current : null, clientMessageId: userClientMessageId }
+              { headers: { 'x-correlation-trace-id': traceId }, signal: turnController.signal, voiceId: voiceIdRef.current ?? undefined, simulationMode: simulationModeRef.current, preferredLanguage: preferredLanguageRef.current, openingResponse: isOpeningResponse, testVersion: testVersionRef.current, includeEnglishSimulation: includeEnglishSimulationRef.current, examRunId: examRunIdRef.current, modeGoalResponse: modeGoalPendingRef.current, modeReady: isModeReadyRequest, examAction: nextExamActionRef.current, inputMethod, requestId: traceId, postExamId: simulationModeRef.current === 'standard' && !examRunIdRef.current ? completedExamIdRef.current : null, clientMessageId: userClientMessageId, activityId: activityGateRef.current.activityId ?? undefined }
           );
           responseText = res.responseText;
           assistantSegments = Array.isArray(res.assistantSegments) ? res.assistantSegments : [];
@@ -1649,7 +1654,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             }
           }
           modeGoalPendingRef.current = res.modeGoalPending;
-          modeReadyPendingRef.current = res.modeReadyPending;
+          setModeReadyPending(res.modeReadyPending);
           if (isOpeningResponse) nextExamActionRef.current = undefined;
           break;
         } catch (err: unknown) {
@@ -1690,28 +1695,13 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       //  - otherwise                        -> clear it (the round is over)
       awaitingConfirmationRef.current = needsConfirmation ? nextItemId : null;
 
-      // Practice and Study keep the ten-answer daily cadence. Interview
-      // Simulations report only when the simulation itself finishes.
+      // PR-2 (I-2): answers never trigger a report or a chat progress summary.
+      // The day's report is written at the first activity start and at every
+      // activity end by the lifecycle coordinator. Practice/Study still refresh
+      // today's live stats so any on-screen counters stay honest.
       if (verdict !== null && userId && submittedMode !== 'standard') {
-        const todaySessionDate = getCurrentSessionDate();
-        if (reportMilestoneDateRef.current !== todaySessionDate) {
-          reportMilestoneDateRef.current = todaySessionDate;
-          lastReportedDailyMilestoneRef.current = 0;
-        }
         void fetchDailyProgressStats(userId, accountTimezoneRef.current).then((stats) => {
           if (stats) dispatch({ type: 'SET_LIVE_STATS', payload: stats });
-
-          // The short spoken/on-screen summary is a ten-answer cadence, not a
-          // per-answer running commentary. The detailed report rides the same
-          // milestone so both stay predictable and cheap.
-          if (stats && stats.answered > 0) {
-            const dailyMilestone = Math.floor(stats.answered / 10) * 10;
-            if (dailyMilestone > lastReportedDailyMilestoneRef.current) {
-              lastReportedDailyMilestoneRef.current = dailyMilestone;
-              showProgressCard(stats);
-              if (activeSessionId) void generatePeriodicProgressReport(activeSessionId);
-            }
-          }
         }).catch((error: unknown) => {
           logger.error('Daily progress refresh failed after a committed answer.', undefined, {
             error: error instanceof Error ? error.message : String(error),
@@ -1878,7 +1868,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
       releaseAssistantRequestHold();
     }
-  }, [apiClient, userId, conversationState.sessionId, conversationState.conversationHistory, dispatch, startRecording, stopRecording, clearTranscript, clearAudioPlayback, conversationState.isSessionActive, startAssistantReveal, stopAssistantReveal, finishAssistantTurn, presentTextModeSegments, flushTextModeSegments, generatePeriodicProgressReport, showProgressCard, completeBlockedAudioTurnAsText, describePollyPlayback, parkTurnForGestureRetry, pauseVAD, resumeListeningAfterPlayback, updateCurrentItemId, updateFocusOnboarding, startStandardInterviewTimer, pauseStandardInterviewTimer, t]);
+  }, [apiClient, userId, conversationState.sessionId, conversationState.conversationHistory, dispatch, startRecording, stopRecording, clearTranscript, clearAudioPlayback, conversationState.isSessionActive, startAssistantReveal, stopAssistantReveal, finishAssistantTurn, presentTextModeSegments, flushTextModeSegments, generatePeriodicProgressReport, completeBlockedAudioTurnAsText, describePollyPlayback, parkTurnForGestureRetry, pauseVAD, resumeListeningAfterPlayback, updateCurrentItemId, updateFocusOnboarding, startStandardInterviewTimer, pauseStandardInterviewTimer, t, setModeReadyPending]);
 
   const requestSilenceNudge = useCallback(async () => {
     const currentItemId = currentItemIdRef.current;
@@ -2200,7 +2190,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
 
       updateCurrentItemId(res.nextItemId);
       modeGoalPendingRef.current = res.modeGoalPending === true;
-      modeReadyPendingRef.current = res.modeReadyPending === true;
+      setModeReadyPending(res.modeReadyPending === true);
       if (simulationModeRef.current !== 'standard') {
         if (res.modeGoalPending) {
           updateFocusOnboarding({ mode: simulationModeRef.current, submitting: false, error: null });
@@ -2428,7 +2418,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       await startListeningWithMicGate();
       return false;
     }
-  }, [userId, conversationState.sessionId, conversationState.isSessionActive, dispatch, startRecording, startListeningWithMicGate, apiClient, clearAudioPlayback, stopRecording, startAssistantReveal, stopAssistantReveal, finishAssistantTurn, completeBlockedAudioTurnAsText, describePollyPlayback, parkTurnForGestureRetry, pauseVAD, resumeVAD, updateCurrentItemId, updateFocusOnboarding, presentTextModeSegments, startStandardInterviewTimer, t]);
+  }, [userId, conversationState.sessionId, conversationState.isSessionActive, dispatch, startRecording, startListeningWithMicGate, apiClient, clearAudioPlayback, stopRecording, startAssistantReveal, stopAssistantReveal, finishAssistantTurn, completeBlockedAudioTurnAsText, describePollyPlayback, parkTurnForGestureRetry, pauseVAD, resumeVAD, updateCurrentItemId, updateFocusOnboarding, presentTextModeSegments, startStandardInterviewTimer, t, setModeReadyPending]);
 
   const terminateSession = useCallback(async () => {
     pauseStandardInterviewTimer();
@@ -2493,6 +2483,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
    * the current question. The first spoken utterance is still a normal turn.
    */
   const startVoiceMode = useCallback(async () => {
+    // PR-2: voice capture is another input path and obeys the same gate.
+    if (!activityGateRef.current.isActive) return;
     unlockAudioPlayback();
     historyChangedBeforeHydrationRef.current = true;
     if (!voiceSessionRef.current) {
@@ -2936,6 +2928,25 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     }
   }, [conversationState.isSessionActive, conversationState.sessionId, clearAudioPlayback, cancelTextModeSegments, stopRecording, apiClient, dispatch, updateCurrentItemId, pauseStandardInterviewTimer, hasUnfinishedStandardInterview]);
 
+  // PR-2 §2.2: when the activity ends, bump the request generation so every
+  // in-flight response is dropped, abort the active turn, stop voice and clear
+  // queued text bubbles. A reply that started before the end never lands.
+  const previousGateActiveRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    const wasActive = previousGateActiveRef.current;
+    const isActive = activityGate?.isActive ?? true;
+    previousGateActiveRef.current = isActive;
+    if (wasActive === null || !wasActive || isActive) return;
+    assistantRequestGenerationRef.current += 1;
+    assistantRequestPendingRef.current = false;
+    assistantReplyPendingRef.current = false;
+    activeTurnControllerRef.current?.abort();
+    activeTurnControllerRef.current = null;
+    cancelTextModeSegments();
+    clearAudioPlayback();
+    stopRecording();
+  }, [activityGate?.isActive, cancelTextModeSegments, clearAudioPlayback, stopRecording]);
+
   const exportTranscriptFile = useCallback(() => {
     const exportedAt = new Date();
     const transcriptText = buildTranscriptText(
@@ -2974,7 +2985,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     activeSessionId: string,
   ) => {
     modeGoalPendingRef.current = response.modeGoalPending;
-    modeReadyPendingRef.current = response.modeReadyPending;
+    setModeReadyPending(response.modeReadyPending);
     updateCurrentItemId(response.nextItemId);
     updateFocusOnboarding(null);
     if (modeIntroMessageIdRef.current) {
@@ -3018,7 +3029,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       player.onended = () => URL.revokeObjectURL(url);
       void player.play().catch(() => URL.revokeObjectURL(url));
     }
-  }, [dispatch, t, updateCurrentItemId, updateFocusOnboarding, userId]);
+  }, [dispatch, t, updateCurrentItemId, updateFocusOnboarding, userId, setModeReadyPending]);
 
   const playTransitionAudio = useCallback((
     messageId: string,
@@ -3155,7 +3166,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
 
       modeGoalPendingRef.current = response.modeGoalPending;
-      modeReadyPendingRef.current = response.modeReadyPending;
+      setModeReadyPending(response.modeReadyPending);
       if (response.modeGoalPending && mode !== 'standard') {
         updateFocusOnboarding({ mode, submitting: false, error: null });
       } else {
@@ -3228,6 +3239,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     presentModeTransitionSegments,
     startListeningWithMicGate,
     stopRecording,
+    setModeReadyPending,
     t,
     updateCurrentItemId,
     updateFocusOnboarding,
@@ -3401,6 +3413,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
 
   /** D4c: handle a one-tap action on an English reading/writing task message. */
   const handleEnglishAction = useCallback(async (action: EnglishStageAction) => {
+    if (!activityGateRef.current.isActive) return;
     switch (action.action) {
       case 'startVoice':
         await startVoiceMode();
@@ -3466,6 +3479,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     chooseWelcomeAction,
     startVoiceMode,
     stopVoiceMode,
+    appendSystemLine,
     ensureVoiceInitialized: ensureInitialized,
     prepareVoiceCapture: prepareMicrophoneAccess,
     releasePreparedVoiceCapture: releasePreparedMicrophone,
@@ -3489,5 +3503,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     beginOnboardingHandoff,
     englishStage,
     handleEnglishAction,
+    modeReadyPending,
   };
 }

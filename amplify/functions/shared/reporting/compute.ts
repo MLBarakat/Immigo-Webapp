@@ -29,6 +29,8 @@ export interface ReportFactsInput {
   bankJourney: ReportFactsV1['bankJourney'];
   baselineStrongByCategory: Record<string, number> | null;
   mostMissed: { categoryId: string; title: string; misses: number; asked: number }[];
+  /** PR-2: an unfinished interview today; never a result. */
+  simulationInProgress?: ReportFactsV1['simulationInProgress'];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -297,5 +299,6 @@ export function computeReportFacts(input: ReportFactsInput): ReportFactsV1 {
     english: plan.english.required
       ? { required: true, reading, writing }
       : null,
+    ...(input.simulationInProgress ? { simulationInProgress: input.simulationInProgress } : {}),
   };
 }

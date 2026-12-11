@@ -40,7 +40,7 @@ import type {
   RecommendationPlanResponse,
 } from './services/apiClient';
 import type { MessageAction, RecommendationMessageAction, SimulationMode, TestVersion } from './context/conversationContextTypes';
-import { serializeLearningGoal } from './constants/focusCategories';
+import { parseLearningGoal, serializeLearningGoal } from './constants/focusCategories';
 import type { FocusAreaSelection } from './components/FocusAreaCombobox';
 import { DisplayUser } from './types/user';
 import { UserSettings, FontSize, OnboardingStatus } from './types/settings';
@@ -48,6 +48,7 @@ import { applyFontSize } from './utils/fontSize';
 import { answersFromSettings, learnerProfileUpdatesFromAnswers, testVersionFromAnswers } from './utils/onboardingProfile';
 import {
   focusFromRecommendedAction,
+  modeFromRecommendedAction,
   recommendedModeFromPlan,
   toRecommendationMessageAction,
 } from './utils/recommendationActions';
@@ -61,6 +62,18 @@ import { useFocusTrap } from './hooks/useFocusTrap';
 import { useNotifications } from './hooks/useNotifications';
 import { useVoicePreview } from './hooks/useVoicePreview';
 import { useCardCoordinator } from './hooks/useCardCoordinator';
+import { useLearningActivity } from './hooks/useLearningActivity';
+import { LearningActivityService, isOnAccountDate } from './services/learningActivityService';
+import { MockExamService } from './services/mockExamService';
+import { examLimitsFor } from './constants/examLimits';
+import { ActivityExitDialog } from './components/activity/ActivityExitDialog';
+import type { EndedComposerSituation } from './components/activity/EndedComposer';
+import { InterviewPausedNotice } from './components/activity/InterviewPausedNotice';
+import type {
+  ActivitySummaryPayload,
+  InterviewNotStartedPayload,
+  WelcomeBackPayload,
+} from './utils/cards/cardTypes';
 import { useDailyBrief } from './hooks/useDailyBrief';
 import { fetchProgressReports, type ProgressReport } from './services/liveProgressService';
 import { useInterviewReport } from './hooks/useInterviewReport';
@@ -134,6 +147,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // F-17 PR-Ia: the hook emits UI intents from click handlers. A ref lets App
   // route them to existing UI state without a setState-in-effect cascade.
   const recommendationUiIntentHandlerRef = useRef<(intent: RecommendedUiIntent) => void>(() => {});
+  // PR-2: the activity gate lives above useConversation so the hook can refuse
+  // input outside `active` and drop late replies. The coordinator below mirrors
+  // its state into this value.
+  const [activityGate, setActivityGate] = useState<{ isActive: boolean; activityId: string | null }>({
+    isActive: false,
+    activityId: null,
+  });
   const manager = useConversation({
     apiClient: apiClientInstance,
     userId: user?.id ?? null,
@@ -148,16 +168,17 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     onboardingStatus,
     welcomeBannerSuppressed: showWelcomeModal,
     onRecommendedUiIntent: intent => recommendationUiIntentHandlerRef.current(intent),
+    activityGate,
   });
   const accountDate = ChatPersistenceService.getSessionDate(userSettings.account_timezone || 'UTC');
   const unfinishedExam = manager.unfinishedStandardInterview;
-  const resumePayload = unfinishedExam
+  const resumePayload = useMemo(() => (unfinishedExam
     ? {
         exam: unfinishedExam,
         answered: unfinishedExam.current_index,
         remaining: Math.max(0, unfinishedExam.question_ids.length - unfinishedExam.current_index),
       }
-    : null;
+    : null), [unfinishedExam]);
   const lookupState = manager.isCheckingStandardInterview
     ? 'checking'
     : manager.standardInterviewLookupFailed
@@ -184,7 +205,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       if (mounted) setDailyReports(page.reports);
     });
     return () => { mounted = false; };
-  }, [user?.id]);
+  }, [user]);
 
   const dailyBrief = useDailyBrief({
     userId: user?.id ?? null,
@@ -198,6 +219,304 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     testVersion,
     recordRecommendationEvent: manager.recordRecommendationEvent,
   });
+  const refreshDailyReports = useCallback(() => {
+    if (!user?.id) return;
+    fetchProgressReports(user.id).then(page => setDailyReports(page.reports)).catch(error => {
+      logger.warn('Could not refresh the daily report list.', { error: String(error) });
+    });
+  }, [user]);
+
+  const openDailyReport = (report: { id: string; date: string }) => {
+    const match = dailyReports.find(r => r.id === report.id);
+    if (match) setSelectedDailyReport(match);
+    // PR-2 (I-2): opening the report after new answers regenerates it; without
+    // new answers the server returns the stored copy untouched.
+    if (apiClientInstance && manager.sessionId) {
+      void apiClientInstance.completeSession(manager.sessionId, { reason: 'viewed' })
+        .then(() => refreshDailyReports())
+        .catch(error => logger.warn('Could not refresh the daily report.', { error: String(error) }));
+    }
+  };
+
+  // ── PR-2: activity lifecycle ──
+  const [resumeVerdicts, setResumeVerdicts] = useState<('correct' | 'partial' | 'incorrect')[]>([]);
+  const [activitySummary, setActivitySummary] = useState<ActivitySummaryPayload | null>(null);
+  const [interviewNotStarted, setInterviewNotStarted] = useState<InterviewNotStartedPayload | null>(null);
+  const [welcomeBack, setWelcomeBack] = useState<WelcomeBackPayload | null>(null);
+  const [exitRequest, setExitRequest] = useState<{ kind: 'exit' } | { kind: 'switch'; mode: SimulationMode } | null>(null);
+  const [exitBusy, setExitBusy] = useState(false);
+  const [pausedNotice, setPausedNotice] = useState<{ answered: number } | null>(null);
+  const sessionIdRef = useRef(manager.sessionId);
+  useEffect(() => {
+    sessionIdRef.current = manager.sessionId;
+  }, [manager.sessionId]);
+  const [lastExitAnswered, setLastExitAnswered] = useState<number | null>(null);
+  const pausedNoticeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!unfinishedExam?.id || !user?.id) {
+      void Promise.resolve().then(() => setResumeVerdicts([]));
+      return;
+    }
+    let mounted = true;
+    void MockExamService.getVerdictSequence(user.id, unfinishedExam.id).then(sequence => {
+      if (mounted) setResumeVerdicts(sequence);
+    });
+    return () => { mounted = false; };
+  }, [unfinishedExam?.id, user?.id]);
+
+  const loadActivitySummary = useCallback(async (activityId: string): Promise<ActivitySummaryPayload | null> => {
+    if (!apiClientInstance) return null;
+    try {
+      const summary = await apiClientInstance.getActivitySummary(activityId);
+      const recommendation = summary.recommendation
+        ? toRecommendationMessageAction(summary.recommendation, null, 'primary', key => tConversation(key))
+        : null;
+      const payload: ActivitySummaryPayload = {
+        ...summary,
+        outcome: summary.outcome ?? 'exited',
+        focusAreas: summary.focusAreas,
+        recommendation,
+      };
+      setActivitySummary(payload);
+      return payload;
+    } catch (error) {
+      logger.warn('Could not load the activity summary.', { error: String(error) });
+      return null;
+    }
+  }, [apiClientInstance, tConversation]);
+
+  const buildInterviewNotStarted = useCallback((answered: number): InterviewNotStartedPayload => {
+    const reporting = manager.recommendationPanel?.reporting;
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+    const recentSims = (reporting?.simulations?.recent ?? []).filter(entry => entry.completedAt >= weekAgo);
+    return {
+      simulationsThisWeek: reporting?.simulations ? recentSims.length : null,
+      passedThisWeek: reporting?.simulations ? recentSims.filter(entry => entry.passed).length : null,
+      weeklyAnswered: dailyBrief.payload?.weeklyProgress?.answered ?? null,
+      weeklyTarget: dailyBrief.payload?.weeklyTarget ?? null,
+      primary: answered === 0 ? manager.recommendationPanel?.primaryAction ?? null : null,
+    };
+  }, [dailyBrief.payload, manager.recommendationPanel]);
+
+  const refreshReportAfterEnd = useCallback((sessionId: string | null) => {
+    if (!apiClientInstance || !sessionId) return;
+    void apiClientInstance.completeSession(sessionId, { reason: 'activity_ended' })
+      .then(() => refreshDailyReports())
+      .catch(error => logger.warn('Could not write the end-of-activity report.', { error: String(error) }));
+  }, [apiClientInstance, refreshDailyReports]);
+
+  const activity = useLearningActivity({
+    userId: user?.id ?? null,
+    accountTimezone: userSettings.account_timezone || 'UTC',
+    sessionId: manager.sessionId,
+    testVersion,
+    hasUnfinishedInterview: Boolean(resumePayload),
+    onActivityStarted: row => {
+      // I-2: the first activity of the day writes a facts-only report before
+      // the first answer. One attempt per account date; a failure is retried
+      // on the next start because the marker is only written on success.
+      const key = `immigo_report_started:${user?.id ?? 'anonymous'}:${accountDate}`;
+      if (!apiClientInstance) return;
+      try { if (localStorage.getItem(key)) return; } catch { /* storage unavailable */ }
+      const sessionId = sessionIdRef.current ?? row.session_id;
+      if (!sessionId) return;
+      void apiClientInstance.completeSession(sessionId, { reason: 'activity_started' })
+        .then(() => {
+          try { localStorage.setItem(key, '1'); } catch { /* storage unavailable */ }
+          refreshDailyReports();
+        })
+        .catch(error => logger.warn('Could not write the start-of-activity report.', { error: String(error) }));
+    },
+    onActivityEnded: signal => {
+      const sessionId = sessionIdRef.current ?? signal.activity.session_id;
+      refreshReportAfterEnd(sessionId);
+      void loadActivitySummary(signal.activity.id).then(summary => {
+        if (signal.activity.mode === 'standard') {
+          const answered = summary?.answered ?? lastExitAnswered ?? 0;
+          if (answered === 0) {
+            setActivitySummary(null);
+            setInterviewNotStarted(buildInterviewNotStarted(0));
+          } else {
+            setInterviewNotStarted(null);
+            setActivitySummary(null);
+            void manager.refreshStandardInterviewLookup();
+          }
+          return;
+        }
+        // Practice and Study use the Session Summary card with server numbers.
+        setInterviewNotStarted(null);
+      });
+    },
+  });
+
+  useEffect(() => {
+    void Promise.resolve().then(() => setActivityGate(prev => (
+      prev.isActive === activity.gate.isActive && prev.activityId === activity.gate.activityId
+        ? prev
+        : activity.gate
+    )));
+  }, [activity.gate]);
+
+  // §2.4: a returning learner with a finished activity but no active one sees
+  // Welcome back once, after the Daily Brief has had its turn.
+  useEffect(() => {
+    const ownerId = user?.id ?? null;
+    if (!ownerId) {
+      void Promise.resolve().then(() => setWelcomeBack(null));
+      return undefined;
+    }
+    const eligible = Boolean(
+      ownerId
+      && activity.state === 'idle'
+      && !resumePayload
+      && dailyBrief.payload
+      && dailyBrief.record
+      && dailyBrief.record.status !== 'acted',
+    );
+    if (!eligible) {
+      void Promise.resolve().then(() => setWelcomeBack(null));
+      return undefined;
+    }
+    let mounted = true;
+    void LearningActivityService.getEndedBetween(ownerId, {
+      from: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
+      to: new Date().toISOString(),
+      limit: 10,
+    }).then(async rows => {
+      if (!mounted) return;
+      const ended = rows.filter(row => isOnAccountDate(row.ended_at, accountDate, userSettings.account_timezone || 'UTC')
+        && row.outcome !== 'interrupted' && row.summary_shown_at === null);
+      const latest = ended[ended.length - 1];
+      if (!latest) return;
+      const reporting = manager.recommendationPanel?.reporting;
+      const endedSummary = latest.mode === 'standard' || !apiClientInstance
+        ? null
+        : await apiClientInstance.getActivitySummary(latest.id).catch(() => null);
+      if (!mounted) return;
+      const today = latest.mode === 'standard' && reporting?.simulations
+        ? (() => {
+          const recent = reporting.simulations.recent[reporting.simulations.recent.length - 1];
+          return recent && isOnAccountDate(recent.completedAt, accountDate, userSettings.account_timezone || 'UTC')
+            ? {
+              kind: 'interview' as const,
+              passed: recent.passed,
+              correct: recent.correct,
+              asked: reporting.simulations.questionsAsked,
+            }
+            : null;
+        })()
+        : latest.mode === 'practice' && endedSummary
+          ? { kind: 'practice' as const, answered: endedSummary.answered, correct: endedSummary.correct }
+          : null;
+      const decision = latest.mode === 'standard' && latest.exam_id
+        ? await MockExamService.getReviewDecision(ownerId, latest.exam_id).catch(() => null)
+        : null;
+      if (!mounted) return;
+      const planActions = manager.dailyPlanResponse?.plan
+        ? [manager.dailyPlanResponse.plan.primary, ...manager.dailyPlanResponse.plan.secondary]
+        : [];
+      const savedMatch = decision
+        ? planActions.find(action => {
+          const params = action.params ?? {};
+          if (decision.choice === 'practice') return action.type === 'review_due' || params.mode === 'practice';
+          if (decision.choice === 'study') return params.mode === 'study';
+          if (decision.choice === 'new_interview') return action.type === 'take_mock_interview' || action.type === 'resume_mock_interview';
+          return false;
+        })
+        : undefined;
+      setWelcomeBack({
+        weeklyAnswered: dailyBrief.payload?.weeklyProgress?.answered ?? null,
+        weeklyTarget: dailyBrief.payload?.weeklyTarget ?? null,
+        today,
+        savedNextStep: decision && savedMatch
+          ? {
+            action: toRecommendationMessageAction(savedMatch, null, 'secondary', key => tConversation(key)),
+            decidedAt: decision.decidedAt,
+            missed: (reporting?.simulations?.mostMissed ?? []).slice(0, 2).map(entry => ({
+              title: entry.title,
+              count: entry.misses,
+            })),
+          }
+          : null,
+        recommendation: manager.recommendationPanel?.primaryAction ?? null,
+        dueCount: dailyBrief.payload?.dueCount ?? reporting?.review.dueNow ?? null,
+        strongDelta: null,
+      });
+    });
+    return () => { mounted = false; };
+  }, [
+    accountDate,
+    activity.state,
+    dailyBrief.payload,
+    dailyBrief.record,
+    manager.dailyPlanResponse,
+    manager.recommendationPanel,
+    resumePayload,
+    apiClientInstance,
+    tConversation,
+    user?.id,
+    userSettings.account_timezone,
+  ]);
+
+  // §3.5: Resume shows only server-owned figures; a missing figure omits its
+  // line. A paused attempt from the other bank edition says so.
+  const resumeLimits = examLimitsFor(unfinishedExam?.test_version ?? testVersion);
+  const resumeCorrect = unfinishedExam?.correct_count ?? null;
+  const resumeIncorrect = unfinishedExam?.incorrect_count ?? null;
+  const warmUpRaw = manager.dailyPlanResponse?.plan
+    ? [manager.dailyPlanResponse.plan.primary, ...manager.dailyPlanResponse.plan.secondary]
+      .find(action => action.type === 'review_due')
+    : undefined;
+  const resumeCardPayload = unfinishedExam
+    ? {
+      ...resumePayload!,
+      examId: unfinishedExam.id,
+      testVersion: unfinishedExam.test_version,
+      ...(resumeCorrect !== null ? { correct: resumeCorrect } : {}),
+      ...(resumeIncorrect !== null ? { incorrect: resumeIncorrect } : {}),
+      ...(resumeCorrect !== null
+        ? { neededToPass: Math.max(0, resumeLimits.passMark - resumeCorrect) }
+        : {}),
+      ...(resumeIncorrect !== null
+        ? { failRemaining: Math.max(0, resumeLimits.failAt - resumeIncorrect) }
+        : {}),
+      remainingMax: Math.max(0, resumeLimits.questionCount - unfinishedExam.current_index),
+      maxQuestions: resumeLimits.questionCount,
+      verdictSequence: resumeVerdicts,
+      includeEnglish: unfinishedExam.include_english_simulation,
+      pausedAt: unfinishedExam.updated_at ?? null,
+      versionDiffers: unfinishedExam.test_version !== testVersion,
+      recommendation: manager.recommendationPanel?.primaryAction?.actionType === 'resume_mock_interview'
+        ? manager.recommendationPanel.primaryAction
+        : null,
+      warmUp: warmUpRaw
+        ? {
+          action: toRecommendationMessageAction(warmUpRaw, null, 'secondary', key => tConversation(key)),
+          dueCount: dailyBrief.payload?.dueCount
+            ?? manager.recommendationPanel?.reporting?.review.dueNow
+            ?? 0,
+        }
+        : null,
+    }
+    : null;
+
+  const [bannerActivitySummary, setBannerActivitySummary] = useState<ActivitySummaryPayload | null>(null);
+  useEffect(() => {
+    const banner = activity.bannerActivity;
+    if (!banner || banner.mode === 'standard') {
+      void Promise.resolve().then(() => setBannerActivitySummary(null));
+      return undefined;
+    }
+    let mounted = true;
+    void apiClientInstance?.getActivitySummary(banner.id).then(summary => {
+      if (mounted) setBannerActivitySummary({ ...summary, outcome: summary.outcome ?? 'exited', recommendation: null });
+    }).catch(() => {
+      if (mounted) setBannerActivitySummary(null);
+    });
+    return () => { mounted = false; };
+  }, [activity.bannerActivity, apiClientInstance]);
+
   const coordinator = useCardCoordinator({
     userId: user?.id ?? null,
     accountTimezone: userSettings.account_timezone || 'UTC',
@@ -209,17 +528,53 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     isAssistantBusy: manager.appStatus === 'processing' || manager.appStatus === 'speaking',
     focusGatePending: Boolean(manager.focusOnboarding),
     lookup: lookupState,
-    unfinished: resumePayload,
+    unfinished: resumeCardPayload,
     engineMode: manager.dailyPlanResponse?.engineMode
       ?? (dailyBrief.payload?.engineMode ?? 'unknown'),
     dailyPlan: dailyBrief.payload,
     postExamId: manager.postExamId,
+    activityInProgress: activity.bannerActivity && activity.bannerActivity.mode !== 'standard' && bannerActivitySummary
+      ? {
+        activityId: activity.bannerActivity.id,
+        mode: activity.bannerActivity.mode,
+        focusCategoryIds: activity.bannerActivity.focus_category_ids,
+        answered: bannerActivitySummary.answered,
+        lastActivityAt: activity.bannerActivity.last_activity_at,
+      }
+      : null,
+    sessionSummary: activitySummary,
+    welcomeBack,
+    interviewNotStarted,
   });
 
-  const openDailyReport = (report: { id: string; date: string }) => {
-    const match = dailyReports.find(r => r.id === report.id);
-    if (match) setSelectedDailyReport(match);
-  };
+
+
+  const dismissActivitySummary = useCallback(() => {
+    if (activitySummary) {
+      void LearningActivityService.markSummaryShown(activitySummary.activityId);
+      if (activity.interruptedActivity?.id === activitySummary.activityId) {
+        activity.markInterruptedSummaryShown();
+      }
+    }
+    setActivitySummary(null);
+  }, [activity, activitySummary]);
+
+  const requestExit = useCallback(() => {
+    const answered = resumePayload?.answered ?? manager.unfinishedStandardInterview?.current_index ?? null;
+    setLastExitAnswered(typeof answered === 'number' ? answered : null);
+    setExitRequest({ kind: 'exit' });
+  }, [manager.unfinishedStandardInterview?.current_index, resumePayload?.answered]);
+
+  const confirmExit = useCallback(async () => {
+    if (exitBusy) return;
+    setExitBusy(true);
+    manager.stopVoiceMode();
+    const ok = await activity.endActivity('exited');
+    setExitBusy(false);
+    if (!ok) return;
+    setExitRequest(null);
+    setPausedNotice(null);
+  }, [activity, exitBusy, manager]);
 
   useEffect(() => {
     if (authLoading || !user || questionBankPreferenceOwnerId === user.id) return;
@@ -350,6 +705,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       if (!saved) return 'save_failed';
     }
     const started = await manager.applyRecommendedAction(action, undefined, 'right_panel');
+    if (started) {
+      await activity.startActivity({
+        mode: modeFromRecommendedAction(action),
+        focusCategoryIds: focusFromRecommendedAction(action).focusIds,
+      });
+    }
     return started ? 'started' : 'start_failed';
   };
 
@@ -396,6 +757,9 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       });
       if (started) {
         setSimulationMode('standard');
+        if (activity.state !== 'active') {
+          await activity.startActivity({ mode: 'standard', examId: null });
+        }
       }
       return started;
     } catch (error) {
@@ -421,6 +785,10 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     const changed = await manager.changeMode(mode);
     if (!changed) return false;
     setSimulationMode(mode);
+    await activity.startActivity({
+      mode,
+      focusCategoryIds: parseLearningGoal(_goal, testVersion).selectedIds,
+    });
     return true;
   };
 
@@ -476,6 +844,10 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     );
     const started = await manager.submitFocusOnboarding(selection);
     if (!started) return;
+    await activity.startActivity({
+      mode: simulationMode === 'standard' ? 'practice' : simulationMode,
+      focusCategoryIds: selection.selectedIds,
+    });
     try {
       await updateUserSettings({ learning_goal: goal });
     } catch (error) {
@@ -492,7 +864,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
 
   const handleWelcomeAction = async (messageId: string, action: MessageAction) => {
     if (action.kind === 'recommendation') {
-      await manager.applyRecommendedAction(action, messageId);
+      const applied = await manager.applyRecommendedAction(action, messageId);
+      if (applied) {
+        await activity.startActivity({
+          mode: modeFromRecommendedAction(action),
+          focusCategoryIds: focusFromRecommendedAction(action).focusIds,
+        });
+      }
       return;
     }
     if (action.kind === 'ready') {
@@ -510,12 +888,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       } else {
         setSimulationMode(action.mode);
         if (manager.sessionId && user?.id) {
-          void manager.changeMode(action.mode);
+          const changed = await manager.changeMode(action.mode);
+          if (changed) await activity.startActivity({ mode: action.mode, focusCategoryIds: [] });
         } else {
-          void (async () => {
-            await manager.startSession(true, false);
-            await manager.submitFocusOnboarding({ selectedIds: [], allFocusAreas: true });
-          })();
+          await manager.startSession(true, false);
+          await manager.submitFocusOnboarding({ selectedIds: [], allFocusAreas: true });
+          await activity.startActivity({ mode: action.mode, focusCategoryIds: [] });
         }
       }
       return;
@@ -526,6 +904,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       if (started) {
         if (activeReportId) closeExamReview(activeReportId);
         setSimulationMode('standard');
+        await activity.startActivity({ mode: 'standard', examId: null });
       }
     } catch (error) {
       logger.error('Could not start the Standard Interview from the welcome card.', undefined, { error: String(error) });
@@ -539,7 +918,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
 
   const applyDailyBriefAction = async (action: Parameters<typeof manager.applyRecommendedAction>[0]) => {
     const applied = await manager.applyRecommendedAction(action, undefined, 'welcome_banner');
-    if (applied) markDailyBriefActed();
+    if (applied) {
+      markDailyBriefActed();
+      await activity.startActivity({
+        mode: modeFromRecommendedAction(action),
+        focusCategoryIds: focusFromRecommendedAction(action).focusIds,
+      });
+    }
     return applied;
   };
 
@@ -559,28 +944,35 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     coordinator.send({ kind: 'banner_dismissed', card: 'resume_interview' });
   };
 
-  const cardHost = (
-    <CardHost
-      cards={coordinator.cards}
-      direction={direction}
-      compactBanner={manager.conversationHistory.length > 0}
-      accountDate={accountDate}
-      onApplyRecommendation={applyDailyBriefAction}
-      onStartStandard={startFromDailyBrief}
-      onResumeInterview={() => startStandardInterview('resume')}
-      onStartNewInterview={() => startStandardInterview('new', { confirmedReplace: true })}
-      onRetryResumeLookup={() => { void manager.refreshStandardInterviewLookup(); }}
-      onDismissDailyBrief={dismissDailyBrief}
-      onDismissResume={dismissResumeInterview}
-      conversationLength={manager.conversationHistory.length}
-      onOpenReport={openDailyReport}
-      report={activeReportView}
-      onCloseReport={closeExamReview}
-      onSaveReportDecision={interviewReport.saveDecision}
-      onContinueReportDecision={interviewReport.continueDecision}
-      onRetryReport={examId => { void interviewReport.load(examId); }}
-    />
-  );
+  // §3.7–§3.10: once dismissed, the same card never returns for that activity
+  // or day in this load. The dismiss key is derived from the resolved card id.
+  const dismissActivityCard = (cardId: string) => {
+    const id = cardId.split(':')[0];
+    const card = id === 'session_summary'
+      || id === 'activity_in_progress'
+      || id === 'welcome_back'
+      || id === 'interview_not_started'
+      ? id
+      : null;
+    if (!card) return;
+    if (card === 'session_summary') dismissActivitySummary();
+    if (card === 'interview_not_started') setInterviewNotStarted(null);
+    if (card === 'welcome_back') {
+      setWelcomeBack(null);
+      if (user?.id) {
+        void LearningActivityService.getEndedBetween(user.id, {
+          from: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
+          to: new Date().toISOString(),
+          limit: 10,
+        }).then(rows => {
+          const latest = rows.filter(row => isOnAccountDate(row.ended_at, accountDate, userSettings.account_timezone || 'UTC')).pop();
+          if (latest) void LearningActivityService.markSummaryShown(latest.id);
+        });
+      }
+    }
+    coordinator.send({ kind: 'activity_dismissed', card });
+  };
+
   const reportSheetVisible = coordinator.cards.sheet?.type === 'interview_report';
   const visibleDailyBriefId = coordinator.cards.banner?.type === 'daily_brief'
     ? coordinator.cards.banner.id
@@ -596,8 +988,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     return manager.sendTextMessage(text);
   };
 
-  const handleSimulationModeChange = (mode: SimulationMode): void => {
-    if (mode === simulationMode) return;
+  const applySimulationModeChange = async (mode: SimulationMode): Promise<void> => {
     setSimulationMode(mode);
     if (activeReportId) closeExamReview(activeReportId);
     // Controls is the persistent way to change modes: keep preferred_mode in
@@ -610,9 +1001,77 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       });
     });
     if (manager.sessionId && user?.id) {
-      void manager.changeMode(mode);
+      const changed = await manager.changeMode(mode);
+      if (changed) await activity.startActivity({ mode, focusCategoryIds: [] });
     }
   };
+
+  const handleSimulationModeChange = (mode: SimulationMode): void => {
+    if (mode === simulationMode) return;
+    // §2.5: an active activity is exited through the same dialog as the stop
+    // button, not silently switched underneath the learner.
+    if (activity.state === 'active') {
+      setLastExitAnswered(resumePayload?.answered ?? null);
+      setExitRequest({ kind: 'switch', mode });
+      return;
+    }
+    void applySimulationModeChange(mode);
+  };
+
+  const confirmExitToMode = async () => {
+    if (exitRequest?.kind !== 'switch' || exitBusy) return;
+    setExitBusy(true);
+    manager.stopVoiceMode();
+    const exitedMode = activity.activity?.mode ?? simulationMode;
+    const answered = lastExitAnswered ?? 0;
+    const ok = await activity.endActivity('exited');
+    setExitBusy(false);
+    if (!ok) return;
+    setExitRequest(null);
+    if (exitedMode === 'standard' && answered > 0) {
+      setPausedNotice({ answered });
+      manager.appendSystemLine(tConversation('workspace.activity.pausedSystemLine', { count: answered }));
+      if (pausedNoticeTimerRef.current !== null) window.clearTimeout(pausedNoticeTimerRef.current);
+      pausedNoticeTimerRef.current = window.setTimeout(() => {
+        setPausedNotice(null);
+        pausedNoticeTimerRef.current = null;
+      }, 15000);
+    }
+    await applySimulationModeChange(exitRequest.mode);
+  };
+  const cardHost = (
+    <CardHost
+      cards={coordinator.cards}
+      direction={direction}
+      compactBanner={manager.conversationHistory.length > 0}
+      accountDate={accountDate}
+      onApplyRecommendation={applyDailyBriefAction}
+      onStartStandard={startFromDailyBrief}
+      onResumeInterview={() => startStandardInterview('resume')}
+      onStartNewInterview={() => startStandardInterview('new', { confirmedReplace: true })}
+      onRetryResumeLookup={() => { void manager.refreshStandardInterviewLookup(); }}
+      onWarmUpInterview={applyDailyBriefAction}
+      onDismissCard={dismissActivityCard}
+      onContinueActivity={() => { void activity.continueActivity(); }}
+      onEndActivity={() => { void activity.endActivity('exited'); }}
+      onStartMode={mode => { void applySimulationModeChange(mode); }}
+      onStartInterview={() => { void startStandardInterview('new'); }}
+      onFinishForNow={() => { dismissActivitySummary(); setInterviewNotStarted(null); }}
+      onOpenTodayReport={() => {
+        const today = dailyReports.find(report => report.date === accountDate);
+        if (today) setSelectedDailyReport(today);
+      }}
+      onDismissDailyBrief={dismissDailyBrief}
+      onDismissResume={dismissResumeInterview}
+      conversationLength={manager.conversationHistory.length}
+      onOpenReport={openDailyReport}
+      report={activeReportView}
+      onCloseReport={closeExamReview}
+      onSaveReportDecision={interviewReport.saveDecision}
+      onContinueReportDecision={interviewReport.continueDecision}
+      onRetryReport={examId => { void interviewReport.load(examId); }}
+    />
+  );
 
   // ── First-run welcome state ──
   // onboarding_status is the single source of truth. The legacy localStorage
@@ -1045,6 +1504,41 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   ) : null;
 
   // ── Mobile layout ──
+  // PR-2 (§3.2, §3.11): the intro/Ready gate owns the first turn, so the stop
+  // icon stays hidden until the learner can actually answer.
+  const lastConversationMessage = manager.conversationHistory[manager.conversationHistory.length - 1];
+  const readyActionPending = lastConversationMessage?.actions?.some(action => action.kind === 'ready') ?? false;
+  const awaitingReady = manager.modeReadyPending || readyActionPending;
+  const endedSituation: EndedComposerSituation | null = (() => {
+    if (activity.state === 'active' || activity.state === 'starting' || activity.state === 'ending') return null;
+    if (manager.focusOnboarding) return null;
+    const ended = activity.lastEnded ?? (
+      activity.activity?.ended_at
+        ? { activity: activity.activity, answered: lastExitAnswered ?? 0 }
+        : null
+    );
+    if (ended) {
+      const mode = ended.activity.mode;
+      if (mode === 'standard') {
+        if (manager.postExamId) return 'interviewCompleted';
+        const answered = lastExitAnswered ?? resumePayload?.answered ?? 0;
+        return answered > 0 ? 'interviewPaused' : 'interviewEnded';
+      }
+      return mode === 'practice' ? 'practiceEnded' : 'studyEnded';
+    }
+    if (resumePayload) return 'interviewPaused';
+    return activity.state === 'idle' ? 'chooseStart' : null;
+  })();
+
+  const resumePausedInterview = async () => {
+    setPausedNotice(null);
+    if (activity.state === 'active') {
+      const ok = await activity.endActivity('exited');
+      if (!ok) return;
+    }
+    await startStandardInterview('resume');
+  };
+
   if (!isDesktop) {
     return (
       <PanelLayoutProvider value={panelLayout}>
@@ -1165,6 +1659,18 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onOpenExamReview={requestExamReview}
           bannerCard={reportSheetVisible ? null : cardHost}
           sheetCard={reportSheetVisible ? cardHost : null}
+          activityState={activity.state}
+          activityMode={activity.activity?.mode ?? simulationMode}
+          awaitingReady={awaitingReady}
+          endedSituation={endedSituation}
+          onExitActivity={requestExit}
+          pausedNotice={pausedNotice ? (
+            <InterviewPausedNotice
+              answered={pausedNotice.answered}
+              onResume={() => { void resumePausedInterview(); }}
+              onDismiss={() => setPausedNotice(null)}
+            />
+          ) : null}
               onMessageAction={handleWelcomeAction}
               onDismissMessageAction={(messageId, action) => {
                 void manager.dismissRecommendedAction(messageId, action);
@@ -1300,6 +1806,68 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         />
       )}
 
+      {exitRequest && (() => {
+        const exitMode = activity.activity?.mode ?? simulationMode;
+        const modeName = exitMode === 'practice'
+          ? tConversation('workspace.activity.modePractice')
+          : exitMode === 'study'
+            ? tConversation('workspace.activity.modeStudy')
+            : tConversation('workspace.activity.modeStandard');
+        const isSwitch = exitRequest.kind === 'switch';
+        const nextName = isSwitch
+          ? exitRequest.mode === 'practice'
+            ? tConversation('workspace.activity.modePractice')
+            : exitRequest.mode === 'study'
+              ? tConversation('workspace.activity.modeStudy')
+              : tConversation('workspace.activity.modeStandard')
+          : modeName;
+        const answered = lastExitAnswered ?? resumePayload?.answered ?? 0;
+        const title = isSwitch
+          ? tConversation('workspace.activity.dialogSwitchTitle', { mode: modeName, nextMode: nextName })
+          : exitMode === 'standard'
+            ? tConversation('workspace.activity.dialogInterviewAnswersTitle')
+            : exitMode === 'practice'
+              ? tConversation('workspace.activity.dialogPracticeTitle')
+              : tConversation('workspace.activity.dialogStudyTitle');
+        const body = isSwitch
+          ? exitMode === 'standard'
+            ? tConversation('workspace.activity.dialogInterviewAnswersBody')
+            : exitMode === 'practice'
+              ? tConversation('workspace.activity.dialogPracticeBody')
+              : tConversation('workspace.activity.dialogStudyBody')
+          : exitMode === 'standard'
+            ? answered > 0
+              ? tConversation('workspace.activity.dialogInterviewAnswersBody')
+              : tConversation('workspace.activity.dialogInterviewEmptyBody')
+            : exitMode === 'practice'
+              ? tConversation('workspace.activity.dialogPracticeBody')
+              : tConversation('workspace.activity.dialogStudyBody');
+        const confirmLabel = isSwitch
+          ? exitMode === 'standard'
+            ? tConversation('workspace.activity.pauseAndSwitch')
+            : tConversation('workspace.activity.switch')
+          : exitMode === 'standard'
+            ? tConversation('workspace.activity.exit')
+            : exitMode === 'practice'
+              ? tConversation('workspace.activity.endPractice')
+              : tConversation('workspace.activity.endStudy');
+        return (
+          <ActivityExitDialog
+            title={title}
+            body={body}
+            confirmLabel={confirmLabel}
+            cancelLabel={tConversation('workspace.activity.keepGoing')}
+            variant={!isSwitch && exitMode === 'standard' && answered > 0 ? 'destructive' : 'primary'}
+            busy={exitBusy}
+            onConfirm={() => {
+              if (isSwitch) void confirmExitToMode();
+              else void confirmExit();
+            }}
+            onCancel={() => setExitRequest(null)}
+          />
+        );
+      })()}
+
       <MobileMenuOverlay
         isOpen={showMobileMenu}
         onClose={() => setShowMobileMenu(false)}
@@ -1388,6 +1956,18 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onOpenExamReview={requestExamReview}
           bannerCard={reportSheetVisible ? null : cardHost}
           sheetCard={reportSheetVisible ? cardHost : null}
+          activityState={activity.state}
+          activityMode={activity.activity?.mode ?? simulationMode}
+          awaitingReady={awaitingReady}
+          endedSituation={endedSituation}
+          onExitActivity={requestExit}
+          pausedNotice={pausedNotice ? (
+            <InterviewPausedNotice
+              answered={pausedNotice.answered}
+              onResume={() => { void resumePausedInterview(); }}
+              onDismiss={() => setPausedNotice(null)}
+            />
+          ) : null}
           onMessageAction={handleWelcomeAction}
           onDismissMessageAction={(messageId, action) => {
             void manager.dismissRecommendedAction(messageId, action);

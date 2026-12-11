@@ -50,6 +50,8 @@ interface ConversationHistoryProps {
   onOpenExamReview?: (examId: string) => void;
   onMessageAction?: (messageId: string, action: MessageAction) => void;
   onDismissMessageAction?: (messageId: string, action: RecommendationMessageAction) => void;
+  /** PR-2 §3.2: old message actions are disabled once the activity ended. */
+  actionsDisabled?: boolean;
 }
 
 export function ConversationHistory({
@@ -62,6 +64,7 @@ export function ConversationHistory({
   onOpenExamReview,
   onMessageAction,
   onDismissMessageAction,
+  actionsDisabled = false,
 }: ConversationHistoryProps): JSX.Element {
   const { t, i18n } = useTranslation('conversation');
   const conversationRef = useRef<HTMLDivElement>(null);
@@ -215,7 +218,7 @@ export function ConversationHistory({
                     <button
                       type="button"
                       onClick={() => onOpenExamReview?.(examReviewMatch[1])}
-                      disabled={!onOpenExamReview}
+                      disabled={!onOpenExamReview || actionsDisabled}
                       aria-describedby={`exam-review-description-${msg.id}`}
                       className="min-h-11 shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-art-blue-700 underline-offset-2 transition hover:underline disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600"
                     >
@@ -241,7 +244,7 @@ export function ConversationHistory({
                           <button
                             type="button"
                             onClick={() => onMessageAction?.(msg.id, action)}
-                            disabled={!onMessageAction}
+                            disabled={!onMessageAction || actionsDisabled}
                             className={
                               action.variant === 'secondary'
                                 ? 'rounded-lg border border-immigo-gray-300 px-4 py-2 text-sm font-semibold text-deep-navy transition hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'

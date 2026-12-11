@@ -22,6 +22,8 @@ interface VoiceHubProps {
   readonly onClearMicAccessError?: () => void;
   readonly initError?: string | null;
   readonly isAudioRetryPending?: boolean;
+  /** PR-2: outside an active activity text and voice input are closed. */
+  readonly disabled?: boolean;
 }
 
 export function VoiceHub({
@@ -39,6 +41,7 @@ export function VoiceHub({
   onClearMicAccessError,
   initError = null,
   isAudioRetryPending = false,
+  disabled = false,
 }: VoiceHubProps): JSX.Element {
   const { t } = useTranslation('conversation');
 
@@ -54,6 +57,7 @@ export function VoiceHub({
   const isIdleUninitialized = !isVadReady && !isModelLoading && !isSessionActive;
 
   const handleButtonClick = useCallback(() => {
+    if (disabled) return;
     const currentTimestamp = performance.now();
     const durationSinceLastClick = currentTimestamp - lastInteractionTimestampRef.current;
 
@@ -88,7 +92,7 @@ export function VoiceHub({
       logger.info('VoiceHub: manual user intervention captured. Launching speech session recording.');
       onStartSession();
     }
-  }, [isSessionActive, status, isListenerLoading, onStartSession, onEndSession, micConsentVersion, onClearMicAccessError, onPrepareMic]);
+  }, [disabled, isSessionActive, status, isListenerLoading, onStartSession, onEndSession, micConsentVersion, onClearMicAccessError, onPrepareMic]);
 
   const handleMicConsentAccept = useCallback(async () => {
     // Unlock audible playback while still inside the consent-accept tap.
@@ -116,7 +120,9 @@ export function VoiceHub({
   // disabled (the tap is the only way to cancel a stuck prompt) and it must
   // look idle, never busy — so it is excluded from both.
   const isProcessingActive = status === 'processing';
-  const isButtonDisabled = status === 'preparing' || (!isSessionActive && (isProcessingActive || isListenerLoading));
+  const isButtonDisabled = disabled
+    || status === 'preparing'
+    || (!isSessionActive && (isProcessingActive || isListenerLoading));
   const isPulsing = isListenerLoading && !isSessionActive;
   // 'connecting' means a session exists but capture is not running yet — the
   // mic prompt is still open. It must look exactly like idle, never like work.
