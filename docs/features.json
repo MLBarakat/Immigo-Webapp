@@ -140,7 +140,11 @@
         "amplify/functions/transcript/turn/focus.ts",
         "amplify/functions/transcript/turn/mode-onboarding.ts",
         "amplify/functions/transcript/english-exercises.ts",
-        "amplify/functions/transcript/turn/seeded-random.ts"
+        "amplify/functions/transcript/turn/seeded-random.ts",
+        "src/components/cards/report/ReportScorecard.tsx",
+        "src/components/cards/report/ReportOutcomes.tsx",
+        "src/components/cards/report/ReportDecision.tsx",
+        "src/components/cards/report/ReportSummary.tsx"
       ],
       "tests": [
         "src/hooks/__tests__/useConversation.test.tsx",
@@ -925,7 +929,9 @@
         "src/components/help/__tests__/HelpPopoverMobile.test.tsx",
         "src/components/help/__tests__/helpContentParity.test.ts",
         "src/components/cards/__tests__/CardLayering.test.tsx",
-        "tests/e2e/workspace-layout.spec.ts"
+        "tests/e2e/workspace-layout.spec.ts",
+        "src/services/__tests__/apiClient.test.ts",
+        "amplify/functions/transcript/__tests__/mock-exam-routing.test.ts"
       ],
       "invariants": [
         "Cards use the shared banner or sheet slot and do not add chat messages, request microphone access, or initiate recommendation-plan generation.",

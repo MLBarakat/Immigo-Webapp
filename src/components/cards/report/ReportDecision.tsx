@@ -99,6 +99,20 @@ export function ReportDecision({
         <p className="mt-1 text-sm text-immigo-gray-600 dark:text-gray-300">
           {review.feedback.recommendationReason}
         </p>
+        {(review.missedFocusAreas?.length ?? 0) > 0 && (
+          <div className="mt-2">
+            <p className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
+              {t('workspace.examReview.basedOnThisInterview')}
+            </p>
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {(review.missedFocusAreas ?? []).map((area) => (
+                <li key={area.categoryId} className="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-950 dark:bg-rose-900/60 dark:text-rose-100">
+                  {area.title}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="mt-2 text-xs text-immigo-gray-500 dark:text-gray-400">
           {t('workspace.examReview.immutableChoiceNotice')}
         </p>

@@ -67,14 +67,14 @@ export type Database = {
                   ]
                 },"graded_answers": {
                   Row: {
-                    "activity_id": string | null,"attempt_number": number | null,"confidence": number | null,"created_at": string,"id": string,"input_method": string | null,"item_id": string,"reasked": boolean | null,"session_id": string | null,"simulation_mode": string,"test_version": string,"updated_at": string,"used_hint": boolean,"user_id": string,"verdict": string
+                    "activity_id": string | null,"answer_client_message_ids": (string)[],"attempt_number": number | null,"confidence": number | null,"created_at": string,"id": string,"input_method": string | null,"item_id": string,"reasked": boolean | null,"session_id": string | null,"simulation_mode": string,"test_version": string,"updated_at": string,"used_hint": boolean,"user_id": string,"verdict": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity_id"?: string | null,"attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id": string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id": string,"verdict": string
+                    "activity_id"?: string | null,"answer_client_message_ids"?: (string)[],"attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id": string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id": string,"verdict": string
                   }
                   Update: {
-                    "activity_id"?: string | null,"attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id"?: string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id"?: string,"verdict"?: string
+                    "activity_id"?: string | null,"answer_client_message_ids"?: (string)[],"attempt_number"?: number | null,"confidence"?: number | null,"created_at"?: string,"id"?: string,"input_method"?: string | null,"item_id"?: string,"reasked"?: boolean | null,"session_id"?: string | null,"simulation_mode"?: string,"test_version"?: string,"updated_at"?: string,"used_hint"?: boolean,"user_id"?: string,"verdict"?: string
                   }
                   Relationships: [
                     {
@@ -153,14 +153,14 @@ isOneToOne: false
                   ]
                 },"mock_exam_answers": {
                   Row: {
-                    "created_at": string,"exam_id": string,"id": string,"item_id": string,"updated_at": string,"user_id": string,"verdict": string
+                    "answer_client_message_ids": (string)[],"created_at": string,"exam_id": string,"id": string,"item_id": string,"updated_at": string,"user_id": string,"verdict": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"exam_id": string,"id"?: string,"item_id": string,"updated_at"?: string,"user_id": string,"verdict": string
+                    "answer_client_message_ids"?: (string)[],"created_at"?: string,"exam_id": string,"id"?: string,"item_id": string,"updated_at"?: string,"user_id": string,"verdict": string
                   }
                   Update: {
-                    "created_at"?: string,"exam_id"?: string,"id"?: string,"item_id"?: string,"updated_at"?: string,"user_id"?: string,"verdict"?: string
+                    "answer_client_message_ids"?: (string)[],"created_at"?: string,"exam_id"?: string,"id"?: string,"item_id"?: string,"updated_at"?: string,"user_id"?: string,"verdict"?: string
                   }
                   Relationships: [
                     {
@@ -193,14 +193,14 @@ isOneToOne: false
                   ]
                 },"mock_exams": {
                   Row: {
-                    "completed_at": string | null,"correct_count": number,"created_at": string,"current_index": number,"english_stage": string,"id": string,"include_english_simulation": boolean,"incorrect_count": number,"question_ids": (string)[],"reading_passed": boolean | null,"reading_prompt_ids": (string)[],"report_markdown": string | null,"review_decision": string | null,"review_decision_at": string | null,"review_decision_note": string | null,"session_id": string | null,"status": string,"test_version": string,"updated_at": string,"user_id": string,"writing_passed": boolean | null,"writing_prompt_ids": (string)[]
+                    "completed_at": string | null,"correct_count": number,"created_at": string,"current_index": number,"english_stage": string,"id": string,"include_english_simulation": boolean,"incorrect_count": number,"interview_language": string,"question_ids": (string)[],"reading_outcome": string | null,"reading_passed": boolean | null,"reading_prompt_ids": (string)[],"report_markdown": string | null,"review_decision": string | null,"review_decision_at": string | null,"review_decision_note": string | null,"session_id": string | null,"status": string,"test_version": string,"updated_at": string,"user_id": string,"writing_outcome": string | null,"writing_passed": boolean | null,"writing_prompt_ids": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"correct_count"?: number,"created_at"?: string,"current_index"?: number,"english_stage"?: string,"id"?: string,"include_english_simulation"?: boolean,"incorrect_count"?: number,"question_ids"?: (string)[],"reading_passed"?: boolean | null,"reading_prompt_ids"?: (string)[],"report_markdown"?: string | null,"review_decision"?: string | null,"review_decision_at"?: string | null,"review_decision_note"?: string | null,"session_id"?: string | null,"status"?: string,"test_version": string,"updated_at"?: string,"user_id": string,"writing_passed"?: boolean | null,"writing_prompt_ids"?: (string)[]
+                    "completed_at"?: string | null,"correct_count"?: number,"created_at"?: string,"current_index"?: number,"english_stage"?: string,"id"?: string,"include_english_simulation"?: boolean,"incorrect_count"?: number,"interview_language"?: string,"question_ids"?: (string)[],"reading_outcome"?: string | null,"reading_passed"?: boolean | null,"reading_prompt_ids"?: (string)[],"report_markdown"?: string | null,"review_decision"?: string | null,"review_decision_at"?: string | null,"review_decision_note"?: string | null,"session_id"?: string | null,"status"?: string,"test_version": string,"updated_at"?: string,"user_id": string,"writing_outcome"?: string | null,"writing_passed"?: boolean | null,"writing_prompt_ids"?: (string)[]
                   }
                   Update: {
-                    "completed_at"?: string | null,"correct_count"?: number,"created_at"?: string,"current_index"?: number,"english_stage"?: string,"id"?: string,"include_english_simulation"?: boolean,"incorrect_count"?: number,"question_ids"?: (string)[],"reading_passed"?: boolean | null,"reading_prompt_ids"?: (string)[],"report_markdown"?: string | null,"review_decision"?: string | null,"review_decision_at"?: string | null,"review_decision_note"?: string | null,"session_id"?: string | null,"status"?: string,"test_version"?: string,"updated_at"?: string,"user_id"?: string,"writing_passed"?: boolean | null,"writing_prompt_ids"?: (string)[]
+                    "completed_at"?: string | null,"correct_count"?: number,"created_at"?: string,"current_index"?: number,"english_stage"?: string,"id"?: string,"include_english_simulation"?: boolean,"incorrect_count"?: number,"interview_language"?: string,"question_ids"?: (string)[],"reading_outcome"?: string | null,"reading_passed"?: boolean | null,"reading_prompt_ids"?: (string)[],"report_markdown"?: string | null,"review_decision"?: string | null,"review_decision_at"?: string | null,"review_decision_note"?: string | null,"session_id"?: string | null,"status"?: string,"test_version"?: string,"updated_at"?: string,"user_id"?: string,"writing_outcome"?: string | null,"writing_passed"?: boolean | null,"writing_prompt_ids"?: (string)[]
                   }
                   Relationships: [
                     {

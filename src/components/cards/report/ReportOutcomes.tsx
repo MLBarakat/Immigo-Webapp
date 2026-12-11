@@ -53,6 +53,20 @@ export function ReportOutcomes({ outcomes, onExpand }: ReportOutcomesProps): JSX
                   {t('workspace.examReview.partialCountedIncorrect')}
                 </p>
               )}
+              {outcome.youSaid && outcome.youSaid.length > 0 ? (
+                <p className="mt-2 text-xs leading-relaxed">
+                  <span className="font-semibold">{t('workspace.examReview.youSaid')}: </span>
+                  &ldquo;{outcome.youSaid[0]}&rdquo;
+                  {outcome.youSaid.length > 1 && (
+                    <> {t('workspace.examReview.youSaidThen')}: &ldquo;{outcome.youSaid[1]}&rdquo;</>
+                  )}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs leading-relaxed text-immigo-gray-500 dark:text-gray-400">
+                  <span className="font-semibold">{t('workspace.examReview.youSaid')}: </span>
+                  {t('workspace.examReview.youSaidUnavailable')}
+                </p>
+              )}
               {outcome.acceptableAnswers && outcome.acceptableAnswers.length > 0 && (
                 <p className="mt-2 text-xs leading-relaxed">
                   <span className="font-semibold">{t('workspace.examReview.acceptableAnswers')}: </span>

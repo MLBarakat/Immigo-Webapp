@@ -50,6 +50,8 @@ export interface MockExamReviewScorecard {
     correct: number;
     incorrect: number;
     total: number;
+    /** Number of partly correct answers in this interview. */
+    partial?: number;
     accuracyPercent: number;
     /** Correct answers required by this question bank's passing threshold. */
     passAt: number;
@@ -58,20 +60,37 @@ export interface MockExamReviewScorecard {
   };
   english: {
     included: boolean;
-    readingPassed: boolean | null;
-    writingPassed: boolean | null;
+    /** 'passed' | 'not_passed' | 'skipped' | 'not_required' | null */
+    readingOutcome?: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null;
+    /** 'passed' | 'not_passed' | 'skipped' | 'not_required' | null */
+    writingOutcome?: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null;
   };
+  /** Last 5 completed simulations of this test version; current is marked. */
+  history?: { completedAt: string; correct: number; asked: number; passed: boolean; isCurrent: boolean }[];
+  durationMinutes?: number | null;
 }
 
 export interface MockExamQuestionOutcome {
   question: string;
   verdict: 'correct' | 'incorrect' | 'partial';
   acceptableAnswers: string[] | null;
+  /** Focus category ID if this question maps to a focus area. */
+  focusCategoryId?: string;
+  /** The user's own answer texts for this question (for "You said"). */
+  youSaid?: string[] | null;
 }
 
 export interface MockExamFocusSuggestion {
   id: string;
   label: string;
+}
+
+export interface MockExamFocusAreaMiss {
+  categoryId: string;
+  title: string;
+  missed: number;
+  partial: number;
+  asked: number;
 }
 
 export interface MockExamReview {
@@ -80,6 +99,8 @@ export interface MockExamReview {
   scorecard: MockExamReviewScorecard;
   questionOutcomes: MockExamQuestionOutcome[];
   suggestedFocus: MockExamFocusSuggestion[];
+  /** PR-3: focus areas with misses in this interview only; absent on old reports. */
+  missedFocusAreas?: MockExamFocusAreaMiss[];
 }
 
 export type ExamIntroKind = 'first-time' | 'returning' | 'resume';
@@ -563,8 +584,8 @@ export class ApiClient {
     conversationWindow: Array<{ role: string; content: string }> = [],
     sessionId?: string | null,
     currentItemId?: string | null,
-    confirmationRetryOrOptions?: boolean | { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; skipEnglishExercise?: boolean; activityId?: string },
-    options: { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; skipEnglishExercise?: boolean; activityId?: string } = {}
+    confirmationRetryOrOptions?: boolean | { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; answerMessageIds?: string[]; skipEnglishExercise?: boolean; activityId?: string },
+    options: { headers?: Record<string, string>; signal?: AbortSignal; voiceId?: string; simulationMode?: SimulationMode; preferredLanguage?: string; openingResponse?: boolean; testVersion?: TestVersion; includeEnglishSimulation?: boolean; examRunId?: string | null; modeGoalResponse?: boolean; modeReady?: boolean; confirmFocus?: boolean; examAction?: MockExamAction; inputMethod?: 'text' | 'voice'; requestId?: string; postExamId?: string | null; focusAreaIds?: string[]; allFocusAreas?: boolean; clientMessageId?: string; answerMessageIds?: string[]; skipEnglishExercise?: boolean; activityId?: string } = {}
   ): Promise<{
     responseText: string;
     audioData: ArrayBuffer;
@@ -637,7 +658,8 @@ export class ApiClient {
           ...(effectiveOptions.openingResponse ? { openingResponse: true } : {}),
           ...(effectiveOptions.voiceId ? { voiceId: effectiveOptions.voiceId } : {}),
           ...(effectiveOptions.activityId ? { activityId: effectiveOptions.activityId } : {}),
-          ...(clientMessageId ? { client_message_id: clientMessageId } : {})
+          ...(clientMessageId ? { client_message_id: clientMessageId } : {}),
+          ...(effectiveOptions.answerMessageIds?.length ? { answer_message_ids: effectiveOptions.answerMessageIds.slice(0, 2) } : {})
         },
         effectiveOptions
       );
@@ -771,6 +793,7 @@ export class ApiClient {
       scorecard: data.scorecard,
       questionOutcomes: data.questionOutcomes,
       suggestedFocus: parseFocusSuggestions(data.suggestedFocus),
+      ...(isMissedFocusAreas(data.missedFocusAreas) ? { missedFocusAreas: data.missedFocusAreas } : {}),
     };
   }
 
@@ -1143,13 +1166,15 @@ function isMockExamReviewScorecard(value: unknown): value is MockExamReviewScore
     return false;
   }
   const { correct, incorrect, total, accuracyPercent, passAt, thresholdReached } = value.civics;
-  const { included, readingPassed, writingPassed } = value.english;
+  const partial = value.civics.partial;
+  const { included, readingOutcome, writingOutcome } = value.english;
   const isCount = (entry: unknown): entry is number => Number.isInteger(entry) && Number(entry) >= 0;
-  const isResult = (entry: unknown): entry is boolean | null => entry === null || typeof entry === 'boolean';
+  const isOutcome = (entry: unknown): entry is 'passed' | 'not_passed' | 'skipped' | 'not_required' | null => entry === null || entry === 'passed' || entry === 'not_passed' || entry === 'skipped' || entry === 'not_required';
 
   return isCount(correct)
     && isCount(incorrect)
     && isCount(total)
+    && (partial === undefined || isCount(partial))
     && isCount(accuracyPercent)
     && isCount(passAt)
     && passAt > 0
@@ -1158,9 +1183,17 @@ function isMockExamReviewScorecard(value: unknown): value is MockExamReviewScore
     && total === correct + incorrect
     && accuracyPercent <= 100
     && typeof included === 'boolean'
-    && isResult(readingPassed)
-    && isResult(writingPassed)
-    && (included || (readingPassed === null && writingPassed === null));
+    && (readingOutcome === undefined || isOutcome(readingOutcome))
+    && (writingOutcome === undefined || isOutcome(writingOutcome));
+}
+
+function isMissedFocusAreas(value: unknown): value is MockExamFocusAreaMiss[] {
+  return Array.isArray(value) && value.every((entry: unknown) => isRecord(entry)
+    && typeof entry.categoryId === 'string'
+    && typeof entry.title === 'string'
+    && Number.isInteger(entry.missed) && Number(entry.missed) >= 0
+    && Number.isInteger(entry.partial) && Number(entry.partial) >= 0
+    && Number.isInteger(entry.asked) && Number(entry.asked) > 0);
 }
 
 function isMockExamQuestionOutcomes(value: unknown): value is MockExamQuestionOutcome[] {
@@ -1170,6 +1203,8 @@ function isMockExamQuestionOutcomes(value: unknown): value is MockExamQuestionOu
       || (entry.verdict !== 'correct' && entry.verdict !== 'incorrect' && entry.verdict !== 'partial')) {
       return false;
     }
+    if ((entry.focusCategoryId !== undefined && entry.focusCategoryId !== null && typeof entry.focusCategoryId !== 'string')
+      || (entry.youSaid !== undefined && entry.youSaid !== null && !isStringArray(entry.youSaid))) return false;
     return entry.acceptableAnswers === null || isStringArray(entry.acceptableAnswers);
   });
 }

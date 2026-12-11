@@ -22,7 +22,7 @@ const review: MockExamReview = {
       passAt: 12,
       thresholdReached: false,
     },
-    english: { included: true, readingPassed: true, writingPassed: false },
+    english: { included: true, readingOutcome: 'passed', writingOutcome: 'not_passed' },
   },
   questionOutcomes: [
     { question: 'What are the two parts of the U.S. Congress?', verdict: 'correct', acceptableAnswers: null },
@@ -188,7 +188,7 @@ describe('InterviewReportCard', () => {
           passAt: 12,
           thresholdReached: false,
         },
-        english: { included: true, readingPassed: null, writingPassed: null },
+        english: { included: true, readingOutcome: null, writingOutcome: null },
       },
     };
     render(<InterviewReportCard {...makeProps()} review={notAdministeredReview} />);

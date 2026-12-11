@@ -936,9 +936,10 @@ describe('transcript handler — mock exam civics phase routing', () => {
       table: 'mock_exam_english_answers',
     }));
     // Reading is marked skipped (not passed), and the stage advances to writing.
+    // PR-3 (4.2): outcome column written instead of reading_passed.
     expect(mocks.state.updates).toContainEqual(expect.objectContaining({
       table: 'mock_exams',
-      payload: expect.objectContaining({ reading_passed: false, english_stage: 'writing' }),
+      payload: expect.objectContaining({ reading_outcome: 'skipped', english_stage: 'writing' }),
     }));
   });
 
@@ -1511,7 +1512,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
           passAt: number;
           thresholdReached: boolean;
         };
-        english: { included: boolean; readingPassed: boolean | null; writingPassed: boolean | null };
+        english: { included: boolean; readingOutcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null; writingOutcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null };
       };
       questionOutcomes: Array<{
         question: string;
@@ -1529,14 +1530,19 @@ describe('transcript handler — mock exam civics phase routing', () => {
         accuracyPercent: 100,
         passAt: 12,
         thresholdReached: true,
+        partial: 0,
       },
-      english: { included: true, readingPassed: true, writingPassed: false },
+      english: { included: true, readingOutcome: 'passed', writingOutcome: 'not_passed' },
+      history: [],
+      durationMinutes: null,
     });
     expect(body.questionOutcomes).toHaveLength(12);
     expect(body.questionOutcomes[0]).toEqual({
       question: items[0].question,
       verdict: 'correct',
       acceptableAnswers: items[0].kind === 'static' ? items[0].acceptableAnswers : null,
+      focusCategoryId: expect.any(String),
+      youSaid: null,
     });
     expect(body.suggestedFocus).toEqual([]);
   });
@@ -1745,15 +1751,15 @@ describe('transcript handler — mock exam civics phase routing', () => {
           passAt: number;
           thresholdReached: boolean;
         };
-        english: { included: boolean; readingPassed: boolean | null; writingPassed: boolean | null };
+        english: { included: boolean; readingOutcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null; writingOutcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null };
       };
     };
     expect(body.scorecard.civics.passAt).toBe(12);
     expect(body.scorecard.civics.thresholdReached).toBe(false);
     expect(body.scorecard.english).toEqual({
       included: true,
-      readingPassed: null,
-      writingPassed: null,
+      readingOutcome: null,
+      writingOutcome: null,
     });
   });
 

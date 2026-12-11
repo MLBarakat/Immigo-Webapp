@@ -20,6 +20,9 @@ export function ReportSummary({ review }: ReportSummaryProps): JSX.Element {
       </p>
       <p className="mt-3 text-xs font-medium text-immigo-gray-600 dark:text-gray-300">
         {t('workspace.examReview.questionBank', { version: review.scorecard.testVersion })}
+        {review.scorecard.durationMinutes !== null && review.scorecard.durationMinutes !== undefined && (
+          <> · {t('workspace.examReview.durationMinutes', { count: review.scorecard.durationMinutes })}</>
+        )}
       </p>
     </section>
   );

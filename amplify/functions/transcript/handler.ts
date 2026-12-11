@@ -177,6 +177,8 @@ interface RequestBody {
   voiceId?: string;
   /** Client-generated message ID for idempotent dedupe on hydration (F-07). */
   client_message_id?: string;
+  /** PR-3 §4.3: this answer's own message id (+ first attempt on a confirmation retry). */
+  answer_message_ids?: string[];
 }
 
 function getRecentTurns(value: unknown): ConversationTurn[] {
@@ -815,6 +817,19 @@ interface AnswerEvidence {
   reasked: boolean;
 }
 
+/** PR-3 §4.3: keep only ids that exist in messages for this user (own rows only; a foreign id never resolves under RLS-scoped reads). */
+async function validateAnswerMessageIds(
+  db: ReturnType<typeof getUserScopedSupabase>,
+  userId: string,
+  ids: string[] | undefined,
+): Promise<string[]> {
+  const candidates = (ids ?? []).filter((id): id is string => typeof id === 'string' && id.length > 0).slice(0, 2);
+  if (candidates.length === 0) return [];
+  const { data } = await db.from('messages').select('client_message_id').eq('user_id', userId).in('client_message_id', candidates);
+  const owned = new Set(((data ?? []) as Array<{ client_message_id?: string }>).map(row => row.client_message_id).filter((id): id is string => typeof id === 'string'));
+  return candidates.filter(id => owned.has(id));
+}
+
 /**
  * Persist a server-graded answer (server-authoritative: the client cannot fake
  * the verdict). RLS scopes the row to the authenticated user. Failures are
@@ -829,10 +844,12 @@ async function persistGradedAnswer(
   traceId: string,
   simulationMode: SimulationMode = 'standard',
   testVersion: TestVersion = '2020',
-  evidence?: AnswerEvidence
+  evidence?: AnswerEvidence,
+  answerMessageIds?: string[]
 ): Promise<void> {
   try {
     const db = getUserScopedSupabase(token);
+    const validatedIds = await validateAnswerMessageIds(db, userId, answerMessageIds);
     const { error } = await db.from('graded_answers').insert({
       user_id: userId,
       session_id: sessionId,
@@ -844,6 +861,7 @@ async function persistGradedAnswer(
       input_method: evidence?.inputMethod ?? null,
       used_hint: evidence?.usedHint ?? false,
       reasked: evidence?.reasked ?? null,
+      answer_client_message_ids: validatedIds,
     });
     if (error) {
       console.warn(`[Lambda-Grade] [${traceId}] persist error: ${error.message}`);
@@ -1152,6 +1170,8 @@ interface MockExamRow {
   writing_prompt_ids: string[];
   reading_passed: boolean | null;
   writing_passed: boolean | null;
+  reading_outcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null;
+  writing_outcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null;
   report_markdown?: string | null;
 }
 
@@ -1171,6 +1191,7 @@ interface MockExamReviewScorecard {
     correct: number;
     incorrect: number;
     total: number;
+    partial?: number;
     accuracyPercent: number;
     /** Correct answers required by this question bank's passing threshold. */
     passAt: number;
@@ -1179,15 +1200,29 @@ interface MockExamReviewScorecard {
   };
   english: {
     included: boolean;
-    readingPassed: boolean | null;
-    writingPassed: boolean | null;
+    /** 'passed' | 'not_passed' | 'skipped' | 'not_required' | null */
+    readingOutcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null;
+    /** 'passed' | 'not_passed' | 'skipped' | 'not_required' | null */
+    writingOutcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null;
   };
+  history?: { completedAt: string; correct: number; asked: number; passed: boolean; isCurrent: boolean }[];
+  durationMinutes?: number | null;
+}
+
+interface MissedFocusArea {
+  categoryId: string;
+  title: string;
+  missed: number;
+  partial: number;
+  asked: number;
 }
 
 interface MockExamQuestionOutcome {
   question: string;
   verdict: 'correct' | 'incorrect' | 'partial';
   acceptableAnswers: string[] | null;
+  focusCategoryId?: string;
+  youSaid?: string[] | null;
 }
 
 interface SuggestedFocus {
@@ -1357,17 +1392,18 @@ async function createMockExamFeedback(
   scorecard: MockExamReviewScorecard;
   questionOutcomes: MockExamQuestionOutcome[];
   suggestedFocus: SuggestedFocus[];
+  missedFocusAreas?: MissedFocusArea[];
 }> {
   const db = getUserScopedSupabase(token);
   const { data, error } = await db.from('mock_exams')
-    .select('id,test_version,status,correct_count,incorrect_count,include_english_simulation,reading_passed,writing_passed,report_markdown')
+    .select('id,test_version,status,correct_count,incorrect_count,include_english_simulation,reading_passed,writing_passed,reading_outcome,writing_outcome,report_markdown')
     .eq('id', examId).eq('user_id', userId).eq('status', 'completed').maybeSingle();
   if (error || !data) throw new Error('Could not find that completed mock exam.');
-  const exam = data as Pick<MockExamRow, 'id' | 'test_version' | 'status' | 'correct_count' | 'incorrect_count' | 'include_english_simulation' | 'reading_passed' | 'writing_passed' | 'report_markdown'>;
+  const exam = data as Pick<MockExamRow, 'id' | 'test_version' | 'status' | 'correct_count' | 'incorrect_count' | 'include_english_simulation' | 'reading_passed' | 'writing_passed' | 'reading_outcome' | 'writing_outcome' | 'report_markdown'>;
   const { data: answerRows, error: answersError } = await db.from('mock_exam_answers')
-    .select('item_id,verdict').eq('exam_id', examId).order('created_at', { ascending: true });
+    .select('item_id,verdict,answer_client_message_ids').eq('exam_id', examId).order('created_at', { ascending: true });
   if (answersError) throw new Error('Could not load this exam’s answer summary.');
-  const answers = (answerRows ?? []) as Array<{ item_id: string; verdict: string }>;
+  const answers = (answerRows ?? []) as Array<{ item_id: string; verdict: string; answer_client_message_ids?: string[] }>;
   const scored = exam.correct_count + exam.incorrect_count;
   const accuracy = scored ? Math.round(exam.correct_count / scored * 100) : 0;
   const civicsPassAt = (await loadExamLimits(token, userId, exam.test_version, 'exam-review')).passMark;
@@ -1422,40 +1458,100 @@ async function createMockExamFeedback(
         ? answer.verdict
         : 'incorrect',
       acceptableAnswers: item?.kind === 'static' ? item.acceptableAnswers : null,
+      focusCategoryId: item?.studyCategoryId,
+      youSaid: null,
     };
   });
+  // Resolve "You said" texts with one query on messages(user_id, client_message_id).
+  // Missing texts stay null so the client shows "Your answer isn't available."
+  const allMessageIds = [...new Set(answers.flatMap(answer => answer.answer_client_message_ids ?? []))];
+  if (allMessageIds.length > 0) {
+    const { data: messageRows } = await db.from('messages')
+      .select('client_message_id,content')
+      .eq('user_id', userId)
+      .in('client_message_id', allMessageIds);
+    const textById = new Map<string, string>();
+    for (const row of (messageRows ?? []) as Array<{ client_message_id?: string; content?: string }>) {
+      if (typeof row.client_message_id === 'string' && typeof row.content === 'string') {
+        textById.set(row.client_message_id, row.content);
+      }
+    }
+    answers.forEach((answer, index) => {
+      const ids = answer.answer_client_message_ids ?? [];
+      const texts = ids.map(id => textById.get(id)).filter((text): text is string => typeof text === 'string' && text.length > 0);
+      questionOutcomes[index].youSaid = texts.length > 0 ? texts : null;
+    });
+  }
+  const partialCount = answers.filter(answer => answer.verdict === 'partial').length;
+  // Missed focus areas: per study category with >=1 incorrect/partial in THIS interview.
+  const missedByCategory = new Map<string, { categoryId: string; title: string; missed: number; partial: number; asked: number }>();
+  for (const answer of answers) {
+    const item = getItem(answer.item_id, exam.test_version);
+    const categoryId = item?.studyCategoryId ?? 'unknown';
+    let title = '';
+    try { title = item ? getStudyCategoryTitle(item) : ''; } catch { title = ''; }
+    const bucket = missedByCategory.get(categoryId) ?? { categoryId, title, missed: 0, partial: 0, asked: 0 };
+    bucket.asked += 1;
+    if (answer.verdict === 'incorrect') bucket.missed += 1;
+    else if (answer.verdict === 'partial') { bucket.missed += 1; bucket.partial += 1; }
+    missedByCategory.set(categoryId, bucket);
+  }
+  const missedFocusAreas: MissedFocusArea[] = [...missedByCategory.values()]
+    .filter(bucket => bucket.missed > 0)
+    .sort((a, b) => b.missed - a.missed);
   const factualAnswers = questionOutcomes.map(answer => ({
     question: answer.question,
     result: answer.verdict === 'correct' ? 'correct' : 'needs review',
     acceptableAnswers: answer.acceptableAnswers ?? undefined,
   }));
-  const englishAdministered = exam.include_english_simulation && civicsPassed;
   // The engine is the only source of a focus suggestion. Without a plan the
   // response keeps its shape but carries no recommendation.
   const suggestedFocus: SuggestedFocus[] = enginePlan
     ? engineSuggestedFocus(enginePlan, exam.test_version)
     : [];
+  const englishAdministered = exam.include_english_simulation && civicsPassed;
+  const englishOutcomeFromLegacy = (outcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null, legacy: boolean | null) => outcome ?? (legacy === null ? null : legacy ? 'passed' : 'not_passed');
+  const readingOutcome = englishAdministered ? englishOutcomeFromLegacy(exam.reading_outcome, exam.reading_passed) : (exam.include_english_simulation ? null : 'not_required');
+  const writingOutcome = englishAdministered ? englishOutcomeFromLegacy(exam.writing_outcome, exam.writing_passed) : (exam.include_english_simulation ? null : 'not_required');
+  // Last-5 completed simulations for this test version (abandoned excluded).
+  const { data: historyRows } = await db.from('mock_exams')
+    .select('id,correct_count,incorrect_count,completed_at')
+    .eq('user_id', userId)
+    .eq('test_version', exam.test_version)
+    .eq('status', 'completed')
+    .order('completed_at', { ascending: false })
+    .limit(5);
+  const history = (Array.isArray(historyRows) ? historyRows : []).map((row: { id: string; correct_count: number; incorrect_count: number; completed_at: string | null }) => ({
+    completedAt: row.completed_at ?? '',
+    correct: row.correct_count,
+    asked: row.correct_count + row.incorrect_count,
+    passed: row.correct_count >= civicsPassAt,
+    isCurrent: row.id === exam.id,
+  }));
   const scorecard: MockExamReviewScorecard = {
     testVersion: exam.test_version,
     civics: {
       correct: exam.correct_count,
       incorrect: exam.incorrect_count,
       total: scored,
+      partial: partialCount,
       accuracyPercent: accuracy,
       passAt: civicsPassAt,
       thresholdReached: civicsPassed,
     },
     english: {
       included: exam.include_english_simulation,
-      readingPassed: englishAdministered ? exam.reading_passed : null,
-      writingPassed: englishAdministered ? exam.writing_passed : null,
+      readingOutcome,
+      writingOutcome,
     },
+    history,
+    durationMinutes: null,
   };
   const englishResult = !exam.include_english_simulation
     ? 'English practice was not included.'
     : !civicsPassed
       ? 'English practice was not administered because the passing threshold was not reached.'
-      : `English reading: ${exam.reading_passed ? 'passed' : 'not passed'}; English writing: ${exam.writing_passed ? 'passed' : 'not passed'}.`;
+      : `English reading: ${readingOutcome === 'passed' ? 'passed' : readingOutcome === 'not_passed' ? 'not passed' : readingOutcome ?? 'not administered'}; English writing: ${writingOutcome === 'passed' ? 'passed' : writingOutcome === 'not_passed' ? 'not passed' : writingOutcome ?? 'not administered'}.`;
   let rawFeedback = '';
   try {
     rawFeedback = await examReviewComplete({
@@ -1472,6 +1568,7 @@ async function createMockExamFeedback(
         accuracyPercent: accuracy,
         answerOutcomes: factualAnswers,
         englishResult,
+        englishOutcome: { readingOutcome, writingOutcome },
       }),
     });
   } catch (error) {
@@ -1483,6 +1580,7 @@ async function createMockExamFeedback(
     scorecard,
     questionOutcomes,
     suggestedFocus,
+    ...(missedFocusAreas.length > 0 ? { missedFocusAreas } : {}),
   };
 }
 
@@ -1884,7 +1982,8 @@ async function advanceMockExam(
   examId: string,
   askedItem: CivicsItem,
   verdict: 'correct' | 'incorrect' | 'partial' | null,
-  traceId: string
+  traceId: string,
+  answerMessageIds?: string[]
 ): Promise<{ nextItem: CivicsItem | null; completed: boolean; report: string | null; exam: MockExamRow | null; englishStage: MockExamStage; englishPrompt: string | null }> {
   const db = getUserScopedSupabase(token);
   const result = await db.from('mock_exams')
@@ -1896,9 +1995,10 @@ async function advanceMockExam(
     throw new Error('Mock exam question state does not match the current question.');
   }
   if (verdict) {
+    const validatedIds = await validateAnswerMessageIds(db, userId, answerMessageIds);
     const inserted = await db.from('mock_exam_answers').insert({
       exam_id: exam.id, user_id: userId, item_id: askedItem.id,
-      verdict,
+      verdict, answer_client_message_ids: validatedIds,
     });
     if (inserted.error) throw new Error(`Could not record mock exam answer: ${inserted.error.message}`);
   }
@@ -2075,11 +2175,11 @@ async function submitEnglishExercise(
       const report = [
         civicsReport,
         `English reading: ${exam.reading_passed ? 'passed' : 'not passed'} (${readingAttempts} sentence(s) attempted).`,
-        'English writing: not passed (0 sentence(s) attempted).',
+        'English writing: skipped.',
         'English exercise results are practice feedback and are not an official USCIS test score.',
       ].join('\n');
       const update = await db.from('mock_exams').update({
-        writing_passed: false, english_stage: 'complete', status: 'completed', report_markdown: report,
+        writing_passed: null, writing_outcome: 'skipped', english_stage: 'complete', status: 'completed', report_markdown: report,
         completed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
       }).eq('id', exam.id).eq('user_id', userId);
       if (update.error) throw new Error('Could not complete English practice: ' + update.error.message);
@@ -2087,7 +2187,7 @@ async function submitEnglishExercise(
     }
     // section === 'reading': advance to writing without recording a verdict.
     const update = await db.from('mock_exams').update({
-      reading_passed: false, english_stage: 'writing', updated_at: new Date().toISOString(),
+      reading_passed: null, reading_outcome: 'skipped', english_stage: 'writing', updated_at: new Date().toISOString(),
     }).eq('id', exam.id).eq('user_id', userId);
     if (update.error) throw new Error('Could not skip reading practice: ' + update.error.message);
     const nextPrompt = englishPromptFor(exam, 'writing', 0);
@@ -2144,7 +2244,7 @@ async function submitEnglishExercise(
   if (section === 'reading' && sectionDone) {
     const nextStage: MockExamStage = 'writing';
     const nextPrompt = englishPromptFor(exam, 'writing', 0);
-    const update = await db.from('mock_exams').update({ reading_passed: passed, english_stage: nextStage, updated_at: new Date().toISOString() })
+    const update = await db.from('mock_exams').update({ reading_passed: passed, reading_outcome: passed ? 'passed' : 'not_passed', english_stage: nextStage, updated_at: new Date().toISOString() })
       .eq('id', exam.id).eq('user_id', userId);
     if (update.error) throw new Error(`Could not advance to writing practice: ${update.error.message}`);
     return {
@@ -2170,7 +2270,7 @@ async function submitEnglishExercise(
     'English exercise results are practice feedback and are not an official USCIS test score.',
   ].join('\n');
   const update = await db.from('mock_exams').update({
-    writing_passed: writingPassed, english_stage: 'complete', status: 'completed', report_markdown: report,
+    writing_passed: writingPassed, writing_outcome: writingPassed ? 'passed' : 'not_passed', english_stage: 'complete', status: 'completed', report_markdown: report,
     completed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   }).eq('id', exam.id).eq('user_id', userId);
   if (update.error) throw new Error(`Could not complete English practice: ${update.error.message}`);
@@ -3117,7 +3217,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
               inputMethod: parsedBody.inputMethod ?? null,
               usedHint: evidenceState.hintUsed,
               reasked: parsedBody.confirmationRetry === true,
-            }
+            },
+            parsedBody.answer_message_ids
           );
         }
 
@@ -3141,7 +3242,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         let questionNumber: number | undefined;
         if (simulationMode === 'standard' && examRunId) {
           const examProgress = await advanceMockExam(
-            token, userId, examRunId, askedItem, outcome.committedVerdict, traceId
+            token, userId, examRunId, askedItem, outcome.committedVerdict, traceId, parsedBody.answer_message_ids
           );
           if (examProgress.completed) {
             examCompleted = true;

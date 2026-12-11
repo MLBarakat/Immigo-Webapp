@@ -149,7 +149,7 @@ const review = {
   scorecard: {
     testVersion: '2020',
     civics: { correct: 8, incorrect: 2, total: 10, accuracyPercent: 80, passAt: 12, thresholdReached: false },
-    english: { included: false, readingPassed: null, writingPassed: null },
+    english: { included: false, readingOutcome: 'not_required', writingOutcome: 'not_required' },
   },
   questionOutcomes: [],
   suggestedFocus: [],

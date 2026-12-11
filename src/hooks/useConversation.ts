@@ -431,6 +431,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   // While set (and matching the current item), the next answer is sent as a
   // confirmation retry so the server commits the honest final verdict.
   const awaitingConfirmationRef = useRef<string | null>(null);
+  // PR-3: first attempt's client message id for the item awaiting
+  // confirmation, so the retry can send both turns to the server (§4.3).
+  const pendingAnswerMessageIdRef = useRef<string | null>(null);
   const assistantReplyPendingRef = useRef(false);
   const assistantRequestPendingRef = useRef(false);
   const assistantRequestGenerationRef = useRef(0);
@@ -1624,7 +1627,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             activeSessionId,
             currentItemIdRef.current,
             isConfirmationRetry,
-              { headers: { 'x-correlation-trace-id': traceId }, signal: turnController.signal, voiceId: voiceIdRef.current ?? undefined, simulationMode: simulationModeRef.current, preferredLanguage: preferredLanguageRef.current, openingResponse: isOpeningResponse, testVersion: testVersionRef.current, includeEnglishSimulation: includeEnglishSimulationRef.current, examRunId: examRunIdRef.current, modeGoalResponse: modeGoalPendingRef.current, modeReady: isModeReadyRequest, examAction: nextExamActionRef.current, inputMethod, requestId: traceId, postExamId: simulationModeRef.current === 'standard' && !examRunIdRef.current ? completedExamIdRef.current : null, clientMessageId: userClientMessageId, activityId: activityGateRef.current.activityId ?? undefined }
+              { headers: { 'x-correlation-trace-id': traceId }, signal: turnController.signal, voiceId: voiceIdRef.current ?? undefined, simulationMode: simulationModeRef.current, preferredLanguage: preferredLanguageRef.current, openingResponse: isOpeningResponse, testVersion: testVersionRef.current, includeEnglishSimulation: includeEnglishSimulationRef.current, examRunId: examRunIdRef.current, modeGoalResponse: modeGoalPendingRef.current, modeReady: isModeReadyRequest, examAction: nextExamActionRef.current, inputMethod, requestId: traceId, postExamId: simulationModeRef.current === 'standard' && !examRunIdRef.current ? completedExamIdRef.current : null, clientMessageId: userClientMessageId, answerMessageIds: isConfirmationRetry && pendingAnswerMessageIdRef.current ? [pendingAnswerMessageIdRef.current, userClientMessageId] : [userClientMessageId], activityId: activityGateRef.current.activityId ?? undefined }
           );
           responseText = res.responseText;
           assistantSegments = Array.isArray(res.assistantSegments) ? res.assistantSegments : [];
@@ -1694,6 +1697,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       //  - server asked to confirm/complete -> arm the retry flag for this item
       //  - otherwise                        -> clear it (the round is over)
       awaitingConfirmationRef.current = needsConfirmation ? nextItemId : null;
+      pendingAnswerMessageIdRef.current = needsConfirmation ? userClientMessageId : null;
 
       // PR-2 (I-2): answers never trigger a report or a chat progress summary.
       // The day's report is written at the first activity start and at every

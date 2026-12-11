@@ -27,6 +27,7 @@
 | 20261210000000 | remove_review_answers |
 | 20261210000100 | abandon_incomplete_completed_interviews |
 | 20261211000000 | learning_activities |
+| 20261212000000 | pr3_english_outcomes_language |
 
 ## Tables
 
@@ -146,6 +147,7 @@ Row level security: **enabled**
 | `input_method` | `text` | yes |  |
 | `reasked` | `boolean` | yes |  |
 | `activity_id` | `uuid` | yes |  |
+| `answer_client_message_ids` | `text[]` | no | `'{}'::text[]` |
 
 Policies:
 
@@ -296,6 +298,7 @@ Row level security: **enabled**
 | `verdict` | `text` | no |  |
 | `created_at` | `timestamp with time zone` | no | `now()` |
 | `updated_at` | `timestamp with time zone` | no | `now()` |
+| `answer_client_message_ids` | `text[]` | no | `'{}'::text[]` |
 
 Policies:
 
@@ -378,6 +381,9 @@ Row level security: **enabled**
 | `review_decision` | `text` | yes |  |
 | `review_decision_note` | `text` | yes |  |
 | `review_decision_at` | `timestamp with time zone` | yes |  |
+| `reading_outcome` | `text` | yes |  |
+| `writing_outcome` | `text` | yes |  |
+| `interview_language` | `text` | no | `'en-US'::text` |
 
 Policies:
 
@@ -392,6 +398,7 @@ Foreign keys:
 
 Indexes:
 
+- `CREATE INDEX idx_mock_exams_interview_language ON public.mock_exams USING btree (user_id, interview_language)`
 - `CREATE INDEX idx_mock_exams_user_created ON public.mock_exams USING btree (user_id, created_at DESC)`
 - `CREATE UNIQUE INDEX mock_exams_pkey ON public.mock_exams USING btree (id)`
 

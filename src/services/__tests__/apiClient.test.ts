@@ -35,7 +35,7 @@ describe('ApiClient active route contracts', () => {
           passAt: 12,
           thresholdReached: false,
         },
-        english: { included: false, readingPassed: null, writingPassed: null },
+        english: { included: false, readingOutcome: 'not_required', writingOutcome: 'not_required' },
       },
       questionOutcomes: [{
         question: 'What is the supreme law of the land?',
@@ -74,7 +74,7 @@ describe('ApiClient active route contracts', () => {
           passAt: 12,
           thresholdReached: false,
         },
-        english: { included: false, readingPassed: null, writingPassed: null },
+        english: { included: false, readingOutcome: 'not_required', writingOutcome: 'not_required' },
       },
       questionOutcomes: [],
       suggestedFocus: [],
@@ -123,7 +123,7 @@ describe('ApiClient active route contracts', () => {
         scorecard: {
           testVersion: '2020',
           civics: { correct: 1, incorrect: 0, total: 1, accuracyPercent: 100 },
-          english: { included: false, readingPassed: null, writingPassed: null },
+          english: { included: false, readingOutcome: 'not_required', writingOutcome: 'not_required' },
         },
         questionOutcomes: [],
       }), { status: 200 }),

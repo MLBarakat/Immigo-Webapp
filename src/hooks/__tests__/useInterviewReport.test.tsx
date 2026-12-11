@@ -28,7 +28,7 @@ const review: MockExamReview = {
       passAt: 12,
       thresholdReached: false,
     },
-    english: { included: false, readingPassed: null, writingPassed: null },
+    english: { included: false, readingOutcome: null, writingOutcome: null },
   },
   questionOutcomes: [],
   suggestedFocus: [],
