@@ -51,6 +51,15 @@ const conversation = [{
 }];
 
 describe('CenterPanel text interview flow', () => {
+  it.each([
+    ['standard', 'Type your answer to the officer…'],
+    ['practice', 'Type your answer…'],
+    ['study', 'Type your answer or ask a question…'],
+  ] as const)('uses the %s placeholder', (simulationMode, placeholder) => {
+    renderCenterPanel({ simulationMode });
+    expect(screen.getByTestId('centerpanel-input').getAttribute('placeholder')).toBe(placeholder);
+  });
+
   it('expands an empty-history banner and marks it compact when messages exist', () => {
     renderCenterPanel({ bannerCard: <div data-testid="test-banner">Daily brief</div> });
     const emptySlot = screen.getByTestId('card-banner-slot');
@@ -268,6 +277,30 @@ describe('CenterPanel text interview flow', () => {
     expect(sendButton.disabled).toBe(false);
     fireEvent.click(sendButton);
     expect(onSendMessage).toHaveBeenCalledWith('Let me clarify');
+  });
+
+  it('disables Send while the officer is processing and re-enables it afterwards', () => {
+    const { rerender } = renderCenterPanel({ isSessionActive: true, appStatus: 'processing' });
+
+    const input = screen.getByRole('textbox', { name: 'Type your response' }) as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: 'Let me clarify' } });
+    expect((screen.getByRole('button', { name: 'Send message' }) as HTMLButtonElement).disabled).toBe(true);
+
+    rerender(centerPanelElement({ isSessionActive: true, appStatus: 'idle' }));
+    expect((screen.getByRole('button', { name: 'Send message' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('keeps typed text and shows an inline error when the send fails', async () => {
+    const onSendMessage = vi.fn().mockRejectedValue(new Error('network down'));
+    renderCenterPanel({ isSessionActive: true, onSendMessage });
+
+    const input = screen.getByRole('textbox', { name: 'Type your response' }) as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: 'My typed answer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(await screen.findByText("Couldn't send. Try again.")).toBeDefined();
+    expect(onSendMessage).toHaveBeenCalledWith('My typed answer');
+    expect(input.value).toBe('My typed answer');
   });
 
   it('places Send and microphone controls inside the input and provides two initial text lines', () => {

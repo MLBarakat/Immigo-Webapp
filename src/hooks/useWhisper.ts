@@ -8,6 +8,7 @@ import { reconcileTranscripts } from '../utils/diffReconciliation';
 import { createMicrophoneStream } from '../utils/audioUtils';
 import { conditionAudio } from '../utils/audioConditioning';
 import { markDocTombstone } from '../utils/docTombstone';
+import { micFailureCase } from '../utils/micFailureCopy';
 
 export interface WhisperHook {
   currentState: TranscriptionState;
@@ -1019,28 +1020,9 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
    * Never includes device labels or audio data.
    */
   const describeMicFailure = useCallback((error: unknown): string => {
-    const name = (error as { name?: string } | null)?.name;
-    switch (name) {
-      case 'MicPermissionTimeoutError':
-        return i18n.t('micErrors.permissionTimeout', { ns: 'conversation' });
-      case 'MicSetupTimeoutError':
-        return i18n.t('micErrors.setupTimeout', { ns: 'conversation' });
-      case 'NotAllowedError':
-      case 'SecurityError':
-        return i18n.t('micErrors.blocked', { ns: 'conversation' });
-      case 'NotFoundError':
-      case 'DevicesNotFoundError':
-        return i18n.t('micErrors.notFound', { ns: 'conversation' });
-      case 'NotReadableError':
-      case 'TrackStartError':
-        return i18n.t('micErrors.busy', { ns: 'conversation' });
-      case 'AbortError':
-      case 'OverconstrainedError':
-        return i18n.t('micErrors.startFailed', { ns: 'conversation' });
-      default:
-        return micAcquisitionErrorMessage;
-    }
-  }, [micAcquisitionErrorMessage]);
+    const failureCase = micFailureCase((error as { name?: string } | null)?.name);
+    return i18n.t(`micErrors.${failureCase}`, { ns: 'conversation' });
+  }, []);
 
   const micPreparationGenerationRef = useRef(0);
   const prepareMicrophoneAccess = useCallback(async (): Promise<boolean> => {

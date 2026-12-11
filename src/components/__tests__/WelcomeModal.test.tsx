@@ -228,6 +228,7 @@ describe('WelcomeModal step 3: Learning Mode', () => {
     expect(screen.getByRole('radio', { name: /Practice Mode/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Study Mode/ })).toBeTruthy();
     expect(screen.getByText('Practice at your own pace with hints, retries, and feedback.')).toBeTruthy();
+    expect(screen.getByText('Officer-led, one question at a time. Feedback comes after.')).toBeTruthy();
   });
 
   it('preselects the server-recommended mode with the pill, and explains why', () => {

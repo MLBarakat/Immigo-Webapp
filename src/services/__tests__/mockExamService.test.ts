@@ -39,8 +39,11 @@ describe('MockExamService', () => {
     query.limit.mockReturnValue(query);
     vi.mocked(getSupabaseClient).mockReturnValue({ from: vi.fn(() => query) } as never);
 
-    await expect(MockExamService.getLatestInProgress('user-1', '2020')).resolves.toEqual(exam);
+    await expect(MockExamService.getLatestInProgress('user-1')).resolves.toEqual(exam);
+    expect(query.eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(query.eq).toHaveBeenCalledWith('status', 'in_progress');
+    // A-3: the lookup is across both bank editions.
+    expect(query.eq).not.toHaveBeenCalledWith('test_version', expect.anything());
   });
 
   it('propagates lookup errors so the UI can protect unfinished progress', async () => {
@@ -59,7 +62,7 @@ describe('MockExamService', () => {
     query.limit.mockReturnValue(query);
     vi.mocked(getSupabaseClient).mockReturnValue({ from: vi.fn(() => query) } as never);
 
-    await expect(MockExamService.getLatestInProgress('user-1', '2020')).rejects.toThrow('Database unavailable');
+    await expect(MockExamService.getLatestInProgress('user-1')).rejects.toThrow('Database unavailable');
   });
 
   it('ignores a zero-answer in-progress interview (not resumable)', async () => {
@@ -99,7 +102,7 @@ describe('MockExamService', () => {
     query.limit.mockReturnValue(query);
     vi.mocked(getSupabaseClient).mockReturnValue({ from: vi.fn(() => query) } as never);
 
-    await expect(MockExamService.getLatestInProgress('user-1', '2020')).resolves.toEqual(realProgressExam);
+    await expect(MockExamService.getLatestInProgress('user-1')).resolves.toEqual(realProgressExam);
     // The zero-answer row must be excluded by the real-progress filter.
     expect(query.eq).toHaveBeenCalledWith('status', 'in_progress');
     expect(query.or).toHaveBeenCalledWith(

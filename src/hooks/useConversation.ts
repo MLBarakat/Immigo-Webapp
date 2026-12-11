@@ -236,7 +236,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     bargeInRef.current = bargeIn;
   }, [bargeIn]);
   const accountTimezoneRef = useRef(accountTimezone || 'UTC');
-  const standardInterviewLookupKey = userId ? `${userId}:${testVersion}` : null;
+  const standardInterviewLookupKey = userId ?? null;
   const standardInterviewLookupMatches = standardInterviewLookupKey !== null
     && standardInterviewLookup?.key === standardInterviewLookupKey;
   const hasUnfinishedStandardInterview = standardInterviewLookupMatches
@@ -254,13 +254,13 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       return null;
     }
 
-    const key = `${userId}:${testVersion}`;
+    const key = userId;
     if (standardInterviewLookupRequestRef.current?.key === key) {
       return standardInterviewLookupRequestRef.current.promise;
     }
 
     setStandardInterviewLookup({ key, status: 'checking', exam: null });
-    const request = MockExamService.getLatestInProgress(userId, testVersion)
+    const request = MockExamService.getLatestInProgress(userId)
       .then(exam => {
         if (standardInterviewLookupRequestRef.current?.promise === request) {
           setStandardInterviewLookup({ key, status: 'ready', exam });
@@ -280,7 +280,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
     });
     return request;
-  }, [testVersion, userId]);
+  }, [userId]);
 
   useEffect(() => {
     let active = true;
@@ -1422,16 +1422,16 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     text: string,
     inputMethod: 'text' | 'voice' = 'text',
     options: { modeReady?: boolean } = {},
-  ) => {
+  ): Promise<boolean> => {
     // The focus card is a blocking onboarding step. Keyboard, voice, and
     // programmatic sends stay closed until the learner presses Continue.
-    if (focusOnboardingRef.current || modeGoalPendingRef.current) return;
+    if (focusOnboardingRef.current || modeGoalPendingRef.current) return false;
     // Unlock audible playback while still inside the user gesture — play()
     // calls below happen after an async gap where the gesture is long gone.
     // Text-only turns never create audio, so skip the unlock there.
     if (voiceSessionRef.current || conversationState.isSessionActive) unlockAudioPlayback();
     const validatedText = text.replace(/\s+/g, ' ').trim();
-    if (!validatedText) return;
+    if (!validatedText) return false;
     const requestGeneration = ++assistantRequestGenerationRef.current;
     const releaseAssistantRequestHold = () => {
       if (assistantRequestGenerationRef.current !== requestGeneration) return;
@@ -1481,7 +1481,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         } 
       });
       dispatch({ type: 'SET_STATUS', payload: 'idle' });
-      return;
+      return false;
     }
 
     if (activeTurnControllerRef.current) {
@@ -1532,7 +1532,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
       if (turnGeneration !== turnGenerationRef.current) {
         releaseAssistantRequestHold();
-        return;
+        return false;
       }
       if (activeSessionId) {
         if (previousSessionDate !== localDate && !isOngoingConversation) {
@@ -1672,7 +1672,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (!responseText || !audioData) {
         throw accumulatedLastError || new Error('Structural Exception: Inbound gateway transmission payload properties missing.');
       }
-      if (turnGeneration !== turnGenerationRef.current) return;
+      if (turnGeneration !== turnGenerationRef.current) return false;
 
       // Remember the question the server just asked; the NEXT answer is graded against it.
       updateCurrentItemId(nextItemId);
@@ -1748,7 +1748,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         }
         activeTurnControllerRef.current = null;
         activeAssistantMessageIdRef.current = null;
-        return;
+        return true;
       }
 
       const audioBlob = new Blob([audioData], { type: 'audio/mpeg' });
@@ -1846,9 +1846,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       };
       activeTurnControllerRef.current = null;
       activeAssistantMessageIdRef.current = null;
-
+      return true;
     } catch (error: unknown) {
-      if (turnController.signal.aborted || turnGeneration !== turnGenerationRef.current) return;
+      if (turnController.signal.aborted || turnGeneration !== turnGenerationRef.current) return false;
       if (isOpeningResponse) openingResponseRef.current = true;
       activeAssistantMessageIdRef.current = null;
       const parsedErrorMessage = error instanceof Error ? error.message : t('systemTurns.syncFailed');
@@ -1871,6 +1871,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (conversationState.isSessionActive && voiceSessionRef.current) {
         void startRecording();
       }
+      return false;
     } finally {
       if (activeTurnControllerRef.current === turnController) {
         activeTurnControllerRef.current = null;
@@ -2568,14 +2569,15 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
    */
   const startStandardInterview = useCallback(async (
     examAction: MockExamAction,
-    options: { origin?: 'user' | 'recommended' | 'resume' } = {},
+    options: { origin?: 'user' | 'recommended' | 'resume'; confirmedReplace?: boolean } = {},
   ): Promise<boolean> => {
     const origin = options.origin ?? 'user';
     if (!apiClient || !userId) return false;
 
     // A user-chosen new Standard Interview must not silently abandon an
-    // unfinished one. Recommended and resume starts are never challenged.
-    if (origin === 'user' && hasUnfinishedStandardInterview) {
+    // unfinished one. Recommended and resume starts are never challenged, and
+    // entry points that already showed A-2 confirmation pass confirmedReplace.
+    if (origin === 'user' && hasUnfinishedStandardInterview && !options.confirmedReplace) {
       return false;
     }
 
@@ -2614,7 +2616,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   }, [apiClient, userId, standardInterviewLookup, hasUnfinishedStandardInterview, initiateSession, refreshStandardInterviewLookup, pauseStandardInterviewTimer, generatePeriodicProgressReport]);
 
   const chooseWelcomeAction = useCallback(async (examAction: MockExamAction, messageId: string): Promise<boolean> => {
-    const started = await startStandardInterview(examAction, { origin: 'user' });
+    // The returning message presents Start new as an explicit second choice
+    // next to Continue, so its Start new is already confirmed.
+    const started = await startStandardInterview(examAction, {
+      origin: 'user',
+      confirmedReplace: examAction === 'new',
+    });
     if (started) dispatch({ type: 'RESOLVE_MESSAGE_ACTIONS', payload: { messageId } });
     return started;
   }, [dispatch, startStandardInterview]);

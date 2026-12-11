@@ -161,10 +161,15 @@
       "readyDescription": "Toca el micrófono para iniciar la simulación de entrevista de naturalización o escribe un mensaje abajo.",
       "startWithText": "Iniciar entrevista por texto",
       "voiceActivePlaceholder": "La sesión de voz está activa…",
-      "inputPlaceholder": "Toca el micrófono para hablar o escribe un mensaje…",
+      "inputPlaceholders": {
+        "standard": "Escribe tu respuesta al oficial…",
+        "practice": "Escribe tu respuesta…",
+        "study": "Escribe tu respuesta o haz una pregunta…"
+      },
       "disabledInputAria": "La entrada por teclado está desactivada durante la sesión de voz",
       "inputAria": "Escribe tu respuesta",
       "send": "Enviar mensaje",
+      "sendFailed": "No se pudo enviar. Inténtalo de nuevo.",
       "conversationAria": "Conversación de la entrevista",
       "loadingOlder": "Cargando mensajes anteriores…",
       "officer": "Oficial",
@@ -369,6 +374,7 @@
         "incorrect": "Por revisar",
         "partial": "Parcialmente correcta"
       },
+      "partialCountedIncorrect": "Parcialmente correcta: cuenta como incorrecta",
       "acceptableAnswers": "Respuestas aceptadas",
       "strengthsAndFocus": "Fortalezas y aspectos por reforzar",
       "strengths": "Lo que hiciste bien",
@@ -399,7 +405,6 @@
         "practice": "Elegiste el Modo práctica.",
         "study": "Elegiste el Modo estudio.",
         "new_interview": "Elegiste empezar una nueva simulación de entrevista.",
-        "review_answers": "Elegiste revisar las respuestas de este informe.",
         "finish_for_now": "Elegiste terminar por ahora."
       },
       "choices": {
@@ -441,6 +446,8 @@
       "resume": "Continuar entrevista",
       "startNew": "Empezar una nueva",
       "confirmStartNew": "Al empezar una nueva, se cerrará la entrevista sin terminar y no se generará un informe. ¿Quieres continuar?",
+      "englishIncluded": "Práctica de lectura y escritura: incluida, después de educación cívica.",
+      "englishNotIncluded": "Práctica de lectura y escritura: no incluida.",
       "cancel": "Cancelar",
       "lookupError": "No pudimos comprobar si hay una entrevista sin terminar.",
       "retry": "Intentar de nuevo",
@@ -448,7 +455,9 @@
       "englishStage": {
         "startVoice": "Iniciar voz para lectura",
         "switchToTyping": "Cambiar a escritura",
-        "skipReading": "Omitir práctica de lectura"
+        "skipReading": "Omitir práctica de lectura",
+        "instructionReading": "Lee la frase en pantalla en voz alta.",
+        "instructionWriting": "Escucha la frase y luego escríbela."
       },
       "resumeCivics": "Tienes una simulación de entrevista {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
       "resumeEnglish": "Tienes una simulación de entrevista {{version}} sin terminar, lista para continuar con práctica de inglés ({{stage}}). ¿Cómo quieres continuar?",
@@ -486,7 +495,7 @@
       "pauseInterviewTitle": "¿Pausar esta simulación de entrevista?",
       "pauseInterviewDescription": "El progreso de la entrevista se guardará y podrás retomarla más tarde.",
       "unfinishedInterviewTitle": "Tienes una simulación de entrevista sin terminar",
-      "unfinishedInterviewDescription": "¿Quieres retomarla o empezar otra? La entrevista sin terminar seguirá guardada.",
+      "unfinishedInterviewDescription": "Al empezar una nueva, se cerrará la entrevista sin terminar y no se generará un informe. ¿Quieres continuar?",
       "stayInInterview": "Seguir en la entrevista",
       "switchToMode": "Cambiar a {{mode}}",
       "startNewInterview": "Empezar otra",
@@ -797,6 +806,8 @@
     "answerWithoutActiveQuestion": "Todavía no hay una pregunta activa. Empecemos con una pregunta.",
     "unclearInput": "No entendí eso. Intenta decirlo de otra manera.",
     "dynamicUngraded": "Esta respuesta cambia con el tiempo y no puedo verificarla con el banco oficial guardado. No la calificaré y continuaré.",
+    "standardHintRefused": "No puedo dar pistas durante la entrevista. Responde lo mejor que puedas.",
+    "standardAnswerAck": "Gracias.",
     "awaitingConfirmation": "Es posible que te haya oído mal. Repite tu respuesta, por favor.",
     "nearMiss": "Es posible que te haya oído mal. Repite tu respuesta, por favor.",
     "practiceNearMissRetry": "Estás cerca — inténtalo una vez más o pídeme una pista.",
@@ -857,7 +868,10 @@
     "studyFeedbackAnswersLeadIn": "USCIS acepta estas respuestas en inglés:",
     "studyFeedbackDynamic": "Esta respuesta puede cambiar; consulta una fuente oficial y actualizada de USCIS.",
     "examIntroFirstFacts": "Esta entrevista de práctica tiene hasta {max} preguntas de civismo. Apruebas con {passAt} respuestas correctas. Termina antes al llegar a {passAt} correctas o {failAt} incorrectas.",
-    "examIntroTopics": "Las preguntas provienen de los nueve temas de civismo de USCIS.",
+    "examIntroTestVersion": "Examen de civismo: versión {version}.",
+    "examIntroInput": "Puedes responder hablando o escribiendo.",
+    "examIntroNoHints": "El oficial no dará pistas. Verás los comentarios en tu informe después.",
+    "examIntroTopics": "Las preguntas provienen de los {count} temas de civismo de USCIS.",
     "examIntroEnglish": "Si apruebas civismo, seguirás con práctica de lectura y escritura. Si no apruebas, la práctica de inglés no se realiza.",
     "examIntroGreetingMorning": "Buenos días.",
     "examIntroGreetingAfternoon": "Buenas tardes.",
@@ -913,6 +927,7 @@
     "blocked": "Se bloqueó el acceso al micrófono. Permite el acceso a este sitio en la configuración del navegador y vuelve a tocar el micrófono.",
     "notFound": "No se encontró ningún micrófono en este dispositivo. Conecta un micrófono y vuelve a tocar el micrófono.",
     "busy": "Tu micrófono está ocupado o no disponible; otra aplicación puede estar usándolo. Cierra esa aplicación y vuelve a tocar el micrófono.",
+    "device": "No se encontró ningún micrófono o otra aplicación lo está usando. Conecta el micrófono o ciérrala y vuelve a tocar el micrófono.",
     "startFailed": "No se pudo iniciar el micrófono. Revisa tu dispositivo de entrada de audio y vuelve a tocar el micrófono.",
     "acquisition": "Se necesita acceso al micrófono para practicar por voz. Permite el acceso en la configuración del navegador e inténtalo de nuevo."
   },

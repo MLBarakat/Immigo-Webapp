@@ -89,25 +89,30 @@ export function EnglishStageActions({
     });
   }
 
-  if (buttons.length === 0) return null;
-
   return (
-    <div className="mt-2 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
-      {buttons.map((button) => (
-        <button
-          key={`${button.action.kind}-${button.action.section}`}
-          type="button"
-          onClick={() => onAction(button.action)}
-          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-            button.variant === 'primary'
-              ? 'bg-art-blue-600 text-white hover:bg-art-blue-700 dark:hover:bg-art-blue-700'
-              : 'border border-immigo-gray-300 text-deep-navy hover:bg-immigo-gray-50 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
-          }`}
-        >
-          {button.icon}
-          {button.action.label}
-        </button>
-      ))}
+    <div className="mt-2 space-y-2">
+      <p className="text-sm text-immigo-gray-600 dark:text-gray-300">
+        {t(`workspace.cards.englishStage.instruction${isReading ? 'Reading' : 'Writing'}`)}
+      </p>
+      {buttons.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+          {buttons.map((button) => (
+            <button
+              key={`${button.action.kind}-${button.action.section}`}
+              type="button"
+              onClick={() => onAction(button.action)}
+              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                button.variant === 'primary'
+                  ? 'bg-art-blue-600 text-white hover:bg-art-blue-700 dark:hover:bg-art-blue-700'
+                  : 'border border-immigo-gray-300 text-deep-navy hover:bg-immigo-gray-50 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
+              }`}
+            >
+              {button.icon}
+              {button.action.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

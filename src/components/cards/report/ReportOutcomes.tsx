@@ -48,6 +48,11 @@ export function ReportOutcomes({ outcomes, onExpand }: ReportOutcomesProps): JSX
                   {t(`workspace.examReview.verdicts.${outcome.verdict}`)}
                 </span>
               </div>
+              {outcome.verdict === 'partial' && (
+                <p className="mt-2 text-xs font-medium">
+                  {t('workspace.examReview.partialCountedIncorrect')}
+                </p>
+              )}
               {outcome.acceptableAnswers && outcome.acceptableAnswers.length > 0 && (
                 <p className="mt-2 text-xs leading-relaxed">
                   <span className="font-semibold">{t('workspace.examReview.acceptableAnswers')}: </span>

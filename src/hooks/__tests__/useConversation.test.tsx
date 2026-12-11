@@ -1327,7 +1327,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       </ConversationContext.Provider>
     );
     const { result } = renderHook(() => useConversation({ apiClient: mockApiClient }), { wrapper });
-    let firstTurn!: Promise<void>;
+    let firstTurn!: Promise<boolean>;
 
     await act(async () => {
       firstTurn = result.current.sendTextMessage('First message');
@@ -1851,7 +1851,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     );
 
     await waitFor(() => expect(result.current.unfinishedStandardInterview?.id).toBe('exam-1'));
-    expect(MockExamService.getLatestInProgress).toHaveBeenCalledWith('user-exam', '2020');
+    expect(MockExamService.getLatestInProgress).toHaveBeenCalledWith('user-exam');
     expect(result.current.unfinishedStandardInterview?.current_index).toBe(12);
     expect(result.current.unfinishedStandardInterview?.question_ids.length).toBe(20);
     expect(mockApiClient.fetchWelcomeBanner).not.toHaveBeenCalled();
@@ -2618,6 +2618,41 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     // Should NOT start a new interview
     expect(mockApiClient.postSessionStart).not.toHaveBeenCalled();
     expect(result.current.isVoiceSessionActive).toBe(false);
+  });
+
+  it('starts a confirmed replacement even when an unfinished interview exists', async () => {
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-confirmed-replace',
+      test_version: '2008',
+      current_index: 3,
+      question_ids: ['q-1', 'q-2', 'q-3', 'q-4'],
+      correct_count: 2,
+      incorrect_count: 1,
+      include_english_simulation: false,
+      english_stage: 'none',
+    });
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: 'Question one?',
+      nextItemId: 'q-1',
+      nextQuestion: 'Question one?',
+    }));
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-confirmed-replace' }),
+      { wrapper: ConversationProvider }
+    );
+
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+
+    let started = false;
+    await act(async () => {
+      started = await result.current.startStandardInterview('new', {
+        origin: 'user',
+        confirmedReplace: true,
+      });
+    });
+
+    expect(started).toBe(true);
+    expect(mockApiClient.postSessionStart).toHaveBeenCalled();
   });
 
   it('T10: recommended-origin start with unfinished interview → no challenge, starts', async () => {

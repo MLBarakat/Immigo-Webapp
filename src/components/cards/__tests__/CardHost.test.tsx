@@ -143,6 +143,22 @@ describe('CardHost', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
     await waitFor(() => expect(onResumeInterview).toHaveBeenCalledOnce());
     expect(onStartNewInterview).not.toHaveBeenCalled();
+    expect(screen.getByText('Reading & writing practice: not included.')).toBeDefined();
+  });
+
+  it('states when reading and writing practice follows civics', () => {
+    render(<CardHost {...hostProps({
+      cards: {
+        banner: {
+          type: 'resume_interview',
+          id: 'resume:exam-english',
+          payload: { ...resume, exam: { ...resume.exam, include_english_simulation: true } },
+        },
+        sheet: null,
+      },
+    })} />);
+
+    expect(screen.getByText('Reading & writing practice: included, after civics.')).toBeDefined();
   });
 
   it('renders only retry for a failed unfinished-interview lookup', () => {

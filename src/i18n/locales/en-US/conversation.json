@@ -161,10 +161,15 @@
       "readyDescription": "Tap the microphone to start your naturalization interview simulation, or type a message below.",
       "startWithText": "Start interview with text",
       "voiceActivePlaceholder": "Voice session is active…",
-      "inputPlaceholder": "Tap Mic to speak or type a message…",
+      "inputPlaceholders": {
+        "standard": "Type your answer to the officer…",
+        "practice": "Type your answer…",
+        "study": "Type your answer or ask a question…"
+      },
       "disabledInputAria": "Keyboard input disabled during voice session",
       "inputAria": "Type your response",
       "send": "Send message",
+      "sendFailed": "Couldn't send. Try again.",
       "conversationAria": "Interview conversation",
       "loadingOlder": "Loading earlier messages…",
       "officer": "Officer",
@@ -369,6 +374,7 @@
         "incorrect": "Needs review",
         "partial": "Partially correct"
       },
+      "partialCountedIncorrect": "Partly correct — counted as incorrect",
       "acceptableAnswers": "Accepted answers",
       "strengthsAndFocus": "Strengths and focus areas",
       "strengths": "What went well",
@@ -399,7 +405,6 @@
         "practice": "You chose Practice Mode.",
         "study": "You chose Study Mode.",
         "new_interview": "You chose to start a new Interview Simulation.",
-        "review_answers": "You chose to review the answers in this report.",
         "finish_for_now": "You chose to finish for now."
       },
       "choices": {
@@ -441,6 +446,8 @@
       "resume": "Resume",
       "startNew": "Start new",
       "confirmStartNew": "Starting new closes the unfinished interview without a report. Continue?",
+      "englishIncluded": "Reading & writing practice: included, after civics.",
+      "englishNotIncluded": "Reading & writing practice: not included.",
       "cancel": "Cancel",
       "lookupError": "We couldn't check for an unfinished interview.",
       "retry": "Try again",
@@ -448,7 +455,9 @@
       "englishStage": {
         "startVoice": "Start voice for reading",
         "switchToTyping": "Switch to typing",
-        "skipReading": "Skip reading practice"
+        "skipReading": "Skip reading practice",
+        "instructionReading": "Read the sentence on screen out loud.",
+        "instructionWriting": "Listen to the sentence, then type it."
       },
       "resumeCivics": "You have an unfinished {{version}} Interview Simulation. {{remaining}} civics questions are left. How would you like to continue?",
       "resumeEnglish": "You have an unfinished {{version}} Interview Simulation that is ready to continue with English {{stage}} practice. How would you like to continue?",
@@ -486,7 +495,7 @@
       "pauseInterviewTitle": "Pause this Interview Simulation?",
       "pauseInterviewDescription": "Your interview progress will be saved. You can resume it later.",
       "unfinishedInterviewTitle": "You have an unfinished Interview Simulation",
-      "unfinishedInterviewDescription": "Would you like to resume it or start a new one? The unfinished interview will remain saved.",
+      "unfinishedInterviewDescription": "Starting new closes the unfinished interview without a report. Continue?",
       "stayInInterview": "Stay in interview",
       "switchToMode": "Switch to {{mode}}",
       "startNewInterview": "Start new",
@@ -797,6 +806,8 @@
     "answerWithoutActiveQuestion": "There is no active civics question yet. Let's start with a question.",
     "unclearInput": "I couldn't understand that. Please say it another way.",
     "dynamicUngraded": "This answer changes over time, so I can't verify it from the stored official bank. I'll leave it unscored and continue.",
+    "standardHintRefused": "I can't give hints during the interview. Please answer as best you can.",
+    "standardAnswerAck": "Thank you.",
     "awaitingConfirmation": "I may have misheard you. Please say your answer once more.",
     "nearMiss": "I may have misheard you. Please say your answer once more.",
     "practiceNearMissRetry": "You're close — try once more, or ask me for a hint.",
@@ -857,7 +868,10 @@
     "studyFeedbackAnswersLeadIn": "USCIS accepts these answers in English:",
     "studyFeedbackDynamic": "This answer changes over time; check a current official USCIS source.",
     "examIntroFirstFacts": "This practice interview has up to {max} civics questions. You pass with {passAt} correct answers. It ends early at {passAt} correct or {failAt} incorrect.",
-    "examIntroTopics": "The questions come from the nine USCIS civics topics.",
+    "examIntroTestVersion": "Civics test: {version} version.",
+    "examIntroInput": "You can answer by speaking or typing.",
+    "examIntroNoHints": "The officer won't give hints. You'll see feedback in your report afterwards.",
+    "examIntroTopics": "The questions come from the {count} USCIS civics topics.",
     "examIntroEnglish": "If you pass civics, reading and writing practice follows. If you do not pass, English practice is not administered.",
     "examIntroGreetingMorning": "Good morning.",
     "examIntroGreetingAfternoon": "Good afternoon.",
@@ -913,6 +927,7 @@
     "blocked": "Microphone access was blocked. Allow microphone access for this site in your browser settings, then tap the mic again.",
     "notFound": "No microphone was found on this device. Connect a microphone and tap the mic again.",
     "busy": "Your microphone is busy or unavailable — another app may be holding it. Close that app and tap the mic again.",
+    "device": "No microphone was found, or another app is using it. Connect or free the microphone, then tap the mic again.",
     "startFailed": "The microphone could not be started. Check your audio input device and tap the mic again.",
     "acquisition": "Microphone access is needed for voice practice. Allow microphone access in your browser settings, then try again."
   },

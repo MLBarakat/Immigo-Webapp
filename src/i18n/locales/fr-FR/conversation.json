@@ -161,10 +161,15 @@
       "readyDescription": "Appuyez sur le microphone pour commencer la simulation d’entretien de naturalisation, ou saisissez un message ci-dessous.",
       "startWithText": "Commencer l’entretien par écrit",
       "voiceActivePlaceholder": "La session vocale est active…",
-      "inputPlaceholder": "Appuyez sur le micro pour parler ou saisir un message…",
+      "inputPlaceholders": {
+        "standard": "Saisissez votre réponse à l’agent…",
+        "practice": "Saisissez votre réponse…",
+        "study": "Saisissez votre réponse ou posez une question…"
+      },
       "disabledInputAria": "La saisie au clavier est désactivée pendant la session vocale",
       "inputAria": "Saisissez votre réponse",
       "send": "Envoyer le message",
+      "sendFailed": "Impossible d’envoyer. Réessayez.",
       "conversationAria": "Conversation de l’entretien",
       "loadingOlder": "Chargement des anciens messages…",
       "officer": "Agent",
@@ -369,6 +374,7 @@
         "incorrect": "À revoir",
         "partial": "Partiellement correcte"
       },
+      "partialCountedIncorrect": "Partiellement correcte — comptée comme incorrecte",
       "acceptableAnswers": "Réponses acceptées",
       "strengthsAndFocus": "Points forts et axes de progrès",
       "strengths": "Vos points forts",
@@ -399,7 +405,6 @@
         "practice": "Vous avez choisi le mode pratique.",
         "study": "Vous avez choisi le mode étude.",
         "new_interview": "Vous avez choisi de commencer une nouvelle simulation d’entretien.",
-        "review_answers": "Vous avez choisi de revoir les réponses de ce rapport.",
         "finish_for_now": "Vous avez choisi de terminer pour le moment."
       },
       "choices": {
@@ -441,6 +446,8 @@
       "resume": "Reprendre l’entretien",
       "startNew": "Commencer un nouvel entretien",
       "confirmStartNew": "Un nouvel entretien fermera l’entretien inachevé sans produire de rapport. Voulez-vous continuer ?",
+      "englishIncluded": "Pratique de lecture et d’écriture : incluse, après l’instruction civique.",
+      "englishNotIncluded": "Pratique de lecture et d’écriture : non incluse.",
       "cancel": "Annuler",
       "lookupError": "Impossible de vérifier si un entretien est inachevé.",
       "retry": "Réessayer",
@@ -448,7 +455,9 @@
       "englishStage": {
         "startVoice": "Démarrer la voix pour la lecture",
         "switchToTyping": "Passer à l'écriture",
-        "skipReading": "Ignorer l'entraînement à la lecture"
+        "skipReading": "Ignorer l'entraînement à la lecture",
+        "instructionReading": "Lisez la phrase à l’écran à voix haute.",
+        "instructionWriting": "Écoutez la phrase, puis saisissez-la."
       },
       "resumeCivics": "Tu as une simulation d’entretien {{version}} inachevée. Il reste {{remaining}} questions de civisme. Comment veux-tu continuer ?",
       "resumeEnglish": "Tu as une simulation d’entretien {{version}} inachevée, prête à continuer avec l’entraînement d’anglais ({{stage}}). Comment veux-tu continuer ?",
@@ -486,7 +495,7 @@
       "pauseInterviewTitle": "Mettre cette simulation d’entretien en pause ?",
       "pauseInterviewDescription": "Votre progression sera enregistrée et vous pourrez reprendre plus tard.",
       "unfinishedInterviewTitle": "Tu as une simulation d’entretien inachevée",
-      "unfinishedInterviewDescription": "Souhaitez-vous le reprendre ou en commencer un nouveau ? L’entretien inachevé restera enregistré.",
+      "unfinishedInterviewDescription": "Un nouvel entretien fermera l’entretien inachevé sans produire de rapport. Voulez-vous continuer ?",
       "stayInInterview": "Rester dans l’entretien",
       "switchToMode": "Passer en mode {{mode}}",
       "startNewInterview": "Commencer un nouveau",
@@ -797,6 +806,8 @@
     "answerWithoutActiveQuestion": "Aucune question de civique n'est active. Commençons par une question.",
     "unclearInput": "Je n'ai pas compris. Essayez de le dire autrement.",
     "dynamicUngraded": "Cette réponse change avec le temps et je ne peux pas la vérifier à partir de la banque officielle enregistrée. Je ne la noterai pas et je vais continuer.",
+    "standardHintRefused": "Je ne peux pas donner d’indices pendant l’entretien. Répondez du mieux que vous pouvez.",
+    "standardAnswerAck": "Merci.",
     "awaitingConfirmation": "J’ai peut-être mal entendu. Répétez votre réponse, s’il vous plaît.",
     "nearMiss": "J’ai peut-être mal entendu. Répétez votre réponse, s’il vous plaît.",
     "practiceNearMissRetry": "Vous y êtes presque — réessayez une fois, ou demandez-moi un indice.",
@@ -857,7 +868,10 @@
     "studyFeedbackAnswersLeadIn": "L’USCIS accepte ces réponses en anglais :",
     "studyFeedbackDynamic": "Cette réponse peut changer ; consultez une source officielle et à jour de l’USCIS.",
     "examIntroFirstFacts": "Cet entretien d’entraînement comporte jusqu’à {max} questions de civisme. Vous réussissez avec {passAt} bonnes réponses. Il s’arrête dès {passAt} bonnes réponses ou {failAt} mauvaises réponses.",
-    "examIntroTopics": "Les questions proviennent des neuf thèmes de civisme de l’USCIS.",
+    "examIntroTestVersion": "Examen de civisme : version {version}.",
+    "examIntroInput": "Vous pouvez répondre en parlant ou en écrivant.",
+    "examIntroNoHints": "L’agent ne donnera pas d’indices. Vous verrez les retours dans votre rapport ensuite.",
+    "examIntroTopics": "Les questions proviennent des {count} thèmes de civisme de l’USCIS.",
     "examIntroEnglish": "Si vous réussissez le civisme, la lecture et l’écriture suivent. Sinon, l’entraînement d’anglais n’est pas administré.",
     "examIntroGreetingMorning": "Bonjour.",
     "examIntroGreetingAfternoon": "Bon après-midi.",
@@ -913,6 +927,7 @@
     "blocked": "L’accès au microphone a été bloqué. Autorisez l’accès pour ce site dans les réglages du navigateur, puis appuyez de nouveau sur le micro.",
     "notFound": "Aucun microphone n’a été trouvé sur cet appareil. Connectez un microphone et appuyez de nouveau sur le micro.",
     "busy": "Votre microphone est occupé ou indisponible — une autre application l’utilise peut-être. Fermez cette application et appuyez de nouveau sur le micro.",
+    "device": "Aucun microphone n’a été trouvé, ou une autre application l’utilise. Connectez le microphone ou fermez l’application, puis appuyez de nouveau sur le micro.",
     "startFailed": "Le microphone n’a pas pu démarrer. Vérifiez votre périphérique d’entrée audio et appuyez de nouveau sur le micro.",
     "acquisition": "L’accès au microphone est nécessaire pour pratiquer à l’oral. Autorisez l’accès dans les réglages du navigateur, puis réessayez."
   },

@@ -8,6 +8,7 @@ import { allItems, getFirstQuestion, getItem, getStudyCategoryTitle } from './tu
 import {
   ALL_FOCUS_AREAS,
   expandFocusCategoryIds,
+  FOCUS_CATEGORY_IDS,
   parseFocusGoal,
   serializeFocusGoal,
   type ParsedFocusGoal,
@@ -26,7 +27,7 @@ import {
 import { dynamicAnswersRequireLocation, withDynamicAnswers } from './turn/dynamic-answers';
 import { formatStudyFeedback, formatStudyQuestion, TurnInterpreterAdapter, bedrockComplete } from './turn/turn-interpreter';
 import { resolveTurn, sanitizeFinalAnswerFeedback } from './turn/turn-policy';
-import { applyVerdictPrefix, feedbackFallback, practiceFirstQuestion, questionTransition } from './turn/feedback-copy';
+import { applyVerdictPrefix, feedbackFallback, guardStandardReply, practiceFirstQuestion, questionTransition } from './turn/feedback-copy';
 import { serverCopy, serverCopyTemplate } from './turn/server-copy';
 import type { CivicsItem, ConversationTurn, SimulationMode, TestVersion } from './turn/types';
 import { getEnglishExercise, gradeEnglishReading, parseEnglishWritingGrade, pickEnglishExercisePrompts, resolveEnglishSectionProgress, type EnglishExerciseSection } from './english-exercises';
@@ -1448,7 +1449,14 @@ function buildStandardInterviewIntro(
     };
   }
 
-  const rules = [serverCopy('examIntroTopics', 'en-US')];
+  const rules = [
+    serverCopyTemplate('examIntroTestVersion', 'en-US', { version: start.exam.test_version }),
+    serverCopy('examIntroInput', 'en-US'),
+    serverCopy('examIntroNoHints', 'en-US'),
+    serverCopyTemplate('examIntroTopics', 'en-US', {
+      count: FOCUS_CATEGORY_IDS[start.exam.test_version].length,
+    }),
+  ];
   if (includeEnglishSimulation) rules.push(serverCopy('examIntroEnglish', 'en-US'));
   const formatFacts = serverCopyTemplate('examIntroFirstFacts', 'en-US', {
     max: maxQuestions,
@@ -1645,18 +1653,21 @@ async function startOrResumeMockExam(
   const db = getUserScopedSupabase(token);
   const inProgress = await db.from('mock_exams')
     .select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed')
-    .eq('user_id', userId).eq('test_version', testVersion).eq('status', 'in_progress')
+    .eq('user_id', userId).eq('status', 'in_progress')
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (inProgress.error) throw new Error(`Could not read the current mock exam: ${inProgress.error.message}`);
 
   if (action === 'resume' && inProgress.data) {
     const existing = inProgress.data as MockExamRow;
-    const history = await loadMockExamHistory(token, userId, testVersion, traceId);
+    // A-3: the unfinished attempt owns its bank edition. Resuming never uses
+    // the currently selected version to look up or continue the exam.
+    const resumeVersion = existing.test_version;
+    const history = await loadMockExamHistory(token, userId, resumeVersion, traceId);
     if (existing.question_ids.length === 0) {
       const first = await selectStandardQuestion({
         token,
         userId,
-        testVersion,
+        testVersion: resumeVersion,
         askedItemIds: [],
         attempts: history.attempts,
         previousMissItemIds: history.previous?.misses ?? [],
@@ -1684,12 +1695,12 @@ async function startOrResumeMockExam(
   }
 
   if (action === 'new') {
-    // A new Standard Interview supersedes every unfinished one, across bank
-    // editions. They are completed, not abandoned, so no learner progress is
-    // left in limbo.
+    // A-1: a confirmed new Standard Interview supersedes every unfinished one,
+    // across bank editions. It is abandoned so it never appears as a result,
+    // in the returning intro or in recommendations (I-1).
     const closed = await db.from('mock_exams').update({
-      status: 'completed',
-      completed_at: new Date().toISOString(),
+      status: 'abandoned',
+      completed_at: null,
       updated_at: new Date().toISOString(),
     }).eq('user_id', userId).eq('status', 'in_progress');
     if (closed.error) throw new Error(`Could not close the previous mock exam: ${closed.error.message}`);
@@ -1756,7 +1767,7 @@ async function advanceMockExam(
   if (verdict) {
     const inserted = await db.from('mock_exam_answers').insert({
       exam_id: exam.id, user_id: userId, item_id: askedItem.id,
-      verdict: verdict === 'partial' ? 'incorrect' : verdict,
+      verdict,
     });
     if (inserted.error) throw new Error(`Could not record mock exam answer: ${inserted.error.message}`);
   }
@@ -2884,6 +2895,19 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         console.warn(`[Lambda-Security] [${traceId}] manipulation attempt contained`);
       }
 
+      const language = preferredLanguageCode as OnboardingLanguage;
+      // C-2/C-3: a Standard officer never states an acceptable answer and never
+      // lectures. Only the model's own reply is guarded; deterministic safe
+      // replies are already reviewed copy.
+      const guardModelReply = (reply: string | undefined): string => {
+        if (simulationMode !== 'standard' || !outcome.useModelReply || !reply) return reply ?? '';
+        const guarded = guardStandardReply(reply, askedItem.acceptableAnswers, language);
+        if (guarded.guarded) {
+          console.warn(`[Lambda-Guard] [${traceId}] standard officer reply replaced (${guarded.reason})`);
+        }
+        return guarded.text;
+      };
+
       // THE FIX: advance to a new question ONLY when a FINAL grade was
       // actually committed. Every non-advancing outcome — clarify, teach,
       // assist, affirm, redirect, repeat, hint, or an in-progress near-miss/
@@ -2901,7 +2925,6 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         // fresh attempt at the same still-current question.
         needsConfirmation = outcome.replyKind === 'needs_confirmation'
           || outcome.flags.includes('practice_retry');
-        const language = preferredLanguageCode as OnboardingLanguage;
         const safeReply = outcome.safeReplyKey
           ? serverCopy(outcome.safeReplyKey, language)
           : outcome.safeReply;
@@ -2910,7 +2933,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           : outcome.effectiveIntent === 'unclear'
           ? serverCopy('unclearReturnToQuestion', language).replace('{question}', askedItem.question)
           : outcome.useModelReply
-          ? (interp?.reply || safeReply)
+          ? (guardModelReply(interp?.reply) || safeReply)
           : safeReply;
         if (simulationMode === 'practice' && outcome.effectiveIntent === 'english_retry') {
           assistantSegments = [turnReply, askedItem.question];
@@ -2924,10 +2947,13 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         }
         nextItemId = askedItem.id;            // stay on the same question
         nextQuestionText = askedItem.question;
-        if (parsedBody.sessionId && (needsConfirmation || outcome.effectiveIntent === 'hint')) {
+        // C-1: a Standard hint refusal carries no teaching content, so it must
+        // not count as used_hint evidence.
+        const deliveredHint = outcome.effectiveIntent === 'hint' && outcome.useModelReply;
+        if (parsedBody.sessionId && (needsConfirmation || deliveredHint)) {
           await updateAnswerEvidenceState(token, userId, parsedBody.sessionId, {
             current_item_attempts: evidenceState.attempts + (needsConfirmation ? 1 : 0),
-            current_item_hint_used: evidenceState.hintUsed || outcome.effectiveIntent === 'hint',
+            current_item_hint_used: evidenceState.hintUsed || deliveredHint,
           }, traceId);
         }
         console.log(`[Lambda-Grade] [${traceId}] not advancing (intent=${outcome.effectiveIntent}, replyKind=${outcome.replyKind}, needsConfirmation=${needsConfirmation})`);
@@ -2952,12 +2978,11 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           );
         }
 
-        const language = preferredLanguageCode as OnboardingLanguage;
         const safeReply = outcome.safeReplyKey
           ? serverCopy(outcome.safeReplyKey, language)
           : outcome.safeReply;
         const rawFeedback = outcome.useModelReply
-          ? (interp?.reply || safeReply)
+          ? (guardModelReply(interp?.reply) || safeReply)
           : safeReply;
         // The deterministic prefix keeps the chat text aligned with the UI
         // badge and is applied only to a committed grade.

@@ -48,6 +48,19 @@ describe('hint intent — dynamic teaching content, never scores, never advances
     expect(out.useModelReply).toBe(true);
     expect(out.safeReply).toBe("Think about the President's advisors.");
   });
+
+  it('refuses a Standard Interview hint deterministically without used_hint evidence', () => {
+    const out = resolveTurn(
+      { intent: 'hint', targetItemId: 'q-cabinet', grade: null, reply: 'Vice President and Speaker.' },
+      { askedItem: q, simulationMode: 'standard' }
+    );
+    expect(out.advanceQuestion).toBe(false);
+    expect(out.committedVerdict).toBeNull();
+    expect(out.useModelReply).toBe(false);
+    expect(out.safeReply).toBe("I can't give hints during the interview. Please answer as best you can.");
+    expect(out.safeReplyKey).toBe('standardHintRefused');
+    expect(out.flags).not.toContain('hint_requested');
+  });
 });
 
 describe('advanceQuestion contract — the fix for "bulldozes forward regardless of intent"', () => {

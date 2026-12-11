@@ -443,6 +443,7 @@
     },
     "mode": {
       "header": "Choose Your Learning Mode",
+      "standardDetail": "Officer-led, one question at a time. Feedback comes after.",
       "recommendedPill": "Recommended for you",
       "basedOn": "Based on your answers",
       "englishNote": "Your answers may exempt you from the English test.",

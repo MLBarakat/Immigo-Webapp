@@ -129,6 +129,11 @@ export function LearningModeStep({
                 )}
                 <span className="block text-[1.1rem] font-extrabold leading-tight tracking-tight">{t(option.labelKey)}</span>
                 <span className="mt-1 block text-[0.83rem] font-medium leading-[1.4] text-gray-700">{t(option.descriptionKey ?? '')}</span>
+                {mode === 'standard' && (
+                  <span className="mt-1 block text-[0.83rem] font-semibold leading-[1.4] text-art-blue-800">
+                    {t('onboarding.mode.standardDetail')}
+                  </span>
+                )}
               </span>
               <span
                 aria-hidden="true"

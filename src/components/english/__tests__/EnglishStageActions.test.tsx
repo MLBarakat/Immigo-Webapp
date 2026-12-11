@@ -36,7 +36,7 @@ describe('EnglishStageActions', () => {
     expect(buttons[0].textContent).toContain('Switch to typing');
   });
 
-  it('renders nothing when input method matches the section', () => {
+  it('shows the section instruction even when the input method matches', () => {
     render(
       <EnglishStageActions
         section="reading"
@@ -45,6 +45,20 @@ describe('EnglishStageActions', () => {
         onAction={vi.fn()}
       />,
     );
+    expect(screen.getByText('Read the sentence on screen out loud.')).toBeTruthy();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('shows the writing instruction when typing is already active', () => {
+    render(
+      <EnglishStageActions
+        section="writing"
+        inputMethod="text"
+        micAvailable={true}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Listen to the sentence, then type it.')).toBeTruthy();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 

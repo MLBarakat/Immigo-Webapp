@@ -338,7 +338,9 @@ describe('supabase schema and RLS', () => {
         )
     `);
     expect(constraints).toHaveLength(3);
-    expect(constraints.map((row) => row.definition).join(' ')).toContain('review_answers');
+    const decisionCheck = constraints.map((row) => row.definition).join(' ');
+    expect(decisionCheck).not.toContain('review_answers');
+    expect(decisionCheck).toContain('finish_for_now');
 
     const routine = await query<{
       security_definer: boolean;

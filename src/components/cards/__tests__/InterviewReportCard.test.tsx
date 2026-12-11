@@ -96,6 +96,24 @@ describe('InterviewReportCard', () => {
     expect(screen.getByText('Good recall of the three branches')).toBeDefined();
   });
 
+  it('labels a partial verdict as counted incorrect', () => {
+    render(
+      <InterviewReportCard
+        {...makeProps()}
+        review={{
+          ...review,
+          questionOutcomes: [
+            { question: 'What is the supreme law of the land?', verdict: 'partial', acceptableAnswers: null },
+          ],
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('Question-by-question'));
+    expect(screen.getByText('Partially correct')).toBeDefined();
+    expect(screen.getByText('Partly correct — counted as incorrect')).toBeDefined();
+  });
+
   it('renders sections in Overview, Score breakdown, Question by question, Strengths, Next steps order', () => {
     render(<InterviewReportCard {...makeProps()} />);
     const container = screen.getByTestId('interview-report-card');

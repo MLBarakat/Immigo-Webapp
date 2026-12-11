@@ -8,7 +8,7 @@ import { FocusOnboardingCard } from './FocusOnboardingCard';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
 import type { FocusOnboardingState } from '../types/focus';
 import { EnglishStageActions } from './english/EnglishStageActions';
-import { AppStatus, Message, MessageAction, RecommendationMessageAction, TestVersion } from '../context/conversationContextTypes';
+import { AppStatus, Message, MessageAction, RecommendationMessageAction, SimulationMode, TestVersion } from '../context/conversationContextTypes';
 import { DisplayUser } from '../types/user';
 import { useDirection } from '../hooks/useDirection';
 
@@ -35,7 +35,9 @@ interface CenterPanelProps {
   }) => void;
   errorMessage: string | null;
   hasMoreHistory: boolean;
-  onSendMessage: (message: string) => void;
+  /** Resolves once the turn has been accepted. `false` or a rejection keeps
+   *  the typed text in the composer and shows an inline retry message. */
+  onSendMessage: (message: string) => void | boolean | Promise<unknown>;
   onStartSession: () => void;
   onEndSession: () => void;
   onLoadOlder: () => void;
@@ -56,6 +58,8 @@ interface CenterPanelProps {
   focusOnboarding?: FocusOnboardingState | null;
   learningGoal?: string | null;
   testVersion?: TestVersion;
+  /** Active learning mode, used for the composer placeholder copy. */
+  simulationMode?: SimulationMode;
   onFocusOnboardingSubmit?: (selection: FocusAreaSelection) => void;
   transitionError?: string | null;
   onClearTransitionError?: () => void;
@@ -132,6 +136,7 @@ export function CenterPanel({
   focusOnboarding = null,
   learningGoal = null,
   testVersion = '2020',
+  simulationMode = 'standard',
   onFocusOnboardingSubmit,
   transitionError = null,
   onClearTransitionError,
@@ -139,6 +144,7 @@ export function CenterPanel({
   sheetCard,
 }: CenterPanelProps) {
   const [message, setMessage] = useState('');
+  const [sendError, setSendError] = useState<string | null>(null);
   const [isStatusVisible, setIsStatusVisible] = useState(true);
   const previousStatusRef = useRef(appStatus);
   const { t, i18n } = useTranslation('conversation');
@@ -170,8 +176,27 @@ export function CenterPanel({
 
   const handleSend = () => {
     const text = message.trim();
-    if (!text || isVoiceSessionActive || appStatus === 'preparing') return;
-    onSendMessage(text);
+    if (!text || isVoiceSessionActive || appStatus === 'preparing' || appStatus === 'processing') return;
+    setSendError(null);
+    const result = onSendMessage(text);
+    // Keep the typed text until the request has been accepted, so a failed
+    // turn never loses what the learner wrote. Synchronous handlers (mock or
+    // legacy callers returning void) are accepted immediately.
+    if (result && typeof (result as Promise<unknown>).then === 'function') {
+      void (result as Promise<unknown>).then(
+        accepted => {
+          if (accepted === false) {
+            setSendError(t('workspace.center.sendFailed'));
+            return;
+          }
+          setMessage(current => (current === text ? '' : current));
+        },
+        () => {
+          setSendError(t('workspace.center.sendFailed'));
+        },
+      );
+      return;
+    }
     setMessage('');
   };
 
@@ -187,6 +212,7 @@ export function CenterPanel({
     textarea.style.height = 'auto';
     textarea.style.height = `${Math.max(68, Math.min(textarea.scrollHeight, 120))}px`;
     textarea.style.overflowY = textarea.scrollHeight > 120 ? 'auto' : 'hidden';
+    if (sendError) setSendError(null);
     setMessage(e.target.value);
   };
 
@@ -215,6 +241,8 @@ export function CenterPanel({
         data-testid="app-status-island-wrapper"
         data-visible={isStatusVisible}
         aria-hidden={!isStatusVisible}
+        aria-live="polite"
+        aria-atomic="true"
         className={`pointer-events-none absolute inset-x-0 top-0 z-island flex flex-col items-center px-4 transition-transform duration-[800ms] ease-in-out motion-reduce:transition-none sm:px-6 transform-gpu will-change-transform ${
           isStatusVisible ? 'translate-y-3' : '-translate-y-full'
         }`}
@@ -377,14 +405,19 @@ export function CenterPanel({
         onFocusCapture={revealStatusIsland}
       >
         <div className="px-4 py-3">
+          {sendError && (
+            <p role="alert" className="mb-2 text-sm font-medium text-art-red-700 dark:text-art-red-300">
+              {sendError}
+            </p>
+          )}
           <div className="relative">
             <div className="relative min-h-[68px] rounded-xl border-2 border-immigo-gray-200 dark:border-gray-600 bg-star-white dark:bg-gray-800 transition-colors duration-150 focus-within:border-art-blue-500">
               <textarea
                 rows={2}
                 dir={direction}
-                className="block w-full min-h-[64px] px-4 py-3 pr-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-base text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400 sm:text-sm"
+                className="block w-full min-h-[64px] py-3 ps-4 pe-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-base text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400 sm:text-sm"
                 style={{ maxHeight: '120px', overflowY: 'hidden' }}
-                placeholder={t('workspace.center.inputPlaceholder')}
+                placeholder={t(`workspace.center.inputPlaceholders.${simulationMode}`)}
                 value={message}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
@@ -392,10 +425,10 @@ export function CenterPanel({
                 aria-label={t('workspace.center.inputAria')} data-testid="centerpanel-input"
               />
 
-              <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-1.5">
+              <div className="absolute top-1/2 end-1.5 flex -translate-y-1/2 items-center gap-1.5">
                 <button
                   onClick={handleSend}
-                  disabled={isEmpty || isVoiceSessionActive || appStatus === 'preparing'}
+                  disabled={isEmpty || isVoiceSessionActive || appStatus === 'preparing' || appStatus === 'processing'}
                   className="w-11 h-11 flex items-center justify-center rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shrink-0 shadow-sm hover:shadow-md active:scale-95"
                   aria-label={t('workspace.center.send')} data-testid="centerpanel-send"
                 >

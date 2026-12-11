@@ -252,6 +252,7 @@ describe('i18n configuration and utilities', () => {
       'micErrors.blocked',
       'micErrors.notFound',
       'micErrors.busy',
+      'micErrors.device',
       'micErrors.startFailed',
       'micErrors.acquisition',
       'systemTurns.runtimeInitializing',

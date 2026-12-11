@@ -24,6 +24,8 @@
 | 20261130220000 | drop_question_mastery |
 | 20261207000000 | workspace_layout |
 | 20261209000000 | report_facts |
+| 20261210000000 | remove_review_answers |
+| 20261210000100 | abandon_incomplete_completed_interviews |
 
 ## Tables
 

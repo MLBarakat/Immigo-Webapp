@@ -107,6 +107,11 @@ export function ResumeInterviewCard({
             answered: payload.answered,
             remaining: payload.remaining,
           })}</p>
+          <p>
+            {t(payload.exam.include_english_simulation
+              ? 'workspace.cards.englishIncluded'
+              : 'workspace.cards.englishNotIncluded')}
+          </p>
           <div className={`flex flex-wrap gap-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
             <button
               type="button"

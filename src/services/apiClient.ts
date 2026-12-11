@@ -26,7 +26,6 @@ export type MockExamReviewDecisionChoice =
   | 'practice'
   | 'study'
   | 'new_interview'
-  | 'review_answers'
   | 'finish_for_now';
 
 export interface MockExamReviewDecision {

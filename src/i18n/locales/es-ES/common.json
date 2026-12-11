@@ -436,6 +436,7 @@
     },
     "mode": {
       "header": "Elige tu modo de aprendizaje",
+      "standardDetail": "Dirigida por el oficial, una pregunta a la vez. Los comentarios llegan después.",
       "recommendedPill": "Recomendado para ti",
       "basedOn": "Según tus respuestas",
       "englishNote": "Tus respuestas pueden eximirte del examen de inglés.",

@@ -97,6 +97,94 @@ export function practiceFirstQuestion(question: string, language: OnboardingLang
   return `${serverCopy('practiceFirstQuestion', language)} ${question}`;
 }
 
+export type StandardReplyGuardReason = 'acceptable_answer' | 'too_long';
+
+export interface StandardReplyGuardResult {
+  /** The reply to surface: unchanged, or the deterministic acknowledgment. */
+  text: string;
+  guarded: boolean;
+  reason: StandardReplyGuardReason | null;
+}
+
+/** C-3: a wrong or partial answer reply must stay short. */
+const STANDARD_REPLY_MAX_WORDS = 25;
+
+/**
+ * Case/diacritic-insensitive tokens for the C-2 answer-leak check. Punctuation
+ * separates tokens, apostrophes never create them, and runs of single letters
+ * collapse so "D.C." and "DC" compare equal.
+ */
+function guardTokens(text: string): string[] {
+  const words = text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/['’]s\b/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+  const tokens: string[] = [];
+  let initials = '';
+  for (const word of words) {
+    if (/^\p{L}$/u.test(word)) {
+      initials += word;
+      continue;
+    }
+    if (initials) {
+      tokens.push(initials);
+      initials = '';
+    }
+    tokens.push(word);
+  }
+  if (initials) tokens.push(initials);
+  return tokens;
+}
+
+function containsTokenSequence(haystack: readonly string[], needle: readonly string[]): boolean {
+  if (needle.length === 0 || needle.length > haystack.length) return false;
+  for (let start = 0; start + needle.length <= haystack.length; start += 1) {
+    let matched = true;
+    for (let offset = 0; offset < needle.length; offset += 1) {
+      if (haystack[start + offset] !== needle[offset]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
+}
+
+/**
+ * C-2/C-3 Standard Interview guard. An officer reply must never state, spell
+ * or paraphrase an acceptable answer, and a wrong or partial reply stays
+ * short. A leaking or over-long model reply is replaced with the deterministic
+ * acknowledgment; the caller logs the reason.
+ */
+export function guardStandardReply(
+  reply: string,
+  acceptableAnswers: readonly string[],
+  language: OnboardingLanguage,
+): StandardReplyGuardResult {
+  const text = reply.trim();
+  if (!text) return { text: reply, guarded: false, reason: null };
+
+  if (text.split(/\s+/u).filter(Boolean).length > STANDARD_REPLY_MAX_WORDS) {
+    return { text: serverCopy('standardAnswerAck', language), guarded: true, reason: 'too_long' };
+  }
+
+  const replyTokens = guardTokens(text);
+  const leaks = acceptableAnswers.some((answer) => (
+    containsTokenSequence(replyTokens, guardTokens(answer))
+  ));
+  if (leaks) {
+    return { text: serverCopy('standardAnswerAck', language), guarded: true, reason: 'acceptable_answer' };
+  }
+
+  return { text, guarded: false, reason: null };
+}
+
 const VERDICT_COPY_KEYS: Readonly<Record<SimulationMode, Readonly<Record<CommittedVerdict, ServerCopyKey>>>> = {
   standard: {
     correct: 'verdictStandardCorrect',

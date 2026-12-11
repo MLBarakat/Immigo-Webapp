@@ -483,7 +483,7 @@ describe('Model readiness & speech dispatch: useWhisper', () => {
       expect(succeeded).toBe(false);
       expect(result.current.currentState).toBe('IDLE');
       expect(result.current.micError).toBe(
-        'Microphone permission was not granted in time. Allow microphone access when prompted, then tap the mic again.',
+        'Microphone access was blocked. Allow microphone access for this site in your browser settings, then tap the mic again.',
       );
       // The half-started attempt released the mic instead of leaving it live.
       expect(currentVad!.pause).toHaveBeenCalled();
@@ -618,7 +618,7 @@ describe('Model readiness & speech dispatch: useWhisper', () => {
       expect(succeeded).toBe(false);
       expect(result.current.currentState).toBe('IDLE');
       expect(result.current.micError).toBe(
-        'The microphone took too long to start. Tap the mic again to retry.',
+        'The microphone could not be started. Check your audio input device and tap the mic again.',
       );
       // The half-started attempt released the mic instead of leaving it live.
       expect(currentVad!.pause).toHaveBeenCalled();

@@ -31,6 +31,15 @@ describe('A2 viewport and mobile input contract', () => {
     expect(input.getAttribute('dir')).toMatch(/^(ltr|rtl)$/);
   });
 
+  it('lays out the composer with logical inline properties', () => {
+    const centerPanel = readFileSync('src/components/CenterPanel.tsx', 'utf8');
+
+    expect(centerPanel).toContain('pe-[112px]');
+    expect(centerPanel).toContain('end-1.5');
+    expect(centerPanel).not.toContain('pr-[112px]');
+    expect(centerPanel).not.toContain('right-1.5');
+  });
+
   it('defines the shared panel, island, card, modal, popover, and toast layers', () => {
     const config = readFileSync('tailwind.config.js', 'utf8');
     for (const [token, value] of Object.entries({

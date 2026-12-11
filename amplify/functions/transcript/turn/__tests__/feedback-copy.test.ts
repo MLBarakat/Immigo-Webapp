@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyVerdictPrefix,
   feedbackFallback,
+  guardStandardReply,
   practiceFirstQuestion,
   questionTransition,
 } from '../feedback-copy';
@@ -149,5 +150,73 @@ describe('practiceFirstQuestion (F5 localized Practice framing)', () => {
       .toBe('La primera pregunta es: What is the capital?');
     expect(practiceFirstQuestion('What is the capital?', 'ar-SA'))
       .toMatch(/^السؤال الأول هو: What is the capital\?$/);
+  });
+});
+
+describe('guardStandardReply (C-2, C-3 officer answer guard)', () => {
+  const answers = ['Republic', 'Constitution-based federal republic'];
+
+  it('replaces a reply that states an acceptable answer, ignoring case and diacritics', () => {
+    expect(guardStandardReply('The answer is a REPUBLIC.', answers, 'en-US')).toEqual({
+      text: 'Thank you.',
+      guarded: true,
+      reason: 'acceptable_answer',
+    });
+    expect(guardStandardReply('La réponse est une république.', ['république'], 'fr-FR')).toEqual({
+      text: 'Merci.',
+      guarded: true,
+      reason: 'acceptable_answer',
+    });
+  });
+
+  it('matches multi-word and initialism answers by token sequence', () => {
+    expect(guardStandardReply(
+      'It is a constitution based federal republic.',
+      ['Constitution-based federal republic'],
+      'en-US',
+    ).guarded).toBe(true);
+    expect(guardStandardReply(
+      'The U.S. Constitution is the answer.',
+      ['(U.S.) Constitution'],
+      'en-US',
+    ).guarded).toBe(true);
+    expect(guardStandardReply(
+      'Washington DC is the capital.',
+      ['Washington, D.C.'],
+      'en-US',
+    ).guarded).toBe(true);
+  });
+
+  it('does not match an answer that is only part of a longer token', () => {
+    expect(guardStandardReply('Many Republicans agree.', ['Republic'], 'en-US')).toEqual({
+      text: 'Many Republicans agree.',
+      guarded: false,
+      reason: null,
+    });
+  });
+
+  it('replaces a reply longer than 25 words', () => {
+    const exactlyTwentyFive = Array.from({ length: 25 }, () => 'kindly').join(' ');
+    expect(guardStandardReply(exactlyTwentyFive, answers, 'en-US').guarded).toBe(false);
+    const twentySix = `${exactlyTwentyFive} kindly`;
+    expect(guardStandardReply(twentySix, answers, 'en-US')).toEqual({
+      text: 'Thank you.',
+      guarded: true,
+      reason: 'too_long',
+    });
+  });
+
+  it('localizes the deterministic acknowledgment in all four locales', () => {
+    expect(guardStandardReply('The answer is Republic.', answers, 'es-ES').text).toBe('Gracias.');
+    expect(guardStandardReply('The answer is Republic.', answers, 'fr-FR').text).toBe('Merci.');
+    expect(guardStandardReply('The answer is Republic.', answers, 'ar-SA').text).toMatch(/[\u0600-\u06FF]/);
+  });
+
+  it('leaves a short answer-free reply untouched', () => {
+    expect(guardStandardReply('Thanks for your answer.', answers, 'en-US')).toEqual({
+      text: 'Thanks for your answer.',
+      guarded: false,
+      reason: null,
+    });
   });
 });

@@ -104,6 +104,7 @@ export function buildTurnPrompt(ctx: TurnContext, utterance: string): { system: 
           'SIMULATION MODE: STANDARD INTERVIEW.',
           'Act as a professional USCIS interviewer with a warm, friendly manner; conduct the interaction in English.',
           'Keep feedback concise, friendly, and natural. Do not volunteer hints or lessons.',
+          'Never state, spell or paraphrase any acceptable answer. For a wrong or partial answer reply in one short sentence (max 15 words) with no explanation.',
           'Do not provide retries except where the code-authoritative policy explicitly asks the candidate to repeat.',
         ].join(' ');
   const studyContext = ctx.simulationMode === 'study'

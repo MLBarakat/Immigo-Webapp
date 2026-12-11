@@ -436,6 +436,7 @@
     },
     "mode": {
       "header": "Choisissez votre mode d’apprentissage",
+      "standardDetail": "Mené par l’agent, une question à la fois. Les retours viennent ensuite.",
       "recommendedPill": "Recommandé pour vous",
       "basedOn": "Selon vos réponses",
       "englishNote": "Vos réponses peuvent vous exempter de l’examen d’anglais.",

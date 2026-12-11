@@ -26,7 +26,6 @@ function isDecisionChoice(value: unknown): value is MockExamReviewDecisionChoice
   return value === 'practice'
     || value === 'study'
     || value === 'new_interview'
-    || value === 'review_answers'
     || value === 'finish_for_now';
 }
 
@@ -105,14 +104,13 @@ export class MockExamService {
     }
   }
 
-  static async getLatestInProgress(userId: string, testVersion: '2008' | '2020'): Promise<InProgressMockExam | null> {
+  static async getLatestInProgress(userId: string): Promise<InProgressMockExam | null> {
     if (!userId) return null;
     try {
       const { data, error } = await getSupabaseClient()
         .from('mock_exams')
         .select('id,test_version,current_index,question_ids,correct_count,incorrect_count,include_english_simulation,english_stage,session_id')
         .eq('user_id', userId)
-        .eq('test_version', testVersion)
         .eq('status', 'in_progress')
         // A freshly created, zero-answer interview is not resumable: only rows
         // with real progress (a question answered, or any correct/incorrect
@@ -208,7 +206,7 @@ export class MockExamService {
     choice: MockExamReviewDecisionChoice,
     recommendedChoice: MockExamReviewDecisionChoice | undefined,
   ): Promise<{ recorded: boolean }> {
-    if (!userId || !recommendedChoice || recommendedChoice === 'review_answers') {
+    if (!userId || !recommendedChoice) {
       return { recorded: false };
     }
     try {

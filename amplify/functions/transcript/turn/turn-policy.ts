@@ -64,6 +64,7 @@ const SAFE = {
   practiceRetry: "That's not quite right. Try once more, or ask me for a hint.",
   dynamicAnswer: "I can't verify this current answer from the available reference data, so I'll leave it unscored and move on.",
   legalAdvice: "I can only help you practice civics questions and English speaking. I cannot provide legal advice or evaluate your eligibility for naturalization. Please consult a licensed immigration attorney or a DOJ-accredited representative.",
+  standardHintRefused: "I can't give hints during the interview. Please answer as best you can.",
 };
 
 /**
@@ -261,6 +262,14 @@ export function resolveTurn(interp: TurnInterpretation | null, opts: ResolveOpti
     }
 
     case 'hint': {
+      // C-1: an interview officer never hints. The refusal is deterministic so
+      // no model text and no used_hint evidence can leak into the exam.
+      if (opts.simulationMode === 'standard') {
+        return outcome(
+          'hint', null, false, false, 'teach', SAFE.standardHintRefused, false, [],
+          'standardHintRefused',
+        );
+      }
       // Hint content must be dynamic (depends on the specific question), so we
       // trust the model's reply text here — it's a non-scoring, non-advancing
       // teaching moment, same risk profile as 'explain'/'assist'.

@@ -96,13 +96,17 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   const [mobileWorkspace, setMobileWorkspace] = useState<'interview' | 'resources' | 'controls'>('interview');
   const [simulationMode, setSimulationMode] = useState<SimulationMode>('standard');
   const [testVersion, setTestVersion] = useState<TestVersion>(() => {
-    try { return localStorage.getItem('immigo_test_version') === '2008' ? '2008' : '2020'; }
+    // P1-17: scope client preference cache by account so a previous user's
+    // Question Bank edition cannot leak into another account's same-tab session.
+    const key = `immigo_test_version:${user?.id ?? 'anonymous'}`;
+    try { return localStorage.getItem(key) === '2008' ? '2008' : '2020'; }
     catch { return '2020'; }
   });
   const [includeEnglishSimulation, setIncludeEnglishSimulation] = useState(() => {
     // Defaults on when never set (D4a); resolved from settings once loaded
     // below so the initial state never flashes false first.
-    try { return localStorage.getItem('immigo_include_english_simulation') === 'true'; }
+    const key = `immigo_include_english_simulation:${user?.id ?? 'anonymous'}`;
+    try { return localStorage.getItem(key) === 'true'; }
     catch { return true; }
   });
   const [questionBankPreferenceOwnerId, setQuestionBankPreferenceOwnerId] = useState<string | null>(null);
@@ -223,8 +227,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     let storedEnglish: string | null = null;
     void Promise.resolve().then(() => {
       try {
-        storedVersion = localStorage.getItem('immigo_test_version');
-        storedEnglish = localStorage.getItem('immigo_include_english_simulation');
+        storedVersion = localStorage.getItem(`immigo_test_version:${user.id}`);
+        storedEnglish = localStorage.getItem(`immigo_include_english_simulation:${user.id}`);
       } catch (error) {
         logger.warn('Could not read legacy Question Bank preferences.', { error: String(error) });
       }
@@ -273,8 +277,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   useEffect(() => {
     if (!user || questionBankPreferenceOwnerId !== user.id) return;
     try {
-      localStorage.setItem('immigo_test_version', testVersion);
-      localStorage.setItem('immigo_include_english_simulation', String(includeEnglishSimulation));
+      localStorage.setItem(`immigo_test_version:${user.id}`, testVersion);
+      localStorage.setItem(`immigo_include_english_simulation:${user.id}`, String(includeEnglishSimulation));
     } catch (error) {
       logger.warn('Could not cache Question Bank preferences in this browser.', { error: String(error) });
     }
@@ -371,9 +375,25 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   }, [manager.dailySessionSettings]);
   const managerInitError = (manager as { initError?: string | null }).initError ?? null;
 
-  const startStandardInterview = async (action: 'new' | 'resume' = 'new') => {
+  const startStandardInterview = async (
+    action: 'new' | 'resume' = 'new',
+    options: { confirmedReplace?: boolean } = {},
+  ) => {
     try {
-      const started = await manager.startStandardInterview(action);
+      // A-3: one unfinished interview across both bank editions. Resuming an
+      // attempt from the other edition switches the Question Bank first and
+      // says so on the Resume card, then resumes that attempt's exam.
+      if (action === 'resume') {
+        const attempt = manager.unfinishedStandardInterview;
+        if (attempt && attempt.test_version !== testVersion) {
+          await updateUserSettings({ question_bank_test_version: attempt.test_version });
+          setTestVersion(attempt.test_version);
+        }
+      }
+      const started = await manager.startStandardInterview(action, {
+        origin: 'user',
+        confirmedReplace: options.confirmedReplace === true,
+      });
       if (started) {
         setSimulationMode('standard');
       }
@@ -410,7 +430,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     apiClient: apiClientInstance,
     t: tConversation,
     onContinueWithGoal: continueWithGoal,
-    onStartNewInterview: () => startStandardInterview('new'),
+    onStartNewInterview: () => startStandardInterview('new', { confirmedReplace: true }),
     onGoalRefresh: async goal => {
       await updateUserSettings({ learning_goal: goal });
     },
@@ -548,7 +568,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       onApplyRecommendation={applyDailyBriefAction}
       onStartStandard={startFromDailyBrief}
       onResumeInterview={() => startStandardInterview('resume')}
-      onStartNewInterview={() => startStandardInterview('new')}
+      onStartNewInterview={() => startStandardInterview('new', { confirmedReplace: true })}
       onRetryResumeLookup={() => { void manager.refreshStandardInterviewLookup(); }}
       onDismissDailyBrief={dismissDailyBrief}
       onDismissResume={dismissResumeInterview}
@@ -573,7 +593,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   }, [markDailyBriefPresented, recordDailyBriefShown, visibleDailyBriefId]);
 
   const handleSendTextMessage = (text: string) => {
-    void manager.sendTextMessage(text);
+    return manager.sendTextMessage(text);
   };
 
   const handleSimulationModeChange = (mode: SimulationMode): void => {
@@ -1140,6 +1160,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               focusOnboarding={manager.focusOnboarding}
           learningGoal={userSettings.learning_goal}
           testVersion={testVersion}
+          simulationMode={simulationMode}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={requestExamReview}
           bannerCard={reportSheetVisible ? null : cardHost}
@@ -1162,7 +1183,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               standardInterviewLookupFailed={manager.standardInterviewLookupFailed}
               onRetryStandardInterviewLookup={() => { void manager.refreshStandardInterviewLookup(); }}
               onResumeStandardInterview={() => { void startStandardInterview('resume'); }}
-              onStartNewStandardInterview={() => { void startStandardInterview('new'); }}
+              onStartNewStandardInterview={() => { void startStandardInterview('new', { confirmedReplace: true }); }}
               testVersion={testVersion}
               onTestVersionChange={handleTestVersionChange}
               includeEnglishSimulation={includeEnglishSimulation}
@@ -1362,6 +1383,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           focusOnboarding={manager.focusOnboarding}
           learningGoal={userSettings.learning_goal}
           testVersion={testVersion}
+          simulationMode={simulationMode}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={requestExamReview}
           bannerCard={reportSheetVisible ? null : cardHost}
@@ -1385,7 +1407,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           standardInterviewLookupFailed={manager.standardInterviewLookupFailed}
           onRetryStandardInterviewLookup={() => { void manager.refreshStandardInterviewLookup(); }}
           onResumeStandardInterview={() => { void startStandardInterview('resume'); }}
-          onStartNewStandardInterview={() => { void startStandardInterview('new'); }}
+          onStartNewStandardInterview={() => { void startStandardInterview('new', { confirmedReplace: true }); }}
           testVersion={testVersion}
           onTestVersionChange={handleTestVersionChange}
           includeEnglishSimulation={includeEnglishSimulation}

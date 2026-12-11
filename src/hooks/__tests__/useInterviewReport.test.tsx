@@ -242,7 +242,7 @@ describe('useInterviewReport', () => {
     expect(onContinueWithGoal).not.toHaveBeenCalled();
   });
 
-  it.each(['finish_for_now', 'review_answers'] as const)(
+  it.each(['finish_for_now'] as const)(
     'does not start a session for the %s decision',
     async choice => {
       const { result } = renderHook(() => useInterviewReport(options()));

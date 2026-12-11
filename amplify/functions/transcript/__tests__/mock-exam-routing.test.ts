@@ -23,6 +23,10 @@ const mocks = vi.hoisted(() => ({
       payload: Record<string, unknown>;
       filters: Array<[string, unknown]>;
     }>,
+    queries: [] as Array<{
+      table: string;
+      filters: Array<[string, unknown]>;
+    }>,
   },
 }));
 
@@ -92,6 +96,7 @@ function examRow(overrides: Record<string, unknown> = {}): Record<string, unknow
 function makeQuery(table: string) {
   const query: Record<string, unknown> = {};
   const filters: Array<[string, unknown]> = [];
+  mocks.state.queries.push({ table, filters });
   let wantsReportedExam = false;
   for (const method of ['select', 'neq', 'order', 'limit']) {
     query[method] = vi.fn(() => query);
@@ -117,6 +122,10 @@ function makeQuery(table: string) {
         { item_id: String(payload.item_id ?? ''), verdict: String(payload.verdict ?? '') },
       ];
     }
+    if (table === 'mock_exams') {
+      // A real PostgREST insert().select().single() returns the inserted row.
+      mocks.state.exam = { ...payload };
+    }
     return query;
   });
   query.update = vi.fn((payload: Record<string, unknown>) => {
@@ -128,7 +137,12 @@ function makeQuery(table: string) {
   });
   const resolveRow = () => {
     if (table === 'mock_exams') {
-      return { data: wantsReportedExam ? mocks.state.previousExam : mocks.state.exam, error: null };
+      const row = wantsReportedExam ? mocks.state.previousExam : mocks.state.exam;
+      // Emulate PostgREST equality filters for the status column so a row whose
+      // status no longer matches the query (e.g. abandoned) resolves as absent.
+      const statusFilter = filters.find(([column]) => column === 'status');
+      const matchesStatus = !statusFilter || row?.status === statusFilter[1];
+      return { data: matchesStatus ? row : null, error: null };
     }
     if (table === 'mock_exam_answers') return { data: mocks.state.answers, error: null };
     if (table === 'mock_exam_english_answers' && mocks.state.priorEnglishRequest) {
@@ -358,6 +372,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     mocks.state.sessionRow = null;
     mocks.state.settings = null;
     mocks.state.updates = [];
+    mocks.state.queries = [];
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     mocks.from.mockImplementation(makeQuery);
     mocks.createClient.mockImplementation(() => ({
@@ -411,6 +426,74 @@ describe('transcript handler — mock exam civics phase routing', () => {
       table: 'graded_answers',
       payload: expect.objectContaining({ item_id: 'q-023', verdict: 'correct' }),
     }));
+  });
+
+  it('replaces a Standard officer reply that states an acceptable answer', async () => {
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'incorrect', matchedAnswer: null },
+      reply: 'The answer is a republic, of course.',
+    })));
+
+    const response = await handler(transcribeEvent());
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string };
+    expect(body.responseText).toContain('Thank you.');
+    expect(body.responseText).not.toMatch(/republic/i);
+  });
+
+  it('replaces a Standard officer reply longer than 25 words', async () => {
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'incorrect', matchedAnswer: null },
+      reply: Array.from({ length: 26 }, () => 'kindly').join(' '),
+    })));
+
+    const response = await handler(transcribeEvent());
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string };
+    expect(body.responseText).toContain('Thank you.');
+    expect(body.responseText).not.toContain('kindly');
+  });
+
+  it('keeps the Correct prefix for a short, answer-free Standard reply', async () => {
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'correct', matchedAnswer: 'Republic' },
+      reply: 'That is correct.',
+    })));
+
+    const event = transcribeEvent();
+    const request = JSON.parse(event.body ?? '{}') as Record<string, unknown>;
+    request.transcript = 'Republic';
+    const response = await handler({ ...event, body: JSON.stringify(request) });
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string; verdict: string | null };
+    expect(body.verdict).toBe('correct');
+    expect(body.responseText).toContain('Correct.');
+    expect(body.responseText).not.toContain('Thank you.');
+  });
+
+  it('leaves Practice officer replies unguarded', async () => {
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'correct', matchedAnswer: 'Republic' },
+      reply: 'That is correct. Republic is right.',
+    })));
+
+    const response = await handler(practiceEvidenceEvent({ transcript: 'Republic' }));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string };
+    expect(body.responseText).toContain('Republic');
+    expect(body.responseText).not.toContain('Thank you.');
   });
 
   it('PLAN-REC-01 PR-02 hard stop: writes Standard answers to graded_answers with mode and version', async () => {
@@ -942,7 +1025,11 @@ describe('transcript handler — mock exam civics phase routing', () => {
       expect(body.responseText).toContain('up to 20 civics questions');
       expect(body.responseText).toContain('You pass with 12 correct answers');
       expect(body.responseText).toContain('ends early at 12 correct or 9 incorrect');
-      expect(body.responseText).toContain('nine USCIS civics topics');
+      expect(body.responseText).toContain('Civics test: 2020 version.');
+      expect(body.responseText).toContain('You can answer by speaking or typing.');
+      expect(body.responseText).toContain("The officer won't give hints. You'll see feedback in your report afterwards.");
+      expect(body.responseText).toContain('8 USCIS civics topics');
+      expect(body.responseText).not.toContain('nine USCIS civics topics');
       expect(body.responseText).toContain('Choose Ready to begin.');
       expect(body.responseText).not.toContain('When you are ready, choose Ready.');
       expect(body.responseText).not.toContain(FIRST_QUESTION.question);
@@ -951,12 +1038,22 @@ describe('transcript handler — mock exam civics phase routing', () => {
       expect(body.assistantSegments[0]).toBe(body.responseText);
       expect(body.assistantSegments[0]).toContain(body.examIntro?.icebreaker ?? '');
       expect(body.assistantSegments[0]).toContain('up to 20 civics questions');
-      expect(body.assistantSegments[0]).toContain('nine USCIS civics topics');
+      expect(body.assistantSegments[0]).toContain('8 USCIS civics topics');
       expect(body.assistantSegments[0]).toContain('Choose Ready to begin.');
       expect(body.audioData).toBe('');
       expect(mocks.pollySend).not.toHaveBeenCalled();
     }
   );
+
+  it('states the 2008 bank topic count in the first-time rules', async () => {
+    const response = await handler(standardInterviewStartEvent('new', { testVersion: '2008' }));
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { responseText: string };
+    expect(body.responseText).toContain('Civics test: 2008 version.');
+    expect(body.responseText).toContain('9 USCIS civics topics');
+    expect(body.responseText).not.toContain('8 USCIS civics topics');
+  });
 
   it('uses a deterministic, digit-free greeting and officer line when the model is unavailable', async () => {
     const response = await handler(standardInterviewStartEvent('new'));
@@ -1057,6 +1154,19 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.assistantSegments[0]).toBe(body.responseText);
   });
 
+  it('reads only completed interviews when building the returning intro and mastery history', async () => {
+    const response = await handler(standardInterviewStartEvent('new'));
+
+    expect(response.statusCode).toBe(200);
+    const completedReads = mocks.state.queries.filter(query =>
+      query.table === 'mock_exams'
+      && query.filters.some(([column, value]) => column === 'status' && value === 'completed'));
+    expect(completedReads.length).toBeGreaterThan(0);
+    expect(mocks.state.queries.some(query =>
+      query.table === 'mock_exams'
+      && query.filters.some(([column, value]) => column === 'status' && value === 'abandoned'))).toBe(false);
+  });
+
   it('PLAN-REC-01 PR-02 L-06 pins the exam-history mastery boundary at attempts>=3 and accuracy>0.85', async () => {
     const boundaryItem = allItems('2020')[0];
     mocks.state.exam = examRow({ question_ids: [], current_index: 0 });
@@ -1155,16 +1265,16 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(mocks.bedrockSend).not.toHaveBeenCalled();
   });
 
-  it('closes every previously unfinished Standard Interview when a new one starts', async () => {
+  it('abandons every previously unfinished Standard Interview when a new one starts', async () => {
     const response = await handler(standardInterviewStartEvent('new'));
 
     expect(response.statusCode).toBe(200);
     const closed = mocks.state.updates.filter(
-      update => update.table === 'mock_exams' && update.payload.status === 'completed',
+      update => update.table === 'mock_exams' && update.payload.status === 'abandoned',
     );
     expect(closed).toHaveLength(1);
-    expect(closed[0].payload.completed_at).toEqual(expect.any(String));
-    expect(mocks.state.updates.some(update => update.payload.status === 'abandoned')).toBe(false);
+    expect(closed[0].payload.completed_at).toBeNull();
+    expect(mocks.state.updates.some(update => update.payload.status === 'completed')).toBe(false);
   });
 
   it('announces completion with a neutral threshold result and sends one warm summary bubble without a question review', async () => {
@@ -1675,6 +1785,36 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.report).toContain('Practice result: passing threshold not reached this time.');
     expect(body.report).toContain('Passing threshold: 12 correct answers.');
     expect(body.report).not.toMatch(/failed/i);
+  });
+
+  it('treats an abandoned interview as unavailable for the review and never consults the engine', async () => {
+    process.env.RECOMMENDATION_ENGINE_MODE = 'on';
+    mocks.state.exam = examRow({
+      status: 'abandoned',
+      report_markdown: 'This interview was abandoned.',
+    });
+
+    const response = await handler(examReviewEvent());
+
+    expect(response.statusCode).toBe(500);
+    expect(mocks.buildEnginePlan).not.toHaveBeenCalled();
+    expect(mocks.persistPlanSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('treats an abandoned interview as unavailable for the post-exam chat marker', async () => {
+    mocks.state.exam = examRow({ status: 'abandoned', report_markdown: 'Abandoned.' });
+    const event = transcribeEvent();
+    event.body = JSON.stringify({
+      transcript: 'What should I do next?',
+      postExamConversation: true,
+      postExamId: EXAM_ID,
+      preferredLanguage: 'en-US',
+    });
+
+    const response = await handler(event);
+
+    expect(response.statusCode).toBe(500);
+    expect(mocks.bedrockSend).not.toHaveBeenCalled();
   });
 
   it('synthesizes a validated speech-only progress summary without invoking grading or Bedrock', async () => {
