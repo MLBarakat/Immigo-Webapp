@@ -107,14 +107,14 @@ isOneToOne: false
                   ]
                 },"learning_activities": {
                   Row: {
-                    "created_at": string,"ended_at": string | null,"exam_id": string | null,"focus_category_ids": (string)[],"id": string,"last_activity_at": string,"mode": string,"outcome": string | null,"session_id": string | null,"started_at": string,"summary_shown_at": string | null,"test_version": string,"updated_at": string,"user_id": string
+                    "created_at": string,"ended_at": string | null,"exam_id": string | null,"focus_category_ids": (string)[],"id": string,"last_activity_at": string,"mode": string,"outcome": string | null,"session_id": string | null,"set_reason": string | null,"set_size": number | null,"started_at": string,"summary_shown_at": string | null,"test_version": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"ended_at"?: string | null,"exam_id"?: string | null,"focus_category_ids"?: (string)[],"id"?: string,"last_activity_at"?: string,"mode": string,"outcome"?: string | null,"session_id"?: string | null,"started_at"?: string,"summary_shown_at"?: string | null,"test_version": string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"ended_at"?: string | null,"exam_id"?: string | null,"focus_category_ids"?: (string)[],"id"?: string,"last_activity_at"?: string,"mode": string,"outcome"?: string | null,"session_id"?: string | null,"set_reason"?: string | null,"set_size"?: number | null,"started_at"?: string,"summary_shown_at"?: string | null,"test_version": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"ended_at"?: string | null,"exam_id"?: string | null,"focus_category_ids"?: (string)[],"id"?: string,"last_activity_at"?: string,"mode"?: string,"outcome"?: string | null,"session_id"?: string | null,"started_at"?: string,"summary_shown_at"?: string | null,"test_version"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"ended_at"?: string | null,"exam_id"?: string | null,"focus_category_ids"?: (string)[],"id"?: string,"last_activity_at"?: string,"mode"?: string,"outcome"?: string | null,"session_id"?: string | null,"set_reason"?: string | null,"set_size"?: number | null,"started_at"?: string,"summary_shown_at"?: string | null,"test_version"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -193,14 +193,14 @@ isOneToOne: false
                   ]
                 },"mock_exams": {
                   Row: {
-                    "completed_at": string | null,"correct_count": number,"created_at": string,"duration_seconds": number | null,"current_index": number,"english_stage": string,"id": string,"include_english_simulation": boolean,"incorrect_count": number,"interview_language": string,"question_ids": (string)[],"reading_outcome": string | null,"reading_passed": boolean | null,"reading_prompt_ids": (string)[],"report_markdown": string | null,"review_decision": string | null,"review_decision_at": string | null,"review_decision_note": string | null,"session_id": string | null,"status": string,"test_version": string,"updated_at": string,"user_id": string,"writing_outcome": string | null,"writing_passed": boolean | null,"writing_prompt_ids": (string)[]
+                    "completed_at": string | null,"correct_count": number,"created_at": string,"current_index": number,"duration_seconds": number | null,"english_stage": string,"id": string,"include_english_simulation": boolean,"incorrect_count": number,"interview_language": string,"question_ids": (string)[],"reading_outcome": string | null,"reading_passed": boolean | null,"reading_prompt_ids": (string)[],"report_markdown": string | null,"review_decision": string | null,"review_decision_at": string | null,"review_decision_note": string | null,"session_id": string | null,"status": string,"test_version": string,"updated_at": string,"user_id": string,"writing_outcome": string | null,"writing_passed": boolean | null,"writing_prompt_ids": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"correct_count"?: number,"created_at"?: string,"duration_seconds"?: number | null,"current_index"?: number,"english_stage"?: string,"id"?: string,"include_english_simulation"?: boolean,"incorrect_count"?: number,"interview_language"?: string,"question_ids"?: (string)[],"reading_outcome"?: string | null,"reading_passed"?: boolean | null,"reading_prompt_ids"?: (string)[],"report_markdown"?: string | null,"review_decision"?: string | null,"review_decision_at"?: string | null,"review_decision_note"?: string | null,"session_id"?: string | null,"status"?: string,"test_version": string,"updated_at"?: string,"user_id": string,"writing_outcome"?: string | null,"writing_passed"?: boolean | null,"writing_prompt_ids"?: (string)[]
+                    "completed_at"?: string | null,"correct_count"?: number,"created_at"?: string,"current_index"?: number,"duration_seconds"?: number | null,"english_stage"?: string,"id"?: string,"include_english_simulation"?: boolean,"incorrect_count"?: number,"interview_language"?: string,"question_ids"?: (string)[],"reading_outcome"?: string | null,"reading_passed"?: boolean | null,"reading_prompt_ids"?: (string)[],"report_markdown"?: string | null,"review_decision"?: string | null,"review_decision_at"?: string | null,"review_decision_note"?: string | null,"session_id"?: string | null,"status"?: string,"test_version": string,"updated_at"?: string,"user_id": string,"writing_outcome"?: string | null,"writing_passed"?: boolean | null,"writing_prompt_ids"?: (string)[]
                   }
                   Update: {
-                    "completed_at"?: string | null,"correct_count"?: number,"created_at"?: string,"duration_seconds"?: number | null,"current_index"?: number,"english_stage"?: string,"id"?: string,"include_english_simulation"?: boolean,"incorrect_count"?: number,"interview_language"?: string,"question_ids"?: (string)[],"reading_outcome"?: string | null,"reading_passed"?: boolean | null,"reading_prompt_ids"?: (string)[],"report_markdown"?: string | null,"review_decision"?: string | null,"review_decision_at"?: string | null,"review_decision_note"?: string | null,"session_id"?: string | null,"status"?: string,"test_version"?: string,"updated_at"?: string,"user_id"?: string,"writing_outcome"?: string | null,"writing_passed"?: boolean | null,"writing_prompt_ids"?: (string)[]
+                    "completed_at"?: string | null,"correct_count"?: number,"created_at"?: string,"current_index"?: number,"duration_seconds"?: number | null,"english_stage"?: string,"id"?: string,"include_english_simulation"?: boolean,"incorrect_count"?: number,"interview_language"?: string,"question_ids"?: (string)[],"reading_outcome"?: string | null,"reading_passed"?: boolean | null,"reading_prompt_ids"?: (string)[],"report_markdown"?: string | null,"review_decision"?: string | null,"review_decision_at"?: string | null,"review_decision_note"?: string | null,"session_id"?: string | null,"status"?: string,"test_version"?: string,"updated_at"?: string,"user_id"?: string,"writing_outcome"?: string | null,"writing_passed"?: boolean | null,"writing_prompt_ids"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -330,7 +330,42 @@ isOneToOne: false
 { Args: { "p_decision": string,"p_exam_id": string,"p_note": string }; Returns: {
               "review_decision": string,"review_decision_at": string,"review_decision_note": string,"saved": boolean
             }[]
-                           }
+                           },
+"start_mock_exam":
+{ Args: { "p_exam_id": string,"p_first_question_id": string,"p_include_english_simulation": boolean,"p_reading_prompt_ids": (string)[],"p_session_id": string,"p_test_version": string,"p_writing_prompt_ids": (string)[] }; Returns: {
+              "completed_at": string | null,
+"correct_count": number,
+"created_at": string,
+"current_index": number,
+"duration_seconds": number | null,
+"english_stage": string,
+"id": string,
+"include_english_simulation": boolean,
+"incorrect_count": number,
+"interview_language": string,
+"question_ids": (string)[],
+"reading_outcome": string | null,
+"reading_passed": boolean | null,
+"reading_prompt_ids": (string)[],
+"report_markdown": string | null,
+"review_decision": string | null,
+"review_decision_at": string | null,
+"review_decision_note": string | null,
+"session_id": string | null,
+"status": string,
+"test_version": string,
+"updated_at": string,
+"user_id": string,
+"writing_outcome": string | null,
+"writing_passed": boolean | null,
+"writing_prompt_ids": (string)[]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "mock_exams"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             [_ in never]: never

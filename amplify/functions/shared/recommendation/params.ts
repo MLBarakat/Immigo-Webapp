@@ -2,7 +2,7 @@
 // Parameter-only changes bump ENGINE_VERSION's minor part; formula/policy
 // changes bump the major part.
 
-export const ENGINE_VERSION = 'reco-1.0.0';
+export const ENGINE_VERSION = 'reco-2.0.0';
 export const SPECIAL_LIST_SIZE = 20;
 
 export const EVIDENCE_WEIGHT = {
@@ -111,3 +111,63 @@ export const USER_FOCUS_RECENCY_DAYS = 7;
 export const REVIEW_SLOT_EVERY = 4;
 export const MAX_EVIDENCE_ROWS = 5000;
 export const ITEM_QUEUE_MAX = 40;
+
+/**
+ * Plan v4 §5.9: adaptive set sizing constants. Every value is a
+ * [ASSUMPTION → validate via pilot]; changing one bumps the engine's minor
+ * version. Formula changes bump the major part.
+ */
+export const SET_PARAMS = {
+  FLOOR: 5,
+  STUDY_CAP: 10,
+  STUDY_NEW_MAX: 7,
+  PRACTICE_CAP: 15,
+  FINAL_WEEK_PRACTICE_CAP: 20,
+  SPECIAL_CAP: 10,
+  SIT_SHORT: 8,
+  SIT_STD: 10,
+  SIT_LONG: 12,
+  STUDY_TIME_MULT: 1.4,
+  SEC_DEFAULT: {
+    just_starting: 75,
+    slow_simple: 60,
+    conversational: 45,
+    fluent: 35,
+    null: 60,
+  },
+  MEDIAN_MIN_SAMPLES: 15,
+  TARGET: 0.85,
+  DIFF_GAIN: 0.8,
+  DIFF_MIN: 0.75,
+  DIFF_MAX: 1.1,
+  EXIT_SHRINK: 0.8,
+  STREAK_GROW: 1.05,
+  CAL_SHRINK: 0.9,
+  F_MIN: 0.7,
+  F_MAX: 1.15,
+  CATCHUP: 1.5,
+  DAILY_MIN: 5,
+  RETURN_DAYS: 4,
+  RETURN_CAP: 6,
+  NEW_CAP: 6,
+  NEW_ACTIVITIES: 3,
+  NEW_SEEN: 20,
+  IRREGULAR_DAYS: 4,
+  BONUS_SIZE: 6,
+  SOFT_MULT: 2.5,
+  SOFT_MINUTES: 60,
+  BONUS_DISMISS_LIMIT: 2,
+  CORE_DAY_MINUTES: 40,
+  TAIL_MIN: 3,
+  STRUGGLE_FD: 0.9,
+  FATIGUE_MIN_ANSWERS: 4,
+  FATIGUE_ACC_DROP: 0.3,
+  FATIGUE_SLOW: 1.5,
+  FATIGUE_MISSES: 3,
+  DEFAULT_AHAT: 0.85,
+  COMEBACK_MIN_GAP_H: 2,
+  COMEBACK_MIN_ITEMS: 5,
+  COMEBACK_LATEST_HOUR: 21,
+} as const;
+
+export type SetParams = typeof SET_PARAMS;

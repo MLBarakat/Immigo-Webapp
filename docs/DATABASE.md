@@ -31,6 +31,7 @@
 | 20261213000000 | mock_exam_duration |
 | 20261213000100 | learning_activity_write_guard |
 | 20261213000200 | mock_exam_single_in_progress |
+| 20261213000300 | learning_activity_set_size |
 
 ## Tables
 
@@ -231,6 +232,8 @@ Row level security: **enabled**
 | `summary_shown_at` | `timestamp with time zone` | yes |  |
 | `created_at` | `timestamp with time zone` | no | `now()` |
 | `updated_at` | `timestamp with time zone` | no | `now()` |
+| `set_size` | `smallint` | yes |  |
+| `set_reason` | `text` | yes |  |
 
 Policies:
 

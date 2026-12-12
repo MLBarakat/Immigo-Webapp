@@ -194,6 +194,40 @@ describe('M-2 learning-activity write guard', () => {
     }
   });
 
+  it('M-4 lets only the service role freeze set_size and set_reason', async () => {
+    const owner = randomUUID();
+    await client.query('BEGIN');
+    try {
+      await createUser(owner, 'set-size');
+      const activityId = await insertActivity(owner);
+      await actAs(owner);
+      await client.query('SAVEPOINT client_set_size');
+      await expect(
+        client.query('update public.learning_activities set set_size = 6 where id = $1', [activityId]),
+      ).rejects.toThrow(/permission denied/i);
+      await client.query('ROLLBACK TO SAVEPOINT client_set_size');
+
+      // Service role writes both columns, which the trigger allows.
+      await client.query('RESET ROLE');
+      await client.query(`select pg_catalog.set_config('request.jwt.claim.role', 'service_role', true)`);
+      await client.query(
+        `update public.learning_activities set set_size = 6, set_reason = 'weekly_share' where id = $1`,
+        [activityId],
+      );
+      const frozen = await client.query<{ set_size: number; set_reason: string }>(
+        'select set_size, set_reason from public.learning_activities where id = $1',
+        [activityId],
+      );
+      expect(frozen.rows[0]).toEqual({ set_size: 6, set_reason: 'weekly_share' });
+
+      await expect(
+        client.query('update public.learning_activities set set_size = 41 where id = $1', [activityId]),
+      ).rejects.toThrow(/check constraint/i);
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  });
+
   it('keeps reads and updates owner-only', async () => {
     const owner = randomUUID();
     const other = randomUUID();
