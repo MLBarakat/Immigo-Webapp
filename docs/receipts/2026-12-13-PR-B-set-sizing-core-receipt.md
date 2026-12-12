@@ -2,9 +2,10 @@
 
 **Branch:** `dev` (started after PR-A `9ee9f6c`)
 **Date:** 2026-12-13
-**Status:** the pure engine, constants, M-4 and the required test suites are
-complete. The server freezing path, the new response fields, the summary
-options/come-back wiring and the card/UI work are **not** in this commit.
+**Status:** the pure engine, constants, M-4, the required test suites, the
+server freezing path, `activityProgress`, and the summary options/come-back
+fields are done. Report timing, the four-locale copy, the client cards and the
+Playwright runs are **not** done.
 
 ## What is done
 
@@ -69,16 +70,44 @@ every row.
 | `npx vitest run` (recommendation-related files) | 157 passed |
 | `npm run build` | exit 0 (existing chunk warning) |
 
-## Not done in this commit (PR-B remainder)
+## Part 2 — server freezing and contract
 
-1. Server freezing on the first call and the `setPlan` / `activityProgress`
-   response fields.
-2. Summary `options`, `todayProgress`, `comeBack`, `tomorrow`; the summary
-   endpoint does not yet call `buildNextOptions` or `computeComeBack`.
-3. Natural end / fatigue end wiring, the early-`completed` rejection and the
-   closing lines.
-4. Client display of the set plan, chips, bonus/soft-guidance flows, the
-   come-back line and the report-timing changes.
+- `amplify/functions/transcript/turn/set-size.ts`:
+  - `buildSetPlanInput` maps the snapshot and plan to §5.3 inputs.
+  - `freezeSetSize` reads the activity, returns untouched when frozen, and
+    writes through the service role only.
+  - `evaluateActivityProgress` counts distinct questions, applies the natural
+    end and the fatigue end, and returns `activityProgress`.
+- The transcript Lambda freezes on the first graded turn, exposes
+  `activityProgress` on the turn response, and writes `set_reason =
+  'fatigue_end'` when fatigue ends the set.
+- `SUPABASE_SERVICE_ROLE_KEY` is now a secret on the transcript Lambda. The
+  M-2 trigger rejects any authenticated write to the frozen columns.
+- The summary endpoint now returns `setPlan`, `options`, `todayProgress`,
+  `comeBack` and `tomorrow` when the activity is Practice or Study.
+- `apiClient` parses `activityProgress` and rejects a malformed value.
+- `useConversation` fires `onSetComplete` once per activity; `App` closes the
+  activity as `completed`.
+
+### Part 2 gates
+
+| Gate | Result |
+|---|---|
+| `npm run typecheck:test` | exit 0 |
+| `npm run lint` | exit 0 |
+| `npm run verify:governance` | exit 0 — 229 mappings |
+| `npx vitest run` (set-size, transcript, DB, apiClient) | 144 + 26 passed |
+| `npm run build` | exit 0 |
+
+## Not done (PR-B remainder)
+
+1. The early-`completed` rejection on a separate end endpoint; the client end
+   call is not server-verified yet.
+2. Fatigue recovery question: three misses end the set immediately instead of
+   serving one recovery question first.
+3. The report-timing changes (F-04, F-08, F-10, F-12).
+4. Client display of the set plan, chips, bonus/soft-guidance flows and the
+   come-back line.
 5. The four-locale strings for the new copy.
 6. The card/UI work and the Playwright runs. None of PR-C, D or E is started.
 

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ConversationContext } from '../context/conversationContextTypes';
 import { ApiClient, ApiError } from '../services/apiClient';
 import type {
+  ActivityProgressPayload,
   MockExamAction,
   RecommendationEngineMode,
   RecommendationPlanResponse,
@@ -102,6 +103,8 @@ interface UseConversationManagerProps {
   onExamCompleted?: (examId: string) => void;
   /** A-5: fired after every accepted turn so the coordinator can touch the activity. */
   onTurnAccepted?: () => void;
+  /** §5.7: fired once when the server says the set is complete or fatigued. */
+  onSetComplete?: (reason: 'set_complete' | 'fatigue_end') => void;
   /**
    * PR-2: the activity lifecycle gate. Undefined keeps the pre-PR-2 behaviour
    * for isolated tests. When present, text, voice and English actions are
@@ -185,7 +188,7 @@ function mockExamReviewIdOf(content: string): string | null {
 
 const OPEN_ACTIVITY_GATE = { isActive: true, activityId: null } as const;
 
-export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent, onExamCompleted, onTurnAccepted, activityGate }: UseConversationManagerProps) {
+export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent, onExamCompleted, onTurnAccepted, onSetComplete, activityGate }: UseConversationManagerProps) {
   const { t, i18n } = useTranslation('conversation');
   const activityGateRef = useRef(activityGate ?? OPEN_ACTIVITY_GATE);
   useEffect(() => {
@@ -229,6 +232,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   useEffect(() => {
     onExamCompletedRef.current = onExamCompleted;
   }, [onExamCompleted]);
+  const onSetCompleteRef = useRef(onSetComplete);
+  useEffect(() => {
+    onSetCompleteRef.current = onSetComplete;
+  }, [onSetComplete]);
+  const endedSetIdRef = useRef<string | null>(null);
   const onTurnAcceptedRef = useRef(onTurnAccepted);
   useEffect(() => {
     onTurnAcceptedRef.current = onTurnAccepted;
@@ -1627,6 +1635,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       let verdict: 'correct' | 'incorrect' | 'partial' | null = null;
       let verdictSegmentIndex: number | null = null;
       let examCompleted = false;
+      let activityProgress: ActivityProgressPayload | null | undefined = null;
       let completedExamIdForActivity: string | null = null;
       let assistantSegments: string[] = [];
 
@@ -1647,6 +1656,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
               { headers: { 'x-correlation-trace-id': traceId }, signal: turnController.signal, voiceId: voiceIdRef.current ?? undefined, simulationMode: simulationModeRef.current, preferredLanguage: preferredLanguageRef.current, openingResponse: isOpeningResponse, testVersion: testVersionRef.current, includeEnglishSimulation: includeEnglishSimulationRef.current, examRunId: examRunIdRef.current, modeGoalResponse: modeGoalPendingRef.current, modeReady: isModeReadyRequest, examAction: nextExamActionRef.current, inputMethod, requestId: traceId, postExamId: simulationModeRef.current === 'standard' && !examRunIdRef.current ? completedExamIdRef.current : null, clientMessageId: userClientMessageId, answerMessageIds: isConfirmationRetry && pendingAnswerMessageIdRef.current ? [pendingAnswerMessageIdRef.current, userClientMessageId] : [userClientMessageId], activityId: activityGateRef.current.activityId ?? undefined }
           );
           responseText = res.responseText;
+          activityProgress = res.activityProgress ?? null;
           assistantSegments = Array.isArray(res.assistantSegments) ? res.assistantSegments : [];
           audioData = res.audioData;
           nextItemId = res.nextItemId;
@@ -1704,6 +1714,14 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       // coordinator. Replayed completion events are deduped above.
       if (completedExamIdForActivity) {
         onExamCompletedRef.current?.(completedExamIdForActivity);
+      }
+      // §5.7: a server-marked set end closes the activity exactly once.
+      if (activityProgress?.complete) {
+        const activityId = activityGateRef.current.activityId;
+        if (activityId && endedSetIdRef.current !== activityId) {
+          endedSetIdRef.current = activityId;
+          onSetCompleteRef.current?.(activityProgress.endReason ?? 'set_complete');
+        }
       }
       onTurnAcceptedRef.current?.();
 

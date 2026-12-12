@@ -36,6 +36,10 @@ import { getExamFormat } from '../shared/recommendation/examFormats';
 import { persistPlanSnapshot } from '../shared/recommendation/io/persistence';
 import type { RecommendationDb } from '../shared/recommendation/io/supabase';
 import type { RecommendationPlan } from '../shared/recommendation/types';
+import { buildNextOptions, computeComeBack, computeSetPlan, primarySetReason } from '../shared/recommendation/setSize';
+import { buildLearnerSnapshot } from '../shared/recommendation/io/snapshotBuilder';
+import { computePlan } from '../shared/recommendation';
+import { buildSetPlanInput, evaluateActivityProgress, freezeSetSize, setPlanView, type ActivityProgress } from './turn/set-size';
 import {
   buildEnginePlan,
   engineExamLimits,
@@ -742,6 +746,114 @@ function getUserScopedSupabase(token: string): SupabaseClient {
   });
 }
 
+/**
+ * §5.2: set sizing is written with the service role only. The M-2 trigger
+ * rejects any authenticated write to set_size/set_reason; a missing key
+ * degrades to "not frozen yet" instead of failing the turn.
+ */
+let serviceRoleSupabase: SupabaseClient | null | undefined;
+function getServiceRoleSupabase(): SupabaseClient | null {
+  if (serviceRoleSupabase !== undefined) return serviceRoleSupabase;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !key) {
+    serviceRoleSupabase = null;
+    return null;
+  }
+  serviceRoleSupabase = createClient(supabaseUrl, key, {
+    auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
+    realtime: { transport: LambdaUnsupportedRealtimeTransport },
+  });
+  return serviceRoleSupabase;
+}
+
+async function freezeActivitySetSize(
+  token: string,
+  userId: string,
+  activityId: string,
+  mode: SimulationMode,
+  testVersion: TestVersion,
+  traceId: string,
+): Promise<void> {
+  if (mode === 'standard') return;
+  const admin = getServiceRoleSupabase();
+  if (!admin) return;
+  try {
+    const db = getUserScopedSupabase(token) as unknown as RecommendationDb;
+    await freezeSetSize({
+      db,
+      writer: {
+        write: async (id, plan) => {
+          const { error } = await admin
+            .from('learning_activities')
+            .update({ set_size: plan.size, set_reason: primarySetReason(plan) })
+            .eq('id', id)
+            .is('set_size', null);
+          if (error) throw error;
+        },
+      },
+      userId,
+      activityId,
+      mode,
+      testVersion,
+      now: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.warn(`[Lambda-SetSize] [${traceId}] freeze failed:`, err);
+  }
+}
+
+async function readActivityProgress(
+  token: string,
+  userId: string,
+  activityId: string,
+  traceId: string,
+): Promise<ActivityProgress | null> {
+  try {
+    const db = getUserScopedSupabase(token);
+    const { data: activity, error } = await db
+      .from('learning_activities')
+      .select('id,set_size,started_at')
+      .eq('id', activityId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error || !activity || typeof activity.set_size !== 'number') return null;
+    const { data: rows, error: answersError } = await db
+      .from('graded_answers')
+      .select('item_id,verdict,created_at')
+      .eq('user_id', userId)
+      .eq('activity_id', activityId)
+      .order('created_at', { ascending: true });
+    if (answersError || !rows) return null;
+    const progress = evaluateActivityProgress({
+      activityId,
+      setSize: activity.set_size,
+      startedAt: activity.started_at,
+      answers: rows.map((row) => ({
+        itemId: row.item_id,
+        verdict: row.verdict,
+        createdAt: row.created_at,
+      })),
+      aHat: null,
+      medianSec: null,
+    });
+    if (progress.endReason === 'fatigue_end') {
+      const admin = getServiceRoleSupabase();
+      if (admin) {
+        const { error: reasonError } = await admin
+          .from('learning_activities')
+          .update({ set_reason: 'fatigue_end' })
+          .eq('id', activityId);
+        if (reasonError) console.warn(`[Lambda-SetSize] [${traceId}] fatigue reason failed:`, reasonError.message);
+      }
+    }
+    return progress;
+  } catch (err) {
+    console.warn(`[Lambda-SetSize] [${traceId}] progress failed:`, err);
+    return null;
+  }
+}
+
 type ExamLimits = ReturnType<typeof engineExamLimits>;
 
 /**
@@ -1395,6 +1507,49 @@ async function buildActivitySummary(
     ? Math.max(0, Math.round((Date.parse(endIso) - Date.parse(activity.started_at)) / 60000))
     : null;
 
+  // §5.12: the summary carries the next-set options, today's progress, the
+  // come-back hook and the tomorrow teaser. Numbers and codes only; a failure
+  // omits the field instead of inventing one.
+  let setPlan: ReturnType<typeof setPlanView> = null;
+  let options: ReturnType<typeof buildNextOptions> | null = null;
+  let todayProgress: { answeredToday: number; budget: number } | null = null;
+  let comeBack: ReturnType<typeof computeComeBack> = null;
+  let tomorrow: { due: number; newItems: number } | null = null;
+  if (activity.mode === 'practice' || activity.mode === 'study') {
+    try {
+      const now = new Date().toISOString();
+      const snapshot = await buildLearnerSnapshot(
+        db as unknown as RecommendationDb,
+        userId,
+        now,
+        { testVersionOverride: version },
+      );
+      const plan = computePlan(snapshot);
+      const input = buildSetPlanInput(snapshot, plan, activity.mode);
+      const next = computeSetPlan(input);
+      setPlan = setPlanView(next);
+      const lastMockAt = plan.reporting?.simulations?.recent[0]?.completedAt ?? null;
+      const mockTakenInLast24h = lastMockAt !== null
+        && Date.parse(now) - Date.parse(lastMockAt) < 24 * 60 * 60 * 1000;
+      options = buildNextOptions(next, {
+        endedKind: next.kind === 'core' ? 'core' : 'none',
+        mockTakenInLast24h,
+        englishEnabled: snapshot.settings.includeEnglishSimulation === true,
+        bonusDismissals: input.bonusDismissals,
+      });
+      todayProgress = { answeredToday: input.answeredToday, budget: next.budget ?? input.dailyTarget };
+      comeBack = computeComeBack(
+        Object.values(plan.items).map((item) => ({ dueAt: item.dueAt })),
+        now,
+        snapshot.accountTimezone,
+      );
+      const next7 = plan.reporting?.review.next7 ?? [];
+      tomorrow = { due: next7[0]?.count ?? 0, newItems: plan.coverage.byStatus.unseen };
+    } catch (err) {
+      console.warn(`[Activity-Summary] [${traceId}] set plan unavailable:`, err);
+    }
+  }
+
   console.log(`[Activity-Summary] [${traceId}] activity=${activityId} mode=${activity.mode} answered=${answers.length}`);
 
   return {
@@ -1421,6 +1576,11 @@ async function buildActivitySummary(
     interrupted: activity.outcome === 'interrupted',
     completed: activity.outcome === 'completed',
     recommendation,
+    ...(setPlan ? { setPlan } : {}),
+    ...(options ? { options } : {}),
+    ...(todayProgress ? { todayProgress } : {}),
+    ...(comeBack ? { comeBack } : {}),
+    ...(tomorrow ? { tomorrow } : {}),
   };
 }
 
@@ -2650,6 +2810,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     // 2. Route the turn.
     let generatedAssistantText = '';
+    let activityProgress: ActivityProgress | null = null;
     let verdict: 'correct' | 'incorrect' | 'partial' | null = null;
     let needsConfirmation = false;
     let nextItemId: string | null = null;
@@ -3294,6 +3455,11 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             parsedBody.activityId ?? null
           );
         }
+        // §5.2: freeze the set on the first server turn that references it,
+        // idempotently. A failure never blocks the answer.
+        if (parsedBody.activityId) {
+          await freezeActivitySetSize(token, userId, parsedBody.activityId, simulationMode, testVersion, traceId);
+        }
 
         const safeReply = outcome.safeReplyKey
           ? serverCopy(outcome.safeReplyKey, language)
@@ -3442,6 +3608,12 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       }
     }
 
+    // §5.7: the natural and fatigue ends are server-owned. The client only
+    // renders `complete` and the end reason.
+    if (parsedBody.activityId && (simulationMode === 'practice' || simulationMode === 'study')) {
+      activityProgress = await readActivityProgress(token, userId, parsedBody.activityId, traceId);
+    }
+
     if (!generatedAssistantText) {
       generatedAssistantText = serverCopy('keepGoing', preferredLanguageCode as OnboardingLanguage);
     }
@@ -3571,6 +3743,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         modeGoalPending,
         modeReadyPending,
         verdictSegmentIndex,
+        ...(activityProgress ? { activityProgress } : {}),
       })
     };
 

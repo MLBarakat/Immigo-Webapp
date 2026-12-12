@@ -173,6 +173,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     welcomeBannerSuppressed: showWelcomeModal,
     onRecommendedUiIntent: intent => recommendationUiIntentHandlerRef.current(intent),
     onExamCompleted: () => { activityEndRef.current('completed'); },
+    onSetComplete: () => { activityEndRef.current('completed'); },
     onTurnAccepted: () => { activityTouchRef.current(); },
     activityGate,
   });

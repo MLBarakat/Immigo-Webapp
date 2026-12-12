@@ -801,6 +801,7 @@
         "amplify/functions/shared/recommendation/__tests__/setSize.properties.test.ts",
         "amplify/functions/shared/recommendation/__tests__/setSize.flow.test.ts",
         "amplify/functions/shared/recommendation/__tests__/setSize.simulation.test.ts",
+        "amplify/functions/transcript/turn/__tests__/set-size.test.ts",
         "tests/governance/recommendation-consolidation.test.ts",
         "eval/recommendation/__tests__/recommendation-eval.test.ts",
         "amplify/functions/transcript/turn/__tests__/review-recommendation.test.ts",

@@ -163,6 +163,28 @@ describe('ApiClient active route contracts', () => {
     expect(result.examRunId).toBe('exam-1');
   });
 
+  it('parses the server-owned activity progress and degrades a malformed value', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        responseText: 'Next question',
+        audioData: '',
+        activityProgress: { answered: 4, setSize: 8, complete: false },
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        responseText: 'Next question',
+        audioData: '',
+        activityProgress: { answered: 'four', setSize: 8, complete: false },
+      }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new ApiClient('token', 'https://api.example.test');
+
+    const parsed = await client.postTranscript('Answer', [], 'session-1', 'q-1', false);
+    expect(parsed.activityProgress).toEqual({ answered: 4, setSize: 8, complete: false });
+
+    const malformed = await client.postTranscript('Answer', [], 'session-1', 'q-1', false);
+    expect(malformed.activityProgress).toBeNull();
+  });
+
   it('sends the selected simulation mode and language for transcript turns', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       responseText: 'Next question',

@@ -22,6 +22,29 @@ interface ApiErrorPayload {
 
 export type MockExamAction = 'new' | 'resume';
 
+export interface ActivityProgressPayload {
+  answered: number;
+  setSize: number;
+  complete: boolean;
+  endReason?: 'set_complete' | 'fatigue_end';
+}
+
+function parseActivityProgress(raw: unknown): ActivityProgressPayload | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const value = raw as Record<string, unknown>;
+  if (typeof value.answered !== 'number' || typeof value.setSize !== 'number') return null;
+  if (typeof value.complete !== 'boolean') return null;
+  const endReason = value.endReason === 'set_complete' || value.endReason === 'fatigue_end'
+    ? value.endReason
+    : undefined;
+  return {
+    answered: value.answered,
+    setSize: value.setSize,
+    complete: value.complete,
+    ...(endReason ? { endReason } : {}),
+  };
+}
+
 export type MockExamReviewDecisionChoice =
   | 'practice'
   | 'study'
@@ -442,6 +465,7 @@ export class ApiClient {
     return !hasTopLevelProgress || recommendationProgressFromPlan(plan) !== null;
   }
 
+  /** §5.12: server-owned set progress. The client never recomputes it. */
   /** Shared request/response handling for /transcript calls. */
   private async sendTranscriptRequest(
     body: Record<string, unknown>,
@@ -464,6 +488,7 @@ export class ApiClient {
     modeGoalPending: boolean;
     modeReadyPending: boolean;
     examIntro: ExamIntro | null;
+    activityProgress?: ActivityProgressPayload | null;
   }> {
     let response: Response;
     try {
@@ -512,6 +537,7 @@ export class ApiClient {
       modeGoalPending?: unknown;
       modeReadyPending?: unknown;
       examIntro?: unknown;
+      activityProgress?: unknown;
       error?: string;
     }
 
@@ -572,6 +598,7 @@ export class ApiClient {
         modeGoalPending: parsedPayload.modeGoalPending === true,
         modeReadyPending: parsedPayload.modeReadyPending === true,
         examIntro: parseExamIntro(parsedPayload.examIntro),
+        activityProgress: parseActivityProgress(parsedPayload.activityProgress),
       };
     } catch (error) {
       logger.error('[ApiClient] Codec Exception decoding audio stream:', undefined, { error: String(error) });
@@ -603,6 +630,7 @@ export class ApiClient {
     modeGoalPending: boolean;
     modeReadyPending: boolean;
     examIntro: ExamIntro | null;
+    activityProgress?: ActivityProgressPayload | null;
   }> {
     let confirmationRetry: boolean | undefined;
     let effectiveOptions = options;
