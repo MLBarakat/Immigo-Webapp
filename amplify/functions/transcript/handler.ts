@@ -956,11 +956,26 @@ async function validateAnswerMessageIds(
   db: ReturnType<typeof getUserScopedSupabase>,
   userId: string,
   ids: string[] | undefined,
+  sessionId: string | null = null,
 ): Promise<string[]> {
   const candidates = (ids ?? []).filter((id): id is string => typeof id === 'string' && id.length > 0).slice(0, 2);
   if (candidates.length === 0) return [];
-  const { data } = await db.from('messages').select('client_message_id').eq('user_id', userId).in('client_message_id', candidates);
-  const owned = new Set(((data ?? []) as Array<{ client_message_id?: string }>).map(row => row.client_message_id).filter((id): id is string => typeof id === 'string'));
+  // F-10: a link is valid only for this user's own USER message in this
+  // session. An assistant id, a foreign session or a missing row is dropped.
+  const { data } = await db
+    .from('messages')
+    .select('client_message_id,role,session_id')
+    .eq('user_id', userId)
+    .in('client_message_id', candidates);
+  const owned = new Set(((data ?? []) as Array<{
+    client_message_id?: string;
+    role?: string;
+    session_id?: string | null;
+  }>)
+    .filter(row => row.role === 'user')
+    .filter(row => sessionId === null || row.session_id === sessionId)
+    .map(row => row.client_message_id)
+    .filter((id): id is string => typeof id === 'string'));
   return candidates.filter(id => owned.has(id));
 }
 
@@ -985,7 +1000,7 @@ async function persistGradedAnswer(
   try {
     const db = getUserScopedSupabase(token);
     const [validatedIds, validatedActivityId] = await Promise.all([
-      validateAnswerMessageIds(db, userId, answerMessageIds),
+      validateAnswerMessageIds(db, userId, answerMessageIds, sessionId),
       validateActivityId(db, userId, activityId),
     ]);
     const { error } = await db.from('graded_answers').insert({

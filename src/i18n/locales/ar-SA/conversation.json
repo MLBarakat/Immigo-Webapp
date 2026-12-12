@@ -443,6 +443,43 @@
       "toReviewCount": "{{total}} · {{toReview}} للمراجعة"
     },
     "cards": {
+      "setSizing": {
+        "line": "مجموعة اليوم: {{count}} أسئلة، حوالي {{minutes}} دقيقة",
+        "chips": {
+          "weekly_share": "يناسب هدفك الأسبوعي",
+          "warmup": "إحماء بعد استراحة",
+          "new_learner": "بداية سريعة",
+          "struggling": "مجموعة أقصر لتثبيت الأسئلة الصعبة",
+          "time_cap": "مناسبة لسرعتك",
+          "final_week": "تحمّل للمقابلة",
+          "short_habit": "قصيرة وسهلة الإكمال",
+          "bonus": "تدريب إضافي",
+          "pool_limit": "مبنية من الأسئلة المتاحة لديك",
+          "early_exits": "قصيرة لتبقى سهلة الإكمال",
+          "fatigue_end": "توقّف بينما كان الأمر جيدًا"
+        },
+        "options": {
+          "nextSet": "المجموعة التالية",
+          "nextSetDetail": "{{count}} أسئلة",
+          "quickQuiz": "اختبار سريع لهذه المجموعة",
+          "quickQuizDetail": "استرجاع ما تعلمته للتو",
+          "switchStudy": "ادرس الموضوع التالي",
+          "switchPractice": "تدرّب على مجال ضعيف",
+          "bonus": "مجموعة إضافية",
+          "bonusDetail": "{{count}} أسئلة إضافية",
+          "mock": "محاكاة المقابلة",
+          "english": "تدريب الإنجليزية",
+          "finish": "إنهاء لهذا اليوم",
+          "finishDetail": "عُد غدًا",
+          "tomorrow": "غدًا: {{due}} مستحقة و{{newItems}} جديدة"
+        },
+        "comeBack": "ستكون {{count}} أسئلة جاهزة مرة أخرى حوالي {{time}}",
+        "closing": {
+          "set_complete": "اكتملت المجموعة — عمل جيد.",
+          "fatigue_end": "مكان جيد للتوقف — لقد أنجزت الجزء الصعب."
+        },
+        "startFailed": "تعذّر البدء. لم يتغيّر شيء. حاول مرة أخرى."
+      },
       "dailyEyebrow": "ملخص يومي · {{date}}",
       "dailyTitle": "ملخصك اليومي",
       "degraded": "استنادًا إلى بيانات محدودة.",

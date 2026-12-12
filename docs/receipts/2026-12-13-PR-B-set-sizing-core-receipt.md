@@ -99,13 +99,42 @@ every row.
 | `npx vitest run` (set-size, transcript, DB, apiClient) | 144 + 26 passed |
 | `npm run build` | exit 0 |
 
+## Part 3 — locale copy and answer links
+
+- `cards.setSizing` added to en-US, es-ES, fr-FR and ar-SA: the one-line set
+  size, reason chips, option titles/details, the come-back line, the tomorrow
+  teaser, the two closing lines and the start-failure line.
+- F-10: `validateAnswerMessageIds` now accepts only the user's own USER
+  messages in the same session. An assistant id, a foreign session or a missing
+  row is dropped.
+
+### Copy for native review (uncertain)
+
+Listed for es-ES, fr-FR and ar-SA native review:
+
+- `setSizing.chips.struggling` (shorter set to lock in tricky ones)
+- `setSizing.chips.fatigue_end` (stopped while it still felt good)
+- `setSizing.options.quickQuizDetail` (retrieval of what you just learned)
+- `setSizing.closing.fatigue_end` (you did the hard part)
+- `setSizing.comeBack` (ready again around a time)
+
+### Part 3 gates
+
+| Gate | Result |
+|---|---|
+| `npm run typecheck:test` | exit 0 |
+| `npm run lint` | exit 0 |
+| `npm run verify:governance` | exit 0 — 229 mappings |
+| `npx vitest run` (transcript + i18n) | 100 passed |
+| `npm run build` | exit 0 |
+
 ## Not done (PR-B remainder)
 
 1. The early-`completed` rejection on a separate end endpoint; the client end
    call is not server-verified yet.
 2. Fatigue recovery question: three misses end the set immediately instead of
    serving one recovery question first.
-3. The report-timing changes (F-04, F-08, F-10, F-12).
+3. The report-timing changes (F-04, F-08, F-12). F-10 is done.
 4. Client display of the set plan, chips, bonus/soft-guidance flows and the
    come-back line.
 5. The four-locale strings for the new copy.

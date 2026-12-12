@@ -443,6 +443,43 @@
       "toReviewCount": "{{total}} · {{toReview}} to review"
     },
     "cards": {
+      "setSizing": {
+        "line": "Today's set: {{count}} questions, about {{minutes}} min",
+        "chips": {
+          "weekly_share": "Fits your weekly goal",
+          "warmup": "Warm-up after a break",
+          "new_learner": "A quick start",
+          "struggling": "Shorter set to lock in tricky ones",
+          "time_cap": "Sized to your pace",
+          "final_week": "Interview stamina",
+          "short_habit": "Short and easy to finish",
+          "bonus": "Extra practice",
+          "pool_limit": "Built from the questions you have",
+          "early_exits": "Short to keep it easy to finish",
+          "fatigue_end": "Stopped while it still felt good"
+        },
+        "options": {
+          "nextSet": "Next set",
+          "nextSetDetail": "{{count}} questions",
+          "quickQuiz": "Quick quiz on this set",
+          "quickQuizDetail": "Retrieval of what you just learned",
+          "switchStudy": "Study the next topic",
+          "switchPractice": "Practice a weak area",
+          "bonus": "Bonus set",
+          "bonusDetail": "{{count}} extra questions",
+          "mock": "Interview Simulation",
+          "english": "English practice",
+          "finish": "Finish for today",
+          "finishDetail": "Come back tomorrow",
+          "tomorrow": "Tomorrow: {{due}} due and {{newItems}} new"
+        },
+        "comeBack": "{{count}} questions ready again around {{time}}",
+        "closing": {
+          "set_complete": "Set complete — nice work.",
+          "fatigue_end": "Good place to stop — you did the hard part."
+        },
+        "startFailed": "We couldn't start that. Nothing was changed. Try again."
+      },
       "dailyEyebrow": "Daily brief · {{date}}",
       "dailyTitle": "Your daily brief",
       "degraded": "Based on limited data.",

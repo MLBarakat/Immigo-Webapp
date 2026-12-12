@@ -443,6 +443,43 @@
       "toReviewCount": "{{total}} · {{toReview}} a revoir"
     },
     "cards": {
+      "setSizing": {
+        "line": "Série du jour : {{count}} questions, environ {{minutes}} min",
+        "chips": {
+          "weekly_share": "Correspond à votre objectif hebdomadaire",
+          "warmup": "Échauffement après une pause",
+          "new_learner": "Un démarrage rapide",
+          "struggling": "Série plus courte pour consolider les points difficiles",
+          "time_cap": "Adaptée à votre rythme",
+          "final_week": "Endurance pour l’entretien",
+          "short_habit": "Courte et facile à terminer",
+          "bonus": "Pratique supplémentaire",
+          "pool_limit": "Construite avec vos questions",
+          "early_exits": "Courte pour rester facile à terminer",
+          "fatigue_end": "Arrêt pendant que tout allait bien"
+        },
+        "options": {
+          "nextSet": "Série suivante",
+          "nextSetDetail": "{{count}} questions",
+          "quickQuiz": "Quiz rapide sur cette série",
+          "quickQuizDetail": "Récupération de ce que vous venez d’apprendre",
+          "switchStudy": "Étudier le thème suivant",
+          "switchPractice": "Pratiquer un point faible",
+          "bonus": "Série bonus",
+          "bonusDetail": "{{count}} questions en plus",
+          "mock": "Simulation d’entretien",
+          "english": "Pratique de l’anglais",
+          "finish": "Terminer pour aujourd’hui",
+          "finishDetail": "Revenez demain",
+          "tomorrow": "Demain : {{due}} à revoir et {{newItems}} nouvelles"
+        },
+        "comeBack": "{{count}} questions seront de nouveau prêtes vers {{time}}",
+        "closing": {
+          "set_complete": "Série terminée — beau travail.",
+          "fatigue_end": "Bon moment pour arrêter — vous avez fait le plus dur."
+        },
+        "startFailed": "Impossible de démarrer. Rien n’a été modifié. Réessayez."
+      },
       "dailyEyebrow": "Point quotidien · {{date}}",
       "dailyTitle": "Votre point quotidien",
       "degraded": "Basé sur des données limitées.",

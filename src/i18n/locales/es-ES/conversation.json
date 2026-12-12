@@ -443,6 +443,43 @@
       "toReviewCount": "{{total}} · {{toReview}} por revisar"
     },
     "cards": {
+      "setSizing": {
+        "line": "Serie de hoy: {{count}} preguntas, unos {{minutes}} min",
+        "chips": {
+          "weekly_share": "Encaja con tu objetivo semanal",
+          "warmup": "Calentamiento tras un descanso",
+          "new_learner": "Un comienzo rápido",
+          "struggling": "Serie más corta para afianzar lo difícil",
+          "time_cap": "Ajustada a tu ritmo",
+          "final_week": "Resistencia para la entrevista",
+          "short_habit": "Corta y fácil de terminar",
+          "bonus": "Práctica extra",
+          "pool_limit": "Hecha con las preguntas que tienes",
+          "early_exits": "Corta para que sea fácil de terminar",
+          "fatigue_end": "Parada mientras aún iba bien"
+        },
+        "options": {
+          "nextSet": "Siguiente serie",
+          "nextSetDetail": "{{count}} preguntas",
+          "quickQuiz": "Prueba rápida de esta serie",
+          "quickQuizDetail": "Repaso de lo que acabas de aprender",
+          "switchStudy": "Estudiar el siguiente tema",
+          "switchPractice": "Practicar un área débil",
+          "bonus": "Serie extra",
+          "bonusDetail": "{{count}} preguntas extra",
+          "mock": "Simulación de entrevista",
+          "english": "Práctica de inglés",
+          "finish": "Terminar por hoy",
+          "finishDetail": "Vuelve mañana",
+          "tomorrow": "Mañana: {{due}} pendientes y {{newItems}} nuevas"
+        },
+        "comeBack": "{{count}} preguntas estarán listas otra vez hacia las {{time}}",
+        "closing": {
+          "set_complete": "Serie completada — buen trabajo.",
+          "fatigue_end": "Buen momento para parar — ya hiciste lo difícil."
+        },
+        "startFailed": "No pudimos empezar eso. No se cambió nada. Inténtalo de nuevo."
+      },
       "dailyEyebrow": "Resumen diario · {{date}}",
       "dailyTitle": "Tu resumen diario",
       "degraded": "Basado en datos limitados.",
