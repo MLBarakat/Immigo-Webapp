@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stop button redesign — ImmiGO asset</title><style>
+:root{
+  --star-white:#FFFFFF; --page:#F3F5FA; --navy:#0A1128; --g50:#F9FAFB; --g100:#F1F3F5; --g200:#E5E7EB; --g500:#ADB5BD; --g600:#4B5563; --g700:#495057;
+  --blue50:#E6F0FF; --blue100:#CCDDFE; --blue200:#99BFFD; --blue600:#2563EB; --blue700:#003BAF;
+  --red50:#FFF1F2; --red200:#FFC0C7; --red800:#C01427;
+  --st-none:#CBD5E1; --st-learn:#0891B2; --st-strong:#2563EB; --st-review:#E11D48;
+  --ok50:#ECFDF5; --ok200:#A7F3D0; --ok900:#064E3B; --amber50:#FFFBEB; --amber200:#FDE68A; --amber900:#78350F;
+}
+.dark{
+  --star-white:#1F2937; --page:#111827; --navy:#0A1128; --g50:#111827; --g100:#1F2937; --g200:#374151; --g500:#9CA3AF; --g600:#D1D5DB; --g700:#E5E7EB;
+  --blue50:#0F1F3D; --blue100:#16305C; --blue200:#1E3A8A; --blue600:#3B82F6; --blue700:#93B4FF;
+  --red50:#3B0A14; --red200:#7F1D2D; --red800:#FCA5B4;
+  --st-none:#4B5563; --st-learn:#0AA6B8; --st-strong:#3B82F6; --st-review:#F43F5E;
+  --ok50:#052E21; --ok200:#065F46; --ok900:#A7F3D0; --amber50:#2B1D05; --amber200:#78350F; --amber900:#FDE68A;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--page);color:var(--g700)}
+.dark body,.dark{color:var(--g700)}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:#0B1B3A;color:#fff;font-size:12.5px}
+.bar b{margin-inline-end:4px}.bar a{color:#9CC0FF}
+.seg{display:inline-flex;border:1px solid #3A4E78;border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:#D6E0F5;border:0;padding:6px 10px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#2563EB;color:#fff}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+.spec{background:var(--star-white);border:1px solid var(--g200);border-radius:14px;padding:12px 16px;font-size:12.5px;line-height:1.55;margin-bottom:18px;color:var(--g700)}
+.spec h1{font-size:16px;margin:0 0 6px;color:var(--navy)}.dark .spec h1{color:#fff}
+.spec ul{margin:4px 0 0;padding-inline-start:18px}
+.variant-title{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g600);margin:22px 0 8px}
+.frame{width:680px;max-width:100%;margin:0}
+.frame.mobile{width:390px}
+/* card shell — mirrors CardFrame */
+.card{background:var(--star-white);border:1px solid var(--g200);border-radius:16px;box-shadow:0 4px 14px rgba(10,17,40,.07);overflow:hidden}
+.card-h{display:flex;align-items:flex-start;gap:12px;padding:16px 16px 8px}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--blue100);color:var(--blue700)}
+.ico svg{width:20px;height:20px}
+.card-h h2{margin:0;font-size:17px;font-weight:750;color:var(--navy);line-height:1.25}.dark .card-h h2{color:#fff}
+.card-h .sub{font-size:12.5px;color:var(--g600);margin-top:3px;line-height:1.4}
+.close{margin-inline-start:auto;width:44px;height:44px;margin-top:-6px;margin-inline-end:-8px;border:0;border-radius:999px;background:transparent;color:var(--g600);display:grid;place-items:center;cursor:pointer}
+.cb{padding:8px 16px 16px;display:flex;flex-direction:column;gap:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;border-radius:999px;padding:3px 9px;background:var(--blue50);color:var(--blue700);white-space:nowrap}
+.chip.red{background:var(--red50);color:var(--red800)}
+.hero{background:#0A1128;color:#fff;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hero>div{min-width:0}.hero>div+div{border-inline-start:1px solid rgba(255,255,255,.16);padding-inline-start:12px}
+.hero .v{font-size:26px;font-weight:800;line-height:1.05}
+.hero .v small{font-size:13px;font-weight:600;color:#C9D4EC}
+.hero .l{font-size:11.5px;color:#C9D4EC;margin-top:4px;line-height:1.3}
+.mobile .hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mobile .hero>div:nth-child(3){grid-column:1/-1;border-inline-start:0;padding-inline-start:0;border-top:1px solid rgba(255,255,255,.16);padding-top:10px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{background:var(--g100);border-radius:12px;padding:10px 12px;min-width:0}
+.tile .v{font-size:19px;font-weight:800;color:var(--navy);line-height:1.1}.dark .tile .v{color:#fff}
+.tile .l{font-size:11.5px;color:var(--g600);margin-top:3px;line-height:1.3}
+.tile .n{font-size:10.5px;color:var(--g500);margin-top:2px}
+.mobile .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rec{background:var(--blue50);border-radius:14px;padding:12px 14px}
+.rec .k{font-size:10.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--blue700)}
+.rec .t{font-size:15px;font-weight:750;color:var(--navy);margin-top:4px}.dark .rec .t{color:#fff}
+.rec .d{font-size:12.5px;color:var(--g600);margin-top:3px;line-height:1.45}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.reason{font-size:11.5px;background:var(--star-white);border:1px solid var(--g200);border-radius:999px;padding:3px 9px;color:var(--g600)}
+.okstrip{background:var(--ok50);border:1px solid var(--ok200);border-radius:14px;padding:11px 14px;color:var(--ok900)}
+.okstrip .k{font-size:10.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.okstrip .t{font-size:14.5px;font-weight:750;margin-top:3px}
+.okstrip .d{font-size:12.5px;margin-top:2px;opacity:.9}
+.mutedstrip{background:var(--g100);border-radius:14px;padding:11px 14px;font-size:12.5px;color:var(--g700)}
+.sectitle{font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--g600)}
+.prio{display:flex;flex-direction:column;gap:6px}
+.prio div{display:flex;align-items:center;gap:10px;font-size:13px;background:var(--g100);border-radius:10px;padding:9px 12px;min-height:44px;color:var(--g700)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.line{font-size:12.5px;color:var(--g600);line-height:1.45}.line b{color:var(--g700)}
+.foot{font-size:11px;color:var(--g500);line-height:1.45}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--g600)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.meter{height:10px;border-radius:6px;background:var(--g200);overflow:hidden;display:flex;gap:2px}
+.meter i{display:block;height:100%}
+.qdots{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
+.qdots i{aspect-ratio:1;border-radius:50%;background:var(--st-none);display:block}
+.qdots i.c{background:var(--st-strong)}.qdots i.p{background:var(--st-learn)}.qdots i.x{background:var(--st-review)}
+/* EQUAL-SIZE ACTIONS — one rule for every card */
+.actions{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px}
+.mobile .actions{grid-template-columns:1fr}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 10px;border-radius:12px;font:inherit;font-size:13px;font-weight:700;line-height:1.2;text-align:center;cursor:pointer;border:1px solid transparent}
+.btn.p{background:var(--blue600);color:#fff}
+.btn.s{background:var(--star-white);color:var(--blue700);border-color:var(--blue200)}
+.btn.q{background:var(--g100);color:var(--g700);border-color:var(--g200)}
+.btn.d{background:var(--st-review);color:#fff}
+.btn:focus-visible,.close:focus-visible{outline:2px solid var(--blue600);outline-offset:2px}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px;background:#FEF3C7;color:#92400E}
+svg text{font-family:inherit}
+
+:root{--rose:#E11D48;--rose2:#FB7185;--rose3:#BE123C;--glass:rgba(255,255,255,.62);--glassb:rgba(255,255,255,.7);--scrim:rgba(10,17,40,.30)}
+.dark{--glass:rgba(17,24,39,.62);--glassb:rgba(255,255,255,.12);--scrim:rgba(0,0,0,.45)}
+.vlabel{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g600);margin:22px 0 8px}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--blue50);color:var(--blue700)}
+.pill.ok{background:var(--ok50);color:var(--ok900)}.pill.am{background:var(--amber50);color:var(--amber900)}
+.note{font-size:12px;color:var(--g600);line-height:1.5}
+table.fit{border-collapse:collapse;width:100%;font-size:12px;background:var(--star-white);border:1px solid var(--g200);border-radius:10px;overflow:hidden}
+table.fit th,table.fit td{border-bottom:1px solid var(--g200);padding:6px 8px;text-align:start}
+table.fit th{background:var(--g100);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--g600)}
+.okc{color:#047857;font-weight:700}.badc{color:#B91C1C;font-weight:700}
+/* ---------- composer + exit control ---------- */
+.composer{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--star-white);border-top:1px solid var(--g200);height:88px}
+.field{flex:1;display:flex;align-items:center;gap:8px;min-width:0;border:1px solid var(--g200);border-radius:14px;background:var(--g50);padding:6px 8px;height:60px;color:var(--g500);font-size:13px}
+.field .ph{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-start:4px}
+.mic,.send{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;border:0;background:var(--g100);color:var(--g600)}
+.send{background:var(--blue600);color:#fff}
+.ended{display:flex;align-items:center;gap:10px;border:1px dashed var(--g200);background:var(--g100);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--g600);width:100%}
+/* the redesigned exit control: "Session ring" */
+.xwrap{flex:none;width:44px;overflow:visible;transition:width .24s cubic-bezier(.2,.8,.2,1),opacity .2s;display:grid;place-items:center}
+.xwrap.off{width:0;opacity:0;pointer-events:none;overflow:hidden}
+.exit{position:relative;width:44px;height:44px;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;display:grid;place-items:center;transition:transform .2s cubic-bezier(.2,.8,.2,1);transform:scale(1)}
+.xwrap.off .exit{transform:scale(.4)}
+.exit .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--rose) calc(var(--p,0)*1%),rgba(225,29,72,.16) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px))}
+.exit .halo{position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(closest-side,rgba(225,29,72,.28),transparent 70%);opacity:.0;transition:opacity .2s}
+.exit .core{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,var(--rose2),var(--rose) 55%,var(--rose3));box-shadow:0 8px 16px -6px rgba(225,29,72,.6),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 4px rgba(0,0,0,.12);transition:transform .15s}
+.exit .core i{display:block;width:10px;height:10px;border-radius:3px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:border-radius .2s,transform .2s}
+.exit:hover .halo,.exit:focus-visible .halo{opacity:1}
+.exit:hover .core i{border-radius:2px;transform:scale(1.08)}
+.exit:active .core{transform:scale(.92)}
+.exit:focus-visible{outline:2px solid var(--blue600);outline-offset:3px}
+.exit.live::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--rose);opacity:0;animation:xp 2.4s ease-out infinite}
+@keyframes xp{0%{transform:scale(.9);opacity:.45}70%,100%{transform:scale(1.35);opacity:0}}
+.exit[disabled]{opacity:.5;cursor:not-allowed}.exit[disabled] .core{filter:saturate(.5)}
+.exit.busy .core i{animation:xs 1s linear infinite;border-radius:50%;background:transparent;border:2px solid #fff;border-top-color:transparent;width:14px;height:14px}
+@keyframes xs{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.exit.live::after{animation:none}.xwrap,.exit{transition:opacity .2s}.xwrap.off .exit{transform:none}}
+.xtip{position:absolute;bottom:calc(100% + 10px);inset-inline-start:0;white-space:nowrap;font-size:12px;font-weight:700;color:var(--navy);background:var(--glass);border:1px solid var(--glassb);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);border-radius:999px;padding:6px 12px;box-shadow:0 10px 24px -10px rgba(10,17,40,.4);opacity:0;transform:translateY(4px);transition:.18s;pointer-events:none}
+.dark .xtip{color:#fff}
+.xanchor{position:relative}.xanchor:hover .xtip,.xanchor:focus-within .xtip,.xtip.show{opacity:1;transform:none}
+/* ---------- stage ---------- */
+.vp{position:relative;display:flex;flex-direction:column;background:var(--g50);border:1px solid var(--g200);border-radius:14px;overflow:hidden;width:var(--w)}
+.vp .stage{position:relative;height:var(--stage);container-type:size;container-name:stage;overflow:hidden}
+.chat{position:absolute;inset:0;padding:54px 14px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden;transition:filter .2s}
+.bub{max-width:78%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.4}
+.bub.ai{background:var(--star-white);border:1px solid var(--g200);color:var(--g700);align-self:flex-start}
+.bub.me{background:var(--blue600);color:#fff;align-self:flex-end}
+.island{position:absolute;top:10px;inset-inline:0;display:flex;justify-content:center;pointer-events:none;z-index:2}
+.island span{font-size:12px;font-weight:700;color:var(--g700);background:var(--glass);border:1px solid var(--glassb);border-radius:999px;padding:6px 14px;backdrop-filter:blur(14px)}
+.stage.blur .chat{filter:blur(6px) saturate(.9)}
+.scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s}
+.stage.blur .scrim{opacity:1;pointer-events:auto}
+.cardwrap{position:absolute;inset:0;display:grid;place-items:center;padding:12px;z-index:3;pointer-events:none}
+.cardwrap>*{pointer-events:auto}
+/* card (stage version) */
+.card2{background:var(--star-white);border:1px solid var(--g200);border-radius:18px;box-shadow:0 18px 40px -16px rgba(10,17,40,.45),0 2px 6px rgba(10,17,40,.08);width:min(100%,540px);max-height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.stage[data-mode=fill] .card2{width:100%;height:100%;max-width:none}
+.ch{display:flex;align-items:flex-start;gap:10px;padding:12px 12px 4px 14px;flex:none}
+.ch .ico{width:36px;height:36px;border-radius:11px}.ch h2{font-size:16px;margin:0;color:var(--navy)}.dark .ch h2{color:#fff}
+.ch .sub{font-size:12px;color:var(--g600);margin-top:2px;line-height:1.35}
+.ch .close{width:40px;height:40px;margin:-4px -4px 0 auto;border:0;background:transparent;border-radius:50%;color:var(--g600);display:grid;place-items:center}
+.cb2{flex:1;min-height:0;overflow:hidden;padding:6px 14px 6px;display:flex;flex-direction:column;gap:10px}
+.cb2 .more{display:none;flex-direction:column;gap:10px}
+.card2[data-view=more] .main{display:none}.card2[data-view=more] .more{display:flex}
+.main{display:flex;flex-direction:column;gap:10px;min-height:0}
+.cf{flex:none;padding:6px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.morebtn{display:none;align-self:flex-start;border:0;background:transparent;color:var(--blue700);font:inherit;font-size:12.5px;font-weight:700;padding:4px 0;min-height:32px;cursor:pointer}
+.dark .morebtn{color:var(--blue700)}
+.stage[data-lvl="1"] [data-p="3"],.stage[data-lvl="2"] [data-p="3"],.stage[data-lvl="2"] [data-p="2"]{display:none}
+.stage[data-lvl="1"] .morebtn,.stage[data-lvl="2"] .morebtn{display:inline-block}
+.stage[data-lvl="2"] .ch .sub{display:none}
+.cf .actions{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+.vp[data-vpn=mobile] .cf .actions,.vp[data-vpn=small] .cf .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vp[data-vpn=mobile] .cf .actions[data-count="1"],.vp[data-vpn=small] .cf .actions[data-count="1"],.vp[data-vpn=mobile] .cf .actions[data-count="2"],.vp[data-vpn=small] .cf .actions[data-count="2"]{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.vp[data-vpn=small] .btn{min-height:44px;padding:6px 8px;font-size:12.5px}
+.cf .actions[style*="--n:1"]{grid-template-columns:1fr!important}
+.mini{font-size:12px}
+.vp[data-vpn=small] .hero{padding:10px 12px;gap:8px}.vp[data-vpn=small] .hero .v{font-size:22px}
+.vp[data-vpn=mobile] .hero,.vp[data-vpn=small] .hero{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vp[data-vpn=mobile] .hero>div:nth-child(3),.vp[data-vpn=small] .hero>div:nth-child(3){grid-column:auto;border-top:0;padding-top:0;border-inline-start:1px solid rgba(255,255,255,.16);padding-inline-start:10px}
+.vp[data-vpn=mobile] .tiles,.vp[data-vpn=small] .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.link{align-self:flex-start;min-height:44px;border:0;background:transparent;color:var(--blue700);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:0}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--g200);border-radius:12px;padding:9px 11px;background:var(--star-white);min-height:44px}
+.opt[aria-checked=true]{border-color:var(--blue600);background:var(--blue50)}
+.opt .rd{width:18px;height:18px;border-radius:50%;border:2px solid var(--g500);flex:none;margin-top:1px;display:grid;place-items:center}
+.opt[aria-checked=true] .rd{border-color:var(--blue600)}.opt[aria-checked=true] .rd::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue600)}
+.opt .ot{font-size:13.5px;font-weight:750;color:var(--navy)}.dark .opt .ot{color:#fff}
+.opt .od{font-size:12px;color:var(--g600);margin-top:1px;line-height:1.35}
+.opt .oc{margin-inline-start:auto;flex:none}
+.barrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--g700)}.barrow .b{flex:1;height:8px;border-radius:5px;background:var(--g200);overflow:hidden}.barrow .b i{display:block;height:100%;background:var(--st-strong)}
+.barrow .n{min-width:44px;text-align:end;color:var(--g600)}
+</style></head><body>
+<div class="bar"><b>Stop button redesign</b>
+ <span>Theme <span class="seg" id="theme"><button data-v="light" aria-pressed="true">Light</button><button data-v="dark" aria-pressed="false">Dark</button></span></span>
+ <span>Direction <span class="seg" id="dir"><button data-v="ltr" aria-pressed="true">LTR</button><button data-v="rtl" aria-pressed="false">RTL</button></span></span>
+ <a href="index.html">All assets</a></div>
+<div class="wrap" style="max-width:1280px"><div class="spec"><h1>Stop button — "Session ring" redesign</h1>
+<ul><li><b>Visible only while an activity is active</b> (<code>activity.status === 'active'</code> and not waiting on the Ready gate). When there is no activity the control is not rendered as a focus stop: it collapses to <code>width:0</code>, <code>opacity:0</code>, <code>pointer-events:none</code>, and is removed from the tab order (<code>hidden</code> / not mounted after the exit transition ends). The message field grows to take the space.</li>
+<li><b>Design:</b> a 44×44 touch target. A 30 px rose gradient core with a rounded-square stop glyph, wrapped in a 3 px <b>progress ring</b> (interview = question n of N; Practice/Study = items answered of the set size). A soft halo on hover/focus and a slow live pulse while the activity is running. On desktop hover/focus a glass label pill ("End interview / practice / study") appears; on touch there is no hover, the aria-label carries the name.</li>
+<li><b>Theme fit:</b> uses the existing review rose (<code>status-review</code> family), glass surface like the status island, <code>deep-navy</code> label text, same radius language. No new colours beyond a lighter and darker rose step for the gradient — put these in tailwind tokens (<code>status-review-300/600/700</code>) rather than hard-coding.</li>
+<li><b>Motion:</b> enter/exit 240 ms scale+width; pulse 2.4 s; spinner while <code>ending</code>. <code>prefers-reduced-motion</code>: no pulse, no scale, opacity-only 200 ms.</li>
+<li><b>A11y:</b> name stays "Exit interview/practice/study" (existing i18n keys); progress is exposed through <code>aria-describedby</code> text ("Question 9 of 20"), the ring is <code>aria-hidden</code>. Focus ring 2 px blue. Disabled + <code>aria-busy</code> while ending. RTL: pill and ring mirror via logical properties.</li>
+<li>Pressing it still opens the existing exit dialogs (assets/next-step-cards/exit-dialogs.html) — the dialog behaviour is unchanged.</li></ul></div><div class="vlabel">States (real size)</div><div class="row"><div style="width:150px;min-height:120px;background:var(--star-white);border:1px solid var(--g200);border-radius:12px;padding:44px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="min-width:44px;min-height:44px;display:grid;place-items:center"><div class="xwrap off"><div class="xanchor"><button class="exit " style="--p:0" aria-label="End interview"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip" aria-hidden="true">End interview</span></div></div></div><div class="note" style="text-align:center"><b>Hidden — no activity</b><br>width 0, not focusable</div></div><div style="width:150px;min-height:120px;background:var(--star-white);border:1px solid var(--g200);border-radius:12px;padding:44px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="min-width:44px;min-height:44px;display:grid;place-items:center"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:0" aria-label="End interview"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip" aria-hidden="true">End interview</span></div></div></div><div class="note" style="text-align:center"><b>Active · 0%</b><br></div></div><div style="width:150px;min-height:120px;background:var(--star-white);border:1px solid var(--g200);border-radius:12px;padding:44px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="min-width:44px;min-height:44px;display:grid;place-items:center"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:45" aria-label="End interview"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip" aria-hidden="true">End interview</span></div></div></div><div class="note" style="text-align:center"><b>Active · 45%</b><br></div></div><div style="width:150px;min-height:120px;background:var(--star-white);border:1px solid var(--g200);border-radius:12px;padding:44px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="min-width:44px;min-height:44px;display:grid;place-items:center"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:90" aria-label="End interview"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip" aria-hidden="true">End interview</span></div></div></div><div class="note" style="text-align:center"><b>Active · 90%</b><br></div></div><div style="width:150px;min-height:120px;background:var(--star-white);border:1px solid var(--g200);border-radius:12px;padding:44px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="min-width:44px;min-height:44px;display:grid;place-items:center"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:45" aria-label="End interview"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip show" aria-hidden="true">End interview</span></div></div></div><div class="note" style="text-align:center"><b>Hover / focus (desktop)</b><br>label pill</div></div><div style="width:150px;min-height:120px;background:var(--star-white);border:1px solid var(--g200);border-radius:12px;padding:44px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="min-width:44px;min-height:44px;display:grid;place-items:center"><div class="xwrap"><div class="xanchor"><button class="exit  busy" style="--p:45" aria-label="End interview" disabled><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip" aria-hidden="true">End interview</span></div></div></div><div class="note" style="text-align:center"><b>Ending</b><br>spinner, disabled</div></div></div><div class="vlabel">In the composer — click to start / end an activity (this is the appear / disappear behaviour)</div><div class="row"><div id="demo" style="flex:1;min-width:320px;max-width:640px"><div class="composer" style="border:1px solid var(--g200);border-radius:14px"><div class="xwrap off" id="xw"><div class="xanchor"><button class="exit live" style="--p:35" aria-label="End interview"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip" aria-hidden="true">End interview</span></div></div><div class="field"><span class="ph">Type or speak your answer…</span><span class="mic">●</span><span class="send">➤</span></div></div></div>
+<div style="display:flex;flex-direction:column;gap:8px;width:260px">
+<div class="actions" style="--n:1"><button class="btn p" id="go-i">Start interview</button><button class="btn s" id="go-p">Start practice</button><button class="btn s" id="go-s">Start study</button><button class="btn q" id="stop">Activity ends (completed / exited)</button></div>
+<div class="note" id="state">No activity → control hidden.</div></div></div><div class="vlabel">Mobile composer (390) and small phone (360)</div><div class="row"><div class="composer" style="width:390px;border:1px solid var(--g200);border-radius:14px"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:60" aria-label="End practice"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip" aria-hidden="true">End practice</span></div></div><div class="field"><span class="ph">Type or speak your answer…</span><span class="mic">●</span><span class="send">➤</span></div></div><div class="composer" style="width:360px;border:1px solid var(--g200);border-radius:14px"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:60" aria-label="End study"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip" aria-hidden="true">End study</span></div></div><div class="field"><span class="ph">Type or speak your answer…</span><span class="mic">●</span><span class="send">➤</span></div></div></div><div class="vlabel">Hover label variants per activity</div><div class="row" style="padding-top:40px"><div style="width:200px"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:45" aria-label="End interview"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip show" aria-hidden="true">End interview</span></div></div></div><div style="width:200px"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:70" aria-label="End practice"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip show" aria-hidden="true">End practice</span></div></div></div><div style="width:200px"><div class="xwrap"><div class="xanchor"><button class="exit live" style="--p:20" aria-label="End study"><span class="halo"></span><span class="ring" aria-hidden="true"></span><span class="core"><i></i></span></button><span class="xtip show" aria-hidden="true">End study</span></div></div></div></div><div class="vlabel">Acceptance (copy into the PR-C test list)</div><table class="fit"><tr><th>#</th><th>Check</th></tr>
+<tr><td>X-1</td><td>No activity → no element with role button name /Exit|End/ is focusable in the composer (<code>queryByRole</code> returns null; wrapper has <code>inert</code> or is unmounted).</td></tr>
+<tr><td>X-2</td><td>Activity active → exactly one control, 44×44 min, name from existing i18n key, in all four locales.</td></tr>
+<tr><td>X-3</td><td>Status <code>ending</code> → disabled, <code>aria-busy="true"</code>, spinner; a second press does nothing.</td></tr>
+<tr><td>X-4</td><td>Reduced motion → no animation classes applied (<code>matchMedia</code> mocked).</td></tr>
+<tr><td>X-5</td><td>Progress ring value = server-provided progress (interview: asked/total; set: answered/setSize), clamped 0–100, never decreasing within an activity.</td></tr>
+<tr><td>X-6</td><td>RTL: label pill anchors to the inline-start edge and the ring still fills clockwise.</td></tr></table></div>
+<script>
+function seg(id,fn){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v);});}
+seg('theme',v=>document.documentElement.classList.toggle('dark',v==='dark'));
+seg('dir',v=>document.documentElement.setAttribute('dir',v));
+
+const xw=document.getElementById('xw'),st=document.getElementById('state'),ex=xw.querySelector('.exit'),tip=xw.querySelector('.xtip');
+function on(label,p,txt){xw.classList.remove('off');ex.style.setProperty('--p',p);ex.setAttribute('aria-label',label);tip.textContent=label;ex.classList.add('live');st.textContent=txt;}
+go_i=document.getElementById('go-i').onclick=()=>on('End interview',35,'Interview active → control visible, ring = 7 of 20.');
+document.getElementById('go-p').onclick=()=>on('End practice',50,'Practice active → ring = 5 of 10 in the set.');
+document.getElementById('go-s').onclick=()=>on('End study',20,'Study active → ring = 2 of 10 in the set.');
+document.getElementById('stop').onclick=()=>{xw.classList.add('off');st.textContent='No activity → control hidden, field grows.';};
+</script></body></html>

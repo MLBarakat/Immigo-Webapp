@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set sizing calculator — ImmiGO asset</title><style>
+:root{
+  --star-white:#FFFFFF; --page:#F3F5FA; --navy:#0A1128; --g50:#F9FAFB; --g100:#F1F3F5; --g200:#E5E7EB; --g500:#ADB5BD; --g600:#4B5563; --g700:#495057;
+  --blue50:#E6F0FF; --blue100:#CCDDFE; --blue200:#99BFFD; --blue600:#2563EB; --blue700:#003BAF;
+  --red50:#FFF1F2; --red200:#FFC0C7; --red800:#C01427;
+  --st-none:#CBD5E1; --st-learn:#0891B2; --st-strong:#2563EB; --st-review:#E11D48;
+  --ok50:#ECFDF5; --ok200:#A7F3D0; --ok900:#064E3B; --amber50:#FFFBEB; --amber200:#FDE68A; --amber900:#78350F;
+}
+.dark{
+  --star-white:#1F2937; --page:#111827; --navy:#0A1128; --g50:#111827; --g100:#1F2937; --g200:#374151; --g500:#9CA3AF; --g600:#D1D5DB; --g700:#E5E7EB;
+  --blue50:#0F1F3D; --blue100:#16305C; --blue200:#1E3A8A; --blue600:#3B82F6; --blue700:#93B4FF;
+  --red50:#3B0A14; --red200:#7F1D2D; --red800:#FCA5B4;
+  --st-none:#4B5563; --st-learn:#0AA6B8; --st-strong:#3B82F6; --st-review:#F43F5E;
+  --ok50:#052E21; --ok200:#065F46; --ok900:#A7F3D0; --amber50:#2B1D05; --amber200:#78350F; --amber900:#FDE68A;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--page);color:var(--g700)}
+.dark body,.dark{color:var(--g700)}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:#0B1B3A;color:#fff;font-size:12.5px}
+.bar b{margin-inline-end:4px}.bar a{color:#9CC0FF}
+.seg{display:inline-flex;border:1px solid #3A4E78;border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:#D6E0F5;border:0;padding:6px 10px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#2563EB;color:#fff}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+.spec{background:var(--star-white);border:1px solid var(--g200);border-radius:14px;padding:12px 16px;font-size:12.5px;line-height:1.55;margin-bottom:18px;color:var(--g700)}
+.spec h1{font-size:16px;margin:0 0 6px;color:var(--navy)}.dark .spec h1{color:#fff}
+.spec ul{margin:4px 0 0;padding-inline-start:18px}
+.variant-title{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g600);margin:22px 0 8px}
+.frame{width:680px;max-width:100%;margin:0}
+.frame.mobile{width:390px}
+/* card shell — mirrors CardFrame */
+.card{background:var(--star-white);border:1px solid var(--g200);border-radius:16px;box-shadow:0 4px 14px rgba(10,17,40,.07);overflow:hidden}
+.card-h{display:flex;align-items:flex-start;gap:12px;padding:16px 16px 8px}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--blue100);color:var(--blue700)}
+.ico svg{width:20px;height:20px}
+.card-h h2{margin:0;font-size:17px;font-weight:750;color:var(--navy);line-height:1.25}.dark .card-h h2{color:#fff}
+.card-h .sub{font-size:12.5px;color:var(--g600);margin-top:3px;line-height:1.4}
+.close{margin-inline-start:auto;width:44px;height:44px;margin-top:-6px;margin-inline-end:-8px;border:0;border-radius:999px;background:transparent;color:var(--g600);display:grid;place-items:center;cursor:pointer}
+.cb{padding:8px 16px 16px;display:flex;flex-direction:column;gap:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;border-radius:999px;padding:3px 9px;background:var(--blue50);color:var(--blue700);white-space:nowrap}
+.chip.red{background:var(--red50);color:var(--red800)}
+.hero{background:#0A1128;color:#fff;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hero>div{min-width:0}.hero>div+div{border-inline-start:1px solid rgba(255,255,255,.16);padding-inline-start:12px}
+.hero .v{font-size:26px;font-weight:800;line-height:1.05}
+.hero .v small{font-size:13px;font-weight:600;color:#C9D4EC}
+.hero .l{font-size:11.5px;color:#C9D4EC;margin-top:4px;line-height:1.3}
+.mobile .hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mobile .hero>div:nth-child(3){grid-column:1/-1;border-inline-start:0;padding-inline-start:0;border-top:1px solid rgba(255,255,255,.16);padding-top:10px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{background:var(--g100);border-radius:12px;padding:10px 12px;min-width:0}
+.tile .v{font-size:19px;font-weight:800;color:var(--navy);line-height:1.1}.dark .tile .v{color:#fff}
+.tile .l{font-size:11.5px;color:var(--g600);margin-top:3px;line-height:1.3}
+.tile .n{font-size:10.5px;color:var(--g500);margin-top:2px}
+.mobile .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rec{background:var(--blue50);border-radius:14px;padding:12px 14px}
+.rec .k{font-size:10.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--blue700)}
+.rec .t{font-size:15px;font-weight:750;color:var(--navy);margin-top:4px}.dark .rec .t{color:#fff}
+.rec .d{font-size:12.5px;color:var(--g600);margin-top:3px;line-height:1.45}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.reason{font-size:11.5px;background:var(--star-white);border:1px solid var(--g200);border-radius:999px;padding:3px 9px;color:var(--g600)}
+.okstrip{background:var(--ok50);border:1px solid var(--ok200);border-radius:14px;padding:11px 14px;color:var(--ok900)}
+.okstrip .k{font-size:10.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.okstrip .t{font-size:14.5px;font-weight:750;margin-top:3px}
+.okstrip .d{font-size:12.5px;margin-top:2px;opacity:.9}
+.mutedstrip{background:var(--g100);border-radius:14px;padding:11px 14px;font-size:12.5px;color:var(--g700)}
+.sectitle{font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--g600)}
+.prio{display:flex;flex-direction:column;gap:6px}
+.prio div{display:flex;align-items:center;gap:10px;font-size:13px;background:var(--g100);border-radius:10px;padding:9px 12px;min-height:44px;color:var(--g700)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.line{font-size:12.5px;color:var(--g600);line-height:1.45}.line b{color:var(--g700)}
+.foot{font-size:11px;color:var(--g500);line-height:1.45}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--g600)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.meter{height:10px;border-radius:6px;background:var(--g200);overflow:hidden;display:flex;gap:2px}
+.meter i{display:block;height:100%}
+.qdots{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
+.qdots i{aspect-ratio:1;border-radius:50%;background:var(--st-none);display:block}
+.qdots i.c{background:var(--st-strong)}.qdots i.p{background:var(--st-learn)}.qdots i.x{background:var(--st-review)}
+/* EQUAL-SIZE ACTIONS — one rule for every card */
+.actions{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px}
+.mobile .actions{grid-template-columns:1fr}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 10px;border-radius:12px;font:inherit;font-size:13px;font-weight:700;line-height:1.2;text-align:center;cursor:pointer;border:1px solid transparent}
+.btn.p{background:var(--blue600);color:#fff}
+.btn.s{background:var(--star-white);color:var(--blue700);border-color:var(--blue200)}
+.btn.q{background:var(--g100);color:var(--g700);border-color:var(--g200)}
+.btn.d{background:var(--st-review);color:#fff}
+.btn:focus-visible,.close:focus-visible{outline:2px solid var(--blue600);outline-offset:2px}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px;background:#FEF3C7;color:#92400E}
+svg text{font-family:inherit}
+
+:root{--rose:#E11D48;--rose2:#FB7185;--rose3:#BE123C;--glass:rgba(255,255,255,.62);--glassb:rgba(255,255,255,.7);--scrim:rgba(10,17,40,.30)}
+.dark{--glass:rgba(17,24,39,.62);--glassb:rgba(255,255,255,.12);--scrim:rgba(0,0,0,.45)}
+.vlabel{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g600);margin:22px 0 8px}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--blue50);color:var(--blue700)}
+.pill.ok{background:var(--ok50);color:var(--ok900)}.pill.am{background:var(--amber50);color:var(--amber900)}
+.note{font-size:12px;color:var(--g600);line-height:1.5}
+table.fit{border-collapse:collapse;width:100%;font-size:12px;background:var(--star-white);border:1px solid var(--g200);border-radius:10px;overflow:hidden}
+table.fit th,table.fit td{border-bottom:1px solid var(--g200);padding:6px 8px;text-align:start}
+table.fit th{background:var(--g100);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--g600)}
+.okc{color:#047857;font-weight:700}.badc{color:#B91C1C;font-weight:700}
+/* ---------- composer + exit control ---------- */
+.composer{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--star-white);border-top:1px solid var(--g200);height:88px}
+.field{flex:1;display:flex;align-items:center;gap:8px;min-width:0;border:1px solid var(--g200);border-radius:14px;background:var(--g50);padding:6px 8px;height:60px;color:var(--g500);font-size:13px}
+.field .ph{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-start:4px}
+.mic,.send{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;border:0;background:var(--g100);color:var(--g600)}
+.send{background:var(--blue600);color:#fff}
+.ended{display:flex;align-items:center;gap:10px;border:1px dashed var(--g200);background:var(--g100);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--g600);width:100%}
+/* the redesigned exit control: "Session ring" */
+.xwrap{flex:none;width:44px;overflow:visible;transition:width .24s cubic-bezier(.2,.8,.2,1),opacity .2s;display:grid;place-items:center}
+.xwrap.off{width:0;opacity:0;pointer-events:none;overflow:hidden}
+.exit{position:relative;width:44px;height:44px;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;display:grid;place-items:center;transition:transform .2s cubic-bezier(.2,.8,.2,1);transform:scale(1)}
+.xwrap.off .exit{transform:scale(.4)}
+.exit .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--rose) calc(var(--p,0)*1%),rgba(225,29,72,.16) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px))}
+.exit .halo{position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(closest-side,rgba(225,29,72,.28),transparent 70%);opacity:.0;transition:opacity .2s}
+.exit .core{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,var(--rose2),var(--rose) 55%,var(--rose3));box-shadow:0 8px 16px -6px rgba(225,29,72,.6),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 4px rgba(0,0,0,.12);transition:transform .15s}
+.exit .core i{display:block;width:10px;height:10px;border-radius:3px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:border-radius .2s,transform .2s}
+.exit:hover .halo,.exit:focus-visible .halo{opacity:1}
+.exit:hover .core i{border-radius:2px;transform:scale(1.08)}
+.exit:active .core{transform:scale(.92)}
+.exit:focus-visible{outline:2px solid var(--blue600);outline-offset:3px}
+.exit.live::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--rose);opacity:0;animation:xp 2.4s ease-out infinite}
+@keyframes xp{0%{transform:scale(.9);opacity:.45}70%,100%{transform:scale(1.35);opacity:0}}
+.exit[disabled]{opacity:.5;cursor:not-allowed}.exit[disabled] .core{filter:saturate(.5)}
+.exit.busy .core i{animation:xs 1s linear infinite;border-radius:50%;background:transparent;border:2px solid #fff;border-top-color:transparent;width:14px;height:14px}
+@keyframes xs{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.exit.live::after{animation:none}.xwrap,.exit{transition:opacity .2s}.xwrap.off .exit{transform:none}}
+.xtip{position:absolute;bottom:calc(100% + 10px);inset-inline-start:0;white-space:nowrap;font-size:12px;font-weight:700;color:var(--navy);background:var(--glass);border:1px solid var(--glassb);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);border-radius:999px;padding:6px 12px;box-shadow:0 10px 24px -10px rgba(10,17,40,.4);opacity:0;transform:translateY(4px);transition:.18s;pointer-events:none}
+.dark .xtip{color:#fff}
+.xanchor{position:relative}.xanchor:hover .xtip,.xanchor:focus-within .xtip,.xtip.show{opacity:1;transform:none}
+/* ---------- stage ---------- */
+.vp{position:relative;display:flex;flex-direction:column;background:var(--g50);border:1px solid var(--g200);border-radius:14px;overflow:hidden;width:var(--w)}
+.vp .stage{position:relative;height:var(--stage);container-type:size;container-name:stage;overflow:hidden}
+.chat{position:absolute;inset:0;padding:54px 14px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden;transition:filter .2s}
+.bub{max-width:78%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.4}
+.bub.ai{background:var(--star-white);border:1px solid var(--g200);color:var(--g700);align-self:flex-start}
+.bub.me{background:var(--blue600);color:#fff;align-self:flex-end}
+.island{position:absolute;top:10px;inset-inline:0;display:flex;justify-content:center;pointer-events:none;z-index:2}
+.island span{font-size:12px;font-weight:700;color:var(--g700);background:var(--glass);border:1px solid var(--glassb);border-radius:999px;padding:6px 14px;backdrop-filter:blur(14px)}
+.stage.blur .chat{filter:blur(6px) saturate(.9)}
+.scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s}
+.stage.blur .scrim{opacity:1;pointer-events:auto}
+.cardwrap{position:absolute;inset:0;display:grid;place-items:center;padding:12px;z-index:3;pointer-events:none}
+.cardwrap>*{pointer-events:auto}
+/* card (stage version) */
+.card2{background:var(--star-white);border:1px solid var(--g200);border-radius:18px;box-shadow:0 18px 40px -16px rgba(10,17,40,.45),0 2px 6px rgba(10,17,40,.08);width:min(100%,540px);max-height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.stage[data-mode=fill] .card2{width:100%;height:100%;max-width:none}
+.ch{display:flex;align-items:flex-start;gap:10px;padding:12px 12px 4px 14px;flex:none}
+.ch .ico{width:36px;height:36px;border-radius:11px}.ch h2{font-size:16px;margin:0;color:var(--navy)}.dark .ch h2{color:#fff}
+.ch .sub{font-size:12px;color:var(--g600);margin-top:2px;line-height:1.35}
+.ch .close{width:40px;height:40px;margin:-4px -4px 0 auto;border:0;background:transparent;border-radius:50%;color:var(--g600);display:grid;place-items:center}
+.cb2{flex:1;min-height:0;overflow:hidden;padding:6px 14px 6px;display:flex;flex-direction:column;gap:10px}
+.cb2 .more{display:none;flex-direction:column;gap:10px}
+.card2[data-view=more] .main{display:none}.card2[data-view=more] .more{display:flex}
+.main{display:flex;flex-direction:column;gap:10px;min-height:0}
+.cf{flex:none;padding:6px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.morebtn{display:none;align-self:flex-start;border:0;background:transparent;color:var(--blue700);font:inherit;font-size:12.5px;font-weight:700;padding:4px 0;min-height:32px;cursor:pointer}
+.dark .morebtn{color:var(--blue700)}
+.stage[data-lvl="1"] [data-p="3"],.stage[data-lvl="2"] [data-p="3"],.stage[data-lvl="2"] [data-p="2"]{display:none}
+.stage[data-lvl="1"] .morebtn,.stage[data-lvl="2"] .morebtn{display:inline-block}
+.stage[data-lvl="2"] .ch .sub{display:none}
+.cf .actions{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+.vp[data-vpn=mobile] .cf .actions,.vp[data-vpn=small] .cf .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vp[data-vpn=mobile] .cf .actions[data-count="1"],.vp[data-vpn=small] .cf .actions[data-count="1"],.vp[data-vpn=mobile] .cf .actions[data-count="2"],.vp[data-vpn=small] .cf .actions[data-count="2"]{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.vp[data-vpn=small] .btn{min-height:44px;padding:6px 8px;font-size:12.5px}
+.cf .actions[style*="--n:1"]{grid-template-columns:1fr!important}
+.mini{font-size:12px}
+.vp[data-vpn=small] .hero{padding:10px 12px;gap:8px}.vp[data-vpn=small] .hero .v{font-size:22px}
+.vp[data-vpn=mobile] .hero,.vp[data-vpn=small] .hero{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vp[data-vpn=mobile] .hero>div:nth-child(3),.vp[data-vpn=small] .hero>div:nth-child(3){grid-column:auto;border-top:0;padding-top:0;border-inline-start:1px solid rgba(255,255,255,.16);padding-inline-start:10px}
+.vp[data-vpn=mobile] .tiles,.vp[data-vpn=small] .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.link{align-self:flex-start;min-height:44px;border:0;background:transparent;color:var(--blue700);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:0}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--g200);border-radius:12px;padding:9px 11px;background:var(--star-white);min-height:44px}
+.opt[aria-checked=true]{border-color:var(--blue600);background:var(--blue50)}
+.opt .rd{width:18px;height:18px;border-radius:50%;border:2px solid var(--g500);flex:none;margin-top:1px;display:grid;place-items:center}
+.opt[aria-checked=true] .rd{border-color:var(--blue600)}.opt[aria-checked=true] .rd::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue600)}
+.opt .ot{font-size:13.5px;font-weight:750;color:var(--navy)}.dark .opt .ot{color:#fff}
+.opt .od{font-size:12px;color:var(--g600);margin-top:1px;line-height:1.35}
+.opt .oc{margin-inline-start:auto;flex:none}
+.barrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--g700)}.barrow .b{flex:1;height:8px;border-radius:5px;background:var(--g200);overflow:hidden}.barrow .b i{display:block;height:100%;background:var(--st-strong)}
+.barrow .n{min-width:44px;text-align:end;color:var(--g600)}
+</style></head><body>
+<div class="bar"><b>Set sizing calculator</b>
+ <span>Theme <span class="seg" id="theme"><button data-v="light" aria-pressed="true">Light</button><button data-v="dark" aria-pressed="false">Dark</button></span></span>
+ <span>Direction <span class="seg" id="dir"><button data-v="ltr" aria-pressed="true">LTR</button><button data-v="rtl" aria-pressed="false">RTL</button></span></span>
+ <a href="index.html">All assets</a></div>
+<div class="wrap" style="max-width:1280px"><div class="spec"><h1>Set sizing — computeSetPlan (engine reco-2.0.0)</h1>
+<ul><li>This page runs a <b>JavaScript port of the reference algorithm</b> in plan v4 §5. Use the golden table as the fixture for <code>setSize.test.ts</code>: the TypeScript implementation must reproduce every row exactly.</li>
+<li>Pipeline: <b>0 speed → 1 today's budget → 2 capacity → 3 difficulty (85% target) → 4 behaviour → 5 even split + clamp</b>. Bonus sets once the budget is met. In-set fatigue end is a separate function (§5.7).</li>
+<li>Change any input to see the size, the reasons and the simulated day. All constants are shown and live in <code>params.ts</code>; they are research-informed defaults to tune in a pilot.</li></ul></div><style>.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.grid label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--g600);font-weight:650}
+.grid input,.grid select{min-height:36px;border:1px solid var(--g200);border-radius:10px;padding:0 8px;font:inherit;font-size:13px;background:var(--star-white);color:var(--g700)}
+.out{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}.big2{background:var(--navy);color:#fff;border-radius:14px;padding:14px 18px;min-width:170px}.big2 .v{font-size:34px;font-weight:800}.big2 .l{font-size:12px;color:#C9D4EC}
+.dark .big2{background:#0B1B3A}.kv{font-size:12.5px;line-height:1.7}.kv b{color:var(--navy)}.dark .kv b{color:#fff}
+.preset{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.preset button{border:1px solid var(--g200);background:var(--star-white);border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;font-weight:650;color:var(--g700);cursor:pointer;min-height:36px}</style><div class="vlabel">Golden personas (fixture)</div><div class="preset" id="presets"></div><div class="grid"><label>mode<select id="f-mode"><option>practice</option><option>study</option></select></label><label>W<input id="f-W" type="number" step="any"></label><label>weekBeforeToday<input id="f-weekBeforeToday" type="number" step="any"></label><label>studyDaysLeft<input id="f-studyDaysLeft" type="number" step="any"></label><label>dailyTarget<input id="f-dailyTarget" type="number" step="any"></label><label>answeredToday<input id="f-answeredToday" type="number" step="any"></label><label>stage<select id="f-stage"><option>profile_only</option><option>foundation</option><option>building</option><option>rehearsing</option><option>ready</option></select></label><label>overlays<select id="f-overlays"><option></option><option>final_week</option><option>returning</option></select></label><label>activities<input id="f-activities" type="number" step="any"></label><label>seen<input id="f-seen" type="number" step="any"></label><label>spoken<select id="f-spoken"><option>fluent</option><option>conversational</option><option>slow_simple</option><option>just_starting</option><option>null</option></select></label><label>medianSec<input id="f-medianSec" type="number" step="any"></label><label>samples<input id="f-samples" type="number" step="any"></label><label>pHat<input id="f-pHat" type="number" step="any"></label><label>aHat<input id="f-aHat" type="number" step="any"></label><label>earlyExits<input id="f-earlyExits" type="number" step="any"></label><label>completedStreak<input id="f-completedStreak" type="number" step="any"></label><label>calibration<select id="f-calibration"><option>aligned</option><option>self_higher</option><option>self_lower</option><option>unknown</option></select></label><label>daysSinceLast<input id="f-daysSinceLast" type="number" step="any"></label><label>activeDays14<input id="f-activeDays14" type="number" step="any"></label><label>pool<input id="f-pool" type="number" step="any"></label><label>special<select id="f-special"><option>false</option><option>true</option></select></label><label>activeMinutesToday<input id="f-activeMinutesToday" type="number" step="any"></label><label>bonusDismissals<input id="f-bonusDismissals" type="number" step="any"></label></div>
+<div class="out"><div class="big2"><div class="v" id="o-size">–</div><div class="l" id="o-kind">questions</div></div><div class="kv" id="o-kv"></div></div>
+<div class="vlabel">Golden table</div><div id="gold"></div><div class="vlabel">Constants</div><pre id="consts" style="background:#0B1020;color:#D6E0F5;border-radius:12px;padding:12px;font-size:12px;white-space:pre-wrap"></pre></div>
+<script>
+function seg(id,fn){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v);});}
+seg('theme',v=>document.documentElement.classList.toggle('dark',v==='dark'));
+seg('dir',v=>document.documentElement.setAttribute('dir',v));
+const D={"P": {"FLOOR": 5, "STUDY_CAP": 10, "STUDY_NEW_MAX": 7, "PRACTICE_CAP": 15, "FINAL_WEEK_PRACTICE_CAP": 20, "SPECIAL_CAP": 10, "SIT_SHORT": 8, "SIT_STD": 10, "SIT_LONG": 12, "STUDY_TIME_MULT": 1.4, "SEC_DEFAULT": {"just_starting": 75, "slow_simple": 60, "conversational": 45, "fluent": 35, "null": 60}, "MEDIAN_MIN_SAMPLES": 15, "TARGET": 0.85, "DIFF_GAIN": 0.8, "DIFF_MIN": 0.75, "DIFF_MAX": 1.1, "EXIT_SHRINK": 0.8, "STREAK_GROW": 1.05, "CAL_SHRINK": 0.9, "F_MIN": 0.7, "F_MAX": 1.15, "CATCHUP": 1.5, "DAILY_MIN": 5, "RETURN_DAYS": 4, "RETURN_CAP": 6, "NEW_CAP": 6, "NEW_ACTIVITIES": 3, "NEW_SEEN": 20, "IRREGULAR_DAYS": 4, "BONUS_SIZE": 6, "SOFT_MULT": 2.5, "SOFT_MINUTES": 60, "BONUS_DISMISS_LIMIT": 2, "CORE_DAY_MINUTES": 40, "TAIL_MIN": 3, "STRUGGLE_FD": 0.9}, "G": {"new_fluent": {"label": "New learner, fluent, 1\u20133 months", "mode": "practice", "W": 25, "weekBeforeToday": 0, "studyDaysLeft": 5, "dailyTarget": 5, "answeredToday": 0, "stage": "foundation", "activities": 0, "seen": 0, "spoken": "fluent", "pHat": 0.35, "pool": 100}, "slow_1month_study": {"label": "Slow speaker, interview in 1 month, Study", "mode": "study", "W": 70, "weekBeforeToday": 0, "studyDaysLeft": 5, "dailyTarget": 14, "answeredToday": 0, "stage": "foundation", "activities": 6, "seen": 30, "spoken": "just_starting", "pHat": 0.6, "aHat": 0.8, "pool": 70, "activeDays14": 8}, "struggling": {"label": "Struggling, 1\u20133 months, Practice", "mode": "practice", "W": 50, "weekBeforeToday": 20, "studyDaysLeft": 3, "dailyTarget": 10, "answeredToday": 0, "stage": "building", "activities": 20, "seen": 60, "spoken": "conversational", "medianSec": 48, "samples": 80, "pHat": 0.6, "aHat": 0.64, "pool": 40, "activeDays14": 9}, "final_week": {"label": "Final week, confident, Practice", "mode": "practice", "W": 150, "weekBeforeToday": 60, "studyDaysLeft": 3, "dailyTarget": 30, "answeredToday": 0, "stage": "rehearsing", "overlays": ["final_week"], "activities": 40, "seen": 100, "spoken": "fluent", "medianSec": 40, "samples": 300, "pHat": 0.88, "aHat": 0.92, "completedStreak": 6, "pool": 100, "activeDays14": 12}, "returning": {"label": "Back after 6 days", "mode": "practice", "W": 25, "weekBeforeToday": 0, "studyDaysLeft": 4, "dailyTarget": 5, "answeredToday": 0, "stage": "building", "activities": 15, "seen": 50, "spoken": "conversational", "medianSec": 45, "samples": 60, "pHat": 0.7, "aHat": 0.8, "daysSinceLast": 6, "pool": 30, "activeDays14": 5}, "special_list": {"label": "65/20 special list (20 questions)", "mode": "practice", "W": 20, "weekBeforeToday": 0, "studyDaysLeft": 5, "dailyTarget": 5, "answeredToday": 0, "stage": "building", "activities": 8, "seen": 20, "spoken": "slow_simple", "special": true, "pHat": 0.75, "aHat": 0.8, "pool": 20, "activeDays14": 6}, "budget_met": {"label": "Daily budget met by 11 am", "mode": "practice", "W": 25, "weekBeforeToday": 10, "studyDaysLeft": 3, "dailyTarget": 5, "answeredToday": 6, "stage": "building", "activities": 10, "seen": 40, "spoken": "fluent", "pHat": 0.8, "pool": 40}, "soft_guidance": {"label": "Very active day (past 2.5\u00d7 daily target)", "mode": "practice", "W": 25, "weekBeforeToday": 20, "studyDaysLeft": 3, "dailyTarget": 5, "answeredToday": 14, "stage": "building", "activities": 12, "seen": 40, "spoken": "fluent", "pHat": 0.8, "pool": 40}}};const P=D.P,G=D.G;// Port of computeSetPlan (reference: plan §5). Mirrors setsize.py exactly.
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+function rnd(x){return Math.floor(x+0.5);}
+function computeSetPlan(i,P){
+  const reasons=[];const ov=i.overlays||[];const finalWeek=ov.includes('final_week');
+  const returning=ov.includes('returning')||(i.daysSinceLast||0)>=P.RETURN_DAYS;const pool=i.pool;
+  if(pool<=0)return{size:0,kind:'none',reasons:['pool_empty']};
+  let sec=(i.medianSec&&(i.samples||0)>=P.MEDIAN_MIN_SAMPLES)?i.medianSec:P.SEC_DEFAULT[i.spoken==null?'null':i.spoken];
+  if(i.mode==='study')sec*=P.STUDY_TIME_MULT;
+  const remW=Math.max(0,i.W-i.weekBeforeToday);
+  let budget=Math.ceil(remW/Math.max(1,i.studyDaysLeft));
+  budget=Math.min(budget,Math.ceil(P.CATCHUP*i.dailyTarget));
+  budget=Math.min(budget,Math.max(P.DAILY_MIN,Math.floor(P.CORE_DAY_MINUTES*60/sec)));
+  budget=Math.max(budget,P.DAILY_MIN);
+  let rem=budget-i.answeredToday;
+  if(rem>0&&rem<P.TAIL_MIN&&i.answeredToday>0)rem=0;
+  if(rem<=0){
+    if((i.bonusDismissals||0)>=P.BONUS_DISMISS_LIMIT)return{size:0,kind:'none',reasons:['bonus_dismissed'],budget};
+    const soft=i.answeredToday>=P.SOFT_MULT*i.dailyTarget||(i.activeMinutesToday||0)>=P.SOFT_MINUTES;
+    return{size:Math.min(P.BONUS_SIZE,pool),kind:'bonus',reasons:['bonus'],finishFirst:soft,budget};
+  }
+  const early=i.activities<P.NEW_ACTIVITIES||i.seen<P.NEW_SEEN;const st=i.stage;
+  const sit=(st==='profile_only'||st==='foundation'||i.activities<P.NEW_ACTIVITIES)?P.SIT_SHORT:((st==='rehearsing'||st==='ready'||finalWeek)?P.SIT_LONG:P.SIT_STD);
+  const timeCap=Math.floor(sit*60/sec);
+  let modeCap=i.mode==='study'?P.STUDY_CAP:(finalWeek?P.FINAL_WEEK_PRACTICE_CAP:P.PRACTICE_CAP);
+  if(i.special)modeCap=Math.min(modeCap,P.SPECIAL_CAP);
+  const capacity=Math.max(P.FLOOR,Math.min(timeCap,modeCap));
+  const binding=(timeCap<modeCap&&capacity===Math.max(P.FLOOR,timeCap))?'time_cap':'mode_cap';
+  const s=(i.aHat==null)?i.pHat:0.5*i.pHat+0.5*i.aHat;
+  const fD=clamp(1+P.DIFF_GAIN*(s-P.TARGET),P.DIFF_MIN,P.DIFF_MAX);
+  const fE=(i.earlyExits||0)>=2?P.EXIT_SHRINK:((i.completedStreak||0)>=5?P.STREAK_GROW:1);
+  const fC=(i.calibration==='self_higher'&&i.mode==='practice')?P.CAL_SHRINK:1;
+  const F=clamp(fD*fE*fC,P.F_MIN,P.F_MAX);
+  const hard=[capacity,pool];
+  if(returning){hard.push(P.RETURN_CAP);reasons.push('warmup');}
+  if(early){hard.push(P.NEW_CAP);reasons.push('new_learner');}
+  if((i.activeDays14==null?14:i.activeDays14)<P.IRREGULAR_DAYS&&!early){hard.push(Math.max(P.FLOOR,Math.ceil(i.dailyTarget/2)));reasons.push('short_habit');}
+  const upper=Math.min(...hard);
+  const sets=Math.ceil(rem/capacity),base=Math.ceil(rem/sets);
+  let size=clamp(rnd(base*F),Math.min(P.FLOOR,pool),upper);
+  size=Math.min(size,Math.max(rem,Math.min(P.FLOOR,pool)));
+  if(fD<P.STRUGGLE_FD)reasons.push('struggling');
+  if(fE<1)reasons.push('early_exits');
+  if(finalWeek&&i.mode==='practice')reasons.push('final_week');
+  if(size===pool&&pool<base)reasons.push('pool_limit');
+  if(binding==='time_cap'&&timeCap<P.FLOOR)reasons.push('time_cap');
+  reasons.push('weekly_share');
+  return{size,kind:'core',setsToday:sets,budget,remaining:rem,capacity,timeCap,modeCap,sec:Math.round(sec),sit,s:Math.round(s*1000)/1000,fD:Math.round(fD*1000)/1000,F:Math.round(F*1000)/1000,base,reasons};
+}
+function simulateDay(i,P){const out=[];const j=JSON.parse(JSON.stringify(i));
+  for(let k=0;k<20;k++){const r=computeSetPlan(j,P);if(r.kind!=='core')break;out.push(r.size);j.answeredToday+=r.size;j.activities+=1;j.daysSinceLast=0;j.overlays=(j.overlays||[]).filter(o=>o!=='returning');}
+  return out;}
+
+const F=["mode", "W", "weekBeforeToday", "studyDaysLeft", "dailyTarget", "answeredToday", "stage", "overlays", "activities", "seen", "spoken", "medianSec", "samples", "pHat", "aHat", "earlyExits", "completedStreak", "calibration", "daysSinceLast", "activeDays14", "pool", "special", "activeMinutesToday", "bonusDismissals"];
+function read(){const i={};F.forEach(n=>{const e=document.getElementById('f-'+n);let v=e.value;
+ if(n==='overlays')i[n]=v?[v]:[];else if(n==='special')i[n]=v==='true';else if(n==='spoken')i[n]=v==='null'?null:v;else if(e.type==='number')i[n]=v===''?null:+v;else i[n]=v;});return i;}
+function load(g){F.forEach(n=>{const e=document.getElementById('f-'+n);let v=g[n];if(n==='overlays')v=(v&&v[0])||'';if(n==='special')v=String(!!v);if(n==='spoken')v=v==null?'null':v;e.value=v==null?(n==='medianSec'||n==='aHat'?'':(e.type==='number'?0:e.options[0].value)):v;});run();}
+function run(){const i=read();if(i.medianSec===0)i.medianSec=null;const r=computeSetPlan(i,P);const d=simulateDay(i,P);
+ document.getElementById('o-size').textContent=r.size;document.getElementById('o-kind').textContent=r.kind==='bonus'?('bonus set'+(r.finishFirst?' · "Finish for today" listed first':'')):r.kind==='core'?'questions in this set':'no set';
+ document.getElementById('o-kv').innerHTML=Object.entries(r).filter(([k])=>!['size','kind'].includes(k)).map(([k,v])=>`<b>${k}</b>: ${Array.isArray(v)?v.join(', '):v}`).join('<br>')+`<br><b>simulated day (core sets)</b>: ${d.join(' + ')||'—'} = ${d.reduce((a,b)=>a+b,0)}`;}
+const pr=document.getElementById('presets');let gt='<table class="fit"><tr><th>Persona</th><th>First set</th><th>Kind</th><th>Day</th><th>Reasons</th></tr>';
+window.__golden={};
+for(const[k,g]of Object.entries(G)){const b=document.createElement('button');b.textContent=g.label;b.onclick=()=>load(g);pr.appendChild(b);
+ const r=computeSetPlan(g,P),d=simulateDay(g,P);window.__golden[k]={size:r.size,kind:r.kind,day:d,reasons:r.reasons,finishFirst:r.finishFirst};
+ gt+=`<tr><td>${g.label}</td><td>${r.size}</td><td>${r.kind}${r.finishFirst?' (finish first)':''}</td><td>${d.join(' + ')||'—'}</td><td>${r.reasons.join(', ')}</td></tr>`;}
+document.getElementById('gold').innerHTML=gt+'</table>';document.getElementById('consts').textContent=JSON.stringify(P,null,1);
+F.forEach(n=>document.getElementById('f-'+n).oninput=run);load(G.slow_1month_study);</script></body></html>
