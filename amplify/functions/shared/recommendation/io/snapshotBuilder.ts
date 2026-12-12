@@ -6,6 +6,7 @@ import { ENGLISH_WINDOW, MAX_EVIDENCE_ROWS } from '../params';
 import { resolveTestVersion } from '../pool';
 import { localDate } from '../time';
 import type {
+  ActivityRecord,
   AgeResidencyException,
   EnglishAnswer,
   GradedAnswer,
@@ -35,6 +36,7 @@ import {
 
 const RECENT_EVENT_DAYS = 14;
 const SESSION_LIMIT = 60;
+const ACTIVITY_LIMIT = 20;
 const MOCK_EXAM_LIMIT = 200;
 const RECENT_EVENT_LIMIT = 500;
 
@@ -174,6 +176,7 @@ function parseGradedAnswers(rows: RecommendationRow[]): GradedAnswer[] {
       inputMethod: asString(row.input_method),
       reasked: asBoolean(row.reasked),
       sessionId: asString(row.session_id),
+      activityId: asString(row.activity_id),
     });
   }
   return answers;
@@ -234,6 +237,30 @@ function parseSessions(rows: RecommendationRow[], timeZone: string): SessionReco
     });
   }
   return sessions.reverse();
+}
+
+function parseActivities(
+  rows: RecommendationRow[],
+  answeredByActivity: Map<string, number>,
+): ActivityRecord[] {
+  const activities: ActivityRecord[] = [];
+  for (const row of rows) {
+    const id = asString(row.id);
+    const mode = asMode(row.mode);
+    const startedAt = asString(row.started_at);
+    if (!id || !mode || !startedAt) continue;
+    activities.push({
+      id,
+      mode,
+      startedAt,
+      lastActivityAt: asString(row.last_activity_at),
+      endedAt: asString(row.ended_at),
+      outcome: asEnum(row.outcome, ['completed', 'exited', 'interrupted'] as const),
+      setSize: asNumber(row.set_size),
+      answeredCount: answeredByActivity.get(id) ?? 0,
+    });
+  }
+  return activities;
 }
 
 function planPrimaryMode(value: unknown): SimulationMode | null {
@@ -311,6 +338,7 @@ export function createEmptyLearnerSnapshot(userId: string, now: string): Learner
     mockExams: [],
     englishAnswers: [],
     sessions: [],
+    activities: [],
     previousSnapshot: null,
     recentEvents: [],
     degradedReasons: [],
@@ -342,10 +370,10 @@ export async function buildLearnerSnapshot(
   };
   const testVersion = options.testVersionOverride ?? resolveTestVersion(base);
 
-  const [answers, exams, englishReading, englishWriting, sessions, previous, events] = await Promise.all([
+  const [answers, exams, englishReading, englishWriting, sessions, activities, previous, events] = await Promise.all([
     readRows(
       db.from('graded_answers')
-        .select('item_id,verdict,simulation_mode,test_version,used_hint,attempt_number,input_method,reasked,session_id,created_at')
+        .select('item_id,verdict,simulation_mode,test_version,used_hint,attempt_number,input_method,reasked,session_id,activity_id,created_at')
         .eq('user_id', userId)
         .eq('test_version', testVersion)
         .order('created_at', { ascending: true })
@@ -387,6 +415,16 @@ export async function buildLearnerSnapshot(
         .limit(SESSION_LIMIT),
       'sessions_read_failed',
     ),
+    readRows(
+      // M-4 adds set_size/set_reason. Add set_size to this projection once the
+      // column exists; until then parseActivities reads it as null.
+      db.from('learning_activities')
+        .select('id,mode,started_at,last_activity_at,ended_at,outcome,created_at')
+        .eq('user_id', userId)
+        .order('started_at', { ascending: false })
+        .limit(ACTIVITY_LIMIT),
+      'learning_activities_read_failed',
+    ),
     readRow(
       db.from('learner_progress_snapshots')
         .select('stage,created_at,plan,readiness')
@@ -406,7 +444,7 @@ export async function buildLearnerSnapshot(
     ),
   ]);
 
-  const sectionResults = [answers, exams, englishReading, englishWriting, sessions, events];
+  const sectionResults = [answers, exams, englishReading, englishWriting, sessions, activities, events];
   for (const [index, section] of sectionResults.entries()) {
     if (section.degraded) {
       degradedReasons.push([
@@ -415,11 +453,32 @@ export async function buildLearnerSnapshot(
         'english_reading_read_failed',
         'english_writing_read_failed',
         'sessions_read_failed',
+        'learning_activities_read_failed',
         'recent_events_read_failed',
       ][index]);
     }
   }
   if (previous.degraded) degradedReasons.push('previous_snapshot_read_failed');
+
+  const activityIds = activities.rows
+    .map((row) => asString(row.id))
+    .filter((id): id is string => id !== null);
+  const answeredByActivity = new Map<string, number>();
+  if (activityIds.length > 0) {
+    const counts = await readRows(
+      db.from('graded_answers')
+        .select('activity_id')
+        .eq('user_id', userId)
+        .in('activity_id', activityIds),
+      'activity_answers_read_failed',
+    );
+    if (counts.degraded) degradedReasons.push('activity_answers_read_failed');
+    for (const row of counts.rows) {
+      const activityId = asString(row.activity_id);
+      if (!activityId) continue;
+      answeredByActivity.set(activityId, (answeredByActivity.get(activityId) ?? 0) + 1);
+    }
+  }
 
   return {
     ...base,
@@ -430,6 +489,7 @@ export async function buildLearnerSnapshot(
       ...parseEnglishAnswers(englishWriting.rows),
     ],
     sessions: parseSessions(sessions.rows, accountTimezone),
+    activities: parseActivities(activities.rows, answeredByActivity),
     previousSnapshot: parsePreviousSnapshot(previous.row),
     recentEvents: parseRecentEvents(events.rows),
     degradedReasons,

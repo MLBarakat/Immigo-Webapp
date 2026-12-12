@@ -223,6 +223,7 @@ function buildSnapshot(
     mockExams: state.mockExams,
     englishAnswers: [],
     sessions: state.sessions,
+    activities: [],
     previousSnapshot: state.previousSnapshot,
     recentEvents,
     degradedReasons: [],
@@ -416,6 +417,7 @@ function simulateEngine(
         inputMethod: 'typed',
         reasked: false,
         sessionId: `${setup.id}:${day}`,
+        activityId: null,
       });
       askedIds.push(itemId);
       currentItemId = itemId;

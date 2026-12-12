@@ -95,6 +95,14 @@ interface UseConversationManagerProps {
   /** F-17: opens UI that a recommendation action asks for (settings/profile). */
   onRecommendedUiIntent?: (intent: RecommendedUiIntent) => void;
   /**
+   * F-02/A-3: fired once when a Standard Interview reaches its terminal answer.
+   * The activity coordinator owns the `completed` write; the conversation hook
+   * never writes the activity row itself.
+   */
+  onExamCompleted?: (examId: string) => void;
+  /** A-5: fired after every accepted turn so the coordinator can touch the activity. */
+  onTurnAccepted?: () => void;
+  /**
    * PR-2: the activity lifecycle gate. Undefined keeps the pre-PR-2 behaviour
    * for isolated tests. When present, text, voice and English actions are
    * refused unless the activity is active, and a lost gate drops late replies.
@@ -177,7 +185,7 @@ function mockExamReviewIdOf(content: string): string | null {
 
 const OPEN_ACTIVITY_GATE = { isActive: true, activityId: null } as const;
 
-export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent, activityGate }: UseConversationManagerProps) {
+export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent, onExamCompleted, onTurnAccepted, activityGate }: UseConversationManagerProps) {
   const { t, i18n } = useTranslation('conversation');
   const activityGateRef = useRef(activityGate ?? OPEN_ACTIVITY_GATE);
   useEffect(() => {
@@ -217,6 +225,14 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   useEffect(() => {
     onRecommendedUiIntentRef.current = onRecommendedUiIntent;
   }, [onRecommendedUiIntent]);
+  const onExamCompletedRef = useRef(onExamCompleted);
+  useEffect(() => {
+    onExamCompletedRef.current = onExamCompleted;
+  }, [onExamCompleted]);
+  const onTurnAcceptedRef = useRef(onTurnAccepted);
+  useEffect(() => {
+    onTurnAcceptedRef.current = onTurnAccepted;
+  }, [onTurnAccepted]);
   const [standardInterviewLookup, setStandardInterviewLookup] = useState<{
     key: string;
     status: 'checking' | 'ready' | 'error';
@@ -1611,6 +1627,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       let verdict: 'correct' | 'incorrect' | 'partial' | null = null;
       let verdictSegmentIndex: number | null = null;
       let examCompleted = false;
+      let completedExamIdForActivity: string | null = null;
       let assistantSegments: string[] = [];
 
       // If we're mid-confirmation/mid-multi-part-answer on THIS item, tell the
@@ -1649,6 +1666,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             completedExamIdRef.current = res.examReviewId;
             setPostExamId(res.examReviewId);
             if (!alreadyCompleted) {
+              completedExamIdForActivity = res.examReviewId;
               assistantSegments.push(`[[MOCK_EXAM_REVIEW:${res.examReviewId}]]`);
               // A completed Interview Simulation is the only terminal event that
               // refreshes the day's report for Standard mode. Intermediate
@@ -1681,6 +1699,13 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         throw accumulatedLastError || new Error('Structural Exception: Inbound gateway transmission payload properties missing.');
       }
       if (turnGeneration !== turnGenerationRef.current) return false;
+
+      // A-3/F-02: a terminal Standard turn ends the activity through the App's
+      // coordinator. Replayed completion events are deduped above.
+      if (completedExamIdForActivity) {
+        onExamCompletedRef.current?.(completedExamIdForActivity);
+      }
+      onTurnAcceptedRef.current?.();
 
       // Remember the question the server just asked; the NEXT answer is graded against it.
       updateCurrentItemId(nextItemId);
@@ -2565,7 +2590,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
    */
   const startStandardInterview = useCallback(async (
     examAction: MockExamAction,
-    options: { origin?: 'user' | 'recommended' | 'resume'; confirmedReplace?: boolean } = {},
+    options: {
+      origin?: 'user' | 'recommended' | 'resume';
+      confirmedReplace?: boolean;
+      /** A-4: called with the exam row once the start/resume has resolved. */
+      onStarted?: (exam: InProgressMockExam | null) => void;
+    } = {},
   ): Promise<boolean> => {
     const origin = options.origin ?? 'user';
     if (!apiClient || !userId) return false;
@@ -2602,7 +2632,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
       standardInterviewLookupRequestRef.current = null;
       if (supersededSessionId) void generatePeriodicProgressReport(supersededSessionId);
-      await refreshStandardInterviewLookup();
+      const exam = await refreshStandardInterviewLookup();
+      options.onStarted?.(exam ?? null);
       return true;
     } catch (error) {
       simulationModeRef.current = previousMode;

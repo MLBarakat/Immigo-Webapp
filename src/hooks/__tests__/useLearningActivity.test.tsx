@@ -119,4 +119,24 @@ describe('useLearningActivity', () => {
     expect(result.current.state).toBe('active');
     expect(result.current.gate.isActive).toBe(true);
   });
+
+  it('A-3 closes an interview as completed through the same single write', async () => {
+    mocks.start.mockResolvedValueOnce(row({ mode: 'standard', exam_id: 'exam-1' }));
+    mocks.end.mockResolvedValueOnce(row({ ended_at: '2026-12-11T10:05:00.000Z', outcome: 'completed' }));
+    const onActivityEnded = vi.fn();
+    const { result } = renderHook(() => useLearningActivity({ ...options, onActivityEnded }));
+    await waitFor(() => expect(mocks.getOpen).toHaveBeenCalled());
+
+    await act(async () => {
+      await result.current.startActivity({ mode: 'standard', examId: 'exam-1' });
+      await result.current.endActivity('completed');
+    });
+
+    expect(mocks.end).toHaveBeenCalledWith('user-1', 'activity-1', 'completed');
+    expect(onActivityEnded).toHaveBeenCalledWith(expect.objectContaining({
+      outcome: 'completed',
+      activity: expect.objectContaining({ id: 'activity-1' }),
+    }));
+    expect(result.current.gate.isActive).toBe(false);
+  });
 });

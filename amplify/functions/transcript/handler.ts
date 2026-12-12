@@ -817,6 +817,28 @@ interface AnswerEvidence {
   reasked: boolean;
 }
 
+/**
+ * F-01/A-1: the activity id is server-verified, never trusted. It must belong
+ * to the caller and still be open; anything else is written as null so the
+ * answer stays valid but unlinked.
+ */
+async function validateActivityId(
+  db: ReturnType<typeof getUserScopedSupabase>,
+  userId: string,
+  activityId: string | null | undefined,
+): Promise<string | null> {
+  if (typeof activityId !== 'string' || !/^[0-9a-f-]{36}$/i.test(activityId)) return null;
+  const { data, error } = await db
+    .from('learning_activities')
+    .select('id')
+    .eq('id', activityId)
+    .eq('user_id', userId)
+    .is('ended_at', null)
+    .maybeSingle();
+  if (error || !data || typeof data.id !== 'string') return null;
+  return data.id;
+}
+
 /** PR-3 §4.3: keep only ids that exist in messages for this user (own rows only; a foreign id never resolves under RLS-scoped reads). */
 async function validateAnswerMessageIds(
   db: ReturnType<typeof getUserScopedSupabase>,
@@ -845,11 +867,15 @@ async function persistGradedAnswer(
   simulationMode: SimulationMode = 'standard',
   testVersion: TestVersion = '2020',
   evidence?: AnswerEvidence,
-  answerMessageIds?: string[]
+  answerMessageIds?: string[],
+  activityId?: string | null
 ): Promise<void> {
   try {
     const db = getUserScopedSupabase(token);
-    const validatedIds = await validateAnswerMessageIds(db, userId, answerMessageIds);
+    const [validatedIds, validatedActivityId] = await Promise.all([
+      validateAnswerMessageIds(db, userId, answerMessageIds),
+      validateActivityId(db, userId, activityId),
+    ]);
     const { error } = await db.from('graded_answers').insert({
       user_id: userId,
       session_id: sessionId,
@@ -862,10 +888,24 @@ async function persistGradedAnswer(
       used_hint: evidence?.usedHint ?? false,
       reasked: evidence?.reasked ?? null,
       answer_client_message_ids: validatedIds,
+      activity_id: validatedActivityId,
     });
     if (error) {
       console.warn(`[Lambda-Grade] [${traceId}] persist error: ${error.message}`);
     } else {
+      // A-5: the server owns the activity clock. A valid, open activity is
+      // touched by the same turn that produced the graded answer.
+      if (validatedActivityId) {
+        const touched = await db
+          .from('learning_activities')
+          .update({ last_activity_at: new Date().toISOString() })
+          .eq('id', validatedActivityId)
+          .eq('user_id', userId)
+          .is('ended_at', null);
+        if (touched.error) {
+          console.warn(`[Lambda-Activity] [${traceId}] touch error: ${touched.error.message}`);
+        }
+      }
       console.log(`[Lambda-Grade] [${traceId}] persisted item=${itemId} verdict=${verdict}`);
     }
   } catch (err) {
@@ -1173,6 +1213,9 @@ interface MockExamRow {
   reading_outcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null;
   writing_outcome: 'passed' | 'not_passed' | 'skipped' | 'not_required' | null;
   report_markdown?: string | null;
+  /** M-1/D-2: cumulative active interview seconds, client-idle-capped per turn. */
+  duration_seconds?: number | null;
+  updated_at?: string;
 }
 
 interface MockExamFeedback {
@@ -1396,10 +1439,10 @@ async function createMockExamFeedback(
 }> {
   const db = getUserScopedSupabase(token);
   const { data, error } = await db.from('mock_exams')
-    .select('id,test_version,status,correct_count,incorrect_count,include_english_simulation,reading_passed,writing_passed,reading_outcome,writing_outcome,report_markdown')
+    .select('id,test_version,status,correct_count,incorrect_count,include_english_simulation,reading_passed,writing_passed,reading_outcome,writing_outcome,report_markdown,duration_seconds')
     .eq('id', examId).eq('user_id', userId).eq('status', 'completed').maybeSingle();
   if (error || !data) throw new Error('Could not find that completed mock exam.');
-  const exam = data as Pick<MockExamRow, 'id' | 'test_version' | 'status' | 'correct_count' | 'incorrect_count' | 'include_english_simulation' | 'reading_passed' | 'writing_passed' | 'reading_outcome' | 'writing_outcome' | 'report_markdown'>;
+  const exam = data as Pick<MockExamRow, 'id' | 'test_version' | 'status' | 'correct_count' | 'incorrect_count' | 'include_english_simulation' | 'reading_passed' | 'writing_passed' | 'reading_outcome' | 'writing_outcome' | 'report_markdown' | 'duration_seconds'>;
   const { data: answerRows, error: answersError } = await db.from('mock_exam_answers')
     .select('item_id,verdict,answer_client_message_ids').eq('exam_id', examId).order('created_at', { ascending: true });
   if (answersError) throw new Error('Could not load this exam’s answer summary.');
@@ -1545,7 +1588,9 @@ async function createMockExamFeedback(
       writingOutcome,
     },
     history,
-    durationMinutes: null,
+    durationMinutes: typeof exam.duration_seconds === 'number' && exam.duration_seconds > 0
+      ? Math.max(1, Math.round(exam.duration_seconds / 60))
+      : null,
   };
   const englishResult = !exam.include_english_simulation
     ? 'English practice was not included.'
@@ -1881,7 +1926,7 @@ async function startOrResumeMockExam(
 ): Promise<MockExamStartResult> {
   const db = getUserScopedSupabase(token);
   const inProgress = await db.from('mock_exams')
-    .select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed')
+    .select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed,duration_seconds,updated_at')
     .eq('user_id', userId).eq('status', 'in_progress')
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (inProgress.error) throw new Error(`Could not read the current mock exam: ${inProgress.error.message}`);
@@ -1923,18 +1968,20 @@ async function startOrResumeMockExam(
     };
   }
 
-  if (action === 'new') {
-    // A-1: a confirmed new Standard Interview supersedes every unfinished one,
-    // across bank editions. It is abandoned so it never appears as a result,
-    // in the returning intro or in recommendations (I-1).
-    const closed = await db.from('mock_exams').update({
-      status: 'abandoned',
-      completed_at: null,
-      updated_at: new Date().toISOString(),
-    }).eq('user_id', userId).eq('status', 'in_progress');
-    if (closed.error) throw new Error(`Could not close the previous mock exam: ${closed.error.message}`);
-  }
+  // A-8 (F-14): both 'new' and the 'resume' fallback (no in-progress row)
+  // start through one database function. No client-side abandon-then-insert.
+  return startNewMockExam(token, userId, sessionId, testVersion, includeEnglishSimulation, traceId);
+}
 
+async function startNewMockExam(
+  token: string,
+  userId: string,
+  sessionId: string | null | undefined,
+  testVersion: TestVersion,
+  includeEnglishSimulation: boolean,
+  traceId: string,
+): Promise<MockExamStartResult> {
+  const db = getUserScopedSupabase(token);
   const history = await loadMockExamHistory(token, userId, testVersion, traceId);
   // The exam id is the D-06 selection seed. Allocate it before the first pick
   // so a new exam is seeded exactly like every later question in that exam.
@@ -1951,29 +1998,44 @@ async function startOrResumeMockExam(
   });
   if (!first) throw new Error('The question bank has no available questions.');
 
-  const insert = await db.from('mock_exams').insert({
-    id: newExamId,
-    user_id: userId,
-    session_id: sessionId ?? null,
-    test_version: testVersion,
-    include_english_simulation: includeEnglishSimulation,
-    english_stage: 'none',
-    reading_prompt_ids: includeEnglishSimulation ? pickEnglishExercisePrompts('reading') : [],
-    writing_prompt_ids: includeEnglishSimulation ? pickEnglishExercisePrompts('writing') : [],
-    status: 'in_progress',
-    question_ids: [first.id],
-    current_index: 0,
-    correct_count: 0,
-    incorrect_count: 0,
-  }).select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed').single();
-  if (insert.error || !insert.data) throw new Error(`Could not create a new mock exam: ${insert.error?.message ?? 'no record returned'}`);
-  console.log(`[Lambda-Exam] [${traceId}] Started ${testVersion} mock exam ${insert.data.id}; first question selected dynamically.`);
+  // The function abandons the current unfinished interview and inserts this
+  // one in a single transaction, so a failed insert rolls the abandon back.
+  const started = await db.rpc('start_mock_exam', {
+    p_exam_id: newExamId,
+    p_session_id: sessionId ?? null,
+    p_test_version: testVersion,
+    p_include_english_simulation: includeEnglishSimulation,
+    p_reading_prompt_ids: includeEnglishSimulation ? pickEnglishExercisePrompts('reading') : [],
+    p_writing_prompt_ids: includeEnglishSimulation ? pickEnglishExercisePrompts('writing') : [],
+    p_first_question_id: first.id,
+  });
+  if (started.error || !started.data) {
+    throw new Error(`Could not create a new mock exam: ${started.error?.message ?? 'no record returned'}`);
+  }
+  const exam = started.data as MockExamRow;
+  console.log(`[Lambda-Exam] [${traceId}] Started ${testVersion} mock exam ${exam.id}; first question selected dynamically.`);
   return {
-    exam: insert.data as MockExamRow,
+    exam,
     resumed: false,
     answeredCount: 0,
     previous: history.previous,
   };
+}
+
+const MOCK_EXAM_IDLE_CAP_SECONDS = 300;
+
+/**
+ * D-2/A-10: time counts only when the learner advances the interview. Each
+ * accepted turn adds the gap since the previous stored turn, capped at five
+ * minutes so an abandoned tab cannot inflate the result. A clock that moved
+ * backwards never subtracts stored time.
+ */
+function nextMockExamDuration(exam: MockExamRow, now: Date): number {
+  const base = exam.duration_seconds ?? 0;
+  const lastTurn = exam.updated_at ? Date.parse(exam.updated_at) : Number.NaN;
+  if (!Number.isFinite(lastTurn)) return base;
+  const elapsed = Math.floor((now.getTime() - lastTurn) / 1000);
+  return base + Math.min(Math.max(elapsed, 0), MOCK_EXAM_IDLE_CAP_SECONDS);
 }
 
 async function advanceMockExam(
@@ -1987,13 +2049,18 @@ async function advanceMockExam(
 ): Promise<{ nextItem: CivicsItem | null; completed: boolean; report: string | null; exam: MockExamRow | null; englishStage: MockExamStage; englishPrompt: string | null }> {
   const db = getUserScopedSupabase(token);
   const result = await db.from('mock_exams')
-    .select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed')
+    .select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed,duration_seconds,updated_at')
     .eq('id', examId).eq('user_id', userId).eq('status', 'in_progress').maybeSingle();
   if (result.error || !result.data) throw new Error(`Mock exam state is unavailable: ${result.error?.message ?? 'not found'}`);
   const exam = result.data as MockExamRow;
   if (exam.question_ids[exam.current_index] !== askedItem.id) {
     throw new Error('Mock exam question state does not match the current question.');
   }
+  const now = new Date();
+  const nowIso = now.toISOString();
+  // A-10: only an accepted answer counts as an interview turn. Invalid or
+  // ungraded utterances must not extend the stored duration.
+  const durationSeconds = verdict ? nextMockExamDuration(exam, now) : (exam.duration_seconds ?? 0);
   if (verdict) {
     const validatedIds = await validateAnswerMessageIds(db, userId, answerMessageIds);
     const inserted = await db.from('mock_exam_answers').insert({
@@ -2018,6 +2085,8 @@ async function advanceMockExam(
     current_index: nextIndex,
     correct_count: correct,
     incorrect_count: incorrect,
+    duration_seconds: durationSeconds,
+    updated_at: nowIso,
   };
   let report: string | null = null;
   let weakLines: string[] = [];
@@ -2046,7 +2115,8 @@ async function advanceMockExam(
       const englishPrompt = englishPromptFor(exam, 'reading', 0);
       const update = await db.from('mock_exams').update({
         question_ids: askedQuestionIds, current_index: nextIndex, correct_count: correct, incorrect_count: incorrect,
-        english_stage: englishStage, report_markdown: civicsReport, updated_at: new Date().toISOString(),
+        duration_seconds: durationSeconds,
+        english_stage: englishStage, report_markdown: civicsReport, updated_at: nowIso,
       }).eq('id', exam.id).eq('user_id', userId);
       if (update.error) throw new Error(`Could not start English practice: ${update.error.message}`);
       return { nextItem: null, completed: false, report: civicsReport, exam: { ...updatedExam, english_stage: englishStage }, englishStage, englishPrompt };
@@ -2055,7 +2125,8 @@ async function advanceMockExam(
     const update = await db.from('mock_exams').update({
       status: 'completed', question_ids: askedQuestionIds, current_index: nextIndex,
       correct_count: correct, incorrect_count: incorrect,
-      report_markdown: report, completed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      duration_seconds: durationSeconds,
+      report_markdown: report, completed_at: nowIso, updated_at: nowIso,
     }).eq('id', exam.id).eq('user_id', userId);
     if (update.error) throw new Error(`Could not complete mock exam: ${update.error.message}`);
     console.log(`[Lambda-Exam] [${traceId}] Completed mock exam ${exam.id}, correct=${correct}, incorrect=${incorrect}, english=${exam.include_english_simulation && civicsPassed ? 'administered' : 'not administered'}.`);
@@ -2089,7 +2160,7 @@ async function advanceMockExam(
     const update = await db.from('mock_exams').update({
       status: 'completed', question_ids: askedQuestionIds, current_index: nextIndex,
       correct_count: correct, incorrect_count: incorrect, report_markdown: report,
-      completed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      duration_seconds: durationSeconds, completed_at: nowIso, updated_at: nowIso,
     }).eq('id', exam.id).eq('user_id', userId);
     if (update.error) throw new Error(`Could not complete mock exam: ${update.error.message}`);
     return { nextItem: null, completed: true, report, exam: updatedExam, englishStage: 'complete', englishPrompt: null };
@@ -2101,7 +2172,8 @@ async function advanceMockExam(
     current_index: nextIndex,
     correct_count: correct,
     incorrect_count: incorrect,
-    updated_at: new Date().toISOString(),
+    duration_seconds: durationSeconds,
+    updated_at: nowIso,
   }).eq('id', exam.id).eq('user_id', userId);
   if (update.error) throw new Error(`Could not advance mock exam: ${update.error.message}`);
   return {
@@ -2127,7 +2199,7 @@ async function submitEnglishExercise(
 ): Promise<{ segments: string[]; stage: MockExamStage; completed: boolean; report: string | null; prompt: string | null; correct?: number; incorrect?: number } | null> {
   const db = getUserScopedSupabase(token);
   const { data, error } = await db.from('mock_exams')
-    .select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed,report_markdown')
+    .select('id,test_version,status,question_ids,current_index,correct_count,incorrect_count,include_english_simulation,english_stage,reading_prompt_ids,writing_prompt_ids,reading_passed,writing_passed,duration_seconds,updated_at,report_markdown')
     .eq('id', examId).eq('user_id', userId).maybeSingle();
   if (error || !data) throw new Error(`English exercise state is unavailable: ${error?.message ?? 'exam not found'}`);
   const exam = data as MockExamRow & { report_markdown: string | null };
@@ -3218,7 +3290,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
               usedHint: evidenceState.hintUsed,
               reasked: parsedBody.confirmationRetry === true,
             },
-            parsedBody.answer_message_ids
+            parsedBody.answer_message_ids,
+            parsedBody.activityId ?? null
           );
         }
 

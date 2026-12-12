@@ -93,10 +93,24 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
   const activityRef = useRef<LearningActivityRow | null>(null);
   const hydratedForRef = useRef<string | null>(null);
   const endWriteInFlightRef = useRef(false);
+  const lastTouchAtRef = useRef(0);
+  const resetOwnerRef = useRef<string | null | undefined>(undefined);
   const optionsRef = useRef(options);
   useEffect(() => {
     optionsRef.current = options;
   }, [options]);
+
+  // A-7/F-16: a direct A→B switch clears every id-bearing card the coordinator
+  // owns before the new owner's rows are hydrated.
+  useEffect(() => {
+    const owner = userId ?? null;
+    if (resetOwnerRef.current === owner) return;
+    resetOwnerRef.current = owner;
+    setBannerActivity(null);
+    setInterruptedActivity(null);
+    setLastEnded(null);
+    setEndError(false);
+  }, [userId]);
 
   const applyState = useCallback((next: ActivityState) => {
     stateRef.current = next;
@@ -104,6 +118,7 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
   }, []);
 
   const applyActivity = useCallback((next: LearningActivityRow | null) => {
+    if (activityRef.current?.id !== next?.id) lastTouchAtRef.current = 0;
     activityRef.current = next;
     setActivity(next);
   }, []);
@@ -174,7 +189,9 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
         }
       } else {
         try {
-          const closed = await LearningActivityService.end(userId, open.id, 'interrupted');
+          const closed = await LearningActivityService.end(userId, open.id, 'interrupted', {
+            endedAt: open.last_activity_at,
+          });
           applyActivity(null);
           applyState('idle');
           setBannerActivity(null);
@@ -304,7 +321,13 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
 
   const touchActivity = useCallback(() => {
     const current = activityRef.current;
-    if (current) void LearningActivityService.touch(current.id);
+    if (!current || stateRef.current !== 'active') return;
+    // A-5: one touch per minute per activity; the server still stamps every
+    // graded answer, so this throttle only bounds client chatter.
+    const now = Date.now();
+    if (now - lastTouchAtRef.current < 60_000) return;
+    lastTouchAtRef.current = now;
+    void LearningActivityService.touch(current.id);
   }, []);
 
   const markInterruptedSummaryShown = useCallback(() => {

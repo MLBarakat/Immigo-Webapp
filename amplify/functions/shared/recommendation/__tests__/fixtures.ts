@@ -27,6 +27,7 @@ export function answer(
     inputMethod: 'typed',
     reasked: false,
     sessionId: 'session-1',
+    activityId: null,
     ...options,
   };
 }
@@ -65,6 +66,7 @@ export function snapshot(
     mockExams: [],
     englishAnswers: [],
     sessions: [],
+    activities: [],
     previousSnapshot: null,
     recentEvents: [],
     degradedReasons: [],

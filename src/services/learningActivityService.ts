@@ -144,18 +144,41 @@ export class LearningActivityService {
     }
   }
 
+  /**
+   * A-4/F-03: attach the Standard Interview exam to its activity. A resume
+   * reuses the same activity row, so the exam link is updated, never replaced.
+   */
+  static async linkExam(activityId: string, examId: string): Promise<void> {
+    if (!activityId || !examId) return;
+    try {
+      const { error } = await getSupabaseClient()
+        .from('learning_activities')
+        .update({ exam_id: examId })
+        .eq('id', activityId)
+        .is('ended_at', null);
+      if (error) throw error;
+    } catch (error) {
+      logger.error('Could not link the learning activity to its exam.', undefined, { error: String(error) });
+    }
+  }
+
   /** Idempotent: an activity whose end is already stored is unchanged. */
   static async end(
     userId: string,
     activityId: string,
     outcome: LearningActivityOutcome,
+    options: { endedAt?: string } = {},
   ): Promise<LearningActivityRow | null> {
     if (!userId || !activityId) return null;
     try {
       const now = new Date().toISOString();
+      // A-5/F-19: an interrupted activity ended when its last activity
+      // happened, not when the next launch noticed it was stale.
+      const endedAt = options.endedAt ?? now;
+      const lastActivityAt = outcome === 'interrupted' ? endedAt : now;
       const { error } = await getSupabaseClient()
         .from('learning_activities')
-        .update({ ended_at: now, last_activity_at: now, outcome })
+        .update({ ended_at: endedAt, last_activity_at: lastActivityAt, outcome })
         .eq('id', activityId)
         .eq('user_id', userId)
         .is('ended_at', null);
@@ -182,9 +205,10 @@ export class LearningActivityService {
     const open = await LearningActivityService.getOpen(userId);
     if (!open) return 0;
     const now = new Date().toISOString();
+    const endedAt = outcome === 'interrupted' ? open.last_activity_at : now;
     const { error, count } = await getSupabaseClient()
       .from('learning_activities')
-      .update({ ended_at: now, last_activity_at: now, outcome }, { count: 'exact' })
+      .update({ ended_at: endedAt, last_activity_at: endedAt, outcome }, { count: 'exact' })
       .eq('user_id', userId)
       .is('ended_at', null);
     if (error) throw error;

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   getUser: vi.fn(),
   from: vi.fn(),
+  rpc: vi.fn(),
   buildEnginePlan: vi.fn(),
   persistPlanSnapshot: vi.fn(),
   state: {
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     priorEnglishRequest: null as Record<string, unknown> | null,
     answers: [] as Array<{ item_id: string; verdict: string }>,
     gradedAnswers: [] as Array<{ item_id?: string; verdict: string }>,
+    activities: [] as Array<{ id: string; user_id: string; ended_at: string | null }>,
     sessions: [] as Array<{ id: string; local_date?: string }>,
     sessionRow: null as Record<string, unknown> | null,
     settings: null as Record<string, unknown> | null,
@@ -101,7 +103,7 @@ function makeQuery(table: string) {
   for (const method of ['select', 'neq', 'order', 'limit']) {
     query[method] = vi.fn(() => query);
   }
-  for (const method of ['eq', 'in', 'gte', 'lte']) {
+  for (const method of ['eq', 'in', 'gte', 'lte', 'is']) {
     query[method] = vi.fn((column: string, value: unknown) => {
       filters.push([column, value]);
       return query;
@@ -149,6 +151,16 @@ function makeQuery(table: string) {
       return { data: mocks.state.priorEnglishRequest, error: null };
     }
     if (table === 'graded_answers') return { data: mocks.state.gradedAnswers, error: null };
+    if (table === 'learning_activities') {
+      const idFilter = filters.find(([column]) => column === 'id');
+      const userFilter = filters.find(([column]) => column === 'user_id');
+      const openFilter = filters.find(([column, filterValue]) => column === 'ended_at' && filterValue === null);
+      const match = mocks.state.activities.find((activity) =>
+        (!idFilter || activity.id === idFilter[1])
+        && (!userFilter || activity.user_id === userFilter[1])
+        && (!openFilter || activity.ended_at === null));
+      return { data: match ?? null, error: null };
+    }
     if (table === 'sessions') {
       return { data: mocks.state.sessionRow ?? mocks.state.sessions, error: null };
     }
@@ -210,6 +222,12 @@ function practiceEvidenceEvent(overrides: Record<string, unknown> = {}): Paramet
 function gradedInsertPayload(): Record<string, unknown> | undefined {
   return mocks.state.updates.find((update) => update.table === 'graded_answers')?.payload;
 }
+
+function latestExamUpdate(): Record<string, unknown> | undefined {
+  return [...mocks.state.updates].reverse().find((update) => update.table === 'mock_exams')?.payload;
+}
+
+const ACTIVITY_ID = '22222222-2222-4222-8222-222222222222';
 
 function applyLatestSessionUpdate(): void {
   const latest = [...mocks.state.updates].reverse().find((update) => update.table === 'sessions');
@@ -368,16 +386,44 @@ describe('transcript handler — mock exam civics phase routing', () => {
     mocks.state.priorEnglishRequest = null;
     mocks.state.answers = [];
     mocks.state.gradedAnswers = [];
+    mocks.state.activities = [];
     mocks.state.sessions = [];
     mocks.state.sessionRow = null;
     mocks.state.settings = null;
     mocks.state.updates = [];
     mocks.state.queries = [];
+    mocks.rpc.mockReset();
+    mocks.rpc.mockImplementation((fn: string, params: Record<string, unknown>) => {
+      if (fn !== 'start_mock_exam') return { data: null, error: null };
+      if (mocks.state.exam && mocks.state.exam.status === 'in_progress') {
+        mocks.state.exam = { ...mocks.state.exam, status: 'abandoned' };
+      }
+      const created = {
+        id: params.p_exam_id,
+        test_version: params.p_test_version,
+        status: 'in_progress',
+        question_ids: [params.p_first_question_id],
+        current_index: 0,
+        correct_count: 0,
+        incorrect_count: 0,
+        include_english_simulation: params.p_include_english_simulation,
+        english_stage: 'none',
+        reading_prompt_ids: params.p_reading_prompt_ids ?? [],
+        writing_prompt_ids: params.p_writing_prompt_ids ?? [],
+        reading_passed: null,
+        writing_passed: null,
+        duration_seconds: null,
+        updated_at: new Date().toISOString(),
+      };
+      mocks.state.exam = created;
+      return { data: created, error: null };
+    });
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     mocks.from.mockImplementation(makeQuery);
     mocks.createClient.mockImplementation(() => ({
       auth: { getUser: mocks.getUser },
       from: mocks.from,
+      rpc: mocks.rpc,
     }));
     // Model failure is fine here: interpret() safe-fails, but only if the turn
     // actually reaches the civics grading path instead of the English handler.
@@ -1267,14 +1313,16 @@ describe('transcript handler — mock exam civics phase routing', () => {
   });
 
   it('abandons every previously unfinished Standard Interview when a new one starts', async () => {
+    mocks.state.exam = examRow({ id: '33333333-3333-4333-8333-333333333333' });
+
     const response = await handler(standardInterviewStartEvent('new'));
 
     expect(response.statusCode).toBe(200);
-    const closed = mocks.state.updates.filter(
-      update => update.table === 'mock_exams' && update.payload.status === 'abandoned',
-    );
-    expect(closed).toHaveLength(1);
-    expect(closed[0].payload.completed_at).toBeNull();
+    // A-8: the abandon happens inside the atomic start_mock_exam function,
+    // not as a separate table update. The old exam must no longer be in progress.
+    expect(mocks.state.exam?.id).not.toBe('33333333-3333-4333-8333-333333333333');
+    expect(mocks.state.exam?.status).toBe('in_progress');
+    expect(mocks.rpc).toHaveBeenCalledWith('start_mock_exam', expect.anything());
     expect(mocks.state.updates.some(update => update.payload.status === 'completed')).toBe(false);
   });
 
@@ -2191,6 +2239,155 @@ describe('transcript handler — mock exam civics phase routing', () => {
 
     expect(asked.length).toBeGreaterThan(3);
     expect(new Set(asked).size).toBe(asked.length);
+  });
+
+  it('A-8 starts a new interview through the atomic start_mock_exam function', async () => {
+    mocks.state.exam = examRow({ id: '33333333-3333-4333-8333-333333333333' });
+
+    const response = await handler(standardInterviewStartEvent('new'));
+
+    expect(response.statusCode).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith('start_mock_exam', expect.objectContaining({
+      p_exam_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      p_session_id: 'session-1',
+      p_test_version: '2020',
+      p_include_english_simulation: false,
+      p_first_question_id: expect.any(String),
+    }));
+    expect(mocks.state.exam?.id).not.toBe('33333333-3333-4333-8333-333333333333');
+    expect(mocks.state.exam?.status).toBe('in_progress');
+  });
+
+  it('A-8 leaves the old interview in progress when the atomic start fails', async () => {
+    mocks.state.exam = examRow({ id: '33333333-3333-4333-8333-333333333333' });
+    mocks.rpc.mockReturnValue({ data: null, error: { message: 'insert failed' } });
+
+    const response = await handler(standardInterviewStartEvent('new'));
+
+    expect(response.statusCode).toBe(500);
+    expect(mocks.state.exam?.id).toBe('33333333-3333-4333-8333-333333333333');
+    expect(mocks.state.exam?.status).toBe('in_progress');
+    expect(mocks.state.updates.filter((update) => update.table === 'mock_exams')).toEqual([]);
+  });
+
+  it('F-01 links a graded Practice answer to a valid open activity for the caller', async () => {
+    mocks.state.activities = [{ id: ACTIVITY_ID, user_id: 'user-1', ended_at: null }];
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'correct', matchedAnswer: 'Republic' },
+      reply: 'That is correct.',
+    })));
+
+    const response = await handler(practiceEvidenceEvent({ activityId: ACTIVITY_ID }));
+
+    expect(response.statusCode).toBe(200);
+    expect(gradedInsertPayload()).toEqual(expect.objectContaining({
+      activity_id: ACTIVITY_ID,
+    }));
+  });
+
+  it('F-01 writes a null activity id when the activity belongs to another user', async () => {
+    mocks.state.activities = [{ id: ACTIVITY_ID, user_id: 'user-2', ended_at: null }];
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'correct', matchedAnswer: 'Republic' },
+      reply: 'That is correct.',
+    })));
+
+    await handler(practiceEvidenceEvent({ activityId: ACTIVITY_ID }));
+
+    expect(gradedInsertPayload()).toEqual(expect.objectContaining({
+      activity_id: null,
+    }));
+  });
+
+  it('F-01 writes a null activity id when the activity is already ended', async () => {
+    mocks.state.activities = [{ id: ACTIVITY_ID, user_id: 'user-1', ended_at: '2026-12-11T10:00:00.000Z' }];
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'correct', matchedAnswer: 'Republic' },
+      reply: 'That is correct.',
+    })));
+
+    await handler(practiceEvidenceEvent({ activityId: ACTIVITY_ID }));
+
+    expect(gradedInsertPayload()).toEqual(expect.objectContaining({
+      activity_id: null,
+    }));
+  });
+
+  it('A-10 accumulates active interview time on an accepted turn', async () => {
+    mocks.state.exam = examRow({
+      duration_seconds: 120,
+      updated_at: new Date(Date.now() - 90_000).toISOString(),
+    });
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'correct', matchedAnswer: 'Republic' },
+      reply: 'That is correct.',
+    })));
+
+    const response = await handler(transcribeEvent());
+
+    expect(response.statusCode).toBe(200);
+    const payload = latestExamUpdate();
+    expect(payload?.duration_seconds).toBeGreaterThanOrEqual(209);
+    expect(payload?.duration_seconds).toBeLessThanOrEqual(212);
+    expect(payload?.updated_at).toEqual(expect.any(String));
+  });
+
+  it('A-10 caps a single idle gap at 300 seconds', async () => {
+    mocks.state.exam = examRow({
+      duration_seconds: 120,
+      updated_at: new Date(Date.now() - 10 * 60_000).toISOString(),
+    });
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'correct', matchedAnswer: 'Republic' },
+      reply: 'That is correct.',
+    })));
+
+    await handler(transcribeEvent());
+
+    const payload = latestExamUpdate();
+    expect(payload?.duration_seconds).toBeGreaterThanOrEqual(419);
+    expect(payload?.duration_seconds).toBeLessThanOrEqual(422);
+  });
+
+  it('A-10 never subtracts time when the stored turn timestamp is in the future', async () => {
+    mocks.state.exam = examRow({
+      duration_seconds: 120,
+      updated_at: new Date(Date.now() + 60_000).toISOString(),
+    });
+    mocks.bedrockSend.mockResolvedValue(bedrockText(JSON.stringify({
+      intent: 'answer',
+      targetItemId: FIRST_QUESTION.id,
+      grade: { verdict: 'correct', matchedAnswer: 'Republic' },
+      reply: 'That is correct.',
+    })));
+
+    await handler(transcribeEvent());
+
+    expect(latestExamUpdate()?.duration_seconds).toBe(120);
+  });
+
+  it('A-10 reports stored duration in whole minutes', async () => {
+    mocks.state.exam = examRow({
+      status: 'completed',
+      duration_seconds: 125,
+      completed_at: '2026-12-11T10:02:05.000Z',
+    });
+
+    const response = await handler(examReviewEvent());
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body) as { scorecard: { durationMinutes: number | null } };
+    expect(body.scorecard.durationMinutes).toBe(2);
   });
 
   it('resumes the in-progress exam when a refresh drops the exam id instead of serving Practice questions', async () => {

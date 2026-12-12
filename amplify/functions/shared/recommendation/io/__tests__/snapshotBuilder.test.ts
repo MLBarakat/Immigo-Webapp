@@ -22,6 +22,7 @@ function makeDb(state: FakeState): RecommendationDb {
     const query: Record<string, unknown> = {
       select: () => query,
       eq: () => query,
+      in: () => query,
       gte: () => query,
       order: () => query,
       limit: () => query,
@@ -41,12 +42,16 @@ function makeDb(state: FakeState): RecommendationDb {
 function makeFilteringDb(rows: Record<string, RecommendationRow[]>): RecommendationDb {
   const queryFor = (table: string): RecommendationQuery => {
     const filters: Array<[string, unknown]> = [];
+    const inFilters: Array<[string, unknown[]]> = [];
     let order: { column: string; ascending: boolean } | null = null;
     let limit = Number.POSITIVE_INFINITY;
     const selected = (): RecommendationRow[] => {
       let result = [...(rows[table] ?? [])];
       for (const [column, value] of filters) {
         result = result.filter((row) => row[column] === value);
+      }
+      for (const [column, values] of inFilters) {
+        result = result.filter((row) => values.includes(row[column]));
       }
       if (order) {
         const { column, ascending } = order;
@@ -59,6 +64,10 @@ function makeFilteringDb(rows: Record<string, RecommendationRow[]>): Recommendat
       select: () => query,
       eq: (column: string, value: unknown) => {
         filters.push([column, value]);
+        return query;
+      },
+      in: (column: string, values: unknown[]) => {
+        inFilters.push([column, values]);
         return query;
       },
       gte: () => query,
@@ -194,6 +203,83 @@ describe('recommendation snapshot builder', () => {
 
     expect(snapshot.accountTimezone).toBe('UTC');
     expect(snapshot.localDate).toBe('2026-11-29');
+  });
+
+  it('A-11 loads the last 20 activities with their answered counts', async () => {
+    const activities = Array.from({ length: 25 }, (_, index) => ({
+      user_id: 'user-1',
+      id: `activity-${index}`,
+      mode: index % 2 === 0 ? 'practice' : 'study',
+      started_at: `2026-11-${String(28 - Math.floor(index / 12)).padStart(2, '0')}T${String(23 - (index % 12)).padStart(2, '0')}:00:00.000Z`,
+      last_activity_at: `2026-11-28T12:00:00.000Z`,
+      ended_at: index < 3 ? null : '2026-11-28T12:30:00.000Z',
+      outcome: index < 3 ? null : index % 3 === 0 ? 'completed' : 'exited',
+      set_size: index < 2 ? 6 : null,
+    }));
+    const db = makeFilteringDb({
+      user_settings: [{ user_id: 'user-1', account_timezone: 'UTC', question_bank_test_version: '2020' }],
+      learning_activities: activities,
+      graded_answers: [
+        { user_id: 'user-1', activity_id: 'activity-0' },
+        { user_id: 'user-1', activity_id: 'activity-0' },
+        { user_id: 'user-1', activity_id: 'activity-1' },
+        { user_id: 'user-1', activity_id: null },
+      ],
+    });
+
+    const snapshot = await buildLearnerSnapshot(db, 'user-1', NOW);
+
+    expect(snapshot.activities).toHaveLength(20);
+    expect(snapshot.activities[0]).toMatchObject({
+      id: 'activity-0',
+      mode: 'practice',
+      startedAt: '2026-11-28T23:00:00.000Z',
+      lastActivityAt: '2026-11-28T12:00:00.000Z',
+      endedAt: null,
+      outcome: null,
+      setSize: 6,
+      answeredCount: 2,
+    });
+    expect(snapshot.activities[1]).toMatchObject({
+      id: 'activity-1',
+      mode: 'study',
+      setSize: 6,
+      answeredCount: 1,
+    });
+    expect(snapshot.activities.map((activity) => activity.id)).not.toContain('activity-24');
+    expect(snapshot.degradedReasons).toEqual([]);
+  });
+
+  it('A-11 degrades without throwing when activities cannot be read', async () => {
+    const db = makeFilteringDb({
+      user_settings: [{ user_id: 'user-1', account_timezone: 'UTC', question_bank_test_version: '2020' }],
+    });
+    const failing: RecommendationDb = {
+      from: (table) => {
+        if (table !== 'learning_activities') return db.from(table);
+        const response = { data: null, error: { message: 'RLS denied' } };
+        const query: Record<string, unknown> = {
+          select: () => query,
+          eq: () => query,
+          in: () => query,
+          gte: () => query,
+          order: () => query,
+          limit: () => query,
+          insert: () => query,
+          maybeSingle: async () => response,
+          then: (
+            onFulfilled?: (value: typeof response) => unknown,
+            onRejected?: (reason: unknown) => unknown,
+          ) => Promise.resolve(response).then(onFulfilled, onRejected),
+        };
+        return query as unknown as RecommendationQuery;
+      },
+    };
+
+    const snapshot = await buildLearnerSnapshot(failing, 'user-1', NOW);
+
+    expect(snapshot.activities).toEqual([]);
+    expect(snapshot.degradedReasons).toContain('learning_activities_read_failed');
   });
 
   it('scopes evidence and simulations to the active test version', async () => {

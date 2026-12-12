@@ -28,6 +28,9 @@
 | 20261210000100 | abandon_incomplete_completed_interviews |
 | 20261211000000 | learning_activities |
 | 20261212000000 | pr3_english_outcomes_language |
+| 20261213000000 | mock_exam_duration |
+| 20261213000100 | learning_activity_write_guard |
+| 20261213000200 | mock_exam_single_in_progress |
 
 ## Tables
 
@@ -384,6 +387,7 @@ Row level security: **enabled**
 | `reading_outcome` | `text` | yes |  |
 | `writing_outcome` | `text` | yes |  |
 | `interview_language` | `text` | no | `'en-US'::text` |
+| `duration_seconds` | `integer` | yes |  |
 
 Policies:
 
@@ -400,6 +404,7 @@ Indexes:
 
 - `CREATE INDEX idx_mock_exams_interview_language ON public.mock_exams USING btree (user_id, interview_language)`
 - `CREATE INDEX idx_mock_exams_user_created ON public.mock_exams USING btree (user_id, created_at DESC)`
+- `CREATE UNIQUE INDEX mock_exams_one_in_progress_per_user ON public.mock_exams USING btree (user_id) WHERE (status = 'in_progress'::text)`
 - `CREATE UNIQUE INDEX mock_exams_pkey ON public.mock_exams USING btree (id)`
 
 ### `public.profiles`
@@ -603,11 +608,13 @@ Indexes:
 | Function | Returns | Security | search_path | anon EXECUTE | authenticated EXECUTE |
 | --- | --- | --- | --- | --- | --- |
 | `get_or_create_daily_learning_session(uuid,text)` | `SETOF sessions` | invoker | `public` | no | yes |
+| `guard_learning_activity_write()` | `trigger` | invoker | `public` | no | yes |
 | `guard_mock_exam_review_decision()` | `trigger` | invoker | `""` | no | no |
 | `handle_new_user()` | `trigger` | definer | `""` | no | no |
 | `match_progress_reports(vector,double precision,integer,uuid)` | `TABLE(id uuid, date date, report_markdown text, similarity double precision)` | invoker | not pinned | no | yes |
 | `purge_old_messages()` | `void` | definer | `public` | no | no |
 | `record_mock_exam_review_decision(uuid,text,text)` | `TABLE(saved boolean, review_decision text, review_decision_note text, review_decision_at timestamp with time zone)` | invoker | `""` | no | yes |
 | `set_updated_at()` | `trigger` | invoker | not pinned | no | no |
+| `start_mock_exam(uuid,uuid,text,boolean,text[],text[],text)` | `mock_exams` | invoker | `public` | no | yes |
 | `update_updated_at_column()` | `trigger` | invoker | not pinned | no | no |
 

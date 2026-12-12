@@ -154,6 +154,10 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     isActive: false,
     activityId: null,
   });
+  // The conversation hook mounts before the activity coordinator, so these
+  // refs bridge its terminal/echo signals until the coordinator exists.
+  const activityEndRef = useRef<(outcome: 'completed' | 'exited' | 'interrupted') => void>(() => {});
+  const activityTouchRef = useRef<() => void>(() => {});
   const manager = useConversation({
     apiClient: apiClientInstance,
     userId: user?.id ?? null,
@@ -168,6 +172,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     onboardingStatus,
     welcomeBannerSuppressed: showWelcomeModal,
     onRecommendedUiIntent: intent => recommendationUiIntentHandlerRef.current(intent),
+    onExamCompleted: () => { activityEndRef.current('completed'); },
+    onTurnAccepted: () => { activityTouchRef.current(); },
     activityGate,
   });
   const accountDate = ChatPersistenceService.getSessionDate(userSettings.account_timezone || 'UTC');
@@ -251,7 +257,27 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     sessionIdRef.current = manager.sessionId;
   }, [manager.sessionId]);
   const [lastExitAnswered, setLastExitAnswered] = useState<number | null>(null);
+  const [bannerActivitySummary, setBannerActivitySummary] = useState<ActivitySummaryPayload | null>(null);
   const pausedNoticeTimerRef = useRef<number | null>(null);
+
+  // A-7/F-16: one reset keyed on the account id. A direct A→B switch must never
+  // show A's cards, report, exit dialog or typed activity state to B.
+  const activityUiOwnerRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const owner = user?.id ?? null;
+    if (activityUiOwnerRef.current === owner) return;
+    activityUiOwnerRef.current = owner;
+    setActivitySummary(null);
+    setInterviewNotStarted(null);
+    setWelcomeBack(null);
+    setExitRequest(null);
+    setExitBusy(false);
+    setPausedNotice(null);
+    setLastExitAnswered(null);
+    setBannerActivitySummary(null);
+    setSelectedDailyReport(null);
+    setResumeVerdicts([]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!unfinishedExam?.id || !user?.id) {
@@ -329,26 +355,44 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         .catch(error => logger.warn('Could not write the start-of-activity report.', { error: String(error) }));
     },
     onActivityEnded: signal => {
-      const sessionId = sessionIdRef.current ?? signal.activity.session_id;
+      // A-5/F-19: refresh the activity's own session, not whichever session is
+      // current now (an interrupted earlier-day activity differs).
+      const sessionId = signal.activity.session_id ?? sessionIdRef.current;
       refreshReportAfterEnd(sessionId);
-      void loadActivitySummary(signal.activity.id).then(summary => {
-        if (signal.activity.mode === 'standard') {
-          const answered = summary?.answered ?? lastExitAnswered ?? 0;
+      if (signal.activity.mode === 'standard') {
+        if (signal.outcome === 'completed') {
+          // F-02/A-3: postExamId opens the Interview Report and the ended
+          // composer; never show the "not started" card for a completed exam.
+          setInterviewNotStarted(null);
+          setActivitySummary(null);
+          void manager.refreshStandardInterviewLookup();
+          return;
+        }
+        // F-01/A-2: "not started" is a fact about the exam row, never the
+        // activity summary (which can be zero before answers are linked).
+        void manager.refreshStandardInterviewLookup().then(exam => {
+          const answered = exam?.current_index ?? 0;
+          setActivitySummary(null);
           if (answered === 0) {
-            setActivitySummary(null);
             setInterviewNotStarted(buildInterviewNotStarted(0));
           } else {
             setInterviewNotStarted(null);
-            setActivitySummary(null);
-            void manager.refreshStandardInterviewLookup();
           }
-          return;
-        }
-        // Practice and Study use the Session Summary card with server numbers.
+        });
+        return;
+      }
+      // Practice and Study use the Session Summary card with server numbers.
+      void loadActivitySummary(signal.activity.id).then(() => {
         setInterviewNotStarted(null);
       });
     },
   });
+
+  // A-3/A-5: the conversation hook signals; the coordinator owns the writes.
+  useEffect(() => {
+    activityEndRef.current = outcome => { void activity.endActivity(outcome); };
+    activityTouchRef.current = () => activity.touchActivity();
+  }, [activity.endActivity, activity.touchActivity, activity]);
 
   useEffect(() => {
     void Promise.resolve().then(() => setActivityGate(prev => (
@@ -501,7 +545,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     }
     : null;
 
-  const [bannerActivitySummary, setBannerActivitySummary] = useState<ActivitySummaryPayload | null>(null);
   useEffect(() => {
     const banner = activity.bannerActivity;
     if (!banner || banner.mode === 'standard') {
@@ -751,15 +794,30 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           setTestVersion(attempt.test_version);
         }
       }
+      let startedExamId: string | null = null;
       const started = await manager.startStandardInterview(action, {
         origin: 'user',
         confirmedReplace: options.confirmedReplace === true,
+        onStarted: exam => { startedExamId = exam?.id ?? null; },
       });
       if (started) {
         setSimulationMode('standard');
-        if (activity.state !== 'active') {
-          await activity.startActivity({ mode: 'standard', examId: null });
+        const openStandardActivity = activity.state === 'active' && activity.activity?.mode === 'standard'
+          ? activity.activity
+          : null;
+        if (openStandardActivity) {
+          // A-4: resume/new reuses the open Standard activity and links the
+          // exam row to it instead of closing and opening a second activity.
+          if (startedExamId && openStandardActivity.exam_id !== startedExamId) {
+            await LearningActivityService.linkExam(openStandardActivity.id, startedExamId);
+          }
+        } else {
+          await activity.startActivity({ mode: 'standard', examId: startedExamId });
         }
+      } else if (action === 'new' && manager.hasUnfinishedStandardInterview) {
+        // A-6/F-13: the five unconfirmed "start new" callers must say why
+        // nothing happened and offer Resume instead of silently doing nothing.
+        setPausedNotice({ answered: manager.unfinishedStandardInterview?.current_index ?? 0 });
       }
       return started;
     } catch (error) {

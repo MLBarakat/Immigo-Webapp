@@ -588,6 +588,65 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(mockApiClient.completeSession).toHaveBeenCalledOnce();
   });
 
+  it('F-02 notifies the activity coordinator once when the interview completes', async () => {
+    mockContextValue.state.sessionId = 'daily-session';
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
+      id: 'exam-notify',
+      test_version: '2020',
+      current_index: 18,
+      question_ids: ['q-1', 'q-2'],
+      correct_count: 12,
+      incorrect_count: 2,
+      include_english_simulation: false,
+      english_stage: 'none',
+      session_id: 'daily-session',
+    });
+    mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+      responseText: 'Question nineteen?',
+      nextItemId: 'q-19',
+      nextQuestion: 'Question nineteen?',
+      examRunId: 'exam-notify',
+    }));
+    mockApiClient.postTranscript
+      .mockResolvedValueOnce(transcriptResponse({
+        responseText: 'Your interview is complete.',
+        examCompleted: true,
+        examReviewId: 'exam-notify',
+      }))
+      .mockResolvedValueOnce(transcriptResponse({
+        responseText: 'Your interview is complete.',
+        examCompleted: true,
+        examReviewId: 'exam-notify',
+      }));
+    const onExamCompleted = vi.fn();
+
+    const { result } = renderHook(
+      () => useConversation({
+        apiClient: mockApiClient,
+        userId: 'user-notify',
+        simulationMode: 'standard',
+        onExamCompleted,
+      }),
+      { wrapper: ConversationProvider },
+    );
+    await waitFor(() => expect(result.current.hasUnfinishedStandardInterview).toBe(true));
+    await act(async () => {
+      await result.current.startStandardInterview('resume', { origin: 'resume' });
+    });
+
+    await act(async () => {
+      await result.current.sendTextMessage('Final answer');
+    });
+    await waitFor(() => expect(onExamCompleted).toHaveBeenCalledOnce());
+    expect(onExamCompleted).toHaveBeenCalledWith('exam-notify');
+
+    await act(async () => {
+      await result.current.sendTextMessage('Replayed completion');
+    });
+    await act(async () => { await Promise.resolve(); });
+    expect(onExamCompleted).toHaveBeenCalledOnce();
+  });
+
   it('T2.3 regenerates the superseded interview report once after a successful Start new', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-superseded',

@@ -24,6 +24,7 @@ export interface RecommendationQuery
   extends PromiseLike<RecommendationListResponse> {
   select(columns: string): RecommendationQuery;
   eq(column: string, value: string | number | boolean | null): RecommendationQuery;
+  in(column: string, values: Array<string | number>): RecommendationQuery;
   gte(column: string, value: string): RecommendationQuery;
   order(column: string, options: { ascending: boolean }): RecommendationQuery;
   limit(count: number): RecommendationQuery;

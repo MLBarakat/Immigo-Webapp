@@ -56,6 +56,8 @@ export interface GradedAnswer {
   inputMethod: string | null;
   reasked: boolean | null;
   sessionId: string | null;
+  /** Set only for answers recorded inside a tracked learning activity. */
+  activityId: string | null;
 }
 
 export interface MockExam {
@@ -87,6 +89,18 @@ export interface SessionRecord {
   endedAt: string | null;
 }
 
+export interface ActivityRecord {
+  id: string;
+  mode: SimulationMode;
+  startedAt: string;
+  lastActivityAt: string | null;
+  endedAt: string | null;
+  outcome: 'completed' | 'exited' | 'interrupted' | null;
+  /** Frozen set size; null until the set-sizing migration freezes it. */
+  setSize: number | null;
+  answeredCount: number;
+}
+
 export interface PreviousSnapshot {
   stage: StageId;
   createdAt: string;
@@ -115,6 +129,8 @@ export interface LearnerSnapshot {
   mockExams: MockExam[];
   englishAnswers: EnglishAnswer[];
   sessions: SessionRecord[];
+  /** Most recent 20 Practice/Study activities, newest first. */
+  activities: ActivityRecord[];
   previousSnapshot: PreviousSnapshot | null;
   recentEvents: RecommendationEvent[];
   degradedReasons: string[];

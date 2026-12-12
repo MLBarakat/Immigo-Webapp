@@ -228,7 +228,10 @@ export async function fetchSessionEvaluation(
     .select('id')
     .eq('user_id', userId)
     .eq('session_id', sessionId)
-    .eq('test_version', testVersion);
+    .eq('test_version', testVersion)
+    // A-9/F-22: abandoned attempts are not simulations the learner completed;
+    // their English rows must never count toward this session's evaluation.
+    .neq('status', 'abandoned');
   if (examsQuery.error) throw examsQuery.error;
 
   const examIds = (examsQuery.data ?? []).map((exam) => exam.id);
