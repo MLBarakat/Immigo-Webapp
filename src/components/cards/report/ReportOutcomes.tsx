@@ -5,6 +5,8 @@ import type { MockExamQuestionOutcome } from '../../../services/apiClient';
 
 interface ReportOutcomesProps {
   outcomes: MockExamQuestionOutcome[];
+  /** Maps a question's focus category ID to its localized title. */
+  focusTitles?: Record<string, string>;
   onExpand?: () => void;
 }
 
@@ -18,7 +20,7 @@ function outcomeClass(verdict: MockExamQuestionOutcome['verdict']): string {
   return 'border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-100';
 }
 
-export function ReportOutcomes({ outcomes, onExpand }: ReportOutcomesProps): JSX.Element {
+export function ReportOutcomes({ outcomes, focusTitles, onExpand }: ReportOutcomesProps): JSX.Element {
   const { t } = useTranslation('conversation');
   const [expanded, setExpanded] = useState(false);
 
@@ -53,18 +55,19 @@ export function ReportOutcomes({ outcomes, onExpand }: ReportOutcomesProps): JSX
                   {t('workspace.examReview.partialCountedIncorrect')}
                 </p>
               )}
-              {outcome.youSaid && outcome.youSaid.length > 0 ? (
+              {outcome.focusCategoryId && focusTitles?.[outcome.focusCategoryId] && (
+                <p className="mt-1.5 text-xs text-immigo-gray-600 dark:text-gray-300">
+                  <span className="font-semibold">{t('workspace.examReview.focusAreaLabel')}: </span>
+                  {focusTitles[outcome.focusCategoryId]}
+                </p>
+              )}
+              {outcome.youSaid && outcome.youSaid.length > 0 && (
                 <p className="mt-2 text-xs leading-relaxed">
                   <span className="font-semibold">{t('workspace.examReview.youSaid')}: </span>
                   &ldquo;{outcome.youSaid[0]}&rdquo;
                   {outcome.youSaid.length > 1 && (
                     <> {t('workspace.examReview.youSaidThen')}: &ldquo;{outcome.youSaid[1]}&rdquo;</>
                   )}
-                </p>
-              ) : (
-                <p className="mt-2 text-xs leading-relaxed text-immigo-gray-500 dark:text-gray-400">
-                  <span className="font-semibold">{t('workspace.examReview.youSaid')}: </span>
-                  {t('workspace.examReview.youSaidUnavailable')}
                 </p>
               )}
               {outcome.acceptableAnswers && outcome.acceptableAnswers.length > 0 && (

@@ -1,95 +1,178 @@
+import { useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
+import { ArrowLeft, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useDirection } from '../../hooks/useDirection';
+import { useCardStageState } from './cardStageContext';
 
 interface CardFrameProps {
   id: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
+  /** Hidden at tier 2, when the stage is very tight. */
+  subtitle?: string;
   dir?: 'ltr' | 'rtl';
   children: ReactNode;
+  /** Extra content behind the stage Details view. */
+  details?: ReactNode;
+  /** Fixed action row below the body; it never scrolls or hides. */
+  footer?: ReactNode;
   /** Visual accent tone: 'brief' (art-blue), 'resume' (accent-cyan), 'report' (art-blue-700/neutral). */
   tone?: 'brief' | 'resume' | 'report';
-  /** Optional lucide icon rendered beside the eyebrow. */
+  /** Optional lucide icon rendered in the card header. */
   icon?: ComponentType<{ size?: number | string; className?: string }>;
   /** Optional dismiss action rendered as an icon button. */
   dismiss?: { label: string; onDismiss: () => void };
-  /** Compact variant for mobile banner: title + primary CTA + dismiss, details collapsed. */
-  compact?: boolean;
 }
 
 const TONE_CLASSES: Record<
   'brief' | 'resume' | 'report',
-  { border: string; eyebrow: string; title: string }
+  { border: string; eyebrow: string; title: string; icon: string }
 > = {
   brief: {
     border: 'border-art-blue-100 dark:border-gray-700',
     eyebrow: 'text-art-blue-700 dark:text-art-blue-200',
     title: 'text-deep-navy dark:text-gray-100',
+    icon: 'bg-art-blue-100 text-art-blue-700 dark:bg-art-blue-900/50 dark:text-art-blue-200',
   },
   resume: {
     border: 'border-accent-cyan-100 dark:border-cyan-500/30',
     eyebrow: 'text-accent-cyan-600 dark:text-accent-cyan-400',
     title: 'text-deep-navy dark:text-gray-100',
+    icon: 'bg-accent-cyan-50 text-accent-cyan-700 dark:bg-accent-cyan-900/40 dark:text-accent-cyan-200',
   },
   report: {
     border: 'border-art-blue-200 dark:border-gray-600',
     eyebrow: 'text-art-blue-700 dark:text-art-blue-200',
     title: 'text-deep-navy dark:text-white',
+    icon: 'bg-immigo-gray-100 text-immigo-gray-600 dark:bg-gray-700 dark:text-gray-300',
   },
 };
 
+/**
+ * Plan v4 §6 C-1/C-3: the one card shell for every event card.
+ *
+ * The stage supplies the content tier: tier 1 hides `data-p="3"` content and
+ * tier 2 also hides `data-p="2"` content and the subtitle. A card that still
+ * overflows at tier 2 offers a Details view that swaps the body instead of
+ * growing it (`details` prop), except the Interview Report, whose body scrolls
+ * by owner decision D-7 and does not use this shell yet.
+ */
 export function CardFrame({
   id,
   eyebrow,
   title,
+  subtitle,
   dir,
   children,
+  details,
+  footer,
   tone = 'brief',
   icon: Icon,
   dismiss,
-  compact = false,
 }: CardFrameProps): JSX.Element {
+  const { t } = useTranslation('conversation');
   const currentDirection = useDirection();
   const direction = dir ?? currentDirection;
+  const { tier, scrollAllowed } = useCardStageState();
+  // The open Details view is tied to the card identity and the live tier:
+  // changing either returns to the main body without an effect.
+  const detailsKey = `${id}:${tier}`;
+  const [openDetailsKey, setOpenDetailsKey] = useState<string | null>(null);
+  const view = openDetailsKey === detailsKey ? 'details' : 'main';
   const toneConfig = TONE_CLASSES[tone] ?? TONE_CLASSES.brief;
-  const { border, eyebrow: eyebrowClass, title: titleClass } = toneConfig;
+  const { border, eyebrow: eyebrowClass, title: titleClass, icon: iconClass } = toneConfig;
+  const compact = tier === 2;
+  const showDetails = Boolean(details) && tier > 0;
+  const setView = (next: 'main' | 'details') => {
+    setOpenDetailsKey(next === 'details' ? detailsKey : null);
+  };
 
   return (
     <section
-      role="region"
+      role="dialog"
+      aria-modal="false"
       aria-labelledby={`${id}-title`}
       dir={direction}
-      className={`mx-auto my-3 flex min-h-0 max-h-full w-full max-w-3xl flex-col rounded-2xl border p-4 shadow-md ${border} bg-star-white dark:bg-gray-800 ${compact ? 'max-sm:my-1 max-sm:p-3' : 'max-sm:min-h-full max-sm:justify-center'}`}
       data-testid={id}
+      data-card-tier={tier}
+      data-card-view={view}
+      className={`relative flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border bg-star-white shadow-xl dark:bg-gray-800 ${border}`}
     >
-      <div className="flex items-start gap-2 mb-1">
+      <header className={`flex flex-none items-start gap-2.5 ${compact ? 'px-3 pt-3' : 'px-4 pt-4'} ${compact ? 'pb-0' : 'pb-1'}`}>
         {Icon && (
-          <Icon
-            size={16}
-            className="shrink-0 text-immigo-gray-500 dark:text-gray-400"
+          <span
+            className={`mt-0.5 flex shrink-0 items-center justify-center rounded-xl ${compact ? 'h-8 w-8' : 'h-9 w-9'} ${iconClass}`}
             aria-hidden="true"
-          />
+          >
+            <Icon size={compact ? 18 : 20} />
+          </span>
         )}
-        <p className={`text-xs font-semibold uppercase tracking-wide ${eyebrowClass}`}>
-          {eyebrow}
-        </p>
+        <div className="min-w-0 flex-1">
+          {eyebrow && (
+            <p className={`text-[10.5px] font-bold uppercase tracking-wide ${eyebrowClass}`}>
+              {eyebrow}
+            </p>
+          )}
+          <h2
+            id={`${id}-title`}
+            data-card-heading
+            tabIndex={-1}
+            className={`${compact ? 'text-[15px]' : 'text-base'} font-bold leading-tight outline-none ${titleClass}`}
+          >
+            {title}
+          </h2>
+          {subtitle && !compact && (
+            <p className="mt-0.5 text-[12px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+              {subtitle}
+            </p>
+          )}
+        </div>
+        {dismiss && (
+          <button
+            type="button"
+            className="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300"
+            aria-label={dismiss.label}
+            title={dismiss.label}
+            onClick={dismiss.onDismiss}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        )}
+      </header>
+
+      <div
+        data-testid={`${id}-body`}
+        className={`min-h-0 flex-1 space-y-2.5 ${scrollAllowed ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'} ${
+          compact ? 'px-3 py-1.5' : 'px-4 py-2'
+        } text-sm text-immigo-gray-700 dark:text-gray-200`}
+      >
+        {view === 'details' && details ? details : children}
       </div>
-      <h2 id={`${id}-title`} className={`mt-1 text-base font-bold ${titleClass}`}>
-        {title}
-      </h2>
-      {dismiss && (
-        <button
-          type="button"
-          className="absolute top-3 end-3 min-h-10 min-w-10 rounded-lg p-1.5 text-immigo-gray-500 hover:text-art-red-600 hover:bg-art-red-50 focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:text-gray-400 dark:hover:text-art-red-400 dark:hover:bg-art-red-900/20"
-          aria-label={dismiss.label}
-          onClick={dismiss.onDismiss}
-        >
-          <span className="sr-only">{dismiss.label}</span>
-        </button>
+
+      {showDetails && (
+        <div className={`flex flex-none ${compact ? 'px-3' : 'px-4'} pb-1`}>
+          <button
+            type="button"
+            onClick={() => setView(view === 'details' ? 'main' : 'details')}
+            aria-expanded={view === 'details'}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-[12.5px] font-bold text-art-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-art-blue-200"
+          >
+            {view === 'details' ? (
+              <>
+                <ArrowLeft size={14} aria-hidden="true" />
+                {t('workspace.cards.frameBack')}
+              </>
+            ) : t('workspace.cards.details')}
+          </button>
+        </div>
       )}
-      <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-1 text-sm text-immigo-gray-700 dark:text-gray-200">
-        {children}
-      </div>
+
+      {footer && (
+        <div className={`flex flex-none flex-col gap-2 ${compact ? 'px-3 pb-3 pt-1' : 'px-4 pb-4 pt-1.5'}`}>
+          {footer}
+        </div>
+      )}
     </section>
   );
 }

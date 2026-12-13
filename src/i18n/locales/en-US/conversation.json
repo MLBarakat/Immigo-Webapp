@@ -185,7 +185,8 @@
         "suggested": "Suggested for you",
         "edit": "Edit focus",
         "submitting": "Starting…",
-        "error": "Your focus could not be saved. Please try again."
+        "error": "Your focus could not be saved. Please try again.",
+        "composerLocked": "Choose your focus to unlock the answer box."
       },
       "modeIntro": {
         "standard": "You chose the Interview Simulation. Start the interview when you are ready.",
@@ -435,6 +436,8 @@
       "historyDate": "Date",
       "historyCorrect": "Correct",
       "historyPassed": "Passed",
+      "historyFailed": "Not passed",
+      "focusAreaLabel": "Focus area",
       "missedFocusTitle": "Missed focus areas",
       "missedOfAsked": "{{missed}} missed of {{asked}}",
       "partialOfAsked": "{{partial}} partly correct of {{asked}}",
@@ -478,7 +481,9 @@
           "set_complete": "Set complete — nice work.",
           "fatigue_end": "Good place to stop — you did the hard part."
         },
-        "startFailed": "We couldn't start that. Nothing was changed. Try again."
+        "startFailed": "We couldn't start that. Nothing was changed. Try again.",
+        "todayProgress": "Today: {{answered}} of {{budget}} toward your daily share",
+        "nextSetLine": "Next set: {{count}} questions, about {{minutes}} min"
       },
       "dailyEyebrow": "Daily brief · {{date}}",
       "dailyTitle": "Your daily brief",
@@ -603,7 +608,9 @@
       "lastActivity": "Last activity",
       "sessionAnsweredCount": "Questions answered",
       "briefPassed": "Passed",
-      "fromInterviewReport": "From your interview report"
+      "fromInterviewReport": "From your interview report",
+      "startedToast": "Saved · {{mode}} started",
+      "frameBack": "Back"
     },
     "welcome": {
       "resumeCivics": "You have an unfinished {{version}} Interview Simulation. {{remaining}} civics questions are left. How would you like to continue?",
@@ -967,7 +974,9 @@
       "pausing": "Ending…",
       "modeStandard": "Interview Simulation",
       "modePractice": "Practice",
-      "modeStudy": "Study"
+      "modeStudy": "Study",
+      "exitProgressInterview": "{{done}} of {{total}} questions asked",
+      "exitProgressSet": "{{done}} of {{total}} questions answered"
     }
   },
   "server": {

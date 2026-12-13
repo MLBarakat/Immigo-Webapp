@@ -185,7 +185,8 @@
         "suggested": "Sugerido para ti",
         "edit": "Editar enfoque",
         "submitting": "Comenzando…",
-        "error": "No se pudo guardar tu enfoque. Inténtalo de nuevo."
+        "error": "No se pudo guardar tu enfoque. Inténtalo de nuevo.",
+        "composerLocked": "Elige tu enfoque para desbloquear el cuadro de respuesta."
       },
       "modeIntro": {
         "standard": "Elegiste la simulación de entrevista. Inicia la entrevista cuando quieras.",
@@ -435,6 +436,8 @@
       "historyDate": "Fecha",
       "historyCorrect": "Correctas",
       "historyPassed": "Aprobada",
+      "historyFailed": "No aprobada",
+      "focusAreaLabel": "Área de enfoque",
       "missedFocusTitle": "Areas de enfoque con errores",
       "missedOfAsked": "{{missed}} incorrectas de {{asked}}",
       "partialOfAsked": "{{partial}} parcialmente correctas de {{asked}}",
@@ -478,7 +481,9 @@
           "set_complete": "Serie completada — buen trabajo.",
           "fatigue_end": "Buen momento para parar — ya hiciste lo difícil."
         },
-        "startFailed": "No pudimos empezar eso. No se cambió nada. Inténtalo de nuevo."
+        "startFailed": "No pudimos empezar eso. No se cambió nada. Inténtalo de nuevo.",
+        "todayProgress": "Hoy: {{answered}} de {{budget}} hacia tu objetivo diario",
+        "nextSetLine": "Siguiente serie: {{count}} preguntas, unos {{minutes}} min"
       },
       "dailyEyebrow": "Resumen diario · {{date}}",
       "dailyTitle": "Tu resumen diario",
@@ -603,7 +608,9 @@
       "lastActivity": "Última actividad",
       "sessionAnsweredCount": "Preguntas respondidas",
       "briefPassed": "Aprobado",
-      "fromInterviewReport": "Desde el informe de tu entrevista"
+      "fromInterviewReport": "Desde el informe de tu entrevista",
+      "startedToast": "Guardado · {{mode}} en marcha",
+      "frameBack": "Volver"
     },
     "welcome": {
       "resumeCivics": "Tienes una simulación de entrevista {{version}} sin terminar. Quedan {{remaining}} preguntas de civismo. ¿Cómo quieres continuar?",
@@ -967,7 +974,9 @@
       "pausing": "Terminando…",
       "modeStandard": "Simulación de entrevista",
       "modePractice": "Práctica",
-      "modeStudy": "Estudio"
+      "modeStudy": "Estudio",
+      "exitProgressInterview": "{{done}} de {{total}} preguntas realizadas",
+      "exitProgressSet": "{{done}} de {{total}} preguntas respondidas"
     }
   },
   "server": {

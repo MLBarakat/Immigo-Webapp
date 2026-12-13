@@ -74,6 +74,8 @@ export interface DailyBriefPayload {
   yesterdayReport?: DailyBriefReportSnapshot;
   /** §3.10 Yesterday strip; omitted when nothing happened yesterday. */
   yesterday?: DailyBriefYesterday | null;
+  /** Plan v4 §5.8: the earliest return window with enough due items. */
+  comeBack?: ActivityComeBack | null;
 }
 
 export interface ResumePayload {
@@ -153,6 +155,8 @@ export interface WelcomeBackPayload {
     decidedAt: string;
     missed: { title: string; count: number }[];
   } | null;
+  /** Plan v4 §5.8: the earliest return window with enough due items. */
+  comeBack?: ActivityComeBack | null;
   recommendation: RecommendationMessageAction | null;
   dueCount: number | null;
   strongDelta: number | null;

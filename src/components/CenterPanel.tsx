@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ConversationHistory } from './ConversationHistory';
 import { VoiceHub } from './VoiceHub';
 import { FocusOnboardingCard } from './FocusOnboardingCard';
+import { CardStage } from './cards/CardStage';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
 import type { FocusOnboardingState } from '../types/focus';
 import { EnglishStageActions } from './english/EnglishStageActions';
@@ -66,8 +67,20 @@ interface CenterPanelProps {
   onFocusOnboardingSubmit?: (selection: FocusAreaSelection) => void;
   transitionError?: string | null;
   onClearTransitionError?: () => void;
-  bannerCard?: ReactNode;
-  sheetCard?: ReactNode;
+  /** Plan v4 §6 C-1: the single event card rendered in the chat stage. */
+  stageCard?: ReactNode;
+  /** Resets the measured tier when the card identity changes. */
+  stageCardKey?: string | null;
+  /** Esc = "Not now" only when the card has a dismiss action. */
+  stageDismiss?: () => void;
+  /** The Interview Report is the one card whose body may scroll (D-7). */
+  stageScrollAllowed?: boolean;
+  /** PR-C §6 C-2: Practice/Study progress for the session ring. */
+  activityProgress?: { answered: number; setSize: number } | null;
+  /** PR-C §6 C-2: interview question progress for the session ring. */
+  standardInterviewProgress?: { done: number; total: number } | null;
+  /** PR-C §6 C-1: the server next set shown on the setup card. */
+  stageNextSet?: { size: number; estMinutes: number } | null;
   /** PR-2: the activity lifecycle gate. Undefined keeps the pre-PR-2 composer
    * behaviour for isolated renders and tests. */
   activityState?: ActivityState;
@@ -154,8 +167,13 @@ export function CenterPanel({
   onFocusOnboardingSubmit,
   transitionError = null,
   onClearTransitionError,
-  bannerCard,
-  sheetCard,
+  stageCard,
+  stageCardKey = null,
+  stageDismiss,
+  stageScrollAllowed = false,
+  activityProgress = null,
+  standardInterviewProgress = null,
+  stageNextSet = null,
   activityState,
   activityMode = 'standard',
   awaitingReady = false,
@@ -167,15 +185,42 @@ export function CenterPanel({
   const [sendError, setSendError] = useState<string | null>(null);
   const [isStatusVisible, setIsStatusVisible] = useState(true);
   const previousStatusRef = useRef(appStatus);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
   const isReadyStatus = appStatus === 'idle' || appStatus === 'connecting';
+  const focusLocked = Boolean(focusOnboarding);
   // A supplied lifecycle gates the composer. Before PR-2 callers omit it and
   // keep the previous always-editable composer.
   const lifecycleOwned = activityState !== undefined;
-  const inputUnlocked = !lifecycleOwned || (activityState === 'active' && !awaitingReady);
+  const inputUnlocked = !focusLocked
+    && (!lifecycleOwned || (activityState === 'active' && !awaitingReady));
   const exitVisible = lifecycleOwned && activityState === 'active' && !awaitingReady;
   const exitDisabled = activityState === 'ending';
+  const exitProgress = activityMode === 'standard'
+    ? standardInterviewProgress
+    : activityProgress
+      ? { done: activityProgress.answered, total: activityProgress.setSize }
+      : null;
+  const focusCard = focusOnboarding ? (
+    <FocusOnboardingCard
+      key={focusOnboarding.mode}
+      mode={focusOnboarding.mode}
+      testVersion={testVersion}
+      initialGoal={learningGoal}
+      suggestedFocus={focusOnboarding.suggestedFocus}
+      submitting={focusOnboarding.submitting}
+      error={focusOnboarding.error}
+      onSubmit={selection => onFocusOnboardingSubmit?.(selection)}
+      nextSet={stageNextSet}
+    />
+  ) : null;
+  const activeStageCard = focusCard ?? stageCard ?? null;
+  const activeStageKey = focusCard
+    ? `focus-onboarding:${focusOnboarding?.mode ?? ''}`
+    : stageCardKey;
+  const activeStageDismiss = focusCard ? undefined : stageDismiss;
+  const activeStageScroll = focusCard ? false : stageScrollAllowed;
   const showEndedComposer = Boolean(endedSituation)
     && (!lifecycleOwned || (activityState !== 'active' && activityState !== 'starting'));
   const statusLabelKeys: Record<AppStatus, string> = {
@@ -357,61 +402,56 @@ export function CenterPanel({
         </div>
       )}
 
-      {/* Conversation Area */}
-      {sheetCard ? (
-        <div data-testid="card-sheet-overlay" className="relative z-card flex-1 min-h-0 overflow-y-auto overscroll-contain bg-immigo-gray-50/95 pt-12 dark:bg-gray-900/95">
-          {sheetCard}
-        </div>
-      ) : (
-        <>
-      {bannerCard && (
-        <div
-          data-testid="card-banner-slot"
-          data-compact={conversationHistory.length > 0 || Boolean(interimTranscript)}
-          className={`relative z-card ${conversationHistory.length > 0 || interimTranscript ? 'shrink-0 min-h-0' : 'flex-1 min-h-0'}`}
-        >
-          {bannerCard}
-        </div>
-      )}
-      {(conversationHistory.length > 0 || interimTranscript) ? (
-        <div className="flex-1 overflow-hidden min-h-0">
-          <ConversationHistory
-            messages={conversationHistory}
-            displayUser={displayUser}
-            interimTranscript={interimTranscript}
-            onLoadOlder={onLoadOlder}
-            hasMore={hasMoreHistory}
-            onUserScroll={hideStatusIsland}
-            onOpenExamReview={onOpenExamReview}
-            onMessageAction={onMessageAction}
-            onDismissMessageAction={onDismissMessageAction}
-            actionsDisabled={lifecycleOwned && !inputUnlocked}
-          />
-          {(englishStage === 'reading' || englishStage === 'writing') && conversationHistory.length > 0 && (
-            <EnglishStageActions
-              section={englishStage}
-              inputMethod={isVoiceSessionActive ? 'voice' : 'text'}
-              micAvailable={isVoiceSessionActive}
-              onAction={onEnglishAction}
-              disabled={lifecycleOwned && !inputUnlocked}
-            />
-          )}
-        </div>
-      ) : !bannerCard ? (
-        <div className="flex-1 min-h-0">
-          <div className="flex flex-col items-center justify-center h-full text-center p-8">
-            <div className="w-16 h-16 rounded-full bg-art-blue-50 border-2 border-art-blue-100 flex items-center justify-center mb-4">
-              <span className="text-2xl">🏛</span>
-            </div>
-            <h2 className="text-base font-bold text-deep-navy mb-2">{t('workspace.center.readyToPractice')}</h2>
-            <p className="text-sm text-immigo-gray-500 max-w-xs leading-relaxed">
-              {t('workspace.center.readyDescription')}
-            </p>
+      {/* Conversation stage. Every card renders here, above the composer, so
+          the composer is never covered. */}
+      <CardStage
+        card={activeStageCard}
+        cardKey={activeStageKey}
+        chat={
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {(conversationHistory.length > 0 || interimTranscript) ? (
+              <div className="flex-1 overflow-hidden min-h-0">
+                <ConversationHistory
+                  messages={conversationHistory}
+                  displayUser={displayUser}
+                  interimTranscript={interimTranscript}
+                  onLoadOlder={onLoadOlder}
+                  hasMore={hasMoreHistory}
+                  onUserScroll={hideStatusIsland}
+                  onOpenExamReview={onOpenExamReview}
+                  onMessageAction={onMessageAction}
+                  onDismissMessageAction={onDismissMessageAction}
+                  actionsDisabled={lifecycleOwned && !inputUnlocked}
+                />
+                {(englishStage === 'reading' || englishStage === 'writing') && conversationHistory.length > 0 && (
+                  <EnglishStageActions
+                    section={englishStage}
+                    inputMethod={isVoiceSessionActive ? 'voice' : 'text'}
+                    micAvailable={isVoiceSessionActive}
+                    onAction={onEnglishAction}
+                    disabled={lifecycleOwned && !inputUnlocked}
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="flex-1 min-h-0">
+                <div className="flex flex-col items-center justify-center h-full text-center p-8">
+                  <div className="w-16 h-16 rounded-full bg-art-blue-50 border-2 border-art-blue-100 flex items-center justify-center mb-4">
+                    <span className="text-2xl">🏛</span>
+                  </div>
+                  <h2 className="text-base font-bold text-deep-navy mb-2">{t('workspace.center.readyToPractice')}</h2>
+                  <p className="text-sm text-immigo-gray-500 max-w-xs leading-relaxed">
+                    {t('workspace.center.readyDescription')}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      ) : null}
-        </>
-      )}
+        }
+        onDismiss={activeStageDismiss}
+        scrollAllowed={activeStageScroll}
+        composerRef={composerRef}
+      />
 
       {pausedNotice}
 
@@ -426,25 +466,17 @@ export function CenterPanel({
             </p>
           )}
         </div>
-      ) : focusOnboarding ? (
-        <div className="max-h-[60%] shrink-0 overflow-y-auto border-t border-immigo-gray-200 bg-star-white px-4 py-4 dark:border-gray-700 dark:bg-gray-800">
-          <FocusOnboardingCard
-            key={focusOnboarding.mode}
-            mode={focusOnboarding.mode}
-            testVersion={testVersion}
-            initialGoal={learningGoal}
-            suggestedFocus={focusOnboarding.suggestedFocus}
-            submitting={focusOnboarding.submitting}
-            error={focusOnboarding.error}
-            onSubmit={selection => onFocusOnboardingSubmit?.(selection)}
-          />
-        </div>
       ) : (
       <div
         className="shrink-0 bg-star-white dark:bg-gray-800 border-t border-immigo-gray-200 dark:border-gray-700 pb-[env(safe-area-inset-bottom)]"
         onPointerDown={revealStatusIsland}
         onFocusCapture={revealStatusIsland}
       >
+        {focusLocked && (
+          <p role="status" data-testid="composer-locked-announcement" className="sr-only">
+            {t('workspace.center.focusOnboarding.composerLocked')}
+          </p>
+        )}
         <div className="px-4 py-3">
           {sendError && (
             <p role="alert" className="mb-2 text-sm font-medium text-art-red-700 dark:text-art-red-300">
@@ -458,11 +490,13 @@ export function CenterPanel({
                   <ActivityExitButton
                     mode={activityMode}
                     disabled={exitDisabled}
+                    progress={exitProgress}
                     onExit={() => onExitActivity?.()}
                   />
                 </div>
               )}
               <textarea
+                ref={composerRef}
                 rows={2}
                 dir={direction}
                 className={`block w-full min-h-[64px] py-3 pe-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-base text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400 sm:text-sm ${exitVisible ? 'ps-14' : 'ps-4'}`}

@@ -105,6 +105,8 @@ interface UseConversationManagerProps {
   onTurnAccepted?: () => void;
   /** §5.7: fired once when the server says the set is complete or fatigued. */
   onSetComplete?: (reason: 'set_complete' | 'fatigue_end') => void;
+  /** PR-C §6 C-2: server-owned set progress for the session ring. */
+  onActivityProgress?: (progress: ActivityProgressPayload) => void;
   /**
    * PR-2: the activity lifecycle gate. Undefined keeps the pre-PR-2 behaviour
    * for isolated tests. When present, text, voice and English actions are
@@ -188,7 +190,7 @@ function mockExamReviewIdOf(content: string): string | null {
 
 const OPEN_ACTIVITY_GATE = { isActive: true, activityId: null } as const;
 
-export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent, onExamCompleted, onTurnAccepted, onSetComplete, activityGate }: UseConversationManagerProps) {
+export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent, onExamCompleted, onTurnAccepted, onSetComplete, onActivityProgress, activityGate }: UseConversationManagerProps) {
   const { t, i18n } = useTranslation('conversation');
   const activityGateRef = useRef(activityGate ?? OPEN_ACTIVITY_GATE);
   useEffect(() => {
@@ -236,6 +238,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   useEffect(() => {
     onSetCompleteRef.current = onSetComplete;
   }, [onSetComplete]);
+
+  const onActivityProgressRef = useRef(onActivityProgress);
+  useEffect(() => {
+    onActivityProgressRef.current = onActivityProgress;
+  }, [onActivityProgress]);
   const endedSetIdRef = useRef<string | null>(null);
   const onTurnAcceptedRef = useRef(onTurnAccepted);
   useEffect(() => {
@@ -1716,6 +1723,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (completedExamIdForActivity) {
         onExamCompletedRef.current?.(completedExamIdForActivity);
       }
+      if (activityProgress) onActivityProgressRef.current?.(activityProgress);
       // §5.7: a server-marked set end closes the activity exactly once.
       if (activityProgress?.complete) {
         const activityId = activityGateRef.current.activityId;

@@ -49,6 +49,7 @@ describe('A2 viewport and mobile input contract', () => {
     }
     const centerPanel = readFileSync('src/components/CenterPanel.tsx', 'utf8');
     expect(centerPanel).toContain('z-island');
-    expect(centerPanel).toContain('z-card');
+    const cardStage = readFileSync('src/components/cards/CardStage.tsx', 'utf8');
+    expect(cardStage).toContain('z-card');
   });
 });

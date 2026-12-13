@@ -185,7 +185,8 @@
         "suggested": "مقترح لك",
         "edit": "تعديل التركيز",
         "submitting": "جارٍ البدء…",
-        "error": "تعذّر حفظ مجال تركيزك. يرجى المحاولة مرة أخرى."
+        "error": "تعذّر حفظ مجال تركيزك. يرجى المحاولة مرة أخرى.",
+        "composerLocked": "اختر مجال تركيزك لفتح مربع الإجابة."
       },
       "modeIntro": {
         "standard": "اخترت محاكاة المقابلة. ابدأ المقابلة عندما تكون مستعدًا.",
@@ -435,6 +436,8 @@
       "historyDate": "التاريخ",
       "historyCorrect": "صحيحة",
       "historyPassed": "ناجحة",
+      "historyFailed": "غير ناجحة",
+      "focusAreaLabel": "مجال التركيز",
       "missedFocusTitle": "مجالات التركيز المفقودة",
       "missedOfAsked": "{{missed}} مفقودة من {{asked}}",
       "partialOfAsked": "{{partial}} صحيحة جزئيًا من {{asked}}",
@@ -478,7 +481,9 @@
           "set_complete": "اكتملت المجموعة — عمل جيد.",
           "fatigue_end": "مكان جيد للتوقف — لقد أنجزت الجزء الصعب."
         },
-        "startFailed": "تعذّر البدء. لم يتغيّر شيء. حاول مرة أخرى."
+        "startFailed": "تعذّر البدء. لم يتغيّر شيء. حاول مرة أخرى.",
+        "todayProgress": "اليوم: {{answered}} من {{budget}} نحو حصتك اليومية",
+        "nextSetLine": "المجموعة التالية: {{count}} أسئلة، حوالي {{minutes}} دقيقة"
       },
       "dailyEyebrow": "ملخص يومي · {{date}}",
       "dailyTitle": "ملخصك اليومي",
@@ -603,7 +608,9 @@
       "lastActivity": "آخر نشاط",
       "sessionAnsweredCount": "الأسئلة المجابة",
       "briefPassed": "ناجح",
-      "fromInterviewReport": "من تقرير مقابلتك"
+      "fromInterviewReport": "من تقرير مقابلتك",
+      "startedToast": "تم الحفظ · بدأ {{mode}}",
+      "frameBack": "رجوع"
     },
     "welcome": {
       "resumeCivics": "لديك محاكاة مقابلة {{version}} غير مكتملة. بقي {{remaining}} سؤالًا في التربية المدنية. كيف تريد المتابعة؟",
@@ -967,7 +974,9 @@
       "pausing": "جارٍ الإنهاء…",
       "modeStandard": "محاكاة المقابلة",
       "modePractice": "التدريب",
-      "modeStudy": "الدراسة"
+      "modeStudy": "الدراسة",
+      "exitProgressInterview": "تم طرح {{done}} من {{total}} أسئلة",
+      "exitProgressSet": "تمت الإجابة عن {{done}} من {{total}} أسئلة"
     }
   },
   "server": {

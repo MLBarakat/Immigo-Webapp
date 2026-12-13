@@ -10,8 +10,22 @@ interface ReportScorecardProps {
 type EnglishOutcome = 'passed' | 'not_passed' | 'skipped' | 'not_required' | null | undefined;
 
 export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
-  const { t } = useTranslation('conversation');
+  const { t, i18n } = useTranslation('conversation');
   const [showTable, setShowTable] = useState(false);
+  // Dates come from the server as ISO strings. Format them in the account
+  // locale; an unparseable legacy value is shown as-is rather than crashing.
+  const dateLabel = (iso: string): string => {
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) return iso;
+    return new Intl.DateTimeFormat(i18n.language, {
+      month: 'short',
+      day: 'numeric',
+      ...(i18n.language === 'ar-SA' ? { numberingSystem: 'latn' } : {}),
+    }).format(parsed);
+  };
+  const resultLabel = (passed: boolean): string => (passed
+    ? t('workspace.examReview.historyPassed')
+    : t('workspace.examReview.historyFailed'));
   const englishStatus = (outcome: EnglishOutcome): string => {
     if (outcome === 'passed') return t('workspace.examReview.passed');
     if (outcome === 'not_passed') return t('workspace.examReview.needsReview');
@@ -139,10 +153,10 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
                 </tr>
               </thead>
               <tbody>
-                {history.map((entry) => (
-                  <tr key={entry.completedAt || entry.correct} className={entry.isCurrent ? 'font-semibold' : ''}>
+                {history.map((entry, index) => (
+                  <tr key={`${index}-${entry.completedAt}`} className={entry.isCurrent ? 'font-semibold' : ''}>
                     <td className="py-1">
-                      {entry.completedAt}
+                      {dateLabel(entry.completedAt)}
                       {entry.isCurrent && (
                         <span className="ms-2 text-xs text-art-blue-700 dark:text-blue-300">
                           {t('workspace.examReview.last5Current')}
@@ -150,9 +164,7 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
                       )}
                     </td>
                     <td className="py-1">{entry.correct}</td>
-                    <td className="py-1">
-                      {entry.passed ? t('workspace.examReview.last5PassLine', { passAt }) : ''}
-                    </td>
+                    <td className="py-1">{resultLabel(entry.passed)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -168,13 +180,10 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
                 {t('workspace.examReview.last5PassLine', { passAt })}
               </p>
               <ul className="space-y-1.5" aria-label={t('workspace.examReview.last5Title')}>
-                {history.map((entry) => {
-                  const detail = englishDetail === null ? null : null;
-                  void detail;
-                  return (
-                    <li key={entry.completedAt || entry.correct} className="flex items-center gap-2">
+                {history.map((entry, index) => (
+                    <li key={`${index}-${entry.completedAt}`} className="flex items-center gap-2">
                       <span className="w-24 shrink-0 truncate text-xs text-immigo-gray-600 dark:text-gray-300">
-                        {entry.completedAt}
+                        {dateLabel(entry.completedAt)}
                         {entry.isCurrent && (
                           <span className="ms-1 font-semibold text-art-blue-700 dark:text-blue-300">
                             {t('workspace.examReview.last5Current')}
@@ -188,15 +197,12 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
                       />
                       <span className="text-xs font-medium dark:text-gray-200">
                         {entry.correct}
-                        {entry.passed && (
-                          <span className="ms-1 text-emerald-700 dark:text-emerald-300">
-                            {t('workspace.examReview.last5PassLine', { passAt })}
-                          </span>
-                        )}
+                        <span className={`ms-1 ${entry.passed ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+                          {resultLabel(entry.passed)}
+                        </span>
                       </span>
                     </li>
-                  );
-                })}
+                ))}
               </ul>
             </div>
           )}
@@ -234,14 +240,29 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
           <h4 className="font-semibold text-deep-navy dark:text-white">{t('workspace.examReview.missedFocusTitle')}</h4>
           <p className="mt-1 text-xs text-immigo-gray-600 dark:text-gray-400">{t('workspace.examReview.missedFocusFootnote')}</p>
           <ul className="mt-3 space-y-2">
-            {(review.missedFocusAreas ?? []).map((area) => (
-              <li key={area.categoryId} className="flex items-center gap-3">
-                <span className="min-w-0 flex-1 text-sm font-medium text-deep-navy dark:text-white">{area.title}</span>
-                <span className="text-xs text-immigo-gray-600 dark:text-gray-300">
-                  {t('workspace.examReview.missedOfAsked', { missed: area.missed, asked: area.asked })}
-                </span>
-              </li>
-            ))}
+            {(review.missedFocusAreas ?? []).map((area) => {
+              const correct = Math.max(0, area.asked - area.missed - area.partial);
+              const pct = (value: number) => `${(area.asked > 0 ? value / area.asked : 0) * 100}%`;
+              return (
+                <li key={area.categoryId} className="space-y-1">
+                  <div className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1 text-sm font-medium text-deep-navy dark:text-white">{area.title}</span>
+                    <span className="text-xs text-immigo-gray-600 dark:text-gray-300">
+                      {t('workspace.examReview.missedOfAsked', { missed: area.missed, asked: area.asked })}
+                    </span>
+                  </div>
+                  <div
+                    className="flex h-2 overflow-hidden rounded-full bg-immigo-gray-200 dark:bg-gray-700"
+                    role="img"
+                    aria-label={t('workspace.examReview.missedOfAsked', { missed: area.missed, asked: area.asked })}
+                  >
+                    <span className="h-full bg-status-strong" style={{ width: pct(correct) }} />
+                    <span className="h-full bg-status-learning" style={{ width: pct(area.partial) }} />
+                    <span className="h-full bg-status-review" style={{ width: pct(area.missed) }} />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

@@ -154,6 +154,23 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     isActive: false,
     activityId: null,
   });
+  // PR-C §6 C-2: the server reports set progress on every accepted answer.
+  const [activityProgress, setActivityProgress] = useState<{ answered: number; setSize: number } | null>(null);
+  // §7: one short confirmation after a saved next step starts. It never
+  // contains a secret or a server number the receipt does not already know.
+  const [toastNotice, setToastNotice] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const showToast = useCallback((message: string) => {
+    setToastNotice(message);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastNotice(null);
+      toastTimerRef.current = null;
+    }, 4000);
+  }, []);
+  useEffect(() => () => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+  }, []);
   // The conversation hook mounts before the activity coordinator, so these
   // refs bridge its terminal/echo signals until the coordinator exists.
   const activityEndRef = useRef<(outcome: 'completed' | 'exited' | 'interrupted') => void>(() => {});
@@ -175,10 +192,16 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     onExamCompleted: () => { activityEndRef.current('completed'); },
     onSetComplete: () => { activityEndRef.current('completed'); },
     onTurnAccepted: () => { activityTouchRef.current(); },
+    onActivityProgress: progress => {
+      setActivityProgress({ answered: progress.answered, setSize: progress.setSize });
+    },
     activityGate,
   });
   const accountDate = ChatPersistenceService.getSessionDate(userSettings.account_timezone || 'UTC');
   const unfinishedExam = manager.unfinishedStandardInterview;
+  const standardInterviewProgress = unfinishedExam
+    ? { done: unfinishedExam.current_index, total: unfinishedExam.question_ids.length }
+    : null;
   const resumePayload = useMemo(() => (unfinishedExam
     ? {
         exam: unfinishedExam,
@@ -340,6 +363,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     testVersion,
     hasUnfinishedInterview: Boolean(resumePayload),
     onActivityStarted: row => {
+      setActivityProgress(null);
       // I-2/F-12: the first activity of the day writes a facts-only report
       // before the first answer. The once-a-day marker lives on the server:
       // today's report already existing skips the write, on any device.
@@ -352,6 +376,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         .catch(error => logger.warn('Could not write the start-of-activity report.', { error: String(error) }));
     },
     onActivityEnded: signal => {
+      setActivityProgress(null);
       // A-5/F-19: refresh the activity's own session, not whichever session is
       // current now (an interrupted earlier-day activity differs).
       const sessionId = signal.activity.session_id ?? sessionIdRef.current;
@@ -483,6 +508,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         recommendation: manager.recommendationPanel?.primaryAction ?? null,
         dueCount: dailyBrief.payload?.dueCount ?? reporting?.review.dueNow ?? null,
         strongDelta: null,
+        comeBack: endedSummary?.comeBack ?? null,
       });
     });
     return () => { mounted = false; };
@@ -708,10 +734,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     await manager.refreshRecommendationPlan();
   };
 
-  // W-5: save only the settings the server action carries, then start. A stale
-  // snapshot refreshes the plan and starts nothing; a failed save starts nothing.
-  const handleAcceptRecommendedAction = async (
+  // §7 shared flow: Recommended Next Step, summary options, the Daily Brief and
+  // the come-back entry all save the same settings, start through the same hook
+  // path and roll back completely when any step fails. Nothing is half-applied.
+  const applyAndStart = useCallback(async (
     action: RecommendationMessageAction,
+    surface: 'next_step_card' | 'right_panel' | 'welcome_banner' | 'exam_review' = 'next_step_card',
   ): Promise<RecommendedAcceptResult> => {
     const currentSnapshot = manager.recommendationPanel?.snapshotId ?? null;
     if (action.snapshotId && currentSnapshot && action.snapshotId !== currentSnapshot) {
@@ -719,40 +747,89 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       return 'stale';
     }
     const params = action.params ?? {};
-    const patches: Record<string, unknown> = {};
-    if (params.mode === 'standard' || params.mode === 'practice' || params.mode === 'study') {
-      patches.preferred_mode = params.mode;
+    const proposed: Partial<UserSettings> = {};
+    if ((params.mode === 'standard' || params.mode === 'practice' || params.mode === 'study')
+      && params.mode !== userSettings.preferred_mode) {
+      proposed.preferred_mode = params.mode;
     }
     if (params.mode !== 'standard' && Array.isArray(params.focusCategoryIds)) {
-      patches.learning_goal = serializeLearningGoal(
+      const goal = serializeLearningGoal(
         params.focusCategoryIds.filter((id): id is string => typeof id === 'string'),
         '',
         testVersion,
         params.allFocusAreas === true,
       ).trim() || null;
+      if (goal !== userSettings.learning_goal) proposed.learning_goal = goal;
     }
-    if (params.includeEnglish === true) {
-      patches.include_english_simulation = true;
+    if (typeof params.includeEnglish === 'boolean'
+      && params.includeEnglish !== userSettings.include_english_simulation) {
+      proposed.include_english_simulation = params.includeEnglish;
     }
-    if (action.actionType === 'set_weekly_target' && typeof params.suggestedWeeklyTarget === 'number') {
-      patches.weekly_graded_answer_target = params.suggestedWeeklyTarget;
+    if (action.actionType === 'set_weekly_target'
+      && typeof params.suggestedWeeklyTarget === 'number'
+      && params.suggestedWeeklyTarget !== userSettings.weekly_graded_answer_target) {
+      proposed.weekly_graded_answer_target = params.suggestedWeeklyTarget;
     }
-    if (Object.keys(patches).length > 0) {
-      const client = user?.id ? getSupabaseClient() : null;
-      const saved = client && user?.id
-        ? await UserSettingsService.patchSettingsColumns(client, user.id, patches)
-        : false;
-      if (!saved) return 'save_failed';
+    const snapshot: Partial<UserSettings> = {};
+    for (const key of Object.keys(proposed) as (keyof UserSettings)[]) {
+      snapshot[key] = userSettings[key] as never;
     }
-    const started = await manager.applyRecommendedAction(action, undefined, 'right_panel');
-    if (started) {
-      await activity.startActivity({
-        mode: modeFromRecommendedAction(action),
-        focusCategoryIds: focusFromRecommendedAction(action).focusIds,
-      });
+    const restore = async () => {
+      if (Object.keys(snapshot).length === 0) return;
+      try {
+        await updateUserSettings(snapshot, { requireDatabase: true });
+      } catch (error) {
+        logger.error('Could not restore settings after a failed start.', undefined, {
+          error: String(error),
+        });
+      }
+    };
+    if (Object.keys(proposed).length > 0) {
+      try {
+        await updateUserSettings(proposed, { requireDatabase: true });
+      } catch {
+        return 'save_failed';
+      }
     }
-    return started ? 'started' : 'start_failed';
-  };
+    const started = await manager.applyRecommendedAction(action, undefined, surface);
+    if (!started) {
+      await restore();
+      return 'start_failed';
+    }
+    // Mock, English practice and a resumed mock all run on the standard row,
+    // even though their server action omits `params.mode`.
+    const activityMode: SimulationMode = action.actionType === 'take_mock_interview'
+      || action.actionType === 'resume_mock_interview'
+      || action.actionType === 'practice_english'
+      ? 'standard'
+      : modeFromRecommendedAction(action);
+    const row = await activity.startActivity({
+      mode: activityMode,
+      focusCategoryIds: focusFromRecommendedAction(action).focusIds,
+    });
+    if (!row) {
+      await restore();
+      return 'start_failed';
+    }
+    if (!isDesktop) setMobileWorkspace('interview');
+    showToast(tConversation('workspace.cards.startedToast', {
+      mode: tConversation(`workspace.right.${activityMode}.label`),
+    }));
+    return 'started';
+  }, [
+    activity,
+    isDesktop,
+    manager,
+    showToast,
+    tConversation,
+    testVersion,
+    updateUserSettings,
+    userSettings,
+  ]);
+
+  const handleAcceptRecommendedAction = async (
+    action: RecommendationMessageAction,
+  ): Promise<RecommendedAcceptResult> => applyAndStart(action, 'right_panel');
 
   const handleInitializeWeeklyGoal = async (target: number): Promise<void> => {
     const client = user?.id ? getSupabaseClient() : null;
@@ -978,16 +1055,10 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     coordinator.send({ kind: 'daily_acted' });
   };
 
-  const applyDailyBriefAction = async (action: Parameters<typeof manager.applyRecommendedAction>[0]) => {
-    const applied = await manager.applyRecommendedAction(action, undefined, 'welcome_banner');
-    if (applied) {
-      markDailyBriefActed();
-      await activity.startActivity({
-        mode: modeFromRecommendedAction(action),
-        focusCategoryIds: focusFromRecommendedAction(action).focusIds,
-      });
-    }
-    return applied;
+  const applyDailyBriefAction = async (action: RecommendationMessageAction) => {
+    const result = await applyAndStart(action, 'welcome_banner');
+    if (result === 'started') markDailyBriefActed();
+    return result === 'started';
   };
 
   const startFromDailyBrief = async () => {
@@ -1035,7 +1106,28 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     coordinator.send({ kind: 'activity_dismissed', card });
   };
 
-  const reportSheetVisible = coordinator.cards.sheet?.type === 'interview_report';
+  const reportExamId = coordinator.cards.sheet?.type === 'interview_report'
+    ? coordinator.cards.sheet.payload.examId
+    : null;
+  const reportSheetVisible = reportExamId !== null;
+  const stageCardKey = reportExamId
+    ? `interview_report:${reportExamId}`
+    : coordinator.cards.banner
+      ? `${coordinator.cards.banner.type}:${coordinator.cards.banner.id}`
+      : null;
+  const dismissStageCard = () => {
+    const card = coordinator.cards.banner;
+    if (!card) return;
+    if (card.type === 'daily_brief') {
+      dismissDailyBrief();
+      return;
+    }
+    if (card.type === 'resume_interview') {
+      dismissResumeInterview();
+      return;
+    }
+    dismissActivityCard(card.type);
+  };
   const visibleDailyBriefId = coordinator.cards.banner?.type === 'daily_brief'
     ? coordinator.cards.banner.id
     : null;
@@ -1105,7 +1197,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     <CardHost
       cards={coordinator.cards}
       direction={direction}
-      compactBanner={manager.conversationHistory.length > 0}
       accountDate={accountDate}
       onApplyRecommendation={applyDailyBriefAction}
       onStartStandard={startFromDailyBrief}
@@ -1125,7 +1216,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       }}
       onDismissDailyBrief={dismissDailyBrief}
       onDismissResume={dismissResumeInterview}
-      conversationLength={manager.conversationHistory.length}
       onOpenReport={openDailyReport}
       report={activeReportView}
       onCloseReport={closeExamReview}
@@ -1601,6 +1691,16 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     await startStandardInterview('resume');
   };
 
+  const toastElement = toastNotice ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 bottom-24 z-toast mx-auto w-fit max-w-[calc(100%-2rem)] rounded-full bg-deep-navy px-4 py-2 text-center text-sm font-semibold text-star-white shadow-lg md:bottom-6"
+    >
+      {toastNotice}
+    </div>
+  ) : null;
+
   if (!isDesktop) {
     return (
       <PanelLayoutProvider value={panelLayout}>
@@ -1719,8 +1819,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           simulationMode={simulationMode}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={requestExamReview}
-          bannerCard={reportSheetVisible ? null : cardHost}
-          sheetCard={reportSheetVisible ? cardHost : null}
+          stageCard={cardHost}
+          stageCardKey={stageCardKey}
+          stageDismiss={reportSheetVisible ? undefined : dismissStageCard}
+          stageScrollAllowed={reportSheetVisible}
+          stageNextSet={manager.dailyPlanResponse?.nextSet ?? null}
+          activityProgress={activityProgress}
+          standardInterviewProgress={standardInterviewProgress}
           activityState={activity.state}
           activityMode={activity.activity?.mode ?? simulationMode}
           awaitingReady={awaitingReady}
@@ -1811,6 +1916,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
             <span className="min-w-0 truncate">{tConversation('workspace.mobile.controls')}</span>
           </button>
         </nav>
+        {toastElement}
         <Footer />
       </div>
       </PanelLayoutProvider>
@@ -2016,8 +2122,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           simulationMode={simulationMode}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={requestExamReview}
-          bannerCard={reportSheetVisible ? null : cardHost}
-          sheetCard={reportSheetVisible ? cardHost : null}
+          stageCard={cardHost}
+          stageCardKey={stageCardKey}
+          stageDismiss={reportSheetVisible ? undefined : dismissStageCard}
+          stageScrollAllowed={reportSheetVisible}
+          stageNextSet={manager.dailyPlanResponse?.nextSet ?? null}
+          activityProgress={activityProgress}
+          standardInterviewProgress={standardInterviewProgress}
           activityState={activity.state}
           activityMode={activity.activity?.mode ?? simulationMode}
           awaitingReady={awaitingReady}
@@ -2080,6 +2191,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         />
       </div>
 
+      {toastElement}
       <Footer />
 
     </div>

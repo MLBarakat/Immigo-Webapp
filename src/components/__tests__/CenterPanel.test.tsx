@@ -60,19 +60,25 @@ describe('CenterPanel text interview flow', () => {
     expect(screen.getByTestId('centerpanel-input').getAttribute('placeholder')).toBe(placeholder);
   });
 
-  it('expands an empty-history banner and marks it compact when messages exist', () => {
-    renderCenterPanel({ bannerCard: <div data-testid="test-banner">Daily brief</div> });
-    const emptySlot = screen.getByTestId('card-banner-slot');
-    expect(emptySlot.className).toContain('flex-1');
-    expect(emptySlot.className).toContain('min-h-0');
-    // Banner sits above the status island and the Focus button (§3.2 / T-1.15).
-    expect(emptySlot.className).toContain('z-card');
-    expect(emptySlot.className).toContain('relative');
-    expect(screen.queryByText('Ready to Practice')).toBeNull();
+  it('renders a card in the chat stage and removes the old banner and sheet slots', () => {
+    renderCenterPanel({ stageCard: <div data-testid="test-card">Daily brief</div> });
 
-    cleanup();
-    renderCenterPanel({ bannerCard: <div data-testid="test-banner">Daily brief</div>, conversationHistory: conversation });
-    expect(screen.getByTestId('card-banner-slot').getAttribute('data-compact')).toBe('true');
+    expect(screen.getByTestId('card-stage')).toBeDefined();
+    expect(screen.getByTestId('card-stage-card')).toBeDefined();
+    expect(screen.getByTestId('test-card')).toBeDefined();
+    expect(screen.queryByTestId('card-banner-slot')).toBeNull();
+    expect(screen.queryByTestId('card-sheet-overlay')).toBeNull();
+  });
+
+  it('makes the chat inert and announces nothing when a card owns the stage', () => {
+    renderCenterPanel({
+      stageCard: <div data-testid="test-card">Daily brief</div>,
+      conversationHistory: conversation,
+    });
+
+    const chat = screen.getByTestId('card-stage-chat');
+    expect(chat.getAttribute('aria-hidden')).toBe('true');
+    expect((chat as HTMLElement & { inert: boolean }).inert).toBe(true);
   });
 
   it('removes the old title/subtitle header in favour of the floating status island', () => {
@@ -323,7 +329,7 @@ describe('CenterPanel text interview flow', () => {
     expect(onStartSession).toHaveBeenCalledOnce();
   });
 
-  it('replaces the composer with the blocking focus card during Practice/Study onboarding', () => {
+  it('shows the blocking focus card in the stage while the composer stays mounted and locked', () => {
     const onFocusOnboardingSubmit = vi.fn();
     renderCenterPanel({
       focusOnboarding: { mode: 'practice', submitting: false, error: null },
@@ -332,14 +338,38 @@ describe('CenterPanel text interview flow', () => {
     });
 
     expect(screen.getByRole('heading', { name: 'Choose your focus' })).toBeDefined();
-    expect(screen.queryByTestId('centerpanel-input')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Voice microphone' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Send message' })).toBeNull();
+    expect(screen.getByTestId('focus-onboarding-card')).toBeDefined();
+    const input = screen.getByTestId('centerpanel-input') as HTMLTextAreaElement;
+    expect(input.disabled).toBe(true);
+    expect(screen.getByTestId('composer-locked-announcement')).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onFocusOnboardingSubmit).toHaveBeenCalledWith({
       selectedIds: ['symbols'],
       allFocusAreas: false,
     });
+  });
+});
+
+describe('CenterPanel activity exit visibility', () => {
+  it('has no exit control when no activity owns the composer', () => {
+    renderCenterPanel();
+    expect(screen.queryByRole('button', { name: /Exit/ })).toBeNull();
+  });
+
+  it('renders exactly one exit control while an activity is active', () => {
+    renderCenterPanel({ activityState: 'active' });
+    // Default mode is standard; the ring is the only exit control.
+    expect(screen.getAllByRole('button', { name: /Exit/ })).toHaveLength(1);
+  });
+
+  it('hides the exit control while the Ready gate is shown', () => {
+    renderCenterPanel({ activityState: 'active', awaitingReady: true });
+    expect(screen.queryByRole('button', { name: /Exit/ })).toBeNull();
+  });
+
+  it('hides the exit control once the activity is ending or ended', () => {
+    renderCenterPanel({ activityState: 'ended' });
+    expect(screen.queryByRole('button', { name: /Exit/ })).toBeNull();
   });
 });

@@ -87,19 +87,6 @@ function renderBrief(overrides: Partial<Parameters<typeof DailyBriefCard>[0]> = 
   );
 }
 
-function mockViewport(wide: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: wide,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }));
-}
-
 describe('DailyBriefCard (T1.14-T1.16)', () => {
   it('formats the date per locale and never shows raw ISO', async () => {
     for (const lng of ['en-US', 'es-ES', 'fr-FR', 'ar-SA']) {
@@ -149,20 +136,21 @@ describe('DailyBriefCard (T1.14-T1.16)', () => {
     expect(priorities.textContent).not.toContain('Should not render');
   });
 
-  it('collapses priorities behind Details on mobile with conversation history', () => {
-    mockViewport(false);
-    renderBrief({ conversationLength: 3 });
-    const details = screen.getByText('Details').closest('details')!;
-    // Priorities live inside the closed disclosure, not in the visible flow.
-    expect(details.open).toBe(false);
-    expect(details.contains(screen.getByTestId('brief-priorities'))).toBe(true);
+  it('shows the come-back line with a formatted local time', () => {
+    renderBrief({
+      payload: {
+        ...payload,
+        comeBack: { at: '2026-12-08T18:30:00.000Z', count: 7 },
+      },
+    });
+    const line = screen.getByTestId('brief-come-back');
+    expect(line.textContent).toContain('7');
+    expect(line.textContent).not.toContain('2026-12-08');
   });
 
-  it('shows priorities inline on desktop', () => {
-    mockViewport(true);
-    renderBrief({ conversationLength: 3 });
-    expect(screen.queryByText('Details')).toBeNull();
-    expect(screen.getByTestId('brief-priorities')).toBeTruthy();
+  it('omits the come-back line when the server did not supply one', () => {
+    renderBrief();
+    expect(screen.queryByTestId('brief-come-back')).toBeNull();
   });
 
   it('keeps the apply guard and calls the primary action', () => {

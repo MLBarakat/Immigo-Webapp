@@ -106,10 +106,10 @@ vi.mock('../components/CenterPanel', async () => {
   return {
     CenterPanel: ({
       onOpenExamReview,
-      sheetCard,
+      stageCard,
     }: {
       onOpenExamReview: (examId: string) => void;
-      sheetCard?: React.ReactNode;
+      stageCard?: React.ReactNode;
     }) => ReactModule.createElement(
       'div',
       null,
@@ -118,7 +118,7 @@ vi.mock('../components/CenterPanel', async () => {
         { type: 'button', onClick: () => onOpenExamReview('exam-1') },
         'open exam report',
       ),
-      sheetCard,
+      stageCard,
     ),
   };
 });

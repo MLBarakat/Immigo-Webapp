@@ -1,14 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 /**
- * PR-2 §3.0: the one action layout every card and dialog uses.
+ * Plan v4 §6 C-1: the one action layout every card uses.
  *
- * One column per button on a wide card (max four equal columns) and one
- * full-width column below 560 px of card width. Buttons are never sized to
- * their content: they share a 44 px minimum height, the same padding, a 12 px
- * radius and centred text that may wrap to two lines. Primary comes first in
- * reading order and mirrors in RTL automatically because the grid follows the
- * document direction.
+ * One row of up to three equal columns at every width, so a 2+1 wrap can
+ * never happen. A single button spans the full width. Buttons are never sized
+ * to their content: they share a 44 px minimum height, the same padding, a
+ * 12 px radius and centred text that may wrap to two lines. Primary comes
+ * first in reading order and mirrors in RTL automatically because the grid
+ * follows the document direction.
  */
 
 export type CardActionVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
@@ -45,7 +45,7 @@ export function CardActionGrid({
   singleColumn = false,
 }: CardActionGridProps): JSX.Element | null {
   if (actions.length === 0) return null;
-  const columns = Math.min(actions.length, 4);
+  const columns = Math.min(actions.length, 3);
   const style = singleColumn
     ? undefined
     : ({ '--card-action-count': columns } as CSSProperties);

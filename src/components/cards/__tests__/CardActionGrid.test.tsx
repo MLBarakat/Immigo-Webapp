@@ -5,7 +5,7 @@ import { CardActionGrid } from '../CardActionGrid';
 afterEach(cleanup);
 
 describe('CardActionGrid', () => {
-  it('uses one equal column per action, capped at four', () => {
+  it('uses one equal column per action, capped at three', () => {
     const { rerender } = render(
       <CardActionGrid actions={[
         { id: 'a', label: 'One', onClick: vi.fn() },
@@ -23,7 +23,7 @@ describe('CardActionGrid', () => {
         onClick: vi.fn(),
       }))} />,
     );
-    expect(screen.getByTestId('card-action-grid').dataset.columns).toBe('4');
+    expect(screen.getByTestId('card-action-grid').dataset.columns).toBe('3');
   });
 
   it('forces a single full-width column in compact layouts', () => {

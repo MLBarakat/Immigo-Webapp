@@ -185,7 +185,8 @@
         "suggested": "Suggéré pour vous",
         "edit": "Modifier l’axe",
         "submitting": "Démarrage…",
-        "error": "Votre axe de travail n’a pas pu être enregistré. Veuillez réessayer."
+        "error": "Votre axe de travail n’a pas pu être enregistré. Veuillez réessayer.",
+        "composerLocked": "Choisissez votre thème pour débloquer la zone de réponse."
       },
       "modeIntro": {
         "standard": "Tu as choisi la simulation d’entretien. Lance l’entretien quand tu es prêt.",
@@ -435,6 +436,8 @@
       "historyDate": "Date",
       "historyCorrect": "Correctes",
       "historyPassed": "Reussie",
+      "historyFailed": "Non réussie",
+      "focusAreaLabel": "Domaine de concentration",
       "missedFocusTitle": "Domaines manques",
       "missedOfAsked": "{{missed}} manquees sur {{asked}}",
       "partialOfAsked": "{{partial}} partiellement correctes sur {{asked}}",
@@ -478,7 +481,9 @@
           "set_complete": "Série terminée — beau travail.",
           "fatigue_end": "Bon moment pour arrêter — vous avez fait le plus dur."
         },
-        "startFailed": "Impossible de démarrer. Rien n’a été modifié. Réessayez."
+        "startFailed": "Impossible de démarrer. Rien n’a été modifié. Réessayez.",
+        "todayProgress": "Aujourd'hui : {{answered}} sur {{budget}} vers votre objectif quotidien",
+        "nextSetLine": "Série suivante : {{count}} questions, environ {{minutes}} min"
       },
       "dailyEyebrow": "Point quotidien · {{date}}",
       "dailyTitle": "Votre point quotidien",
@@ -603,7 +608,9 @@
       "lastActivity": "Dernière activité",
       "sessionAnsweredCount": "Questions répondues",
       "briefPassed": "Réussi",
-      "fromInterviewReport": "D'après votre rapport d'entretien"
+      "fromInterviewReport": "D'après votre rapport d'entretien",
+      "startedToast": "Enregistré · {{mode}} en cours",
+      "frameBack": "Retour"
     },
     "welcome": {
       "resumeCivics": "Tu as une simulation d’entretien {{version}} inachevée. Il reste {{remaining}} questions de civisme. Comment veux-tu continuer ?",
@@ -967,7 +974,9 @@
       "pausing": "Fin en cours…",
       "modeStandard": "Simulation d'entretien",
       "modePractice": "Pratique",
-      "modeStudy": "Étude"
+      "modeStudy": "Étude",
+      "exitProgressInterview": "{{done}} questions sur {{total}} posées",
+      "exitProgressSet": "{{done}} questions sur {{total}} répondues"
     }
   },
   "server": {

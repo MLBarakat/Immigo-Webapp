@@ -133,6 +133,13 @@ function parseTomorrow(raw: unknown): ActivityTomorrow | null {
   return { due: raw.due, newItems: raw.newItems };
 }
 
+function parseRecommendationNextSet(raw: unknown): RecommendationNextSetView | null {
+  if (!isRecord(raw)) return null;
+  if (!isFiniteNumber(raw.size) || (raw.kind !== 'core' && raw.kind !== 'bonus')) return null;
+  if (!isFiniteNumber(raw.estMinutes) || !isStringArray(raw.reasons)) return null;
+  return { size: raw.size, kind: raw.kind, estMinutes: raw.estMinutes, reasons: raw.reasons };
+}
+
 export type MockExamReviewDecisionChoice =
   | 'practice'
   | 'study'
@@ -316,10 +323,21 @@ export interface RecommendationPlanView {
   items?: Record<string, { status: RecommendationItemStatus; dueAt: string | null; pKnow?: number }>;
 }
 
+export interface RecommendationNextSetView {
+  size: number;
+  kind: 'core' | 'bonus';
+  estMinutes: number;
+  reasons: string[];
+}
+
 export interface RecommendationPlanResponse {
   plan: RecommendationPlanView;
   snapshotId: string | null;
   engineMode: RecommendationEngineMode;
+  /** Plan v4 §5.8/§7: server-owned next set, omitted when it does not apply. */
+  nextSet?: RecommendationNextSetView | null;
+  /** The earliest hour with enough due items; never computed on the client. */
+  comeBack?: ActivityComeBack | null;
 }
 
 export interface RecommendationHistoryPoint {
@@ -491,8 +509,12 @@ export class ApiClient {
     // server value must never survive simply because the optional field parsed.
     const plan = { ...data.plan } as RecommendationPlanView & { sessionPlan?: unknown };
     delete plan.sessionPlan;
+    const nextSet = parseRecommendationNextSet((data as { nextSet?: unknown }).nextSet);
+    const comeBack = parseComeBack((data as { comeBack?: unknown }).comeBack);
     return {
       ...data,
+      ...(nextSet ? { nextSet } : {}),
+      ...(comeBack ? { comeBack } : {}),
       plan: {
         ...plan,
         ...(progress ? { progress } : {}),

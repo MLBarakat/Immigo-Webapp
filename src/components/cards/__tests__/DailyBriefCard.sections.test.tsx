@@ -20,7 +20,6 @@ const basePayload: DailyBriefPayload = {
 };
 
 function renderBrief(payload: DailyBriefPayload, props: Partial<{
-  conversationLength: number;
   onOpenReport: (report: { id: string; date: string }) => void;
 }> = {}) {
   return render(
@@ -30,7 +29,6 @@ function renderBrief(payload: DailyBriefPayload, props: Partial<{
       onApply={vi.fn().mockResolvedValue(true)}
       onStartStandard={vi.fn().mockResolvedValue(true)}
       onDismiss={vi.fn()}
-      conversationLength={props.conversationLength ?? 0}
       onOpenReport={props.onOpenReport}
     />,
   );

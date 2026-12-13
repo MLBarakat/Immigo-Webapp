@@ -43,6 +43,13 @@ export function WelcomeBackCard({
     dateStyle: 'medium',
     ...(i18n.language === 'ar-SA' ? { numberingSystem: 'latn' } : {}),
   }).format(parseLocalDate(accountDate));
+  const comeBackTime = payload.comeBack
+    ? new Intl.DateTimeFormat(i18n.language, {
+      hour: 'numeric',
+      minute: '2-digit',
+      ...(i18n.language === 'ar-SA' ? { numberingSystem: 'latn' } : {}),
+    }).format(new Date(payload.comeBack.at))
+    : null;
 
   const saved = payload.savedNextStep;
   const primary = saved?.action ?? payload.recommendation;
@@ -57,7 +64,8 @@ export function WelcomeBackCard({
     setBusyActionId(action.actionId);
     setError(false);
     try {
-      if (!(await onApply(action))) setError(true);
+      if (await onApply(action)) onDismiss();
+      else setError(true);
     } catch {
       setError(true);
     } finally {
@@ -113,18 +121,34 @@ export function WelcomeBackCard({
   return (
     <CardFrame
       id="welcome-back-card"
-      eyebrow={t('workspace.cards.welcomeBackTitle')}
       title={t('workspace.cards.welcomeBackTitle')}
+      subtitle={t('workspace.cards.welcomeBackSubtitle', { date: dateLabel })}
       dir={direction}
       tone="brief"
       icon={Clock}
       dismiss={{ label: t('workspace.cards.notNow'), onDismiss }}
+      footer={(
+        <>
+          {error && (
+            <p role="alert" className="text-sm text-art-red-700 dark:text-art-red-300">
+              {t('workspace.cards.applyFailed')}
+            </p>
+          )}
+          {choosing && (
+            <CardActionGrid
+              singleColumn
+              actions={[
+                { label: t('workspace.cards.choosePractice'), onClick: () => onChooseMode('practice'), variant: 'secondary' },
+                { label: t('workspace.cards.chooseStudy'), onClick: () => onChooseMode('study'), variant: 'secondary' },
+                { label: t('workspace.cards.chooseInterview'), onClick: () => onChooseMode('standard'), variant: 'secondary' },
+              ]}
+            />
+          )}
+          <CardActionGrid actions={actions} />
+        </>
+      )}
     >
-      <p className="text-xs text-immigo-gray-500 dark:text-gray-400">
-        {t('workspace.cards.welcomeBackSubtitle', { date: dateLabel })}
-      </p>
-
-      <div className="flex items-center gap-3 rounded-xl bg-deep-navy p-3.5 text-star-white">
+      <div data-p="2" className="flex items-center gap-3 rounded-xl bg-deep-navy p-3.5 text-star-white">
         {goalPct !== null && payload.weeklyTarget ? (
           <svg width="62" height="62" viewBox="0 0 62 62" role="img" aria-label={`${payload.weeklyAnswered ?? 0} / ${payload.weeklyTarget}`} className="shrink-0">
             <circle cx="31" cy="31" r="25" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="7" />
@@ -174,10 +198,10 @@ export function WelcomeBackCard({
 
       {saved && primary && (
         <>
-          <p className="text-[11px] font-bold uppercase tracking-wide text-immigo-gray-600 dark:text-gray-300">
+          <p data-p="3" className="text-[11px] font-bold uppercase tracking-wide text-immigo-gray-600 dark:text-gray-300">
             {t('workspace.cards.welcomeSavedStep')}
           </p>
-          <section className="rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
+          <section data-p="2" className="rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
             <p className="text-[10.5px] font-bold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200">
               {t('workspace.cards.fromInterviewReport')}
             </p>
@@ -202,7 +226,7 @@ export function WelcomeBackCard({
       )}
 
       {!saved && primary && (
-        <section className="rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
+        <section data-p="2" className="rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
           <p className="text-[10.5px] font-bold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200">
             {t('workspace.cards.welcomeRecommended')}
           </p>
@@ -214,7 +238,7 @@ export function WelcomeBackCard({
       )}
 
       {(payload.dueCount !== null || payload.strongDelta !== null) && (
-        <div className="flex flex-col gap-1.5">
+        <div data-p="2" className="flex flex-col gap-1.5">
           {payload.dueCount !== null && payload.dueCount > 0 && (
             <p className="flex min-h-11 items-center gap-2.5 rounded-lg bg-immigo-gray-100 px-3 text-[13px] dark:bg-gray-700">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-status-review" />
@@ -230,24 +254,18 @@ export function WelcomeBackCard({
         </div>
       )}
 
-      {error && (
-        <p role="alert" className="text-sm text-art-red-700 dark:text-art-red-300">
-          {t('workspace.cards.applyFailed')}
+      {payload.comeBack && payload.comeBack.count > 0 && comeBackTime && (
+        <p
+          data-p="2"
+          data-testid="welcome-come-back"
+          className="rounded-xl bg-immigo-gray-100 px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200"
+        >
+          {t('workspace.cards.setSizing.comeBack', {
+            count: payload.comeBack.count,
+            time: comeBackTime,
+          })}
         </p>
       )}
-
-      {choosing && (
-        <CardActionGrid
-          singleColumn
-          actions={[
-            { label: t('workspace.cards.choosePractice'), onClick: () => onChooseMode('practice'), variant: 'secondary' },
-            { label: t('workspace.cards.chooseStudy'), onClick: () => onChooseMode('study'), variant: 'secondary' },
-            { label: t('workspace.cards.chooseInterview'), onClick: () => onChooseMode('standard'), variant: 'secondary' },
-          ]}
-        />
-      )}
-
-      <CardActionGrid actions={actions} />
     </CardFrame>
   );
 }

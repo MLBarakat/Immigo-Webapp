@@ -16,7 +16,6 @@ import type { SimulationMode } from '../../context/conversationContextTypes';
 interface CardHostProps {
   cards: ResolvedCards;
   direction: 'ltr' | 'rtl';
-  compactBanner: boolean;
   accountDate: string;
   onApplyRecommendation: (action: RecommendationMessageAction) => Promise<boolean>;
   onStartStandard: () => Promise<boolean>;
@@ -33,7 +32,6 @@ interface CardHostProps {
   onOpenTodayReport?: () => void;
   onDismissDailyBrief: () => void;
   onDismissResume: () => void;
-  conversationLength?: number;
   onOpenReport?: (report: DailyBriefReportSnapshot) => void;
   report: InterviewReportView;
   onCloseReport: (examId: string) => void;
@@ -56,7 +54,7 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
   if (cards.sheet?.type === 'interview_report') {
     const examId = cards.sheet.payload.examId;
     return (
-      <div dir={direction} data-testid="card-host" className="h-full">
+      <div dir={direction} data-testid="card-host" className="flex h-full min-h-0 w-full flex-col">
       <InterviewReportCard
         examId={examId}
         direction={direction}
@@ -81,22 +79,20 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
   switch (banner.type) {
     case 'daily_brief':
       return (
-        <div dir={direction} data-testid="card-host" className="h-full">
+        <div dir={direction} data-testid="card-host" className="flex min-h-0 w-full flex-col">
         <DailyBriefCard
           payload={banner.payload}
           accountDate={props.accountDate}
           onApply={props.onApplyRecommendation}
           onStartStandard={props.onStartStandard}
           onDismiss={props.onDismissDailyBrief}
-          compact={props.compactBanner}
-          conversationLength={props.conversationLength ?? 0}
           onOpenReport={props.onOpenReport}
         />
         </div>
       );
     case 'resume_interview':
       return (
-        <div dir={direction} data-testid="card-host" className="h-full">
+        <div dir={direction} data-testid="card-host" className="flex min-h-0 w-full flex-col">
         <ResumeInterviewCard
           payload={banner.payload}
           onResume={props.onResumeInterview}
@@ -104,13 +100,12 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
           onWarmUp={props.onWarmUpInterview}
           onRetry={props.onRetryResumeLookup}
           onDismiss={props.onDismissResume}
-          compact={props.compactBanner}
         />
         </div>
       );
     case 'session_summary':
       return (
-        <div dir={direction} data-testid="card-host" className="h-full">
+        <div dir={direction} data-testid="card-host" className="flex min-h-0 w-full flex-col">
           <SessionSummaryCard
             payload={banner.payload}
             onApply={props.onApplyRecommendation}
@@ -123,7 +118,7 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
       );
     case 'activity_in_progress':
       return (
-        <div dir={direction} data-testid="card-host" className="h-full">
+        <div dir={direction} data-testid="card-host" className="flex min-h-0 w-full flex-col">
           <ActivityInProgressBanner
             payload={banner.payload}
             onContinue={() => props.onContinueActivity?.()}
@@ -133,7 +128,7 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
       );
     case 'welcome_back':
       return (
-        <div dir={direction} data-testid="card-host" className="h-full">
+        <div dir={direction} data-testid="card-host" className="flex min-h-0 w-full flex-col">
           <WelcomeBackCard
             payload={banner.payload}
             accountDate={props.accountDate}
@@ -146,7 +141,7 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
       );
     case 'interview_not_started':
       return (
-        <div dir={direction} data-testid="card-host" className="h-full">
+        <div dir={direction} data-testid="card-host" className="flex min-h-0 w-full flex-col">
           <InterviewNotStartedCard
             payload={banner.payload}
             onApply={props.onApplyRecommendation}

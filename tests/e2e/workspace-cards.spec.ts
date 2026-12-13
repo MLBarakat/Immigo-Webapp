@@ -557,7 +557,7 @@ test.describe('F-19 workspace cards', () => {
         const scroller = aside.querySelector(':scope > div.overflow-y-auto');
         return scroller ? getComputedStyle(scroller).overflowY : null;
       }),
-      cardLayer: getComputedStyle(document.querySelector('[data-testid="card-sheet-overlay"]')!).zIndex,
+      cardLayer: getComputedStyle(document.querySelector('[data-testid="card-stage"]')!).zIndex,
       islandLayer: getComputedStyle(document.querySelector('[data-testid="app-status-island-wrapper"]')!).zIndex,
     }));
     expect(desktopLayout.documentHeight).toBeLessThanOrEqual(desktopLayout.viewportHeight);
@@ -598,13 +598,13 @@ test.describe('F-19 workspace cards', () => {
           await setupCards(scenarioContext, scenarioPage, { locale, theme, completeInterview: true });
 
           const banner = scenarioPage.getByTestId('daily-brief-card');
-          const bannerSlot = scenarioPage.getByTestId('card-banner-slot');
+          const bannerSlot = scenarioPage.getByTestId('card-stage');
           await expect(banner).toBeVisible();
           await expect(banner).toHaveAttribute('dir', locale === 'ar-SA' ? 'rtl' : 'ltr');
           await expect(scenarioPage.getByTestId('card-host')).toHaveAttribute('dir', locale === 'ar-SA' ? 'rtl' : 'ltr');
-          await expect(bannerSlot).toHaveAttribute('data-compact', 'false');
+          await expect(bannerSlot).toHaveAttribute('data-tier', '0');
           if (viewport.name === 'mobile') {
-            await expect(bannerSlot).toHaveClass(/flex-1 min-h-0/);
+            await expect(bannerSlot).toHaveAttribute('data-tier');
             await expect(banner).toHaveClass(/max-sm:min-h-full/);
           }
           if (viewport.name === 'desktop') {
@@ -620,8 +620,8 @@ test.describe('F-19 workspace cards', () => {
           });
 
           await completeInterviewByKeyboard(scenarioPage);
-          const sheet = scenarioPage.getByTestId('card-sheet-overlay');
-          await expect(sheet).toHaveClass(/overflow-y-auto overscroll-contain/);
+          const sheet = scenarioPage.getByTestId('interview-report-card');
+          await expect(sheet).toHaveClass(/overscroll-contain/);
           await expect(scenarioPage.getByTestId('interview-report-card')).toBeVisible();
           const reportCard = scenarioPage.getByTestId('interview-report-card');
           await expect(reportCard).toHaveAttribute('dir', locale === 'ar-SA' ? 'rtl' : 'ltr');
@@ -650,11 +650,11 @@ test.describe('F-19 workspace cards', () => {
     await compactPage.setViewportSize({ width: 390, height: 844 });
     await setupCards(compactContext, compactPage, { locale: 'en-US', theme: 'light' });
     const banner = compactPage.getByTestId('daily-brief-card');
-    const bannerSlot = compactPage.getByTestId('card-banner-slot');
+    const bannerSlot = compactPage.getByTestId('card-stage');
     await compactPage.getByTestId('centerpanel-input').fill('I have a question.');
     await compactPage.getByTestId('centerpanel-send').click();
     await expect(compactPage.getByTestId('conversation-history-log')).toBeVisible();
-    await expect(bannerSlot).toHaveAttribute('data-compact', 'true');
+    await expect(bannerSlot).not.toHaveAttribute('data-tier', '0');
     await expect(banner).toHaveClass(/max-sm:my-1/);
     await compactPage.screenshot({
       path: testInfo.outputPath('a3-en-US-light-mobile-compact-banner.png'),
@@ -940,6 +940,70 @@ test.describe('F-19 workspace cards', () => {
     await setupCards(context, reportPage, { engine: 'off', completeInterview: true });
     await completeInterview(reportPage);
     await expectNoHorizontalOverflow(reportPage);
+  });
+
+  test('E18 card stage fit: no card body overflows at 1280x720, 390x844 and 360x640', async ({ context, page }) => {
+    const sizes = [
+      { width: 1280, height: 720 },
+      { width: 390, height: 844 },
+      { width: 360, height: 640 },
+    ];
+    const expectFits = async (target: Page, cardTestId: string): Promise<void> => {
+      await expect(target.getByTestId('card-stage')).toHaveAttribute('data-overflow', 'false');
+      const gap = await target.getByTestId(cardTestId).evaluate(
+        element => element.scrollHeight - element.clientHeight,
+      );
+      expect(gap).toBeLessThanOrEqual(1);
+    };
+
+    for (const size of sizes) {
+      const briefPage = await context.newPage();
+      await briefPage.setViewportSize(size);
+      await setupCards(context, briefPage, { engine: 'on' });
+      await expect(briefPage.getByTestId('daily-brief-card')).toBeVisible();
+      await expectFits(briefPage, 'daily-brief-card');
+
+      const resumePage = await context.newPage();
+      await resumePage.setViewportSize(size);
+      await setupCards(context, resumePage, { engine: 'off', lookup: 'unfinished' });
+      await expect(resumePage.getByTestId('resume-interview-card')).toBeVisible();
+      await expectFits(resumePage, 'resume-interview-card');
+
+      const reportPage = await context.newPage();
+      await reportPage.setViewportSize(size);
+      await setupCards(context, reportPage, { engine: 'off', completeInterview: true });
+      await completeInterview(reportPage);
+      const report = reportPage.getByTestId('interview-report-card');
+      await expect(report).toBeVisible();
+      // D-7: the report body is the one card allowed to scroll, while its
+      // header and close button stay visible inside the stage.
+      await expect(report.getByRole('button', { name: 'Close report' })).toBeVisible();
+      const bodyOverflow = await report.locator('main').evaluate(
+        element => getComputedStyle(element).overflowY,
+      );
+      expect(bodyOverflow).toBe('auto');
+      const reportFitsStage = await reportPage.evaluate(() => {
+        const stage = document.querySelector('[data-testid="card-stage"]') as HTMLElement | null;
+        const card = document.querySelector('[data-testid="interview-report-card"]') as HTMLElement | null;
+        if (!stage || !card) return false;
+        return card.getBoundingClientRect().height <= stage.getBoundingClientRect().height + 1;
+      });
+      expect(reportFitsStage).toBe(true);
+
+      await briefPage.close();
+      await resumePage.close();
+      await reportPage.close();
+    }
+
+    // One ar-SA pass: the stage mirrors and the centred card still fits.
+    const arabicPage = await context.newPage();
+    await arabicPage.setViewportSize({ width: 390, height: 844 });
+    await setupCards(context, arabicPage, { engine: 'on', locale: 'ar-SA' });
+    await expect(arabicPage.getByTestId('daily-brief-card')).toBeVisible();
+    await expect(arabicPage.getByTestId('daily-brief-card')).toHaveAttribute('dir', 'rtl');
+    await expectFits(arabicPage, 'daily-brief-card');
+    await arabicPage.close();
+    void page;
   });
 
   test('E19 Brief → accept starts session; exactly one accepted event', async ({ context, page }) => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
+  getFocusCategories,
   MAX_FOCUS_CATEGORIES,
   serializeLearningGoal,
 } from '../../../constants/focusCategories';
@@ -72,6 +73,13 @@ export function InterviewReportContent({
   const [continueError, setContinueError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const currentDecision = decision ?? locallySavedDecision;
+  // Question outcomes carry only a focus category ID; the report localizes it
+  // from the question bank that the interview used.
+  const focusTitles = review
+    ? Object.fromEntries(
+      getFocusCategories(review.scorecard.testVersion).map(category => [category.id, category.label]),
+    )
+    : {};
 
   useEffect(() => {
     openerRef.current = document.activeElement as HTMLElement;
@@ -260,6 +268,7 @@ export function InterviewReportContent({
             <ReportScorecard review={review} />
             <ReportOutcomes
               outcomes={review.questionOutcomes}
+              focusTitles={focusTitles}
               onExpand={onQuestionExpand}
             />
             <ReportStrengths feedback={review.feedback} />

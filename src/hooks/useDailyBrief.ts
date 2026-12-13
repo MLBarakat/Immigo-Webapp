@@ -188,6 +188,7 @@ export function useDailyBrief({
       ...(categoryStats ? { strong: categoryStats.strong, seen: categoryStats.seen, poolSize: categoryStats.poolSize, dueCount: categoryStats.dueCount } : {}),
       ...(focusToday ? { focusToday: focusToday.map(category => ({ categoryId: category.categoryId, title: category.title, poolSize: category.poolSize, seen: category.seen, statusCounts: category.statusCounts, dueCount: category.dueCount })) } : {}),
       ...(yesterdayReport ? { yesterdayReport } : {}),
+      ...(planResponse?.comeBack ? { comeBack: planResponse.comeBack } : {}),
       degraded: planResponse?.plan.degraded ?? false,
     };
   }, [

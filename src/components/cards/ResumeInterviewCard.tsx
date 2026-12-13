@@ -20,7 +20,6 @@ interface ResumeInterviewCardProps {
   onDismiss: () => void;
   /** §3.5: the plan's `review_due` action, only when dueCount > 0. */
   onWarmUp?: (action: RecommendationMessageAction) => Promise<boolean>;
-  compact?: boolean;
 }
 
 function pausedLabel(
@@ -59,7 +58,6 @@ export function ResumeInterviewCard({
   onRetry,
   onDismiss,
   onWarmUp,
-  compact = false,
 }: ResumeInterviewCardProps): JSX.Element {
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
@@ -143,8 +141,17 @@ export function ResumeInterviewCard({
       dir={direction}
       tone="resume"
       icon={CirclePause}
-      compact={compact}
       dismiss={{ label: t('workspace.cards.notNow'), onDismiss }}
+      footer={(
+        <>
+          {error && (
+            <p role="alert" className="text-art-red-700 dark:text-art-red-300">
+              {t('workspace.cards.startFailed')}
+            </p>
+          )}
+          <CardActionGrid actions={actions} />
+        </>
+      )}
     >
       {isLookupError ? (
         <>
@@ -182,7 +189,7 @@ export function ResumeInterviewCard({
             {t('workspace.cards.resumeWaitingSubtitle', { version, paused })}
           </p>
 
-          <div className="grid grid-cols-3 gap-3 rounded-xl bg-deep-navy p-3.5 text-star-white max-sm:grid-cols-2">
+          <div data-p="2" className="grid grid-cols-3 gap-3 rounded-xl bg-deep-navy p-3.5 text-star-white max-sm:grid-cols-2">
             <div className="min-w-0">
               <p className="text-[26px] font-extrabold leading-none">{payload.answered}</p>
               <p className="mt-1 text-[11.5px] leading-tight text-star-white/80">{t('workspace.cards.answeredLabel')}</p>
@@ -211,7 +218,7 @@ export function ResumeInterviewCard({
           </div>
 
           {verdicts && verdicts.length > 0 && (
-            <div>
+            <div data-p="3">
               <div
                 className="grid gap-1"
                 style={{ gridTemplateColumns: `repeat(${Math.max(maxQuestions ?? verdicts.length, verdicts.length)}, minmax(0, 1fr))` }}
@@ -239,7 +246,7 @@ export function ResumeInterviewCard({
             </div>
           )}
 
-          <p className="text-[12.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+          <p data-p="3" className="text-[12.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
             {t(payload.includeEnglish ?? payload.exam.include_english_simulation
               ? 'workspace.cards.englishIncluded'
               : 'workspace.cards.englishNotIncluded')}
@@ -247,12 +254,12 @@ export function ResumeInterviewCard({
           </p>
 
           {payload.versionDiffers && version && (
-            <p className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200">
+            <p data-p="3" className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200">
               {t('workspace.cards.versionMismatch', { version })}
             </p>
           )}
 
-          <section className="rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
+          <section data-p="2" className="rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
             <p className="text-[10.5px] font-bold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200">
               {payload.recommendation ? t('workspace.cards.welcomeRecommended') : t('workspace.cards.upNextEyebrow')}
             </p>
@@ -262,16 +269,10 @@ export function ResumeInterviewCard({
             {payload.recommendation?.reasons && <ReasonChips reasons={payload.recommendation.reasons} />}
           </section>
 
-          <p className="text-[11px] leading-snug text-immigo-gray-500 dark:text-gray-400">
+          <p data-p="3" className="text-[11px] leading-snug text-immigo-gray-500 dark:text-gray-400">
             {t('workspace.cards.resumeFootnote')}
           </p>
-          <CardActionGrid actions={actions} />
         </>
-      )}
-      {error && (
-        <p role="alert" className="text-art-red-700 dark:text-art-red-300">
-          {t('workspace.cards.startFailed')}
-        </p>
       )}
     </CardFrame>
   );

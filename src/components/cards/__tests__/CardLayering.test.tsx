@@ -8,20 +8,20 @@ afterEach(() => {
 });
 
 describe('card shell layering and scroll ownership (T-1.15 / T-1.16)', () => {
-  it('the compact card no longer reserves top space for the status island (max-sm:pt-16 removed)', () => {
-    render(<CardFrame id="compact-card" eyebrow="Today" title="Practice" dir="ltr" compact>Card content</CardFrame>);
+  it('the card no longer reserves top space for the status island (max-sm:pt-16 removed)', () => {
+    render(<CardFrame id="compact-card" eyebrow="Today" title="Practice" dir="ltr">Card content</CardFrame>);
     const card = screen.getByTestId('compact-card');
     expect(card.className).not.toContain('max-sm:pt-16');
   });
 
-  it('the card is a shrinkable flex column, and its body is the scroll owner', () => {
+  it('the card is a shrinkable flex column whose body does not scroll by default', () => {
     render(<CardFrame id="owner-card" eyebrow="Today" title="Practice" dir="ltr">Card content</CardFrame>);
     const card = screen.getByTestId('owner-card');
     expect(card.className).toContain('min-h-0');
-    expect(card.className).toContain('max-h-full');
-    const body = screen.getByText('Card content');
-    expect(body.className).toContain('overflow-y-auto');
-    expect(body.className).toContain('overscroll-contain');
+    expect(card.className).toContain('overflow-hidden');
+    const body = screen.getByTestId('owner-card-body');
+    expect(body.className).toContain('overflow-hidden');
+    expect(body.className).not.toContain('overflow-y-auto');
     expect(body.className).toContain('min-h-0');
     expect(body.className).toContain('flex-1');
   });
@@ -33,7 +33,7 @@ describe('card shell layering and scroll ownership (T-1.15 / T-1.16)', () => {
       </CardFrame>,
     );
     const dismiss = screen.getByRole('button', { name: 'Not now' });
-    expect(dismiss.className).toContain('end-3');
+    expect(dismiss.className).toContain('-me-1');
     expect(dismiss.className).not.toContain('right-3');
   });
 });

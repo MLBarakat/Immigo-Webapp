@@ -7,7 +7,6 @@ import { CardActionGrid } from './CardActionGrid';
 import { CardFrame } from './CardFrame';
 import { ReasonChips } from './ReasonChips';
 import { useDirection } from '../../hooks/useDirection';
-import useMediaQuery from '../../hooks/useMediaQuery';
 
 /** Parse YYYY-MM-DD as a local date (avoid timezone shifts from new Date(iso)). */
 function parseLocalDate(iso: string): Date {
@@ -29,8 +28,6 @@ interface DailyBriefCardProps {
   onApply: (action: RecommendationMessageAction) => Promise<boolean>;
   onStartStandard: () => Promise<boolean>;
   onDismiss: () => void;
-  compact?: boolean;
-  conversationLength?: number;
   onOpenReport?: (report: DailyBriefReportSnapshot) => void;
 }
 
@@ -47,17 +44,13 @@ export function DailyBriefCard({
   onApply,
   onStartStandard,
   onDismiss,
-  compact = false,
-  conversationLength = 0,
   onOpenReport,
 }: DailyBriefCardProps): JSX.Element {
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
-  const isWide = useMediaQuery('(min-width: 768px)');
   const [applyingActionId, setApplyingActionId] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const applyGuardRef = useRef(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const primary = payload.actions[0];
   const secondary = payload.actions[1];
   const formattedDate = formatAccountDate(accountDate, i18n.language);
@@ -196,6 +189,84 @@ export function DailyBriefCard({
     </section>
   );
 
+  const comeBackTime = payload.comeBack
+    ? new Intl.DateTimeFormat(i18n.language, {
+      hour: 'numeric',
+      minute: '2-digit',
+      ...(i18n.language === 'ar-SA' ? { numberingSystem: 'latn' } : {}),
+    }).format(new Date(payload.comeBack.at))
+    : null;
+  const comeBackLine = payload.comeBack && payload.comeBack.count > 0 && comeBackTime ? (
+    <p
+      data-p="2"
+      data-testid="brief-come-back"
+      className="rounded-xl bg-immigo-gray-100 px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200"
+    >
+      {t('workspace.cards.setSizing.comeBack', {
+        count: payload.comeBack.count,
+        time: comeBackTime,
+      })}
+    </p>
+  ) : null;
+
+  const recommendationBlock = payload.engineMode === 'on' && primary ? (
+    <section data-p="2" className="space-y-1.5 rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
+      <p className="text-[10.5px] font-bold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200">
+        {t('workspace.cards.welcomeRecommended')}
+      </p>
+      <p className="text-[15px] font-bold leading-snug text-deep-navy dark:text-gray-100">
+        {t(primary.titleKey ?? 'workspace.cards.dailyTitle')}
+      </p>
+    </section>
+  ) : null;
+
+  const actions = [
+    ...(payload.engineMode === 'on' && primary
+      ? [{
+        id: 'primary',
+        label: t(primary.ctaKey ?? 'workspace.cards.continue'),
+        onClick: () => { void apply(primary); },
+        variant: 'primary' as const,
+        disabled: isLoading,
+        busy: applyingActionId === primary.actionId,
+      }]
+      : [{
+        id: 'standard',
+        label: t('workspace.cards.startStandard'),
+        onClick: () => { void apply(); },
+        variant: 'primary' as const,
+        disabled: isLoading,
+        busy: applyingActionId === 'standard',
+      }]),
+    ...(payload.engineMode === 'on' && secondary
+      ? [{
+        id: 'secondary',
+        label: t(secondary.ctaKey ?? 'workspace.cards.continue'),
+        onClick: () => { void apply(secondary); },
+        variant: 'secondary' as const,
+        disabled: isLoading,
+      }]
+      : []),
+    {
+      id: 'not-now',
+      label: t('workspace.cards.notNow'),
+      onClick: onDismiss,
+      variant: 'tertiary' as const,
+      disabled: isLoading,
+    },
+  ];
+
+  const details = (
+    <div className="space-y-2.5">
+      {yesterdayStrip}
+      {metrics}
+      {prioritiesBlock}
+      {comeBackLine}
+      {recommendationBlock}
+      {payload.coachNote && <p className="whitespace-pre-wrap">{payload.coachNote}</p>}
+    </div>
+  );
+
   return (
     <CardFrame
       id="daily-brief-card"
@@ -203,112 +274,55 @@ export function DailyBriefCard({
       title={title}
       dir={direction}
       tone="brief"
-      compact={compact}
+      details={details}
       dismiss={{ label: t('workspace.cards.notNow'), onDismiss }}
+      footer={(
+        <>
+          {error && (
+            <p role="alert" className="text-sm text-art-red-700 dark:text-art-red-300">
+              {t('workspace.cards.applyFailed')}
+            </p>
+          )}
+          <CardActionGrid actions={actions} />
+          {payload.yesterdayReport && onOpenReport && (
+            <button
+              type="button"
+              onClick={() => void onOpenReport(payload.yesterdayReport!)}
+              disabled={isLoading}
+              className="min-h-9 self-start text-xs font-semibold text-art-blue-700 hover:underline disabled:opacity-60 dark:text-art-blue-200"
+            >
+              {t('workspace.cards.yesterdayReport')}
+            </button>
+          )}
+        </>
+      )}
     >
-      {yesterdayStrip}
-      {metrics}
+      <div data-p="3">{yesterdayStrip}</div>
+      <div data-p="2">{metrics}</div>
       {payload.coachNote && (
-        <p className="whitespace-pre-wrap">{payload.coachNote}</p>
+        <p data-p="3" className="whitespace-pre-wrap">{payload.coachNote}</p>
       )}
       {payload.degraded && (
-        <p className="text-xs text-immigo-gray-500 dark:text-gray-400">
+        <p data-p="3" className="text-xs text-immigo-gray-500 dark:text-gray-400">
           {t('workspace.cards.degraded')}
         </p>
       )}
       {modeChip && (
-        <p className="inline-flex w-fit rounded-full bg-art-blue-50 px-2 py-0.5 text-[10.5px] font-semibold text-art-blue-700 dark:bg-art-blue-900/30 dark:text-art-blue-200">
+        <p data-p="3" className="inline-flex w-fit rounded-full bg-art-blue-50 px-2 py-0.5 text-[10.5px] font-semibold text-art-blue-700 dark:bg-art-blue-900/30 dark:text-art-blue-200">
           {(t(`workspace.right.${modeChip}`, { returnObjects: true }) as { label: string }).label}
         </p>
       )}
-
-      {!isWide && conversationLength > 0 ? (
-        <details
-          open={detailsOpen}
-          className="space-y-2"
-          onToggle={() => setDetailsOpen(!detailsOpen)}
-        >
-          <summary className="min-h-11 cursor-pointer list-none text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
-            {t('workspace.cards.details')}
-          </summary>
-          {prioritiesBlock}
-        </details>
-      ) : (
-        prioritiesBlock
-      )}
-
-      {payload.engineMode === 'on' && primary && (
-        <section className="space-y-1.5 rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
-          <p className="text-[10.5px] font-bold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200">
-            {t('workspace.cards.welcomeRecommended')}
-          </p>
-          <p className="text-[15px] font-bold leading-snug text-deep-navy dark:text-gray-100">
-            {t(primary.titleKey ?? 'workspace.cards.dailyTitle')}
-          </p>
-        </section>
-      )}
-
+      <div data-p="2">{prioritiesBlock}</div>
+      {comeBackLine}
+      {recommendationBlock}
       {reasonChips.length > 0 && (
-        <details className="text-xs">
+        <details data-p="3" className="text-xs">
           <summary className="min-h-9 cursor-pointer text-immigo-gray-600 dark:text-gray-300">
             {t('workspace.right.whyRecommendation')}
           </summary>
           <ReasonChips reasons={reasonChips} />
         </details>
       )}
-
-      {error && (
-        <p role="alert" className="text-sm text-art-red-700 dark:text-art-red-300">
-          {t('workspace.cards.applyFailed')}
-        </p>
-      )}
-
-      <CardActionGrid
-        actions={[
-          ...(payload.engineMode === 'on' && primary
-            ? [{
-              id: 'primary',
-              label: t(primary.ctaKey ?? 'workspace.cards.continue'),
-              onClick: () => { void apply(primary); },
-              variant: 'primary' as const,
-              disabled: isLoading,
-              busy: applyingActionId === primary.actionId,
-            }]
-            : [{
-              id: 'standard',
-              label: t('workspace.cards.startStandard'),
-              onClick: () => { void apply(); },
-              variant: 'primary' as const,
-              disabled: isLoading,
-              busy: applyingActionId === 'standard',
-            }]),
-          ...(payload.engineMode === 'on' && secondary
-            ? [{
-              id: 'secondary',
-              label: t(secondary.ctaKey ?? 'workspace.cards.continue'),
-              onClick: () => { void apply(secondary); },
-              variant: 'secondary' as const,
-              disabled: isLoading,
-            }]
-            : []),
-          ...(payload.yesterdayReport && onOpenReport
-            ? [{
-              id: 'yesterday-report',
-              label: t('workspace.cards.yesterdayReport'),
-              onClick: () => void onOpenReport(payload.yesterdayReport!),
-              variant: 'tertiary' as const,
-              disabled: isLoading,
-            }]
-            : []),
-          {
-            id: 'not-now',
-            label: t('workspace.cards.notNow'),
-            onClick: onDismiss,
-            variant: 'tertiary' as const,
-            disabled: isLoading,
-          },
-        ]}
-      />
     </CardFrame>
   );
 }

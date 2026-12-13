@@ -24,6 +24,9 @@ export default {
           learning: 'rgb(var(--status-learning) / <alpha-value>)',
           strong: 'rgb(var(--status-strong) / <alpha-value>)',
           review: 'rgb(var(--status-review) / <alpha-value>)',
+          'review-300': 'rgb(var(--status-review-300) / <alpha-value>)',
+          'review-600': 'rgb(var(--status-review-600) / <alpha-value>)',
+          'review-700': 'rgb(var(--status-review-700) / <alpha-value>)',
         },
         'immigo-gray': {
           50: 'rgb(var(--immigo-gray-50) / <alpha-value>)',
@@ -98,6 +101,10 @@ export default {
           '0%': { transform: 'translateX(0)' },
           '100%': { transform: 'translateX(-100%)' },
         },
+        'exit-ring': {
+          '0%': { transform: 'scale(0.9)', opacity: '0.45' },
+          '70%, 100%': { transform: 'scale(1.35)', opacity: '0' },
+        },
       },
       animation: {
         'fill-wave': 'fill-wave 4s ease-in-out infinite',
@@ -111,6 +118,7 @@ export default {
         'scan': 'scan 3s linear infinite',
         'scan-glitch': 'scan-glitch 0.2s linear',
         'error-intro': 'error-intro 0.6s cubic-bezier(0.5, 0, 0.1, 1) forwards',
+        'exit-ring': 'exit-ring 2.4s ease-out infinite',
       },
     },
   },

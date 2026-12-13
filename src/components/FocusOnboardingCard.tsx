@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Target } from 'lucide-react';
 import {
@@ -9,6 +9,7 @@ import {
 } from '../constants/focusCategories';
 import { FocusAreaCombobox } from './FocusAreaCombobox';
 import type { FocusAreaSelection } from './FocusAreaCombobox';
+import { CardFrame } from './cards/CardFrame';
 
 interface FocusOnboardingCardProps {
   mode: 'practice' | 'study';
@@ -18,12 +19,15 @@ interface FocusOnboardingCardProps {
   submitting: boolean;
   error: string | null;
   onSubmit: (selection: FocusAreaSelection) => void;
+  /** Plan v4 §6 C-1: "about N questions" from the server `nextSet`. */
+  nextSet?: { size: number; estMinutes: number } | null;
 }
 
 /**
  * Blocking focus card for the first question of Practice/Study. There is no
  * skip path: the learner keeps "All focus areas" or narrows to at most three
- * official categories, then continues into the mode.
+ * official categories, then continues into the mode. Since PR-C it is a
+ * centred stage card and never replaces the composer.
  */
 export function FocusOnboardingCard({
   mode,
@@ -33,9 +37,9 @@ export function FocusOnboardingCard({
   submitting,
   error,
   onSubmit,
+  nextSet = null,
 }: FocusOnboardingCardProps) {
   const { t } = useTranslation('conversation');
-  const headingId = useId();
   const parsed = parseLearningGoal(initialGoal, testVersion);
   // A hand-written "Other" goal has no category to select. The safe default
   // is All focus areas; saving the learner's new choice replaces it only
@@ -57,28 +61,30 @@ export function FocusOnboardingCard({
   };
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="mx-auto w-full max-w-xl rounded-2xl border border-immigo-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-5"
+    <CardFrame
+      id="focus-onboarding-card"
+      eyebrow={t(`workspace.right.${mode}.label`)}
+      title={t('workspace.center.focusOnboarding.title')}
+      subtitle={description}
+      tone="brief"
+      icon={Target}
     >
-      <div className="mb-3 flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-art-blue-50 text-art-blue-700 dark:bg-blue-950/60 dark:text-blue-200">
-          <Target className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h2 id={headingId} className="text-base font-bold text-deep-navy dark:text-white">
-            {t('workspace.center.focusOnboarding.title')}
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-immigo-gray-600 dark:text-gray-300">
-            {description}
-          </p>
-          {suggestedFocus && (
-            <p className="mt-1 text-xs font-semibold text-art-blue-700 dark:text-blue-200">
-              {t('workspace.center.focusOnboarding.suggested')}
-            </p>
-          )}
-        </div>
-      </div>
+      {nextSet && nextSet.size > 0 && (
+        <p
+          data-p="2"
+          className="rounded-xl bg-art-blue-50 px-3.5 py-2 text-[12.5px] font-semibold text-art-blue-800 dark:bg-art-blue-900/30 dark:text-art-blue-100"
+        >
+          {t('workspace.cards.setSizing.line', {
+            count: nextSet.size,
+            minutes: nextSet.estMinutes,
+          })}
+        </p>
+      )}
+      {suggestedFocus && (
+        <p className="text-xs font-semibold text-art-blue-700 dark:text-blue-200">
+          {t('workspace.center.focusOnboarding.suggested')}
+        </p>
+      )}
 
       <FocusAreaCombobox
         categories={categories}
@@ -98,7 +104,7 @@ export function FocusOnboardingCard({
       />
 
       {error && (
-        <p role="alert" className="mt-3 text-sm font-medium text-art-red-700 dark:text-art-red-300">
+        <p role="alert" className="text-sm font-medium text-art-red-700 dark:text-art-red-300">
           {error}
         </p>
       )}
@@ -107,13 +113,13 @@ export function FocusOnboardingCard({
         type="button"
         onClick={() => onSubmit({ selectedIds, allFocusAreas })}
         disabled={submitting}
-        className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-art-blue-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-art-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-art-blue-600 dark:hover:bg-art-blue-500"
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-art-blue-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-art-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-art-blue-600 dark:hover:bg-art-blue-500"
       >
         {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {submitting
           ? t('workspace.center.focusOnboarding.submitting')
           : t('workspace.center.focusOnboarding.continue')}
       </button>
-    </section>
+    </CardFrame>
   );
 }

@@ -61,7 +61,6 @@ const report: InterviewReportView = {
 function hostProps(overrides: Partial<CardHostProps> = {}): CardHostProps {
   return {
     direction: 'ltr',
-    compactBanner: false,
     cards: {
       banner: { type: 'daily_brief', id: 'daily_brief:user-1:2026-11-29', payload: brief },
       sheet: null,
@@ -84,10 +83,10 @@ function hostProps(overrides: Partial<CardHostProps> = {}): CardHostProps {
 }
 
 describe('CardHost', () => {
-  it('renders the Daily Brief as an accessible region and keeps the coach note as text', () => {
+  it('renders the Daily Brief as a stage dialog and keeps the coach note as text', () => {
     render(<CardHost {...hostProps()} />);
 
-    expect(screen.getByRole('region', { name: 'Practice' })).toBeDefined();
+    expect(screen.getByRole('dialog', { name: 'Practice' })).toBeDefined();
     expect(screen.getByText('<b>Plain text coach note</b>')).toBeDefined();
     expect(screen.queryByText('Plain text coach note')).toBeNull();
     expect(screen.getByRole('button', { name: 'Start' })).toBeDefined();

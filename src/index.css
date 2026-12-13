@@ -19,6 +19,10 @@
   --status-learning: 8 145 178;
   --status-strong: 37 99 235;
   --status-review: 225 29 72;
+  /* Plan v4 §6 C-2: the session-ring gradient stops. */
+  --status-review-300: 253 164 175;
+  --status-review-600: 225 29 72;
+  --status-review-700: 190 18 60;
 }
 
 html.dark {
@@ -36,6 +40,9 @@ html.dark {
   --status-learning: 10 166 184;
   --status-strong: 59 130 246;
   --status-review: 244 63 94;
+  --status-review-300: 253 164 175;
+  --status-review-600: 244 63 94;
+  --status-review-700: 225 29 72;
 }
 
 html.dark .text-deep-navy {
@@ -117,11 +124,14 @@ html[data-font-size="extra-large"] {
 }
 .card-action-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(var(--card-action-count, 1), minmax(0, 1fr));
   gap: 0.5rem;
 }
-@container (min-width: 560px) {
-  .card-action-grid {
-    grid-template-columns: repeat(var(--card-action-count, 2), minmax(0, 1fr));
-  }
+
+/* Plan v4 §6 C-1: the stage owns the content tiers. Tier 1 hides the optional
+   third block, tier 2 also hides the secondary block and the card subtitle. */
+.card-stage[data-tier='1'] [data-p='3'],
+.card-stage[data-tier='2'] [data-p='3'],
+.card-stage[data-tier='2'] [data-p='2'] {
+  display: none;
 }

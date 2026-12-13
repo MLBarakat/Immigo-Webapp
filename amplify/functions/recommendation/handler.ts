@@ -15,6 +15,8 @@ import {
   type RecommendationEventInput,
 } from '../shared/recommendation/io/persistence';
 import { getEngineMode } from '../shared/recommendation/io/engineMode';
+import { computeComeBack, computeSetPlan } from '../shared/recommendation/setSize';
+import { buildSetPlanInput, setPlanView } from '../transcript/turn/set-size';
 import type { RecommendationDb, RecommendationRow } from '../shared/recommendation/io/supabase';
 import type { RecommendationEventName, TestVersion } from '../shared/recommendation/types';
 
@@ -195,10 +197,34 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           trigger,
           snapshot.accountTimezone,
         );
+      // PR-C §5.8/§7: the plan response also carries the next set size and the
+      // earliest come-back hour so no client re-derives either rule. A failure
+      // omits the field instead of failing the whole response.
+      let nextSet: ReturnType<typeof setPlanView> | null = null;
+      let comeBack: ReturnType<typeof computeComeBack> | null = null;
+      try {
+        const primaryMode = plan.primary.params?.mode;
+        if (primaryMode === 'practice' || primaryMode === 'study') {
+          nextSet = setPlanView(computeSetPlan(buildSetPlanInput(snapshot, plan, primaryMode)));
+        }
+        comeBack = computeComeBack(
+          Object.values(plan.items ?? {}).map(item => ({ dueAt: item.dueAt })),
+          now,
+          snapshot.accountTimezone,
+        );
+      } catch {
+        // nextSet and comeBack remain null.
+      }
       return {
         statusCode: 200,
         headers,
-        body: JSON.stringify({ plan, snapshotId, engineMode }),
+        body: JSON.stringify({
+          ...(nextSet ? { nextSet } : {}),
+          ...(comeBack ? { comeBack } : {}),
+          plan,
+          snapshotId,
+          engineMode,
+        }),
       };
     }
 
