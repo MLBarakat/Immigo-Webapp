@@ -369,3 +369,129 @@ describe('M-3 one in-progress interview and atomic start', () => {
     expect(privileges.rows[0]?.can_execute).toBe(false);
   });
 });
+
+describe('M-5 early completion guard', () => {
+  async function addAnswers(userId: string, activityId: string, count: number): Promise<void> {
+    for (let index = 0; index < count; index += 1) {
+      await client.query(
+        `insert into public.graded_answers (user_id, activity_id, item_id, verdict)
+         values ($1, $2, $3, 'correct')`,
+        [userId, activityId, `item-${index}`],
+      );
+    }
+  }
+
+  it('rejects completed before the frozen set size is reached', async () => {
+    const owner = randomUUID();
+    await client.query('BEGIN');
+    try {
+      await createUser(owner, 'early-complete');
+      const activityId = await insertActivity(owner);
+      await client.query(
+        `update public.learning_activities set set_size = 5, set_reason = 'weekly_share' where id = $1`,
+        [activityId],
+      );
+      await addAnswers(owner, activityId, 4);
+
+      await actAs(owner);
+      await expect(
+        client.query(
+          `update public.learning_activities
+              set outcome = 'completed', ended_at = now()
+            where id = $1`,
+          [activityId],
+        ),
+      ).rejects.toThrow(/cannot complete before its frozen size/i);
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  });
+
+  it('accepts completed at the frozen set size', async () => {
+    const owner = randomUUID();
+    await client.query('BEGIN');
+    try {
+      await createUser(owner, 'natural-complete');
+      const activityId = await insertActivity(owner);
+      await client.query(
+        `update public.learning_activities set set_size = 5, set_reason = 'weekly_share' where id = $1`,
+        [activityId],
+      );
+      await addAnswers(owner, activityId, 5);
+
+      await actAs(owner);
+      const updated = await client.query(
+        `update public.learning_activities
+            set outcome = 'completed', ended_at = now()
+          where id = $1`,
+        [activityId],
+      );
+      expect(updated.rowCount).toBe(1);
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  });
+
+  it('accepts an early completion only after the service role marks a fatigue end', async () => {
+    const owner = randomUUID();
+    await client.query('BEGIN');
+    try {
+      await createUser(owner, 'fatigue-complete');
+      const activityId = await insertActivity(owner);
+      await client.query(
+        `update public.learning_activities set set_size = 8, set_reason = 'weekly_share' where id = $1`,
+        [activityId],
+      );
+      await addAnswers(owner, activityId, 4);
+
+      await actAs(owner);
+      await client.query('SAVEPOINT early_complete');
+      await expect(
+        client.query(
+          `update public.learning_activities
+              set outcome = 'completed', ended_at = now()
+            where id = $1`,
+          [activityId],
+        ),
+      ).rejects.toThrow(/cannot complete before its frozen size/i);
+      await client.query('ROLLBACK TO SAVEPOINT early_complete');
+
+      await client.query('RESET ROLE');
+      await client.query(`select pg_catalog.set_config('request.jwt.claim.role', 'service_role', true)`);
+      await client.query(
+        `update public.learning_activities set set_reason = 'fatigue_end' where id = $1`,
+        [activityId],
+      );
+
+      await actAs(owner);
+      const updated = await client.query(
+        `update public.learning_activities
+            set outcome = 'completed', ended_at = now()
+          where id = $1`,
+        [activityId],
+      );
+      expect(updated.rowCount).toBe(1);
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  });
+
+  it('leaves Standard interviews without a frozen set size unaffected', async () => {
+    const owner = randomUUID();
+    await client.query('BEGIN');
+    try {
+      await createUser(owner, 'standard-complete');
+      const activityId = await insertActivity(owner, { mode: 'standard' });
+      await actAs(owner);
+      const updated = await client.query(
+        `update public.learning_activities
+            set outcome = 'completed', ended_at = now()
+          where id = $1`,
+        [activityId],
+      );
+      expect(updated.rowCount).toBe(1);
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  });
+});

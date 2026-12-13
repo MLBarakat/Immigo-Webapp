@@ -37,6 +37,8 @@ export interface ActivityProgress {
   setSize: number;
   complete: boolean;
   endReason?: 'set_complete' | 'fatigue_end';
+  /** §5.7(c): one recovery question is served before the set ends. */
+  serveRecovery?: boolean;
 }
 
 const MAX_GAP_SECONDS = 300;
@@ -238,6 +240,31 @@ export function setPlanView(plan: SetPlan): SetPlanView | null {
   };
 }
 
+/**
+ * §5.8: the ended set kind comes from the frozen activity row, never from the
+ * next plan. A row without a frozen size has no set to label.
+ */
+export function endedSetKind(activity: {
+  setSize: number | null;
+  setReason: string | null;
+}): 'core' | 'bonus' | 'none' {
+  if (activity.setSize === null) return 'none';
+  return activity.setReason === 'bonus' ? 'bonus' : 'core';
+}
+
+/** New Study questions are items answered here with no earlier answer. */
+export function studyNewIntroduced(
+  answers: Array<{ itemId: string }>,
+  earlierItemIds: Iterable<string>,
+): number {
+  const earlier = new Set(earlierItemIds);
+  return new Set(
+    answers
+      .map((answer) => answer.itemId)
+      .filter((itemId) => !earlier.has(itemId)),
+  ).size;
+}
+
 export interface SetSizeWriter {
   /** Writes set_size/set_reason only when the row is still unfrozen. */
   write(activityId: string, plan: SetPlan): Promise<void>;
@@ -284,6 +311,12 @@ export function evaluateActivityProgress(params: {
   answers: Array<{ itemId: string; verdict: string; createdAt: string }>;
   aHat: number | null;
   medianSec: number | null;
+  /**
+   * §5.7(c): the fatigue marker was already stored before this turn, so the
+   * answer just committed was the recovery question. The set ends on it
+   * whether it was right or wrong.
+   */
+  recoveryPending?: boolean;
 }): ActivityProgress {
   const ordered = [...params.answers].sort(
     (left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt),
@@ -303,6 +336,9 @@ export function evaluateActivityProgress(params: {
   if (answered >= params.setSize) {
     return { answered, setSize: params.setSize, complete: true, endReason: 'set_complete' };
   }
+  if (params.recoveryPending) {
+    return { answered, setSize: params.setSize, complete: true, endReason: 'fatigue_end' };
+  }
   const fatigue = shouldEndSetEarly({
     answersInSet: signals,
     answered,
@@ -312,6 +348,9 @@ export function evaluateActivityProgress(params: {
   });
   if (fatigue.end) {
     return { answered, setSize: params.setSize, complete: true, endReason: 'fatigue_end' };
+  }
+  if (fatigue.serveRecovery) {
+    return { answered, setSize: params.setSize, complete: false, serveRecovery: true };
   }
   return { answered, setSize: params.setSize, complete: false };
 }

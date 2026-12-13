@@ -215,6 +215,7 @@ describe('recommendation snapshot builder', () => {
       ended_at: index < 3 ? null : '2026-11-28T12:30:00.000Z',
       outcome: index < 3 ? null : index % 3 === 0 ? 'completed' : 'exited',
       set_size: index < 2 ? 6 : null,
+      set_reason: index < 2 ? (index === 0 ? 'weekly_share' : 'bonus') : null,
     }));
     const db = makeFilteringDb({
       user_settings: [{ user_id: 'user-1', account_timezone: 'UTC', question_bank_test_version: '2020' }],
@@ -238,12 +239,14 @@ describe('recommendation snapshot builder', () => {
       endedAt: null,
       outcome: null,
       setSize: 6,
+      setReason: 'weekly_share',
       answeredCount: 2,
     });
     expect(snapshot.activities[1]).toMatchObject({
       id: 'activity-1',
       mode: 'study',
       setSize: 6,
+      setReason: 'bonus',
       answeredCount: 1,
     });
     expect(snapshot.activities.map((activity) => activity.id)).not.toContain('activity-24');

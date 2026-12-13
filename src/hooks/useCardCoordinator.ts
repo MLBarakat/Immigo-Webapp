@@ -163,5 +163,34 @@ export function useCardCoordinator(options: UseCardCoordinatorOptions) {
     }
   }, [cards.banner, send, state.daily]);
 
+  // F-08 (§3.12): once a Session Summary or a Welcome back card has actually
+  // been shown, the Daily Brief is not shown again that account-local day.
+  // Only a rendered banner counts; being eligible does not.
+  const supersededBannerKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const banner = cards.banner;
+    if (!banner) return;
+    if (banner.type !== 'session_summary' && banner.type !== 'welcome_back') return;
+    const key = `${options.userId ?? 'anonymous'}:${context.accountDate}:${banner.id}`;
+    if (supersededBannerKeyRef.current === key) return;
+    supersededBannerKeyRef.current = key;
+    if (!options.userId) return;
+    const record = readDailyBriefRecord(options.userId, context.accountDate);
+    if (record && (record.status === 'acted' || record.status === 'dismissed' || record.status === 'superseded')) {
+      // A terminal record already keeps the Brief away; do not downgrade it.
+      send({ kind: 'daily_restored', status: record.status });
+      return;
+    }
+    writeDailyBriefRecord(options.userId, context.accountDate, {
+      v: 1,
+      status: 'superseded',
+      snapshotId: record?.snapshotId ?? context.dailyPlan?.snapshotId ?? null,
+      actions: record?.actions ?? [],
+      ...(record?.coverage ? { coverage: record.coverage } : {}),
+      ...(record?.coachNote ? { coachNote: record.coachNote } : {}),
+    });
+    send({ kind: 'banner_shown', card: banner.type });
+  }, [cards.banner, context.accountDate, context.dailyPlan?.snapshotId, options.userId, send]);
+
   return { cards, state, send, context };
 }

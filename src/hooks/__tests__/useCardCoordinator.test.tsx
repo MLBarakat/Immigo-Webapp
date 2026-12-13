@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatPersistenceService } from '../../services/chatPersistenceService';
 import {
   dailyBriefStorageKey,
@@ -8,8 +8,16 @@ import {
   clearDailyBriefRecords,
 } from '../../utils/cards/dailyBriefState';
 import type { DailyBriefRecord } from '../../utils/cards/dailyBriefState';
-import type { DailyBriefPayload } from '../../utils/cards/cardTypes';
+import type {
+  ActivitySummaryPayload,
+  DailyBriefPayload,
+  WelcomeBackPayload,
+} from '../../utils/cards/cardTypes';
 import { useCardCoordinator } from '../useCardCoordinator';
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 afterEach(() => {
   cleanup();
@@ -23,6 +31,34 @@ const brief: DailyBriefPayload = {
   engineMode: 'on',
   actions: [],
   degraded: false,
+};
+
+const summary: ActivitySummaryPayload = {
+  activityId: 'act-1',
+  mode: 'practice',
+  outcome: 'exited',
+  answered: 5,
+  correct: 3,
+  partial: 1,
+  incorrect: 1,
+  firstTry: null,
+  focusAreas: [],
+  dueCount: null,
+  questionsStudied: null,
+  position: null,
+  durationMinutes: 4,
+  interrupted: false,
+  completed: false,
+};
+
+const welcomeBack: WelcomeBackPayload = {
+  weeklyAnswered: 12,
+  weeklyTarget: 50,
+  today: null,
+  savedNextStep: null,
+  recommendation: null,
+  dueCount: null,
+  strongDelta: null,
 };
 
 function options(overrides: Partial<Parameters<typeof useCardCoordinator>[0]> = {}) {
@@ -52,7 +88,7 @@ function record(status: DailyBriefRecord['status']): DailyBriefRecord {
   };
 }
 
-describe('useCardCoordinator', () => {
+describe('useCardCoordinator daily brief persistence', () => {
   it('persists a presented brief as superseded when another session starts', async () => {
     vi.spyOn(ChatPersistenceService, 'getSessionDate').mockReturnValue('2026-11-29');
     writeDailyBriefRecord('coordinator-user', '2026-11-29', record('presented'));
@@ -149,5 +185,112 @@ describe('useCardCoordinator', () => {
     await waitFor(() => expect(result.current.state.accountDate).toBe('2026-11-30'));
     // New day: no persisted record carried over from the previous day
     expect(readDailyBriefRecord('coordinator-user', '2026-11-30')).toBeNull();
+  });
+});
+
+describe('F-08 Daily Brief suppression', () => {
+  it('does not show the Daily Brief after a Session Summary is dismissed', () => {
+    const { result, rerender } = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      { initialProps: options({ userId: 'user-summary', sessionSummary: summary }) },
+    );
+    expect(result.current.cards.banner?.type).toBe('session_summary');
+
+    act(() => rerender(options({ userId: 'user-summary', sessionSummary: null })));
+
+    expect(result.current.cards.banner).toBeNull();
+  });
+
+  it('does not show the Daily Brief after Welcome back is dismissed', () => {
+    writeDailyBriefRecord('user-welcome', ChatPersistenceService.getSessionDate('UTC'), {
+      v: 1,
+      status: 'presented',
+      snapshotId: 'snapshot-1',
+      actions: [],
+    });
+    const { result, rerender } = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      { initialProps: options({ userId: 'user-welcome', welcomeBack }) },
+    );
+    expect(result.current.cards.banner?.type).toBe('welcome_back');
+
+    act(() => rerender(options({ userId: 'user-welcome', welcomeBack: null })));
+
+    expect(result.current.cards.banner).toBeNull();
+  });
+
+  it('still shows the Daily Brief when only the Resume card was dismissed', () => {
+    const { result } = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      {
+        initialProps: options({
+          unfinished: {
+            exam: {
+              id: 'exam-1',
+              test_version: '2020',
+              current_index: 4,
+              question_ids: ['q-1'],
+              correct_count: 2,
+              incorrect_count: 1,
+              include_english_simulation: false,
+              english_stage: 'none',
+            },
+            answered: 4,
+            remaining: 16,
+          },
+        }),
+      },
+    );
+    expect(result.current.cards.banner?.type).toBe('resume_interview');
+
+    act(() => {
+      result.current.send({ kind: 'banner_dismissed', card: 'resume_interview' });
+    });
+
+    expect(result.current.cards.banner?.type).toBe('daily_brief');
+  });
+
+  it('shows the Daily Brief on a day after the summary was shown', () => {
+    writeDailyBriefRecord('user-yesterday', '2020-01-01', {
+      v: 1,
+      status: 'superseded',
+      snapshotId: 'snapshot-1',
+      actions: [],
+    });
+
+    const { result } = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      { initialProps: options({ userId: 'user-yesterday' }) },
+    );
+
+    expect(result.current.cards.banner?.type).toBe('daily_brief');
+  });
+
+  it('keeps the Daily Brief eligible for another user on the same device', () => {
+    const { result, rerender } = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      { initialProps: options({ userId: 'user-device-a', sessionSummary: summary }) },
+    );
+    expect(result.current.cards.banner?.type).toBe('session_summary');
+
+    act(() => rerender(options({ userId: 'user-device-b', sessionSummary: null })));
+
+    expect(result.current.cards.banner?.type).toBe('daily_brief');
+  });
+
+  it('keeps the Daily Brief suppressed after a reload once the summary was shown', () => {
+    const first = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      { initialProps: options({ userId: 'user-reload', sessionSummary: summary }) },
+    );
+    expect(first.result.current.cards.banner?.type).toBe('session_summary');
+    first.unmount();
+
+    const reloaded = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      { initialProps: options({ userId: 'user-reload' }) },
+    );
+
+    expect(reloaded.result.current.cards.banner).toBeNull();
   });
 });

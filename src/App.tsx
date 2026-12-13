@@ -340,19 +340,15 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     testVersion,
     hasUnfinishedInterview: Boolean(resumePayload),
     onActivityStarted: row => {
-      // I-2: the first activity of the day writes a facts-only report before
-      // the first answer. One attempt per account date; a failure is retried
-      // on the next start because the marker is only written on success.
-      const key = `immigo_report_started:${user?.id ?? 'anonymous'}:${accountDate}`;
+      // I-2/F-12: the first activity of the day writes a facts-only report
+      // before the first answer. The once-a-day marker lives on the server:
+      // today's report already existing skips the write, on any device.
       if (!apiClientInstance) return;
-      try { if (localStorage.getItem(key)) return; } catch { /* storage unavailable */ }
+      if (dailyReports.some(report => report.date === accountDate)) return;
       const sessionId = sessionIdRef.current ?? row.session_id;
       if (!sessionId) return;
       void apiClientInstance.completeSession(sessionId, { reason: 'activity_started' })
-        .then(() => {
-          try { localStorage.setItem(key, '1'); } catch { /* storage unavailable */ }
-          refreshDailyReports();
-        })
+        .then(() => refreshDailyReports())
         .catch(error => logger.warn('Could not write the start-of-activity report.', { error: String(error) }));
     },
     onActivityEnded: signal => {
@@ -795,6 +791,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           setTestVersion(attempt.test_version);
         }
       }
+      // F-12: "Start new" over an unfinished interview ends that attempt, so
+      // its earlier session needs its end-of-activity report. Nothing else
+      // writes it, because the open activity is reused for the new exam.
+      const supersededSessionId = action === 'new' && manager.hasUnfinishedStandardInterview
+        ? manager.unfinishedStandardInterview?.session_id ?? null
+        : null;
       let startedExamId: string | null = null;
       const started = await manager.startStandardInterview(action, {
         origin: 'user',
@@ -815,6 +817,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         } else {
           await activity.startActivity({ mode: 'standard', examId: startedExamId });
         }
+        refreshReportAfterEnd(supersededSessionId);
       } else if (action === 'new' && manager.hasUnfinishedStandardInterview) {
         // A-6/F-13: the five unconfirmed "start new" callers must say why
         // nothing happened and offer Resume instead of silently doing nothing.

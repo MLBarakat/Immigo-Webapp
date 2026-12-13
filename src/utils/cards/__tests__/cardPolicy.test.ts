@@ -236,6 +236,26 @@ describe('card policy', () => {
     expect(resolveCards(state, context({ welcomeBack: welcome })).banner?.type).toBe('welcome_back');
   });
 
+  it('F-08 suppresses the daily brief once a summary or welcome back was shown', () => {
+    for (const card of ['session_summary', 'welcome_back'] as const) {
+      const state = cardReducer(
+        createInitialCardState('user-1', '2026-11-29'),
+        { kind: 'banner_shown', card },
+        context(),
+      );
+      expect(state.daily).toBe('superseded');
+      expect(resolveCards(state, context()).banner).toBeNull();
+    }
+
+    const acted = cardReducer(
+      createInitialCardState('user-1', '2026-11-29'),
+      { kind: 'daily_acted' },
+      context(),
+    );
+    expect(cardReducer(acted, { kind: 'banner_shown', card: 'session_summary' }, context()).daily)
+      .toBe('acted');
+  });
+
   it('does not repeat a dismissed activity card for the same activity in this load', () => {
     const summary = {
       activityId: 'activity-9',

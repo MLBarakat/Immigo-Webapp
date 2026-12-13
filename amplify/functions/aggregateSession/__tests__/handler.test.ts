@@ -178,6 +178,121 @@ describe('aggregateSession handler contract', () => {
     expect(mocks.send).not.toHaveBeenCalled();
   });
 
+  it('F-12 skips the start-of-day report when today\'s report already exists', async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    const reportTable = makeBuilder({
+      data: {
+        report_markdown: 'STORED FACTS REPORT',
+        updated_at: '2026-10-31T12:00:00Z',
+      },
+      error: null,
+    });
+    installTables({
+      sessions: makeBuilder({ data: { local_date: '2026-10-31' }, error: null }),
+      messages: makeBuilder({ data: [], error: null }),
+      daily_progress_reports: reportTable,
+      graded_answers: makeBuilder({ data: [], error: null }),
+    });
+    const handler = await loadHandler();
+
+    const result = await handler(
+      makeEvent(
+        JSON.stringify({ sessionId: 'session-1', reason: 'activity_started' }),
+        { authorization: 'Bearer good-token' },
+      ),
+    );
+
+    expect(result.statusCode).toBe(200);
+    expect(bodyOf(result)).toMatchObject({
+      success: true,
+      date: '2026-10-31',
+      reportMarkdown: 'STORED FACTS REPORT',
+    });
+    expect(reportTable.upsert).not.toHaveBeenCalled();
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it('F-12 returns the stored report untouched when an activity ends with no newer answers', async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    const reportTable = makeBuilder({
+      data: {
+        report_markdown: 'STORED FACTS REPORT',
+        updated_at: '2026-10-31T12:00:00Z',
+      },
+      error: null,
+    });
+    installTables({
+      sessions: makeBuilder({ data: { local_date: '2026-10-31' }, error: null }),
+      messages: makeBuilder({ data: [], error: null }),
+      daily_progress_reports: reportTable,
+      graded_answers: makeBuilder({
+        data: [
+          { item_id: 'q-1', verdict: 'correct', created_at: '2026-10-31T11:00:00Z' },
+        ],
+        error: null,
+      }),
+    });
+    const handler = await loadHandler();
+
+    const result = await handler(
+      makeEvent(
+        JSON.stringify({ sessionId: 'session-1', reason: 'activity_ended' }),
+        { authorization: 'Bearer good-token' },
+      ),
+    );
+
+    expect(result.statusCode).toBe(200);
+    expect(bodyOf(result)).toMatchObject({
+      success: true,
+      date: '2026-10-31',
+      reportMarkdown: 'STORED FACTS REPORT',
+    });
+    expect(reportTable.upsert).not.toHaveBeenCalled();
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it('F-12 regenerates the report when an answer is newer than the stored report', async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    const reportTable = makeBuilder({
+      data: {
+        report_markdown: 'STORED FACTS REPORT',
+        updated_at: '2026-10-31T11:00:00Z',
+      },
+      error: null,
+    });
+    installTables({
+      sessions: makeBuilder({ data: { local_date: '2026-10-31' }, error: null }),
+      messages: makeBuilder({ data: [], error: null }),
+      daily_progress_reports: reportTable,
+      graded_answers: makeBuilder({
+        data: [
+          { item_id: 'q-1', verdict: 'correct', created_at: '2026-10-31T12:00:00Z' },
+        ],
+        error: null,
+      }),
+    });
+    mocks.send
+      .mockResolvedValueOnce({
+        body: Buffer.from(JSON.stringify({ content: [{ type: 'text', text: '# Daily Report' }] })),
+      })
+      .mockResolvedValueOnce({
+        body: Buffer.from(JSON.stringify({ embedding: [0.1, 0.2, 0.3] })),
+      });
+    const handler = await loadHandler();
+
+    const result = await handler(
+      makeEvent(
+        JSON.stringify({ sessionId: 'session-1', reason: 'activity_ended' }),
+        { authorization: 'Bearer good-token' },
+      ),
+    );
+
+    expect(result.statusCode).toBe(200);
+    expect(String(bodyOf(result).reportMarkdown)).toContain('# Daily Report');
+    expect(String(bodyOf(result).reportMarkdown)).not.toBe('STORED FACTS REPORT');
+    expect(reportTable.upsert).toHaveBeenCalled();
+  });
+
   it('generates a report from authoritative verdicts and upserts it', async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     const reportTable = makeBuilder({
@@ -193,6 +308,7 @@ describe('aggregateSession handler contract', () => {
           '## What to Practice Next',
           'Review the branches of government.',
         ].join('\n'),
+        updated_at: '2026-10-31T09:00:00Z',
       },
       error: null,
     });
@@ -211,8 +327,8 @@ describe('aggregateSession handler contract', () => {
       daily_progress_reports: reportTable,
       graded_answers: makeBuilder({
         data: [
-          { item_id: 'q-1', verdict: 'correct', simulation_mode: 'standard', test_version: '2020', session_id: 'session-1' },
-          { item_id: 'q-2', verdict: 'partial', simulation_mode: 'practice', test_version: '2020', session_id: 'session-1' },
+          { item_id: 'q-1', verdict: 'correct', simulation_mode: 'standard', test_version: '2020', session_id: 'session-1', created_at: '2026-10-31T10:00:00Z' },
+          { item_id: 'q-2', verdict: 'partial', simulation_mode: 'practice', test_version: '2020', session_id: 'session-1', created_at: '2026-10-31T10:05:00Z' },
         ],
         error: null,
       }),

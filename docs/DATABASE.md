@@ -32,6 +32,7 @@
 | 20261213000100 | learning_activity_write_guard |
 | 20261213000200 | mock_exam_single_in_progress |
 | 20261213000300 | learning_activity_set_size |
+| 20261213000400 | learning_activity_completion_guard |
 
 ## Tables
 

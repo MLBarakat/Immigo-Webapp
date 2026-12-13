@@ -83,6 +83,12 @@ export function cardReducer(
       return { ...state, daily: signal.status ?? 'idle' };
     case 'daily_acted':
       return { ...state, daily: 'acted' };
+    case 'banner_shown':
+      // F-08 (§3.12): a Session Summary or Welcome back actually shown on this
+      // account-local day keeps the Daily Brief away for the rest of the day.
+      return state.daily === 'idle' || state.daily === 'presented'
+        ? { ...state, daily: 'superseded' }
+        : state;
     case 'session_started':
       return state.daily === 'idle' || state.daily === 'presented'
         ? { ...state, daily: 'superseded' }

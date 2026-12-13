@@ -476,7 +476,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
-  it('never refreshes a Standard Interview report mid-simulation; it refreshes once when the interview completes', async () => {
+  it('never refreshes a Standard Interview report mid-simulation or on completion; the activity end writes it', async () => {
     mockContextValue.state.sessionId = 'report-session';
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-1',
@@ -532,11 +532,12 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     await act(async () => {
       await result.current.sendTextMessage('Final answer');
     });
-    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
-    expect(mockApiClient.completeSession).toHaveBeenCalledWith('daily-session');
+    // F-12: completion ends the activity as `completed`; the activity end
+    // writes the report (`activity_ended`), so the hook writes none.
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
-  it('T2.2 reports a completed interview once and ignores a replayed completion event', async () => {
+  it('T2.2 writes no report on a completed interview or a replayed completion event', async () => {
     mockContextValue.state.sessionId = 'daily-session';
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-dup',
@@ -579,13 +580,13 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     await act(async () => {
       await result.current.sendTextMessage('Final answer');
     });
-    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
 
     await act(async () => {
       await result.current.sendTextMessage('Replayed completion');
     });
     await act(async () => { await Promise.resolve(); });
-    expect(mockApiClient.completeSession).toHaveBeenCalledOnce();
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
   it('F-02 notifies the activity coordinator once when the interview completes', async () => {
@@ -647,7 +648,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(onExamCompleted).toHaveBeenCalledOnce();
   });
 
-  it('T2.3 regenerates the superseded interview report once after a successful Start new', async () => {
+  it('T2.3 leaves the superseded interview report to the activity end, not the hook', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-superseded',
       test_version: '2020',
@@ -675,8 +676,10 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       await result.current.startStandardInterview('new', { origin: 'recommended' });
     });
 
-    await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
-    expect(mockApiClient.completeSession).toHaveBeenCalledWith('superseded-session');
+    // F-12: the superseded exam's activity is ended by the start path in
+    // App.tsx, which writes the single `activity_ended` report.
+    await act(async () => { await Promise.resolve(); });
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
   it('T2.3 does not regenerate a report when Start new fails', async () => {
@@ -745,6 +748,31 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
+  it('T2.4 ending or clearing a Practice conversation writes no report', async () => {
+    mockContextValue.state.sessionId = 'practice-session';
+    vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue(null);
+
+    const ended = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-practice-end', simulationMode: 'practice' }),
+      { wrapper: ConversationProvider },
+    );
+    await act(async () => {
+      await ended.result.current.endSession();
+    });
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
+
+    cleanup();
+    mockContextValue.state.sessionId = 'practice-session';
+    const cleared = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-practice-clear', simulationMode: 'practice' }),
+      { wrapper: ConversationProvider },
+    );
+    await act(async () => {
+      await cleared.result.current.clearConversation();
+    });
+    expect(mockApiClient.completeSession).not.toHaveBeenCalled();
+  });
+
   it('T2.4 a reload during an unfinished interview skips catch-up', async () => {
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({
       id: 'exam-unfinished-reload',
@@ -779,7 +807,7 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     );
 
     await waitFor(() => expect(mockApiClient.completeSession).toHaveBeenCalledOnce());
-    expect(mockApiClient.completeSession).toHaveBeenCalledWith('catch-up-session');
+    expect(mockApiClient.completeSession).toHaveBeenCalledWith('catch-up-session', { reason: 'viewed' });
     expect(ChatPersistenceService.getReportCatchUpSession)
       .toHaveBeenCalledWith('user-catch-up', '2026-10-26');
 

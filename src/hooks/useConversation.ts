@@ -1392,7 +1392,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       while (sessionId) {
         pendingProgressReportSessionRef.current = null;
         try {
-          const { reportMarkdown } = await apiClient.completeSession(sessionId);
+          // F-12: this function is now a read-mostly safety net. `viewed`
+          // regenerates only when an answer is newer than the stored report.
+          const { reportMarkdown } = await apiClient.completeSession(sessionId, { reason: 'viewed' });
           if (!reportMarkdown.trim()) {
             throw new Error('The report service completed without returning a progress report.');
           }
@@ -1678,10 +1680,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             if (!alreadyCompleted) {
               completedExamIdForActivity = res.examReviewId;
               assistantSegments.push(`[[MOCK_EXAM_REVIEW:${res.examReviewId}]]`);
-              // A completed Interview Simulation is the only terminal event that
-              // refreshes the day's report for Standard mode. Intermediate
-              // answers never generate one.
-              if (activeSessionId) void generatePeriodicProgressReport(activeSessionId);
+              // F-12: completion ends the activity as `completed`, and that
+              // end writes the day's report (`activity_ended`). No legacy
+              // report call is made here.
             }
           }
           modeGoalPendingRef.current = res.modeGoalPending;
@@ -1915,7 +1916,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
       releaseAssistantRequestHold();
     }
-  }, [apiClient, userId, conversationState.sessionId, conversationState.conversationHistory, dispatch, startRecording, stopRecording, clearTranscript, clearAudioPlayback, conversationState.isSessionActive, startAssistantReveal, stopAssistantReveal, finishAssistantTurn, presentTextModeSegments, flushTextModeSegments, generatePeriodicProgressReport, completeBlockedAudioTurnAsText, describePollyPlayback, parkTurnForGestureRetry, pauseVAD, resumeListeningAfterPlayback, updateCurrentItemId, updateFocusOnboarding, startStandardInterviewTimer, pauseStandardInterviewTimer, t, setModeReadyPending]);
+  }, [apiClient, userId, conversationState.sessionId, conversationState.conversationHistory, dispatch, startRecording, stopRecording, clearTranscript, clearAudioPlayback, conversationState.isSessionActive, startAssistantReveal, stopAssistantReveal, finishAssistantTurn, presentTextModeSegments, flushTextModeSegments, completeBlockedAudioTurnAsText, describePollyPlayback, parkTurnForGestureRetry, pauseVAD, resumeListeningAfterPlayback, updateCurrentItemId, updateFocusOnboarding, startStandardInterviewTimer, pauseStandardInterviewTimer, t, setModeReadyPending]);
 
   const requestSilenceNudge = useCallback(async () => {
     const currentItemId = currentItemIdRef.current;
@@ -2489,7 +2490,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     clearAudioPlayback();
     stopRecording();
     const activeSessionId = sessionIdRef.current || conversationState.sessionId;
-    if (activeSessionId) setIsGeneratingProgressReport(true);
     dispatch({ type: 'END_SESSION' });
     pendingTranscriptClearRef.current = false;
     sessionIdRef.current = null;
@@ -2510,19 +2510,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           error: error instanceof Error ? error.message : String(error),
         });
       }
-      try {
-        const unfinishedSimulation = simulationModeRef.current === 'standard' && hasUnfinishedStandardInterview;
-        if (apiClient && !unfinishedSimulation) await apiClient.completeSession(activeSessionId);
-      } catch (error: unknown) {
-          logger.error('Session progress report request failed.', undefined, {
-            sessionId: activeSessionId,
-            error: error instanceof Error ? error.message : String(error),
-          });
-      } finally {
-        setIsGeneratingProgressReport(false);
-      }
+      // F-12: ending a conversation is not an activity end. The report comes
+      // from the activity path (`activity_ended`) or from `viewed`, so no
+      // legacy `completeSession` call is written here.
     }
-  }, [conversationState.sessionId, conversationState.sessionTime, apiClient, dispatch, stopRecording, clearAudioPlayback, cancelTextModeSegments, updateCurrentItemId, pauseStandardInterviewTimer, hasUnfinishedStandardInterview]);
+  }, [conversationState.sessionId, conversationState.sessionTime, dispatch, stopRecording, clearAudioPlayback, cancelTextModeSegments, updateCurrentItemId, pauseStandardInterviewTimer]);
 
   /**
    * Microphone control: activate voice capture only. It deliberately does not
@@ -2632,12 +2624,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     const preserveVoiceMode = voiceSessionRef.current;
     const previousMode = simulationModeRef.current;
     simulationModeRef.current = 'standard';
-    // Starting a new simulation supersedes an unfinished one. Its day report
-    // is regenerated only after the new start succeeds, and only for the
-    // superseded exam's session.
-    const supersededSessionId = examAction === 'new' && hasUnfinishedStandardInterview
-      ? standardInterviewLookup?.status === 'ready' ? standardInterviewLookup.exam?.session_id ?? null : null
-      : null;
     nextExamActionRef.current = examAction;
     completedExamIdRef.current = null;
     setPostExamId(null);
@@ -2649,7 +2635,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         return false;
       }
       standardInterviewLookupRequestRef.current = null;
-      if (supersededSessionId) void generatePeriodicProgressReport(supersededSessionId);
       const exam = await refreshStandardInterviewLookup();
       options.onStarted?.(exam ?? null);
       return true;
@@ -2658,7 +2643,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       nextExamActionRef.current = undefined;
       throw error;
     }
-  }, [apiClient, userId, standardInterviewLookup, hasUnfinishedStandardInterview, initiateSession, refreshStandardInterviewLookup, pauseStandardInterviewTimer, generatePeriodicProgressReport]);
+  }, [apiClient, userId, hasUnfinishedStandardInterview, initiateSession, refreshStandardInterviewLookup, pauseStandardInterviewTimer]);
 
   const chooseWelcomeAction = useCallback(async (examAction: MockExamAction, messageId: string): Promise<boolean> => {
     // The returning message presents Start new as an explicit second choice
@@ -2936,7 +2921,6 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     historyChangedBeforeHydrationRef.current = true;
     historyClearedBeforeHydrationRef.current = true;
     const activeSessionId = sessionIdRef.current || conversationState.sessionId;
-    if (activeSessionId) setIsGeneratingProgressReport(true);
     if (conversationState.isSessionActive) {
       clearAudioPlayback();
       stopRecording();
@@ -2965,21 +2949,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           error: error instanceof Error ? error.message : String(error),
         });
       }
-      try {
-        // Clearing during an unfinished simulation closes it without producing
-        // a report; Practice and Study keep the existing behaviour.
-        const unfinishedSimulation = simulationModeRef.current === 'standard' && hasUnfinishedStandardInterview;
-        if (apiClient && !unfinishedSimulation) await apiClient.completeSession(activeSessionId);
-      } catch (error: unknown) {
-        logger.error('Session report generation after clearing failed.', undefined, {
-          sessionId: activeSessionId,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      } finally {
-        setIsGeneratingProgressReport(false);
-      }
+      // F-12: clearing is not an activity end and writes no report. Answers
+      // given before the clear are still covered by `activity_ended`, or by
+      // `viewed`, which regenerates when newer answers exist.
     }
-  }, [conversationState.isSessionActive, conversationState.sessionId, clearAudioPlayback, cancelTextModeSegments, stopRecording, apiClient, dispatch, updateCurrentItemId, pauseStandardInterviewTimer, hasUnfinishedStandardInterview]);
+  }, [conversationState.isSessionActive, conversationState.sessionId, clearAudioPlayback, cancelTextModeSegments, stopRecording, dispatch, updateCurrentItemId, pauseStandardInterviewTimer]);
 
   // PR-2 §2.2: when the activity ends, bump the request generation so every
   // in-flight response is dropped, abort the active turn, stop voice and clear

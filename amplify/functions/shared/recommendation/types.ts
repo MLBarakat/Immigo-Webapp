@@ -98,8 +98,24 @@ export interface ActivityRecord {
   outcome: 'completed' | 'exited' | 'interrupted' | null;
   /** Frozen set size; null until the set-sizing migration freezes it. */
   setSize: number | null;
+  /** Frozen primary sizing reason; null until the set-size freeze. */
+  setReason: ActivitySetReason | null;
   answeredCount: number;
 }
+
+/** §5.2: the reasons `computeSetPlan` can freeze on an activity. */
+export type ActivitySetReason =
+  | 'weekly_share'
+  | 'time_cap'
+  | 'pool_limit'
+  | 'warmup'
+  | 'new_learner'
+  | 'struggling'
+  | 'early_exits'
+  | 'short_habit'
+  | 'final_week'
+  | 'bonus'
+  | 'fatigue_end';
 
 export interface PreviousSnapshot {
   stage: StageId;

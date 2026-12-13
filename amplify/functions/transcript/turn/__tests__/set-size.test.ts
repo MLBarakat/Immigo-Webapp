@@ -5,9 +5,11 @@ import type { RecommendationDb, RecommendationQuery, RecommendationSingleRespons
 import type { LearnerSnapshot } from '../../../shared/recommendation/types';
 import {
   buildSetPlanInput,
+  endedSetKind,
   evaluateActivityProgress,
   freezeSetSize,
   setPlanView,
+  studyNewIntroduced,
   type SetSizeWriter,
 } from '../set-size';
 import { computeSetPlan } from '../../../shared/recommendation/setSize';
@@ -44,6 +46,7 @@ const BASE_ACTIVITIES = [
     endedAt: null,
     outcome: null,
     setSize: 8,
+    setReason: 'weekly_share' as const,
     answeredCount: 4,
   },
   {
@@ -54,6 +57,7 @@ const BASE_ACTIVITIES = [
     endedAt: '2026-12-12T13:20:00.000Z',
     outcome: 'completed' as const,
     setSize: 8,
+    setReason: 'weekly_share' as const,
     answeredCount: 8,
   },
 ];
@@ -198,6 +202,56 @@ describe('natural and fatigue end (§5.7)', () => {
     expect(progress.complete).toBe(true);
     expect(progress.endReason).toBe('fatigue_end');
     expect(progress.answered).toBe(5);
+  });
+
+  it('serves one recovery question after three misses, then ends on it', () => {
+    const beforeRecovery = evaluateActivityProgress({
+      activityId: 'activity-2',
+      setSize: 12,
+      startedAt: '2026-12-13T13:00:00.000Z',
+      answers: answers(['correct', 'incorrect', 'incorrect', 'incorrect']),
+      aHat: null,
+      medianSec: null,
+    });
+    expect(beforeRecovery).toEqual({
+      answered: 4,
+      setSize: 12,
+      complete: false,
+      serveRecovery: true,
+    });
+
+    // The marker is stored; the next committed answer is the recovery
+    // question and ends the set whether it was right or wrong.
+    const afterRecovery = evaluateActivityProgress({
+      activityId: 'activity-2',
+      setSize: 12,
+      startedAt: '2026-12-13T13:00:00.000Z',
+      answers: answers(['correct', 'incorrect', 'incorrect', 'incorrect', 'correct']),
+      aHat: null,
+      medianSec: null,
+      recoveryPending: true,
+    });
+    expect(afterRecovery).toEqual({
+      answered: 5,
+      setSize: 12,
+      complete: true,
+      endReason: 'fatigue_end',
+    });
+  });
+
+  it('labels the ended set from the frozen row, not the next plan (§5.8)', () => {
+    expect(endedSetKind({ setSize: null, setReason: null })).toBe('none');
+    expect(endedSetKind({ setSize: 8, setReason: 'weekly_share' })).toBe('core');
+    expect(endedSetKind({ setSize: 6, setReason: 'bonus' })).toBe('bonus');
+    expect(endedSetKind({ setSize: 4, setReason: 'fatigue_end' })).toBe('core');
+  });
+
+  it('counts only Study questions with no earlier answer as new', () => {
+    expect(studyNewIntroduced(
+      [{ itemId: 'q-1' }, { itemId: 'q-2' }, { itemId: 'q-2' }, { itemId: 'q-3' }],
+      ['q-2', 'q-9'],
+    )).toBe(2);
+    expect(studyNewIntroduced([], ['q-1'])).toBe(0);
   });
 });
 

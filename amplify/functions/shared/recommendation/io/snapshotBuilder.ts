@@ -7,6 +7,7 @@ import { resolveTestVersion } from '../pool';
 import { localDate } from '../time';
 import type {
   ActivityRecord,
+  ActivitySetReason,
   AgeResidencyException,
   EnglishAnswer,
   GradedAnswer,
@@ -33,6 +34,20 @@ import {
   type RecommendationDb,
   type RecommendationRow,
 } from './supabase';
+
+const ACTIVITY_SET_REASONS = [
+  'weekly_share',
+  'time_cap',
+  'pool_limit',
+  'warmup',
+  'new_learner',
+  'struggling',
+  'early_exits',
+  'short_habit',
+  'final_week',
+  'bonus',
+  'fatigue_end',
+] as const satisfies readonly ActivitySetReason[];
 
 const RECENT_EVENT_DAYS = 14;
 const SESSION_LIMIT = 60;
@@ -257,6 +272,7 @@ function parseActivities(
       endedAt: asString(row.ended_at),
       outcome: asEnum(row.outcome, ['completed', 'exited', 'interrupted'] as const),
       setSize: asNumber(row.set_size),
+      setReason: asEnum(row.set_reason, ACTIVITY_SET_REASONS),
       answeredCount: answeredByActivity.get(id) ?? 0,
     });
   }
@@ -416,10 +432,10 @@ export async function buildLearnerSnapshot(
       'sessions_read_failed',
     ),
     readRows(
-      // M-4 adds set_size/set_reason. Add set_size to this projection once the
-      // column exists; until then parseActivities reads it as null.
+      // M-4 adds set_size/set_reason; both feed the frozen set plan the
+      // next-set options and come-back hook calculate from.
       db.from('learning_activities')
-        .select('id,mode,started_at,last_activity_at,ended_at,outcome,created_at')
+        .select('id,mode,started_at,last_activity_at,ended_at,outcome,set_size,set_reason,created_at')
         .eq('user_id', userId)
         .order('started_at', { ascending: false })
         .limit(ACTIVITY_LIMIT),

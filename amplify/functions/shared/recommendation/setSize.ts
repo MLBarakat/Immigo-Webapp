@@ -5,22 +5,18 @@
 // set-sizing-calculator.html) exactly, including Math.floor(x + 0.5) rounding.
 
 import { SET_PARAMS, type SetParams } from './params';
-import type { CalibrationLabel, SimulationMode, SpokenEnglishLevel, StageId, StageOverlay } from './types';
+import type {
+  ActivitySetReason,
+  CalibrationLabel,
+  SimulationMode,
+  SpokenEnglishLevel,
+  StageId,
+  StageOverlay,
+} from './types';
 
 export type SetPlanMode = Extract<SimulationMode, 'practice' | 'study'>;
 
-export type SetReason =
-  | 'weekly_share'
-  | 'time_cap'
-  | 'pool_limit'
-  | 'warmup'
-  | 'new_learner'
-  | 'struggling'
-  | 'early_exits'
-  | 'short_habit'
-  | 'final_week'
-  | 'bonus'
-  | 'fatigue_end';
+export type SetReason = ActivitySetReason;
 
 export interface SetPlanInput {
   mode: SetPlanMode;

@@ -1,4 +1,9 @@
 import type {
+  ActivityComeBack,
+  ActivityNextOption,
+  ActivitySetPlanView,
+  ActivityTodayProgress,
+  ActivityTomorrow,
   RecommendationActionView,
   RecommendationProgressView,
 } from '../../services/apiClient';
@@ -120,6 +125,12 @@ export interface ActivitySummaryPayload {
   interrupted: boolean;
   completed: boolean;
   recommendation?: RecommendationMessageAction | null;
+  /** §5.12: frozen set plan, next options, today's budget, come-back and tomorrow. */
+  setPlan?: ActivitySetPlanView | null;
+  options?: ActivityNextOption[] | null;
+  todayProgress?: ActivityTodayProgress | null;
+  comeBack?: ActivityComeBack | null;
+  tomorrow?: ActivityTomorrow | null;
 }
 
 export interface ActivityInProgressPayload {
@@ -201,6 +212,7 @@ export type CardSignal =
     status: 'presented' | 'acted' | 'dismissed' | 'superseded' | null;
   }
   | { kind: 'daily_acted' }
+  | { kind: 'banner_shown'; card: 'session_summary' | 'welcome_back' }
   | { kind: 'session_started' }
   | { kind: 'activity_dismissed'; card: 'session_summary' | 'activity_in_progress' | 'welcome_back' | 'interview_not_started' };
 

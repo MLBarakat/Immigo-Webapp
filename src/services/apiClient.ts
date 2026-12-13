@@ -27,6 +27,8 @@ export interface ActivityProgressPayload {
   setSize: number;
   complete: boolean;
   endReason?: 'set_complete' | 'fatigue_end';
+  /** §5.7(c): a recovery question is served before the set ends. */
+  serveRecovery?: boolean;
 }
 
 function parseActivityProgress(raw: unknown): ActivityProgressPayload | null {
@@ -42,7 +44,93 @@ function parseActivityProgress(raw: unknown): ActivityProgressPayload | null {
     setSize: value.setSize,
     complete: value.complete,
     ...(endReason ? { endReason } : {}),
+    ...(value.serveRecovery === true ? { serveRecovery: true } : {}),
   };
+}
+
+/** §5.12: the frozen set plan the summary renders. */
+export interface ActivitySetPlanView {
+  size: number;
+  kind: 'core' | 'bonus';
+  estMinutes: number;
+  reasons: string[];
+}
+
+export type ActivityNextOptionKind =
+  | 'next_set'
+  | 'quick_quiz'
+  | 'switch'
+  | 'bonus'
+  | 'mock'
+  | 'english'
+  | 'finish';
+
+export interface ActivityNextOption {
+  id: string;
+  kind: ActivityNextOptionKind;
+  size?: number;
+  estMinutes?: number;
+  label?: string;
+  recommended: boolean;
+}
+
+export interface ActivityTodayProgress {
+  answeredToday: number;
+  budget: number;
+}
+
+export interface ActivityComeBack {
+  at: string;
+  count: number;
+}
+
+export interface ActivityTomorrow {
+  due: number;
+  newItems: number;
+}
+
+const NEXT_OPTION_KINDS: readonly ActivityNextOptionKind[] = [
+  'next_set', 'quick_quiz', 'switch', 'bonus', 'mock', 'english', 'finish',
+];
+
+function parseSetPlanView(raw: unknown): ActivitySetPlanView | null {
+  if (!isRecord(raw)) return null;
+  if (!isFiniteNumber(raw.size) || (raw.kind !== 'core' && raw.kind !== 'bonus')) return null;
+  if (!isFiniteNumber(raw.estMinutes) || !isStringArray(raw.reasons)) return null;
+  return { size: raw.size, kind: raw.kind, estMinutes: raw.estMinutes, reasons: raw.reasons };
+}
+
+function parseNextOptions(raw: unknown): ActivityNextOption[] | null {
+  if (!Array.isArray(raw)) return null;
+  return raw.flatMap((entry): ActivityNextOption[] => {
+    if (!isRecord(entry) || typeof entry.id !== 'string') return [];
+    if (typeof entry.kind !== 'string'
+      || !NEXT_OPTION_KINDS.includes(entry.kind as ActivityNextOptionKind)) return [];
+    if (typeof entry.recommended !== 'boolean') return [];
+    return [{
+      id: entry.id,
+      kind: entry.kind as ActivityNextOptionKind,
+      recommended: entry.recommended,
+      ...(isFiniteNumber(entry.size) ? { size: entry.size } : {}),
+      ...(isFiniteNumber(entry.estMinutes) ? { estMinutes: entry.estMinutes } : {}),
+      ...(typeof entry.label === 'string' ? { label: entry.label } : {}),
+    }];
+  });
+}
+
+function parseTodayProgress(raw: unknown): ActivityTodayProgress | null {
+  if (!isRecord(raw) || !isFiniteNumber(raw.answeredToday) || !isFiniteNumber(raw.budget)) return null;
+  return { answeredToday: raw.answeredToday, budget: raw.budget };
+}
+
+function parseComeBack(raw: unknown): ActivityComeBack | null {
+  if (!isRecord(raw) || typeof raw.at !== 'string' || !isFiniteNumber(raw.count)) return null;
+  return { at: raw.at, count: raw.count };
+}
+
+function parseTomorrow(raw: unknown): ActivityTomorrow | null {
+  if (!isRecord(raw) || !isFiniteNumber(raw.due) || !isFiniteNumber(raw.newItems)) return null;
+  return { due: raw.due, newItems: raw.newItems };
 }
 
 export type MockExamReviewDecisionChoice =
@@ -720,6 +808,11 @@ export class ApiClient {
     interrupted: boolean;
     completed: boolean;
     recommendation: RecommendationActionView | null;
+    setPlan: ActivitySetPlanView | null;
+    options: ActivityNextOption[] | null;
+    todayProgress: ActivityTodayProgress | null;
+    comeBack: ActivityComeBack | null;
+    tomorrow: ActivityTomorrow | null;
   }> {
     const response = await this.fetchWithAuth('/transcript', {
       method: 'POST',
@@ -775,6 +868,11 @@ export class ApiClient {
       interrupted: data.interrupted === true,
       completed: data.completed === true,
       recommendation: isRecommendationActionView(data.recommendation) ? data.recommendation : null,
+      setPlan: parseSetPlanView(data.setPlan),
+      options: parseNextOptions(data.options),
+      todayProgress: parseTodayProgress(data.todayProgress),
+      comeBack: parseComeBack(data.comeBack),
+      tomorrow: parseTomorrow(data.tomorrow),
     };
   }
 

@@ -39,7 +39,7 @@ import type { RecommendationPlan } from '../shared/recommendation/types';
 import { buildNextOptions, computeComeBack, computeSetPlan, primarySetReason } from '../shared/recommendation/setSize';
 import { buildLearnerSnapshot } from '../shared/recommendation/io/snapshotBuilder';
 import { computePlan } from '../shared/recommendation';
-import { buildSetPlanInput, evaluateActivityProgress, freezeSetSize, setPlanView, type ActivityProgress } from './turn/set-size';
+import { buildSetPlanInput, endedSetKind, evaluateActivityProgress, freezeSetSize, setPlanView, studyNewIntroduced, type ActivityProgress } from './turn/set-size';
 import {
   buildEnginePlan,
   engineExamLimits,
@@ -808,12 +808,13 @@ async function readActivityProgress(
   userId: string,
   activityId: string,
   traceId: string,
+  answeredThisTurn: boolean,
 ): Promise<ActivityProgress | null> {
   try {
     const db = getUserScopedSupabase(token);
     const { data: activity, error } = await db
       .from('learning_activities')
-      .select('id,set_size,started_at')
+      .select('id,set_size,set_reason,started_at')
       .eq('id', activityId)
       .eq('user_id', userId)
       .maybeSingle();
@@ -836,14 +837,21 @@ async function readActivityProgress(
       })),
       aHat: null,
       medianSec: null,
+      // The stored marker is written when the recovery question is served.
+      // Only an answer committed after it ends the set, so a navigation or
+      // clarification turn cannot complete it.
+      recoveryPending: answeredThisTurn && activity.set_reason === 'fatigue_end',
     });
-    if (progress.endReason === 'fatigue_end') {
+    // §5.7(c): mark the fatigue end with the service role before the client
+    // closes the row; the M-5 guard accepts this one early completion.
+    if (progress.serveRecovery === true || progress.endReason === 'fatigue_end') {
       const admin = getServiceRoleSupabase();
       if (admin) {
         const { error: reasonError } = await admin
           .from('learning_activities')
           .update({ set_reason: 'fatigue_end' })
-          .eq('id', activityId);
+          .eq('id', activityId)
+          .eq('user_id', userId);
         if (reasonError) console.warn(`[Lambda-SetSize] [${traceId}] fatigue reason failed:`, reasonError.message);
       }
     }
@@ -1438,7 +1446,7 @@ async function buildActivitySummary(
   const db = getUserScopedSupabase(token);
   const { data: activity, error: activityError } = await db
     .from('learning_activities')
-    .select('id,user_id,session_id,mode,test_version,focus_category_ids,exam_id,started_at,last_activity_at,ended_at,outcome,summary_shown_at')
+    .select('id,user_id,session_id,mode,test_version,focus_category_ids,exam_id,started_at,last_activity_at,ended_at,outcome,set_size,set_reason,summary_shown_at')
     .eq('id', activityId)
     .eq('user_id', userId)
     .maybeSingle();
@@ -1546,8 +1554,25 @@ async function buildActivitySummary(
       const lastMockAt = plan.reporting?.simulations?.recent[0]?.completedAt ?? null;
       const mockTakenInLast24h = lastMockAt !== null
         && Date.parse(now) - Date.parse(lastMockAt) < 24 * 60 * 60 * 1000;
+      // §5.8: the ended set kind comes from the frozen row, not from the next
+      // plan. A Study set that introduced questions unlocks the quick quiz.
+      const endedKind = endedSetKind({
+        setSize: typeof activity.set_size === 'number' ? activity.set_size : null,
+        setReason: typeof activity.set_reason === 'string' ? activity.set_reason : null,
+      });
+      const startedAtMs = Date.parse(activity.started_at);
+      const earlierItems = snapshot.gradedAnswers
+        .filter((answer) => Date.parse(answer.createdAt) < startedAtMs)
+        .map((answer) => answer.itemId);
+      const studyNew = activity.mode === 'study'
+        ? studyNewIntroduced(
+          answers.map((answer) => ({ itemId: answer.item_id })),
+          earlierItems,
+        )
+        : undefined;
       options = buildNextOptions(next, {
-        endedKind: next.kind === 'core' ? 'core' : 'none',
+        endedKind,
+        ...(studyNew !== undefined ? { studyNewIntroduced: studyNew } : {}),
         mockTakenInLast24h,
         englishEnabled: snapshot.settings.includeEnglishSimulation === true,
         bonusDismissals: input.bonusDismissals,
@@ -3626,7 +3651,13 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     // §5.7: the natural and fatigue ends are server-owned. The client only
     // renders `complete` and the end reason.
     if (parsedBody.activityId && (simulationMode === 'practice' || simulationMode === 'study')) {
-      activityProgress = await readActivityProgress(token, userId, parsedBody.activityId, traceId);
+      activityProgress = await readActivityProgress(
+        token,
+        userId,
+        parsedBody.activityId,
+        traceId,
+        verdict !== null,
+      );
     }
 
     if (!generatedAssistantText) {

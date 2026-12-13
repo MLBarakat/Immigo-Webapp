@@ -299,7 +299,18 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       if (typeof row.created_at !== 'string') return latest;
       return latest === null || row.created_at > latest ? row.created_at : latest;
     }, null);
-    if (reason === 'viewed' && storedReport?.report_markdown) {
+    // F-12: the first activity of the day writes a facts-only report. The
+    // once-a-day marker lives here: when today's report already exists, a
+    // later start (on any device) returns it instead of writing a second one.
+    if (reason === 'activity_started' && storedReport?.report_markdown) {
+      console.log(`[Aggregator-Execution] [${traceId}] Today's report already exists; skipping the start-of-day report.`);
+      return {
+        statusCode: 200,
+        headers: responseHeaders,
+        body: JSON.stringify({ success: true, date: today, reportMarkdown: storedReport.report_markdown })
+      };
+    }
+    if ((reason === 'viewed' || reason === 'activity_ended') && storedReport?.report_markdown) {
       const reportUpdatedAt = typeof storedReport.updated_at === 'string' ? storedReport.updated_at : null;
       const hasNewAnswers = newestAnswerAt !== null
         && (reportUpdatedAt === null || newestAnswerAt > reportUpdatedAt);
