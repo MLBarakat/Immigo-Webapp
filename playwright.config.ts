@@ -87,9 +87,13 @@ export default defineConfig({
     },
   ],
   webServer: useExternalServer ? undefined : {
-    command: 'npm run dev',
+    // `--mode e2e` makes Vite load `.env.e2e`, which holds the local Supabase
+    // URL. A plain `npm run dev` loads `.env` (a hosted project), and the local
+    // guard above cannot see that because it reads `process.env`.
+    command: 'npm run dev -- --mode e2e',
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a server: an older one may point at a hosted project.
+    reuseExistingServer: false,
     timeout: 180000,
     env: {
       ...process.env,

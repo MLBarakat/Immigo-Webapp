@@ -21,8 +21,27 @@ async function globalSetup(config: FullConfig) {
   const context = await browser.newContext();
   const page = await context.newPage();
 
+  // The dev server can be started with any env file, and a reused server once
+  // pointed this suite at a hosted project. Read the URL the app really booted
+  // with, before any auth call, and stop if it is not local.
+  const supabaseUrls: string[] = [];
+  page.on('console', message => {
+    const match = /VITE_SUPABASE_URL:\s*(\S+)/.exec(message.text());
+    if (match?.[1]) supabaseUrls.push(match[1]);
+  });
+
   try {
     await page.goto(baseURL);
+    await page.waitForTimeout(2000);
+    const remote = supabaseUrls.find(
+      url => !/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|::1)(:\d+)?\/?$/.test(url),
+    );
+    if (remote) {
+      throw new Error(
+        `E2E refused: the app is using a non-local Supabase project (${remote}). ` +
+          'Start the dev server with "npm run dev -- --mode e2e" so Vite loads .env.e2e.',
+      );
+    }
     const emailInput = page.getByTestId('auth-email');
     if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
       await emailInput.fill(email);
