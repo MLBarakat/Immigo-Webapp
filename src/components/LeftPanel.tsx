@@ -12,15 +12,13 @@ import { IDENTITY_ICONS } from '../constants/iconRegistry';
 import { PanelSection, PanelStack, PanelSubsection, usePanelLayout } from './panels';
 import { usePanelHelp } from './help/useHelpContent';
 import { printReport } from './reports/printReport';
-import { LiveSessionStats, SimulationMode } from '../context/conversationContextTypes';
+import { LiveSessionStats } from '../context/conversationContextTypes';
 import {
   fetchProgressReports,
   fetchWeeklyProgressStats,
   type ProgressReport,
 } from '../services/liveProgressService';
-import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useDirection } from '../hooks/useDirection';
-import { logger } from '../logger';
 import type { TestVersion } from '../services/sessionEvaluationService';
 import type { RecommendationPanelState } from '../utils/recommendationActions';
 import { SessionAnalytics } from './analytics/SessionAnalytics';
@@ -40,15 +38,11 @@ interface LeftPanelProps {
   testVersion?: TestVersion;
   recommendationPanel?: RecommendationPanelState | null;
   accountTimezone?: string;
-  learningGoal?: string | null;
   weeklyGradedAnswerTarget?: number | null;
-  simulationMode?: SimulationMode;
-  canApplySavedFocus?: boolean;
-  onApplySavedFocus?: (goal: string) => Promise<boolean>;
   isGeneratingProgressReport?: boolean;
   isMobile?: boolean;
-  /** Progress block actions; they reuse the existing recommendation/start paths. */
-  onStartSimulation?: () => void;
+  /** Report viewer CTA: starts today's practice from the stored report. */
+  onStartPractice?: () => void;
   onReviewNow?: () => void;
 }
 
@@ -75,22 +69,18 @@ export function LeftPanel({
   userId,
   sessionId = null,
   testVersion = '2020',
-  learningGoal,
-  simulationMode = 'standard',
-  canApplySavedFocus = false,
-  onApplySavedFocus,
   isGeneratingProgressReport = false,
   isMobile = false,
   recommendationPanel = null,
   accountTimezone = 'UTC',
   weeklyGradedAnswerTarget = null,
-  onStartSimulation,
+  onStartPractice,
   onReviewNow,
 }: LeftPanelProps) {
   const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
   const isRtl = direction === 'rtl';
-  const { isOpen, setOpen } = usePanelLayout();
+  const { isOpen, setOpen, toggle } = usePanelLayout();
   const helpPerformance = usePanelHelp('performance');
   const helpKnowledgeBank = usePanelHelp('knowledgeBank');
   const reportsOpen = isOpen('left.dailyReports');
@@ -103,12 +93,9 @@ export function LeftPanel({
   const todayDate = new Date().toLocaleDateString('en-CA', {
     timeZone: accountTimezone || 'UTC',
   });
-  const [savedFocusConfirmationOpen, setSavedFocusConfirmationOpen] = useState(false);
-  const [applyingSavedFocus, setApplyingSavedFocus] = useState(false);
-  const [savedFocusApplyFailed, setSavedFocusApplyFailed] = useState(false);
   const { evaluation: sessionEvaluation, status: evaluationStatus, updatedAt: evaluationUpdatedAt } =
     useSessionEvaluation(userId, sessionId, testVersion, liveStats);
-  const focusConfirmationRef = useFocusTrap(savedFocusConfirmationOpen);
+  const masteryDetailsOpen = isOpen('left.questionMastery.details');
   const masteryLabels: CategoryMasteryLabels = {
     sectionTitle: t('workspace.left.masteryTitle'),
     strong: t('workspace.left.masteryStrong'),
@@ -134,34 +121,6 @@ export function LeftPanel({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedReport]);
-
-  useEffect(() => {
-    if (!savedFocusConfirmationOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !applyingSavedFocus) {
-        setSavedFocusConfirmationOpen(false);
-        setSavedFocusApplyFailed(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [savedFocusConfirmationOpen, applyingSavedFocus]);
-
-  const confirmSavedFocus = async () => {
-    if (!learningGoal?.trim() || !onApplySavedFocus) return;
-    setApplyingSavedFocus(true);
-    setSavedFocusApplyFailed(false);
-    try {
-      const applied = await onApplySavedFocus(learningGoal.trim());
-      if (applied) setSavedFocusConfirmationOpen(false);
-      else setSavedFocusApplyFailed(true);
-    } catch (error) {
-      logger.error('Could not apply the saved learning focus.', { error: String(error) });
-      setSavedFocusApplyFailed(true);
-    } finally {
-      setApplyingSavedFocus(false);
-    }
-  };
 
   const loadMoreReports = useCallback(async () => {
     if (!userId || !reportsNextCursor || reportsLoading) return;
@@ -354,38 +313,17 @@ export function LeftPanel({
                       recommendationPanel.pacing.proposedWeeklyTarget
                     }
                     accountDate={todayDate}
-                    accountTimezone={accountTimezone}
-                    todayReport={todayReport}
-                    onOpenReport={(report) => setSelectedReport(report)}
-                    onStartSimulation={() => onStartSimulation?.()}
                     onReviewNow={() => onReviewNow?.()}
-                    onOpenCoverage={() => {
-                      setOpen('left.questionMastery', true);
-                      document
-                        .getElementById('question-bank-coverage')
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }}
                   />
                 </PanelSubsection>
               )}
 
-              {/* Question Bank Coverage (D-7): totals preview while collapsed, every focus area when open. */}
+              {/* Question Bank Coverage (D-7): the header owns the whole subsection; the
+                  focus-area list has its own remembered state (§8.1). */}
               <PanelSubsection
                 layoutKey="left.questionMastery"
                 title={t('workspace.left.masteryTitle')}
                 iconKey="left.questionMastery"
-                collapsedPreview={
-                  <CategoryMastery
-                    categories={recommendationPanel?.categories ?? []}
-                    bankTotal={recommendationPanel?.coverage?.poolSize ?? 0}
-                    testVersion={testVersion}
-                    labels={masteryLabels}
-                    engineOff={!recommendationPanel}
-                    degraded={recommendationPanel?.degraded ?? false}
-                    variant="preview"
-                    onExpand={() => setOpen('left.questionMastery', true)}
-                  />
-                }
               >
                 <div id="question-bank-coverage">
                   <CategoryMastery
@@ -395,8 +333,8 @@ export function LeftPanel({
                     labels={masteryLabels}
                     engineOff={!recommendationPanel}
                     degraded={recommendationPanel?.degraded ?? false}
-                    variant="full"
-                    onCollapse={() => setOpen('left.questionMastery', false)}
+                    detailsOpen={masteryDetailsOpen}
+                    onToggleDetails={() => toggle('left.questionMastery.details')}
                   />
                 </div>
               </PanelSubsection>
@@ -421,25 +359,6 @@ export function LeftPanel({
                 />
               </PanelSubsection>
 
-              {learningGoal?.trim() && simulationMode !== 'standard' && canApplySavedFocus && onApplySavedFocus && (
-                <div className="shrink-0 rounded-lg bg-star-white/70 px-2.5 py-2 text-[11px] dark:bg-gray-700/40">
-                  <div className={`flex items-center justify-between gap-2 ${isRtl ? 'flex-row-reverse' : ''}`}>
-                    <p className="min-w-0 flex-1 truncate text-immigo-gray-600 dark:text-gray-300" title={learningGoal}>
-                      {t('workspace.left.savedFocus')}: {learningGoal}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSavedFocusApplyFailed(false);
-                        setSavedFocusConfirmationOpen(true);
-                      }}
-                      className="text-[10px] font-semibold text-art-blue-700 underline"
-                    >
-                      {t('workspace.left.applySavedFocus')}
-                    </button>
-                  </div>
-                </div>
-              )}
         </PanelSection>
 
         {/* ── Section 2: USCIS Knowledge Bank ── */}
@@ -491,68 +410,6 @@ export function LeftPanel({
         </PanelSection>
         </PanelStack>
       </div>
-      {savedFocusConfirmationOpen && learningGoal?.trim() && (
-        <div
-          className="fixed inset-0 z-modal flex items-center justify-center bg-deep-navy/50 p-4"
-          role="presentation"
-          onClick={() => {
-            if (!applyingSavedFocus) {
-              setSavedFocusConfirmationOpen(false);
-              setSavedFocusApplyFailed(false);
-            }
-          }}
-        >
-          <section
-            ref={focusConfirmationRef}
-            tabIndex={-1}
-            dir={direction}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="saved-focus-confirmation-title"
-            aria-describedby="saved-focus-confirmation-description"
-            className="w-full max-w-md rounded-xl bg-star-white p-5 shadow-xl outline-none"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 id="saved-focus-confirmation-title" className="font-bold text-deep-navy">
-              {t('workspace.left.weeklyProgress.confirmTitle')}
-            </h2>
-            <p id="saved-focus-confirmation-description" className="mt-2 text-sm text-immigo-gray-600">
-              {t('workspace.left.weeklyProgress.confirmDescription', {
-                goal: learningGoal.trim(),
-                mode: t(`workspace.left.weeklyProgress.modes.${simulationMode}`),
-              })}
-            </p>
-            {savedFocusApplyFailed && (
-              <p className="mt-2 text-sm text-art-red-600" role="alert">
-                {t('workspace.left.weeklyProgress.applyFailed')}
-              </p>
-            )}
-            <footer className="mt-5 flex justify-end gap-3">
-              <button
-                type="button"
-                disabled={applyingSavedFocus}
-                onClick={() => {
-                  setSavedFocusConfirmationOpen(false);
-                  setSavedFocusApplyFailed(false);
-                }}
-                className="rounded-md px-3 py-2 text-sm font-semibold text-immigo-gray-700 hover:bg-immigo-gray-100 disabled:opacity-60"
-              >
-                {t('workspace.left.weeklyProgress.cancel')}
-              </button>
-              <button
-                type="button"
-                disabled={applyingSavedFocus}
-                onClick={() => void confirmSavedFocus()}
-                className="rounded-md bg-art-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {applyingSavedFocus
-                  ? t('workspace.left.weeklyProgress.applying')
-                  : t('workspace.left.weeklyProgress.confirmApply')}
-              </button>
-            </footer>
-          </section>
-        </div>
-      )}
       {selectedReport && (
         <ProgressReportViewer
           report={selectedReport}
@@ -560,7 +417,7 @@ export function LeftPanel({
           onPrint={(report) => void printReport(report, i18n.language, direction)}
           isMobile={isMobile}
           isToday={selectedReport.date === todayDate}
-          onStartPractice={onStartSimulation ? () => onStartSimulation() : undefined}
+          onStartPractice={onStartPractice ? () => onStartPractice() : undefined}
         />
       )}
     </aside>

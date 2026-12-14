@@ -20,13 +20,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const todayReport = {
-  id: 'report-today',
-  date: '2026-12-08',
-  report_markdown: '## Recorded Civics Results',
-  report_facts: activeFacts,
-};
-
 function renderPanel(overrides: Partial<Parameters<typeof ProgressPanel>[0]> = {}) {
   return render(
     <ProgressPanel
@@ -35,18 +28,19 @@ function renderPanel(overrides: Partial<Parameters<typeof ProgressPanel>[0]> = {
       weeklyStats={activeWeeklyStats}
       weeklyTarget={60}
       accountDate="2026-12-08"
-      accountTimezone="UTC"
-      todayReport={todayReport}
-      onOpenReport={vi.fn()}
-      onStartSimulation={vi.fn()}
       onReviewNow={vi.fn()}
-      onOpenCoverage={vi.fn()}
       {...overrides}
     />,
   );
 }
 
-describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5)', () => {
+function activityCells() {
+  return screen
+    .getByTestId('activity-calendar-grid')
+    .querySelectorAll('[role="img"]');
+}
+
+describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5, PR-D L-3/L-4)', () => {
   it('renders every block for an active learner in mockup order', () => {
     const { container } = renderPanel();
     const panel = screen.getByTestId('progress-panel');
@@ -88,12 +82,18 @@ describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5)', () => {
     expect(text).not.toContain('Early estimate');
     expect(within(panel).getByTestId('trend-line')).toBeDefined();
 
-    // Activity.
-    expect(text).toContain('Active on 11 of the last 14 days');
-    expect(text).toContain('Breaks are normal — short, regular sessions help most.');
+    // Activity: the active-day count is server-owned, the streak is derived
+    // from the same 14 day rows, and the strip has exactly 14 cells.
+    expect(text).toContain('Active 11 of 14 days');
+    expect(screen.getByTestId('activity-streak').textContent).toContain('14-day streak');
+    expect(activityCells()).toHaveLength(14);
 
-    // Footer and block order.
-    expect(text).toContain("Open today's full report →");
+    // The removed controls are gone.
+    expect(text).not.toContain('Start Interview Simulation');
+    expect(text).not.toContain("Open today's full report");
+    expect(text).not.toContain('By area');
+    expect(text).not.toContain('Breaks are normal');
+
     const blocks = Array.from(container.querySelectorAll('[data-progress-block]')).map(
       (element) => element.getAttribute('data-progress-block'),
     );
@@ -106,13 +106,12 @@ describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5)', () => {
       facts: newFacts,
       weeklyStats: newWeeklyStats,
       weeklyTarget: 40,
-      todayReport: null,
     });
     const text = container.textContent ?? '';
 
     expect(text).toContain('—');
     expect(text).toContain('No simulation yet');
-    expect(text).toContain('Start Interview Simulation');
+    expect(text).not.toContain('Start Interview Simulation');
     expect(text).toContain('No reviews scheduled yet');
     expect(text).not.toContain('Review now');
     expect(text).toContain('40 to go this week');
@@ -120,9 +119,10 @@ describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5)', () => {
     expect(text).toContain('Your journey starts with the first answer');
     expect(text).toContain('Not measured yet');
     expect(text).toContain('0 of 10 answers');
-    expect(text).toContain('Starting today');
-    expect(text).toContain('Your first report appears after your first session');
+    expect(text).toContain('Active 0 of 14 days');
+    expect(screen.queryByTestId('activity-streak')).toBeNull();
     expect(text).not.toMatch(/\b0%/);
+    expect(text).not.toContain("Open today's full report");
   });
 
   it('renders the week-1 state with an early estimate and a single simulation', () => {
@@ -131,7 +131,6 @@ describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5)', () => {
       facts: earlyFacts,
       weeklyStats: earlyWeeklyStats,
       weeklyTarget: 40,
-      todayReport: null,
     });
     const text = container.textContent ?? '';
 
@@ -147,8 +146,62 @@ describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5)', () => {
     expect(text).toContain('57% · last 30 days');
     expect(text).toContain('Early estimate');
     expect(text).not.toContain('At 30 answers');
-    expect(text).toContain('Active on 4 of the last 14 days');
+    expect(text).toContain('Active 4 of 14 days');
+    expect(screen.getByTestId('activity-streak').textContent).toContain('4-day streak');
     expect(screen.queryByTestId('trend-line')).toBeNull();
+  });
+
+  it('renders 0, 1 and 14 active days without recomputing the server count', () => {
+    const oneActive = activeFacts.last14Days.map((day, index) => ({
+      ...day,
+      correct: index === 13 ? 3 : 0,
+      partial: 0,
+      incorrect: 0,
+    }));
+    const fourteenActive = activeFacts.last14Days.map((day) => ({
+      ...day,
+      correct: 2,
+      partial: 0,
+      incorrect: 0,
+    }));
+
+    const { unmount } = renderPanel({
+      plan: {
+        ...activePlan,
+        reporting: {
+          ...activePlan.reporting!,
+          activity: { ...activePlan.reporting!.activity, activeDaysLast14: 1 },
+        },
+      },
+      facts: { ...activeFacts, last14Days: oneActive },
+    });
+    expect(screen.getByTestId('progress-panel').textContent).toContain('Active 1 of 14 days');
+    expect(screen.getByTestId('activity-streak').textContent).toContain('1-day streak');
+    unmount();
+
+    renderPanel({
+      plan: {
+        ...activePlan,
+        reporting: {
+          ...activePlan.reporting!,
+          activity: { ...activePlan.reporting!.activity, activeDaysLast14: 14 },
+        },
+      },
+      facts: { ...activeFacts, last14Days: fourteenActive },
+    });
+    expect(screen.getByTestId('progress-panel').textContent).toContain('Active 14 of 14 days');
+    expect(screen.getByTestId('activity-streak').textContent).toContain('14-day streak');
+  });
+
+  it('falls back to a plain message when last14Days is missing', () => {
+    const { last14Days: _omitted, ...factsWithoutDays } = activeFacts;
+    renderPanel({ facts: factsWithoutDays as ReportFactsV1 });
+
+    expect(screen.getByTestId('activity-empty').textContent).toBe(
+      'Practice a few questions to start your activity calendar.',
+    );
+    expect(screen.queryByTestId('activity-calendar-grid')).toBeNull();
+    expect(screen.queryByTestId('activity-streak')).toBeNull();
   });
 
   it('shows the limited-data line when the plan is degraded', () => {
@@ -227,18 +280,18 @@ describe('ProgressPanel (T3.1, T3.3, T3.4, T3.5)', () => {
     expect(screen.getByTestId('progress-panel').textContent).not.toContain('Most missed in simulations');
   });
 
-  it('contains no streak text and uses the exact activity copy', () => {
-    for (const props of [
-      { plan: activePlan, facts: activeFacts, weeklyStats: activeWeeklyStats, weeklyTarget: 60 },
-      { plan: earlyPlan, facts: earlyFacts, weeklyStats: earlyWeeklyStats, weeklyTarget: 40 },
-      { plan: newPlan, facts: newFacts, weeklyStats: newWeeklyStats, weeklyTarget: 40 },
-    ]) {
-      const { unmount } = renderPanel(props);
-      const text = screen.getByTestId('progress-panel').textContent ?? '';
-      expect(text).not.toMatch(/streak/i);
-      expect(text).toContain('Breaks are normal — short, regular sessions help most.');
-      unmount();
-    }
+  it('has no hard-coded English day labels in the activity table', () => {
+    renderPanel();
+    const tableButton = within(screen.getByTestId('activity-calendar')).getByRole('button', {
+      name: 'Show as table',
+    });
+    fireEvent.click(tableButton);
+    const table = screen.getByTestId('activity-calendar').querySelector('table');
+    expect(table).toBeTruthy();
+    expect(table?.textContent).not.toContain('Today');
+    expect(table?.textContent).not.toContain('days ago');
+    expect(table?.textContent).not.toContain('Yes');
+    expect(table?.textContent).not.toContain('No');
   });
 
   it('tracks progress_viewed and progress_block_opened with only allowed fields', () => {

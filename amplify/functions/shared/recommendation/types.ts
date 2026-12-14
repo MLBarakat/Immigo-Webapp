@@ -331,6 +331,24 @@ export interface EnglishResult {
 
 export type Urgency = 'relaxed' | 'on_pace' | 'behind' | 'final_week' | 'unknown';
 
+/**
+ * Plan v4 §9.3: the plain numbers behind the weekly goal. The client only
+ * localises these values; it never recomputes them.
+ */
+export interface PacingExplain {
+  unseen: number;
+  weak: number;
+  due: number;
+  workload: number;
+  timeframe: InterviewTimeframe | null;
+  /** Null when there is no interview window (the default 20-a-week case). */
+  studyDays: number | null;
+  dailyTarget: number | null;
+  weeklyTarget: number;
+  /** True when no interview window is set, so the weekly goal is the default. */
+  usedDefault: boolean;
+}
+
 export interface PacingResult {
   timeframe: InterviewTimeframe | null;
   assumedDaysLeft: number | null;
@@ -342,6 +360,8 @@ export interface PacingResult {
   workload: number;
   studyDays: number;
   daysSinceLastActivity: number | null;
+  /** Additive optional field: the weekly-goal explainer. */
+  explain?: PacingExplain;
 }
 
 export type StageOverlay = 'final_week' | 'returning';

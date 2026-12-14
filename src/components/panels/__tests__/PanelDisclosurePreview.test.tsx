@@ -1,19 +1,17 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { PanelSubsection } from '../PanelSubsection';
 import { PanelLayoutTestProvider } from './PanelLayoutTestProvider';
 
 afterEach(cleanup);
 
-function renderSubsection(preview: ReactNode, open: boolean) {
+function renderSubsection(open: boolean) {
   return render(
     <PanelLayoutTestProvider overrides={{ 'left.questionMastery': open }}>
       <PanelSubsection
         layoutKey="left.questionMastery"
         title="Question Bank Coverage"
         iconKey="left.questionMastery"
-        collapsedPreview={preview}
       >
         <p>Full details</p>
       </PanelSubsection>
@@ -21,28 +19,22 @@ function renderSubsection(preview: ReactNode, open: boolean) {
   );
 }
 
-describe('PanelDisclosure collapsedPreview (T1.10)', () => {
-  it('renders the preview outside the toggle while collapsed', () => {
-    const onExpand = vi.fn();
-    renderSubsection(
-      <button type="button" onClick={onExpand}>View focus area details</button>,
-      false,
-    );
+describe('PanelDisclosure collapsed state (PR-D L-1)', () => {
+  it('renders the header only while collapsed and never a preview node', () => {
+    renderSubsection(false);
 
-    const preview = screen.getByTestId('panel-subsection-preview-left.questionMastery');
-    expect(preview).toBeTruthy();
-    expect(screen.queryByText('Full details')).toBeNull();
-
-    // The preview link is not nested inside the header toggle.
     const toggle = screen.getByRole('button', { name: /Question Bank Coverage/ });
-    expect(toggle.contains(preview)).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'View focus area details' }));
-    expect(onExpand).toHaveBeenCalledOnce();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Full details')).toBeNull();
+    expect(screen.queryByTestId('panel-subsection-preview-left.questionMastery')).toBeNull();
   });
 
-  it('removes the preview and shows the body while expanded', () => {
-    renderSubsection(<button type="button">View focus area details</button>, true);
-    expect(screen.queryByTestId('panel-subsection-preview-left.questionMastery')).toBeNull();
+  it('shows the body after toggling the header open', () => {
+    renderSubsection(false);
+
+    fireEvent.click(screen.getByRole('button', { name: /Question Bank Coverage/ }));
+
     expect(screen.getByText('Full details')).toBeTruthy();
+    expect(screen.queryByTestId('panel-subsection-preview-left.questionMastery')).toBeNull();
   });
 });

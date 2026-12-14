@@ -62,27 +62,6 @@
       "notMeasuredYet": "Pas encore mesuré",
       "questions": "Questions",
       "questionsAnswered": "{{count}} répondues",
-      "weeklyProgress": {
-        "title": "Objectif d’apprentissage hebdomadaire",
-        "settings": "Modifier les objectifs",
-        "loading": "Chargement de la progression de la semaine…",
-        "error": "Impossible de charger la progression hebdomadaire.",
-        "countWithTarget": "{{count}} sur {{target}} réponses évaluées",
-        "countWithoutTarget": "{{count}} réponses évaluées cette semaine",
-        "savedFocus": "Axe enregistré",
-        "applyFocus": "Appliquer l’axe enregistré",
-        "confirmTitle": "Utiliser votre axe enregistré ?",
-        "confirmDescription": "Envoyer « {{goal}} » à ImmiGO en {{mode}} comme prochain message ?",
-        "applyFailed": "L’axe enregistré n’a pas pu être envoyé. Vérifiez la conversation et réessayez.",
-        "cancel": "Annuler",
-        "applying": "Application…",
-        "confirmApply": "Utiliser cet axe",
-        "modes": {
-          "practice": "Mode Pratique",
-          "study": "Mode Étude",
-          "standard": "Simulation d’entretien"
-        }
-      },
       "reportsLoading": "Chargement des rapports…",
       "reportsLoadError": "Impossible de charger les rapports de progression.",
       "tryAgain": "Réessayer",
@@ -98,8 +77,6 @@
       "reportsTodayInProgress": "Aujourd'hui · en cours",
       "reportsFinal": "Final",
       "reportsLoadMore": "Charger plus",
-      "savedFocus": "Axe enregistré",
-      "applySavedFocus": "Appliquer l’axe enregistré",
       "analyticsLoading": "Chargement de l’évaluation de la session…",
       "analyticsError": "Impossible de charger l’évaluation de la session.",
       "englishPractice": "Pratique de l’anglais",
@@ -212,10 +189,8 @@
         "activity": "Activité"
       },
       "simulations": {
-        "startLink": "Commencer ▶",
         "empty": "Aucune simulation pour l'instant",
         "emptyDescription": "Une simulation pose des questions comme le véritable entretien et s'arrête au seuil de réussite ou d'échec. Vos résultats apparaîtront ici.",
-        "startButton": "▶ Commencer la simulation d'entretien",
         "headlineMultiple": "Vous avez réussi {{passed}} de vos dernières {{total}}",
         "headlineFirstPassed": "Vous avez réussi votre première simulation",
         "headlineFirstDone": "Première simulation effectuée",
@@ -266,7 +241,6 @@
         "weekTooltip": "{{week}} : {{answered}} sur {{target}}{{met}}"
       },
       "journey": {
-        "byArea": "Par domaine →",
         "empty": "Votre parcours commence avec votre première réponse",
         "emptyDescription": "Semaine après semaine, vous verrez les questions passer de Non commencées à Solides.",
         "headlineMultiple": "+{{delta}} solides depuis la semaine dernière",
@@ -301,18 +275,15 @@
         "footnoteReliable": "; devient fiable à 30 réponses."
       },
       "activity": {
-        "headlineStarting": "Début aujourd'hui",
-        "headlineMultiple": "Actif pendant {{n}} des 14 derniers jours",
-        "dayTooltip": "{{day}} : {{practiced}}",
-        "ariaLabel": "Activité de pratique sur les 14 derniers jours",
-        "summary": "Actif pendant {{n}} des 14 derniers jours",
+        "activeDays": "Actif {{n}} jours sur 14",
+        "streak": "Série de {{count}} jours",
+        "dayLabel": "{{day}} · {{count}} réponses",
+        "ariaLabel": "Activité d'entraînement sur les 14 derniers jours",
+        "empty": "Entraînez-vous sur quelques questions pour lancer votre calendrier d'activité.",
         "tableDay": "Jour",
-        "tablePracticed": "Pratiqué ?",
-        "footnote": "Les pauses sont normales — des sessions courtes et régulières aident davantage."
-      },
-      "footer": {
-        "openReport": "Ouvrir le rapport complet d'aujourd'hui →",
-        "noReport": "Votre premier rapport apparaîtra après votre première session"
+        "tablePracticed": "Réponses",
+        "legendLess": "Moins",
+        "legendMore": "Plus"
       }
     },
     "voice": {
@@ -713,7 +684,39 @@
       "profileEdit": "Modifier",
       "profileNotSet": "Non défini",
       "recommendationStale": "Ton plan vient d’être mis à jour. Vérifie la nouvelle recommandation et relance.",
-      "whyRecommendation": "Pourquoi cette recommandation ?"
+      "whyRecommendation": "Pourquoi cette recommandation ?",
+      "nextStep": {
+        "kicker": "Votre prochaine étape",
+        "modeLabel": "Mode",
+        "focusLabel": "Priorité",
+        "weeklyTargetLabel": "Objectif hebdomadaire",
+        "questionsPerWeek": "{{count}} par semaine",
+        "minutes": "~{{count}} min",
+        "savedWhenStart": "Enregistré au démarrage",
+        "noChanges": "Aucun réglage ne change — lancez simplement.",
+        "setSizeLabel": "Taille de la série",
+        "setSizeValue": "{{count}} questions",
+        "starting": "Démarrage…",
+        "or": "Ou",
+        "startPractice": "Commencer l'entraînement",
+        "startStudy": "Commencer l'étude",
+        "startStandard": "Lancer la simulation d'entretien"
+      },
+      "weeklyExplain": {
+        "suggestedValue": "Suggéré : {{count}} par semaine",
+        "why": "Environ {{daily}} par jour, {{days}} jours par semaine : cela répartit les {{workload}} réponses qu'il vous reste à travailler sur le temps avant votre entretien.",
+        "whyDefault": "Vous commencez à {{count}} par semaine. Ajoutez la date de votre entretien à votre profil pour ajuster ce nombre.",
+        "todaySets": "Aujourd'hui : {{answered}} sur {{budget}} — environ {{count}} courtes séries",
+        "how": "Comment c'est calculé",
+        "step1": "Ce qu'il reste à apprendre",
+        "step1Body": "{{unseen}} nouvelles, {{weak}} fragiles ou en apprentissage, {{due}} à réviser → environ {{workload}} réponses (nouvelles ≈ 3 réponses chacune pour retenir, fragiles ≈ 2, à réviser = 1).",
+        "step2": "Votre temps",
+        "step2Body": "{{window}} (d'après votre profil d'apprentissage) → environ {{days}} jours d'étude à 5 jours par semaine.",
+        "step2Default": "Ajoutez la date de votre entretien à votre profil pour ajuster ce nombre.",
+        "step3": "Votre rythme",
+        "step3Body": "{{workload}} ÷ {{days}} ≈ {{daily}} par jour → {{weekly}} par semaine. Deux jours de repos aident à tenir.",
+        "footnote": "Mis à jour après chaque activité et lorsque vous modifiez votre profil. Fixez votre propre nombre quand vous voulez ; nous continuerons à afficher notre suggestion."
+      }
     },
     "transcript": {
       "title": "Transcription de l’entretien de naturalisation ImmiGO",

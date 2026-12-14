@@ -12,8 +12,6 @@ interface PanelSubsectionProps {
   headingLevel?: 2 | 3;
   help?: PanelHelp;
   stickyHeader?: boolean;
-  /** Rendered below the header only while collapsed (§5 W-6). */
-  collapsedPreview?: ReactNode;
   children: ReactNode;
   className?: string;
 }
@@ -26,7 +24,6 @@ export function PanelSubsection({
   headingLevel = 3,
   help,
   stickyHeader = false,
-  collapsedPreview,
   children,
   className,
 }: PanelSubsectionProps): JSX.Element {
@@ -38,7 +35,6 @@ export function PanelSubsection({
       headingLevel={headingLevel}
       help={help}
       stickyHeader={stickyHeader}
-      collapsedPreview={collapsedPreview}
       testIdPrefix="panel-subsection"
       surfaceClassName={`shrink-0 rounded-xl border border-immigo-gray-200 bg-star-white p-2.5 dark:border-gray-700 dark:bg-gray-800 ${className ?? ''}`}
       headerSurfaceClassName="rounded-t-xl bg-star-white dark:bg-gray-800"

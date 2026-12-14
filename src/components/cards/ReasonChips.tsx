@@ -1,20 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { safeReasonParams } from '../../utils/reasonParams';
 
 interface ReasonChipProps {
   code: string;
   params: Record<string, unknown>;
-}
-
-function safeReasonParams(
-  params: Record<string, unknown>,
-): Record<string, string | number> {
-  const safeParams: Record<string, string | number> = {};
-  Object.entries(params).forEach(([key, value]) => {
-    if (typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))) {
-      safeParams[key] = value;
-    }
-  });
-  return safeParams;
 }
 
 export function ReasonChip({ code, params }: ReasonChipProps): JSX.Element | null {

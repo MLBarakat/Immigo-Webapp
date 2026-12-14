@@ -249,44 +249,57 @@ describe('workspace panel headers', () => {
     expect(screen.getByText('Library')).toBeDefined();
   });
 
-  it('keeps saved-focus confirmation without showing the weekly progress summary', async () => {
-    const onApplySavedFocus = vi.fn().mockResolvedValue(true);
+  it('keeps the coverage header and focus-area details independent and remembered (L-1, L-2, L-5)', () => {
     render(
-      <LeftPanel
-        {...leftPanelProps}
-        userId="user-1"
-        accountTimezone="America/Chicago"
-        learningGoal="Review the branches of government"
-        weeklyGradedAnswerTarget={20}
-        simulationMode="study"
-        canApplySavedFocus
-        onApplySavedFocus={onApplySavedFocus}
-      />
+      <PanelLayoutTestProvider overrides={{ 'left.questionMastery': true }}>
+        <LeftPanelBase
+          {...leftPanelProps}
+          userId="user-1"
+          recommendationPanel={activePlan}
+          weeklyGradedAnswerTarget={60}
+        />
+      </PanelLayoutTestProvider>,
     );
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Apply saved focus' })).toBeDefined());
-    expect(screen.queryByText('Weekly learning goal')).toBeNull();
-    expect(screen.queryByText('7 of 20 graded answers')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Apply saved focus' }));
-    expect(screen.getByRole('dialog', { name: 'Use your saved focus?' })).toBeDefined();
-    expect(onApplySavedFocus).not.toHaveBeenCalled();
+    const header = screen.getByRole('button', { name: 'Question Bank Coverage' });
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    const details = screen.getByTestId('coverage-details-toggle');
+    expect(details.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('mastery-category-geography')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Use this focus' }));
-    await waitFor(() => expect(onApplySavedFocus).toHaveBeenCalledWith('Review the branches of government'));
+    fireEvent.click(details);
+    expect(details.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('mastery-category-geography')).toBeTruthy();
+    // The subsection header is not affected by the details toggle.
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+
+    // Collapsing the whole subsection removes the body but remembers both states.
+    fireEvent.click(header);
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('coverage-details-toggle')).toBeNull();
+
+    fireEvent.click(header);
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('coverage-details-toggle').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('mastery-category-geography')).toBeTruthy();
   });
 
-  it('does not offer to apply a saved focus during a Standard Interview', () => {
+  it('collapses Question Bank Coverage to the header only, with no preview (L-1)', () => {
     render(
-      <LeftPanel
-        {...leftPanelProps}
-        userId="user-1"
-        learningGoal="Review the branches of government"
-        simulationMode="standard"
-        onApplySavedFocus={vi.fn()}
-      />
+      <PanelLayoutTestProvider overrides={{ 'left.questionMastery': false }}>
+        <LeftPanelBase
+          {...leftPanelProps}
+          userId="user-1"
+          recommendationPanel={activePlan}
+          weeklyGradedAnswerTarget={60}
+        />
+      </PanelLayoutTestProvider>,
     );
 
-    expect(screen.queryByRole('button', { name: 'Apply saved focus' })).toBeNull();
+    const header = screen.getByRole('button', { name: 'Question Bank Coverage' });
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('View focus area details')).toBeNull();
+    expect(screen.queryByTestId('mastery-section')).toBeNull();
   });
 
   it('does not fetch weekly progress for the left panel', () => {
@@ -326,25 +339,6 @@ describe('workspace panel headers', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: 'Progress' })).toBeNull();
-  });
-
-  it('keeps focus confirmation open and reports when the saved focus cannot be applied', async () => {
-    render(
-      <LeftPanel
-        {...leftPanelProps}
-        userId="user-1"
-        learningGoal="Review the branches of government"
-        simulationMode="practice"
-        canApplySavedFocus
-        onApplySavedFocus={vi.fn().mockResolvedValue(false)}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Apply saved focus' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use this focus' }));
-
-    expect(await screen.findByText('The saved focus could not be sent. Check the conversation and try again.')).toBeDefined();
-    expect(screen.getByRole('dialog', { name: 'Use your saved focus?' })).toBeDefined();
   });
 
   it('hides the Controls title in the mobile header while keeping the desktop title', () => {

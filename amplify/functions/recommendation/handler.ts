@@ -201,11 +201,18 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       // earliest come-back hour so no client re-derives either rule. A failure
       // omits the field instead of failing the whole response.
       let nextSet: ReturnType<typeof setPlanView> | null = null;
+      let todayProgress: { answeredToday: number; budget: number } | null = null;
       let comeBack: ReturnType<typeof computeComeBack> | null = null;
       try {
         const primaryMode = plan.primary.params?.mode;
         if (primaryMode === 'practice' || primaryMode === 'study') {
-          nextSet = setPlanView(computeSetPlan(buildSetPlanInput(snapshot, plan, primaryMode)));
+          const setInput = buildSetPlanInput(snapshot, plan, primaryMode);
+          const next = computeSetPlan(setInput);
+          nextSet = setPlanView(next);
+          todayProgress = {
+            answeredToday: setInput.answeredToday,
+            budget: next.budget ?? setInput.dailyTarget,
+          };
         }
         comeBack = computeComeBack(
           Object.values(plan.items ?? {}).map(item => ({ dueAt: item.dueAt })),
@@ -213,13 +220,14 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           snapshot.accountTimezone,
         );
       } catch {
-        // nextSet and comeBack remain null.
+        // nextSet, todayProgress and comeBack remain null.
       }
       return {
         statusCode: 200,
         headers,
         body: JSON.stringify({
           ...(nextSet ? { nextSet } : {}),
+          ...(todayProgress ? { todayProgress } : {}),
           ...(comeBack ? { comeBack } : {}),
           plan,
           snapshotId,

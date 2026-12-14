@@ -62,27 +62,6 @@
       "notMeasuredYet": "لم يُقَس بعد",
       "questions": "الأسئلة",
       "questionsAnswered": "تمت الإجابة عن {{count}}",
-      "weeklyProgress": {
-        "title": "هدف التعلم الأسبوعي",
-        "settings": "تعديل الأهداف",
-        "loading": "جارٍ تحميل تقدم هذا الأسبوع…",
-        "error": "تعذّر تحميل التقدم الأسبوعي.",
-        "countWithTarget": "{{count}} من {{target}} إجابة مُقيّمة",
-        "countWithoutTarget": "{{count}} إجابة مُقيّمة هذا الأسبوع",
-        "savedFocus": "مجال التركيز المحفوظ",
-        "applyFocus": "تطبيق مجال التركيز المحفوظ",
-        "confirmTitle": "هل تريد استخدام مجال التركيز المحفوظ؟",
-        "confirmDescription": "هل تريد إرسال «{{goal}}» إلى ImmiGO في {{mode}} كرسالتك التالية؟",
-        "applyFailed": "تعذّر إرسال مجال التركيز المحفوظ. راجع المحادثة وحاول مرة أخرى.",
-        "cancel": "إلغاء",
-        "applying": "جارٍ التطبيق…",
-        "confirmApply": "استخدام مجال التركيز",
-        "modes": {
-          "practice": "وضع التدريب",
-          "study": "وضع الدراسة",
-          "standard": "محاكاة المقابلة"
-        }
-      },
       "reportsLoading": "جارٍ تحميل التقارير…",
       "reportsLoadError": "تعذّر تحميل تقارير التقدم.",
       "tryAgain": "حاول مرة أخرى",
@@ -98,8 +77,6 @@
       "reportsTodayInProgress": "اليوم · قيد التقدم",
       "reportsFinal": "نهائي",
       "reportsLoadMore": "تحميل المزيد",
-      "savedFocus": "مجال التركيز المحفوظ",
-      "applySavedFocus": "تطبيق مجال التركيز المحفوظ",
       "analyticsLoading": "جارٍ تحميل تقييم الجلسة…",
       "analyticsError": "تعذّر تحميل تقييم الجلسة.",
       "englishPractice": "تدريب الإنجليزية",
@@ -212,10 +189,8 @@
         "activity": "النشاط"
       },
       "simulations": {
-        "startLink": "ابدأ ▶",
         "empty": "لا توجد محاكاة حتى الآن",
         "emptyDescription": "تطرح المحاكاة أسئلة مثل المقابلة الحقيقية وتتوقف عند درجة النجاح أو الرسوب. ستظهر نتائجك هنا.",
-        "startButton": "▶ ابدأ محاكاة المقابلة",
         "headlineMultiple": "نجحت في {{passed}} من آخر {{total}}",
         "headlineFirstPassed": "نجحت في محاكاتك الأولى",
         "headlineFirstDone": "المحاكاة الأولى مكتملة",
@@ -266,7 +241,6 @@
         "weekTooltip": "{{week}}: {{answered}} من {{target}}{{met}}"
       },
       "journey": {
-        "byArea": "حسب المجال →",
         "empty": "تبدأ رحلتك بالإجابة الأولى",
         "emptyDescription": "أسبوعًا بعد أسبوع، سترى الأسئلة تنتقل من غير Begun إلى قوية.",
         "headlineMultiple": "+{{delta}} قوية منذ الأسبوع الماضي",
@@ -301,18 +275,15 @@
         "footnoteReliable": "; يصبح موثوقًا عند 30 إجابة."
       },
       "activity": {
-        "headlineStarting": "البدء اليوم",
-        "headlineMultiple": "نشيط في {{n}} من آخر 14 يومًا",
-        "dayTooltip": "{{day}}: {{practiced}}",
-        "ariaLabel": "نشاط الممارسة خلال آخر 14 يومًا",
-        "summary": "نشيط في {{n}} من آخر 14 يومًا",
+        "activeDays": "نشط {{n}} من 14 يومًا",
+        "streak": "سلسلة {{count}} أيام",
+        "dayLabel": "{{day}} · {{count}} إجابات",
+        "ariaLabel": "نشاط التدريب خلال آخر 14 يومًا",
+        "empty": "تدرّب على بعض الأسئلة لبدء تقويم نشاطك.",
         "tableDay": "اليوم",
-        "tablePracticed": "ممارسة؟",
-        "footnote": "الاستراحات طبيعية — الجلسات القصيرة والمنتظمة تفيد أكثر."
-      },
-      "footer": {
-        "openReport": "افتح التقرير الكامل لليوم →",
-        "noReport": "سيظهر تقريرك الأول بعد جلستك الأولى"
+        "tablePracticed": "الإجابات",
+        "legendLess": "أقل",
+        "legendMore": "أكثر"
       }
     },
     "voice": {
@@ -713,7 +684,39 @@
       "profileEdit": "تعديل",
       "profileNotSet": "غير محدد",
       "recommendationStale": "تم تحديث خطتك للتو. راجع التوصية الجديدة ثم ابدأ من جديد.",
-      "whyRecommendation": "لماذا هذه التوصية؟"
+      "whyRecommendation": "لماذا هذه التوصية؟",
+      "nextStep": {
+        "kicker": "خطوتك التالية",
+        "modeLabel": "الوضع",
+        "focusLabel": "التركيز",
+        "weeklyTargetLabel": "الهدف الأسبوعي",
+        "questionsPerWeek": "{{count}} في الأسبوع",
+        "minutes": "~{{count}} دقيقة",
+        "savedWhenStart": "يُحفظ عند البدء",
+        "noChanges": "لا تتغير أي إعدادات — ابدأ فقط.",
+        "setSizeLabel": "حجم المجموعة",
+        "setSizeValue": "{{count}} أسئلة",
+        "starting": "جارٍ البدء…",
+        "or": "أو",
+        "startPractice": "ابدأ التدريب",
+        "startStudy": "ابدأ الدراسة",
+        "startStandard": "ابدأ محاكاة المقابلة"
+      },
+      "weeklyExplain": {
+        "suggestedValue": "المقترح: {{count}} في الأسبوع",
+        "why": "حوالي {{daily}} يوميًا، {{days}} أيام في الأسبوع: يوزّع {{workload}} إجابة ما زال عليك العمل عليها على الوقت المتبقي قبل مقابلتك.",
+        "whyDefault": "تبدأ بـ {{count}} في الأسبوع. أضف موعد مقابلتك إلى ملفك الدراسي لتخصيصه.",
+        "todaySets": "اليوم: {{answered}} من {{budget}} — حوالي {{count}} مجموعات قصيرة",
+        "how": "كيف يُحسب هذا",
+        "step1": "ما تبقى لتعلّمه",
+        "step1Body": "{{unseen}} جديدة، {{weak}} متعثرة أو قيد التعلّم، {{due}} مستحقة → حوالي {{workload}} إجابة (الجديدة ≈ 3 إجابات لكل منها لترسخ، والمتعثرة ≈ 2، والمستحقة = 1).",
+        "step2": "وقتك",
+        "step2Body": "{{window}} (من ملفك الدراسي) → حوالي {{days}} يوم دراسة بمعدل 5 أيام في الأسبوع.",
+        "step2Default": "أضف موعد مقابلتك إلى ملفك الدراسي لضبط هذا الرقم.",
+        "step3": "وتيرتك",
+        "step3Body": "{{workload}} ÷ {{days}} ≈ {{daily}} يوميًا → {{weekly}} في الأسبوع. يومان للراحة يساعدان على الاستمرار.",
+        "footnote": "يُحدَّث بعد كل نشاط وعندما تغيّر ملفك. يمكنك تحديد رقمك الخاص في أي وقت؛ وسنواصل عرض ما نقترحه."
+      }
     },
     "transcript": {
       "title": "نص مقابلة التجنّس من ImmiGO",

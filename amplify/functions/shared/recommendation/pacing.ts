@@ -17,6 +17,7 @@ import type {
   ItemModelResult,
   ItemStatus,
   LearnerSnapshot,
+  PacingExplain,
   PacingResult,
   Urgency,
 } from './types';
@@ -82,6 +83,19 @@ export function computePacing(snapshot: LearnerSnapshot, input: PacingInput): Pa
     ? userWeeklyTarget / 7
     : Math.max(1, input.aggregate.activity.trailingPace);
   const projectedReadyInDays = workload === 0 ? 0 : Math.ceil(workload / pace);
+  const explain: PacingExplain = {
+    unseen: input.aggregate.overall.byStatus.unseen,
+    weak: input.aggregate.overall.byStatus.learning
+      + input.aggregate.overall.byStatus.shaky
+      + input.aggregate.overall.byStatus.lapsed,
+    due: dueCount,
+    workload,
+    timeframe,
+    studyDays: timeframe === null ? null : studyDays,
+    dailyTarget: timeframe === null ? null : dailyTarget,
+    weeklyTarget: proposedWeeklyTarget,
+    usedDefault: timeframe === null,
+  };
 
   return {
     timeframe,
@@ -94,5 +108,6 @@ export function computePacing(snapshot: LearnerSnapshot, input: PacingInput): Pa
     workload,
     studyDays,
     daysSinceLastActivity: input.aggregate.activity.daysSinceLastActivity,
+    explain,
   };
 }

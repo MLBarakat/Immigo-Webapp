@@ -59,6 +59,104 @@ describe('retired terms (T1.4)', () => {
   });
 });
 
+describe('PR-D retired workspace copy (§8, §9)', () => {
+  /**
+   * Exact key paths deleted in PR-D. They must not come back in any locale,
+   * even as dead copy, because the UI that read them is gone.
+   */
+  const REMOVED_KEYS = [
+    'workspace.left.savedFocus',
+    'workspace.left.applySavedFocus',
+    'workspace.left.weeklyProgress.title',
+    'workspace.left.weeklyProgress.settings',
+    'workspace.left.weeklyProgress.loading',
+    'workspace.left.weeklyProgress.error',
+    'workspace.left.weeklyProgress.countWithTarget',
+    'workspace.left.weeklyProgress.countWithoutTarget',
+    'workspace.left.weeklyProgress.savedFocus',
+    'workspace.left.weeklyProgress.applyFocus',
+    'workspace.left.weeklyProgress.confirmTitle',
+    'workspace.left.weeklyProgress.confirmDescription',
+    'workspace.left.weeklyProgress.applyFailed',
+    'workspace.left.weeklyProgress.cancel',
+    'workspace.left.weeklyProgress.applying',
+    'workspace.left.weeklyProgress.confirmApply',
+    'workspace.left.weeklyProgress.modes.practice',
+    'workspace.left.weeklyProgress.modes.study',
+    'workspace.left.weeklyProgress.modes.standard',
+    'workspace.progress.simulations.startLink',
+    'workspace.progress.simulations.startButton',
+    'workspace.progress.journey.byArea',
+    'workspace.progress.footer.openReport',
+    'workspace.progress.footer.noReport',
+    'workspace.progress.activity.headlineStarting',
+    'workspace.progress.activity.headlineMultiple',
+    'workspace.progress.activity.dayTooltip',
+    'workspace.progress.activity.summary',
+    'workspace.progress.activity.footnote',
+  ] as const;
+
+  /** Removed English values; none may survive under another key. */
+  const REMOVED_VALUES = [
+    'Start Interview Simulation',
+    'Active on {{n}} of the last 14 days',
+    'Apply saved focus',
+    'Saved focus',
+    'Open today\'s full report',
+    'Your first report appears after your first session',
+  ] as const;
+
+  function hasKeyPath(value: unknown, keyPath: string): boolean {
+    let current: unknown = value;
+    for (const segment of keyPath.split('.')) {
+      if (!current || typeof current !== 'object' || Array.isArray(current)) return false;
+      if (!Object.prototype.hasOwnProperty.call(current, segment)) return false;
+      current = (current as Record<string, unknown>)[segment];
+    }
+    return true;
+  }
+
+  it.each(LOCALES)('%s no longer carries the removed PR-D keys', (lng) => {
+    const conversation = readLocale(lng, 'conversation');
+    for (const key of REMOVED_KEYS) {
+      expect(hasKeyPath(conversation, key), `${lng}:${key} should be deleted`).toBe(false);
+    }
+  });
+
+  it('en-US no longer contains the removed copy under any key', () => {
+    const values = stringValues(readLocale('en-US', 'conversation'));
+    for (const { path: keyPath, value } of values) {
+      for (const retired of REMOVED_VALUES) {
+        expect(value.includes(retired), `en-US:${keyPath} still contains "${retired}"`).toBe(false);
+      }
+    }
+  });
+
+  it('the new PR-D copy contains no readiness, projection, urgency or days-to-ready wording (R-5)', () => {
+    const prefixes = [
+      'workspace.right.nextStep.',
+      'workspace.right.weeklyExplain.',
+      'workspace.progress.activity.',
+    ];
+    const forbidden: Record<(typeof LOCALES)[number], RegExp> = {
+      'en-US': /readiness|probability|projection|projected|days? to ready|ready in|urgency|urgent/i,
+      'es-ES': /preparaci[oó]n|probabilidad|proyecci[oó]n|listo en|d[ií]as para|urgencia/i,
+      'fr-FR': /pr[ée]paration|probabilit[ée]|projection|pr[êe]t dans|jours avant|urgence/i,
+      'ar-SA': /الاستعداد|احتمال|جاهز خلال|أيام حتى|عاجل/,
+    };
+
+    for (const lng of LOCALES) {
+      const values = stringValues(readLocale(lng, 'conversation')).filter((entry) =>
+        prefixes.some((prefix) => entry.path.startsWith(prefix)),
+      );
+      expect(values.length).toBeGreaterThan(0);
+      for (const { path: keyPath, value } of values) {
+        expect(forbidden[lng].test(value), `${lng}:${keyPath} uses forbidden R-5 wording`).toBe(false);
+      }
+    }
+  });
+});
+
 describe('locale parity (T1.5)', () => {
   // Conversation holds every workspace string this plan adds; the older account
   // namespace has pre-existing gaps that are out of scope here.

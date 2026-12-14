@@ -220,6 +220,15 @@ describe('normalizeLayoutPatch', () => {
     });
   });
 
+  it('persists the coverage details key on both device classes (L-5)', () => {
+    expect(
+      normalizeLayoutPatch('desktop', { 'left.questionMastery.details': true }),
+    ).toEqual({ 'left.questionMastery.details': true });
+    expect(
+      normalizeLayoutPatch('mobile', { 'left.questionMastery.details': false }),
+    ).toEqual({ 'left.questionMastery.details': false });
+  });
+
   it('drops open keys and non-booleans on mobile and unknown keys everywhere', () => {
     expect(
       normalizeLayoutPatch('mobile', { 'left.open': false, 'right.controls': 'no', 'left.legacy': true, 'right.controls ': true }),

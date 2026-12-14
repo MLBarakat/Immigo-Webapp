@@ -28,6 +28,7 @@ export const LAYOUT_SECTION_KEYS: readonly string[] = [
   'left.sessionAnalytics',
   'left.progress',
   'left.questionMastery',
+  'left.questionMastery.details',
   'left.dailyReports',
   'left.studyBank',
   'left.officialMedia',

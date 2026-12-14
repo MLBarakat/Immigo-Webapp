@@ -62,27 +62,6 @@
       "notMeasuredYet": "Not measured yet",
       "questions": "Questions",
       "questionsAnswered": "{{count}} answered",
-      "weeklyProgress": {
-        "title": "Weekly learning goal",
-        "settings": "Edit goals",
-        "loading": "Loading this week's progress…",
-        "error": "Weekly progress could not be loaded.",
-        "countWithTarget": "{{count}} of {{target}} graded answers",
-        "countWithoutTarget": "{{count}} graded answers this week",
-        "savedFocus": "Saved focus",
-        "applyFocus": "Apply saved focus",
-        "confirmTitle": "Use your saved focus?",
-        "confirmDescription": "Send “{{goal}}” to ImmiGO in {{mode}} as your next message?",
-        "applyFailed": "The saved focus could not be sent. Check the conversation and try again.",
-        "cancel": "Cancel",
-        "applying": "Applying…",
-        "confirmApply": "Use this focus",
-        "modes": {
-          "practice": "Practice Mode",
-          "study": "Study Mode",
-          "standard": "Interview Simulation"
-        }
-      },
       "reportsLoading": "Loading reports…",
       "reportsLoadError": "Progress reports could not be loaded.",
       "tryAgain": "Try again",
@@ -98,8 +77,6 @@
       "reportsTodayInProgress": "Today · in progress",
       "reportsFinal": "Final",
       "reportsLoadMore": "Load more",
-      "savedFocus": "Saved focus",
-      "applySavedFocus": "Apply saved focus",
       "analyticsLoading": "Loading session evaluation…",
       "analyticsError": "Session evaluation could not be loaded.",
       "englishPractice": "English practice",
@@ -212,10 +189,8 @@
         "activity": "Activity"
       },
       "simulations": {
-        "startLink": "Start ▶",
         "empty": "No simulation yet",
         "emptyDescription": "A simulation asks questions like the real interview and stops at the pass or fail mark. Your results will appear here.",
-        "startButton": "Start Interview Simulation",
         "headlineMultiple": "You passed {{passed}} of your last {{total}}",
         "headlineFirstPassed": "You passed your first simulation",
         "headlineFirstDone": "First simulation done",
@@ -266,7 +241,6 @@
         "weekTooltip": "{{week}}: {{answered}} of {{target}}{{met}}"
       },
       "journey": {
-        "byArea": "By area →",
         "empty": "Your journey starts with the first answer",
         "emptyDescription": "Week by week, you'll see questions move from Not started to Strong.",
         "headlineMultiple": "+{{delta}} Strong since last week",
@@ -301,18 +275,15 @@
         "footnoteReliable": "; it becomes reliable at 30 answers."
       },
       "activity": {
-        "headlineStarting": "Starting today",
-        "headlineMultiple": "Active on {{n}} of the last 14 days",
-        "dayTooltip": "{{day}}: {{practiced}}",
+        "activeDays": "Active {{n}} of 14 days",
+        "streak": "{{count}}-day streak",
+        "dayLabel": "{{day}} · {{count}} answers",
         "ariaLabel": "Practice activity over the last 14 days",
-        "summary": "Active on {{n}} of the last 14 days",
+        "empty": "Practice a few questions to start your activity calendar.",
         "tableDay": "Day",
-        "tablePracticed": "Practiced",
-        "footnote": "Breaks are normal — short, regular sessions help most."
-      },
-      "footer": {
-        "openReport": "Open today's full report →",
-        "noReport": "Your first report appears after your first session"
+        "tablePracticed": "Answers",
+        "legendLess": "Less",
+        "legendMore": "More"
       }
     },
     "voice": {
@@ -713,7 +684,39 @@
       "profileEdit": "Edit",
       "profileNotSet": "Not set",
       "recommendationStale": "Your plan just updated. Review the new recommendation and start again.",
-      "whyRecommendation": "Why this recommendation?"
+      "whyRecommendation": "Why this recommendation?",
+      "nextStep": {
+        "kicker": "Your next step",
+        "modeLabel": "Mode",
+        "focusLabel": "Focus",
+        "weeklyTargetLabel": "Weekly goal",
+        "questionsPerWeek": "{{count}} a week",
+        "minutes": "~{{count}} min",
+        "savedWhenStart": "Saved when you start",
+        "noChanges": "No setting changes — just start.",
+        "setSizeLabel": "Set size",
+        "setSizeValue": "{{count}} questions",
+        "starting": "Starting…",
+        "or": "Or",
+        "startPractice": "Start practice",
+        "startStudy": "Start studying",
+        "startStandard": "Start interview simulation"
+      },
+      "weeklyExplain": {
+        "suggestedValue": "Suggested: {{count}} a week",
+        "why": "About {{daily}} a day, {{days}} days a week: it spreads the {{workload}} answers you still have to work through across the time before your interview.",
+        "whyDefault": "You are starting at {{count}} a week. Add your interview window to your profile to tailor this.",
+        "todaySets": "Today: {{answered}} of {{budget}} — about {{count}} short sets",
+        "how": "How this is worked out",
+        "step1": "What is left to learn",
+        "step1Body": "{{unseen}} new, {{weak}} shaky or still learning, {{due}} due → about {{workload}} answers (new ≈ 3 answers each to stick, shaky ≈ 2, due = 1).",
+        "step2": "Your time",
+        "step2Body": "{{window}} (from your learning profile) → about {{days}} study days at 5 days a week.",
+        "step2Default": "Add your interview timing to your profile to tune the number.",
+        "step3": "Your pace",
+        "step3Body": "{{workload}} ÷ {{days}} ≈ {{daily}} a day → {{weekly}} a week. Two rest days keep it sustainable.",
+        "footnote": "Updated after every activity and when you change your profile. Set your own number any time; we will keep showing what we suggest."
+      }
     },
     "transcript": {
       "title": "ImmiGO Naturalization Interview Transcript",

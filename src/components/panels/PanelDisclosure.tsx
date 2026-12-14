@@ -28,8 +28,6 @@ export interface PanelDisclosureProps {
   iconClassName: string;
   bodyClassName: string;
   testIdPrefix: 'panel-section' | 'panel-subsection';
-  /** Rendered below the header only while collapsed (§5 W-6). Never inside the toggle. */
-  collapsedPreview?: ReactNode;
   children: ReactNode;
 }
 
@@ -52,14 +50,13 @@ export function PanelDisclosure({
   iconClassName,
   bodyClassName,
   testIdPrefix,
-  collapsedPreview,
   children,
 }: PanelDisclosureProps): JSX.Element {
   const direction = useDirection();
   const { isOpen, toggle } = usePanelLayout();
   const open = isOpen(layoutKey);
   const titleId = useId();
-  // Stable per layout key so a collapsed preview can point aria-controls at the body.
+  // Stable per layout key so the header can point aria-controls at the body.
   const contentId = `panel-body-${layoutKey}`;
   const Icon = IDENTITY_ICONS[iconKey];
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
@@ -94,11 +91,6 @@ export function PanelDisclosure({
           <HelpPopover label={help.label} title={help.title} structured={help.structured} />
         )}
       </div>
-      {!open && collapsedPreview && (
-        <div data-testid={`${testIdPrefix}-preview-${layoutKey}`} className="mt-1">
-          {collapsedPreview}
-        </div>
-      )}
       {open && (
         <div id={contentId} data-testid={`${testIdPrefix}-body-${layoutKey}`} className={bodyClassName}>
           {children}

@@ -48,9 +48,8 @@ function renderMastery(props: Partial<{
   testVersion: '2008' | '2020';
   engineOff: boolean;
   degraded: boolean;
-  variant: 'preview' | 'full';
-  onExpand: () => void;
-  onCollapse: () => void;
+  detailsOpen: boolean;
+  onToggleDetails: () => void;
 }> = {}) {
   return render(
     <CategoryMastery
@@ -60,17 +59,16 @@ function renderMastery(props: Partial<{
       labels={labels}
       engineOff={props.engineOff ?? false}
       degraded={props.degraded ?? false}
-      variant={props.variant ?? 'full'}
-      onExpand={props.onExpand}
-      onCollapse={props.onCollapse}
+      detailsOpen={props.detailsOpen ?? false}
+      onToggleDetails={props.onToggleDetails ?? vi.fn()}
     />,
   );
 }
 
-describe('CategoryMastery (T1.10-T1.13)', () => {
-  it('collapsed preview shows totals, one bar and the link, with no focus-area rows', () => {
-    const onExpand = vi.fn();
-    renderMastery({ variant: 'preview', onExpand });
+describe('CategoryMastery (T1.10-T1.13, PR-D L-2)', () => {
+  it('hides the focus-area rows and shows the totals when details are closed', () => {
+    const onToggleDetails = vi.fn();
+    renderMastery({ onToggleDetails });
 
     const section = screen.getByTestId('mastery-section');
     // strong = mastered(2) + solid(1) = 3; learning = shaky(1)+learning(1) = 2;
@@ -84,11 +82,15 @@ describe('CategoryMastery (T1.10-T1.13)', () => {
     expect(screen.getByTestId('coverage-bar')).toBeTruthy();
     expect(screen.queryByTestId('mastery-category-symbols')).toBeNull();
 
-    fireEvent.click(screen.getByTestId('coverage-expand'));
-    expect(onExpand).toHaveBeenCalledOnce();
+    const toggle = screen.getByTestId('coverage-details-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toBe('View focus area details');
+    fireEvent.click(toggle);
+    expect(onToggleDetails).toHaveBeenCalledOnce();
   });
 
-  it('expanded shows every focus area, wraps titles, and separates the bar from the text', () => {
+  it('shows every focus area and the hide label when details are open', () => {
+    const onToggleDetails = vi.fn();
     const second: Category = {
       ...baseCategory,
       categoryId: 'government',
@@ -98,7 +100,7 @@ describe('CategoryMastery (T1.10-T1.13)', () => {
       statusCounts: { unseen: 16, lapsed: 0, mastered: 1, solid: 0, shaky: 1, learning: 0 },
       dueCount: 0,
     };
-    renderMastery({ categories: [baseCategory, second] });
+    renderMastery({ categories: [baseCategory, second], detailsOpen: true, onToggleDetails });
 
     expect(screen.getByTestId('mastery-category-symbols')).toBeTruthy();
     expect(screen.getByTestId('mastery-category-government')).toBeTruthy();
@@ -108,15 +110,22 @@ describe('CategoryMastery (T1.10-T1.13)', () => {
     const row = screen.getByTestId('mastery-category-symbols');
     const bar = within(row).getByTestId('coverage-bar-symbols');
     expect(bar.closest('p')).toBeNull();
+
+    const toggle = screen.getByTestId('coverage-details-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.textContent).toBe('Hide focus area details');
+    fireEvent.click(toggle);
+    expect(onToggleDetails).toHaveBeenCalledOnce();
   });
 
   it('shows the due badge only when a focus area has due items', () => {
-    renderMastery({ categories: [baseCategory] });
+    renderMastery({ categories: [baseCategory], detailsOpen: true });
     expect(screen.getByTestId('mastery-due-badge').textContent).toBe('2 due today');
 
     cleanup();
     renderMastery({
       categories: [{ ...baseCategory, dueCount: 0 }],
+      detailsOpen: true,
     });
     expect(screen.queryByTestId('mastery-due-badge')).toBeNull();
   });
@@ -136,7 +145,7 @@ describe('CategoryMastery (T1.10-T1.13)', () => {
       statusCounts: { unseen: 19, lapsed: 0, mastered: 0, solid: 0, shaky: 1, learning: 0 },
       dueCount: 0,
     };
-    renderMastery({ categories: [strongCat, weakCat] });
+    renderMastery({ categories: [strongCat, weakCat], detailsOpen: true });
 
     const weakRow = screen.getByTestId('mastery-category-b');
     expect(within(weakRow).getByTestId('mastery-weakest-marker').textContent).toContain('Needs the most work');
@@ -145,7 +154,7 @@ describe('CategoryMastery (T1.10-T1.13)', () => {
   });
 
   it('bar segments are non-zero and proportional (regression for inline spans with no width)', () => {
-    renderMastery({ variant: 'preview' });
+    renderMastery();
     const bar = screen.getByTestId('coverage-bar');
     const rects = Array.from(bar.querySelectorAll('rect[data-testid^="segment-"]')) as SVGRectElement[];
     expect(rects).toHaveLength(4);
@@ -156,16 +165,17 @@ describe('CategoryMastery (T1.10-T1.13)', () => {
     expect(notStarted).toBeGreaterThan(Math.max(...widths.filter((width) => width !== notStarted)));
   });
 
-  it('renders the neutral engine-off state', () => {
-    renderMastery({ engineOff: true, variant: 'preview' });
+  it('renders the neutral engine-off state without a details toggle', () => {
+    renderMastery({ engineOff: true });
     expect(screen.getByTestId('mastery-empty-message').textContent).toBe(
       'Personalized coverage appears when planning is on.',
     );
     expect(screen.queryByTestId('coverage-bar')).toBeNull();
+    expect(screen.queryByTestId('coverage-details-toggle')).toBeNull();
   });
 
   it('shows the degraded note while still showing data', () => {
-    renderMastery({ degraded: true });
+    renderMastery({ degraded: true, detailsOpen: true });
     expect(screen.getByTestId('mastery-degraded-note').textContent).toBe('Based on limited data.');
     expect(screen.getByTestId('mastery-category-symbols')).toBeTruthy();
   });

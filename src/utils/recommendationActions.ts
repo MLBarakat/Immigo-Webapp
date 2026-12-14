@@ -9,7 +9,9 @@ import type {
 } from '../context/conversationContextTypes';
 import { recommendationProgressFromPlan } from '../services/apiClient';
 import type {
+  ActivityTodayProgress,
   RecommendationActionView,
+  RecommendationNextSetView,
   RecommendationPlanResponse,
   RecommendationProgressView,
 } from '../services/apiClient';
@@ -110,6 +112,12 @@ export interface RecommendationPanelState extends RecommendationProgressView {
   degraded: boolean;
   snapshotId: string | null;
   primaryAction: RecommendationMessageAction | null;
+  /** Plan v4 §9.1: the engine's secondary actions, capped at two. */
+  secondaryActions: readonly RecommendationMessageAction[];
+  /** Plan v4 §9.1: the server's next set (size and time) for the preview. */
+  nextSet?: RecommendationNextSetView | null;
+  /** Plan v4 §9.3: today's answered count and daily budget. */
+  todayProgress?: ActivityTodayProgress | null;
 }
 
 /**
@@ -124,14 +132,22 @@ export function buildRecommendationPanel(
   if (!response || response.engineMode !== 'on') return null;
   const progress = recommendationProgressFromPlan(response.plan);
   if (!progress) return null;
+  const snapshotId = typeof response.snapshotId === 'string' ? response.snapshotId : null;
   const [primaryAction] = buildRecommendedActions(response, translate);
+  const secondaryActions = (response.plan.secondary ?? [])
+    .filter(action => typeof action.id === 'string' && typeof action.type === 'string')
+    .slice(0, 2)
+    .map(action => toRecommendationMessageAction(action, snapshotId, 'secondary', translate));
   return {
     ...progress,
     engineVersion: response.plan.engineVersion,
     generatedAt: response.plan.generatedAt,
     degraded: response.plan.degraded,
-    snapshotId: response.snapshotId,
+    snapshotId,
     primaryAction: primaryAction ?? null,
+    secondaryActions,
+    ...(response.nextSet ? { nextSet: response.nextSet } : {}),
+    ...(response.todayProgress ? { todayProgress: response.todayProgress } : {}),
   };
 }
 

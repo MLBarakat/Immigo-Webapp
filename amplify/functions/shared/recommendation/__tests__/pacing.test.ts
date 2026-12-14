@@ -71,4 +71,106 @@ describe('recommendation pacing', () => {
     expect(fromTrailing.userWeeklyTarget).toBeNull();
     expect(fromTrailing.projectedReadyInDays).toBeGreaterThan(0);
   });
+
+  it('explains the weekly goal with the plan\'s sample learner', () => {
+    const byStatus = {
+      unseen: 35,
+      learning: 25,
+      shaky: 15,
+      solid: 5,
+      mastered: 5,
+      lapsed: 0,
+    };
+    const dueItems = Object.fromEntries(
+      Array.from({ length: 12 }, (_, index) => [`due-${index}`, {
+        itemId: `due-${index}`,
+        status: 'learning' as const,
+        pKnow: 0.5,
+        sigma: 0.1,
+        dueAt: '2026-11-01T00:00:00.000Z',
+        overdueRatio: 1,
+        halfLifeDays: 1,
+        lastSuccessAt: '2026-11-01T00:00:00.000Z',
+        attempts: 1,
+        wasMastered: false,
+        unassistedSuccesses: 0,
+        distinctSuccessDates: 0,
+      }]),
+    );
+    const aggregate = {
+      overall: {
+        coverage: 0.5,
+        byStatus,
+        distinctItemsSeen: 45,
+        lastActivityAt: '2026-11-27T12:00:00.000Z',
+        activeDaysLast14: 5,
+        answersSinceLastMock: 20,
+        daysSinceLastMock: 4,
+        lastMockResults: [],
+      },
+      categories: [],
+      activity: {
+        lastActivityAt: '2026-11-27T12:00:00.000Z',
+        daysSinceLastActivity: 1,
+        activeDaysLast14: 5,
+        trailingPace: 2,
+        answersSinceLastMock: 20,
+        daysSinceLastMock: 4,
+        activeDaysSinceLastMock: 3,
+        lastModeChosen: null,
+      },
+    };
+    const model = {
+      items: dueItems,
+      calibration: { gap: null, label: 'unknown' as const },
+      distinctItemsSeen: 45,
+      prior: {
+        selfMean: 0.5,
+        observedMean: null,
+        blendWeight: 0,
+        mean: 0.5,
+        alpha0: 1,
+        beta0: 1,
+        distinctItemsSeen: 45,
+      },
+    };
+    const expected: Record<string, { studyDays: number | null; dailyTarget: number | null; weeklyTarget: number }> = {
+      within_1_month: { studyDays: 15, dailyTarget: 14, weeklyTarget: 70 },
+      one_to_three_months: { studyDays: 42, dailyTarget: 5, weeklyTarget: 25 },
+      over_3_months: { studyDays: 85, dailyTarget: 5, weeklyTarget: 25 },
+      awaiting_notice: { studyDays: 64, dailyTarget: 5, weeklyTarget: 25 },
+    };
+    for (const [timeframe, row] of Object.entries(expected)) {
+      const input = snapshot({ interviewTimeframe: timeframe as keyof typeof TIMEFRAME_DAYS });
+      input.profile.learningProfileUpdatedAt = input.now;
+      const result = computePacing(input, { aggregate, model });
+      expect(result.workload).toBe(197);
+      expect(result.explain).toEqual({
+        unseen: 35,
+        weak: 40,
+        due: 12,
+        workload: 197,
+        timeframe,
+        studyDays: row.studyDays,
+        dailyTarget: row.dailyTarget,
+        weeklyTarget: row.weeklyTarget,
+        usedDefault: false,
+      });
+    }
+
+    const noWindow = snapshot();
+    noWindow.profile.learningProfileUpdatedAt = noWindow.now;
+    const fallback = computePacing(noWindow, { aggregate, model });
+    expect(fallback.explain).toEqual({
+      unseen: 35,
+      weak: 40,
+      due: 12,
+      workload: 197,
+      timeframe: null,
+      studyDays: null,
+      dailyTarget: null,
+      weeklyTarget: 20,
+      usedDefault: true,
+    });
+  });
 });

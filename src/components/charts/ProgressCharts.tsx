@@ -27,11 +27,13 @@ interface ChartFrameProps {
   tableOpen?: boolean;
   onTableToggle?: (open: boolean) => void;
   direction?: 'ltr' | 'rtl';
+  /** Plan v4 PR-D: the activity calendar puts its summary under the strip. */
+  summaryPlacement?: 'top' | 'bottom';
   className?: string;
   children: ReactNode;
 }
 
-function ChartFrame({
+export function ChartFrame({
   testId,
   labels,
   summary,
@@ -40,6 +42,7 @@ function ChartFrame({
   tableOpen,
   onTableToggle,
   direction = 'ltr',
+  summaryPlacement = 'top',
   className = '',
   children,
 }: ChartFrameProps): JSX.Element {
@@ -51,6 +54,16 @@ function ChartFrame({
     if (tableOpen === undefined) setOpenState(next);
     onTableToggle?.(next);
   };
+  const caption = (
+    <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <span id={summaryId} className="font-semibold text-deep-navy dark:text-gray-100">
+        {summary}
+      </span>
+      {nLabel && (
+        <span className="text-[10px] text-immigo-gray-500 dark:text-gray-400">{nLabel}</span>
+      )}
+    </figcaption>
+  );
 
   return (
     <figure
@@ -58,15 +71,9 @@ function ChartFrame({
       dir={direction}
       className={`m-0 min-w-0 text-[11px] text-immigo-gray-700 dark:text-gray-200 ${className}`}
     >
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span id={summaryId} className="font-semibold text-deep-navy dark:text-gray-100">
-          {summary}
-        </span>
-        {nLabel && (
-          <span className="text-[10px] text-immigo-gray-500 dark:text-gray-400">{nLabel}</span>
-        )}
-      </figcaption>
+      {summaryPlacement === 'top' && caption}
       {children}
+      {summaryPlacement === 'bottom' && caption}
       {table && (
         <div className="mt-1">
           <button

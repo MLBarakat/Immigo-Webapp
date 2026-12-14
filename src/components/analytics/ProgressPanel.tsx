@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { useDirection } from '../../hooks/useDirection';
 import { analytics } from '../../analytics';
 import {
-  ActivityDots,
   DayColumns,
   GoalRing,
   ScoreBars,
@@ -21,7 +20,8 @@ import {
   WeekGoalBars,
   type ChartLabels,
 } from '../charts/ProgressCharts';
-import type { ProgressReport } from '../../services/liveProgressService';
+import { ActivityCalendar } from './ActivityCalendar';
+import { deriveActivityStreak } from '../../utils/activityCalendar';
 import type { ReportFactsV1 } from '../../types/reportFacts';
 import type { RecommendationPanelState } from '../../utils/recommendationActions';
 import type { LiveSessionStats } from '../../context/conversationContextTypes';
@@ -32,12 +32,7 @@ interface ProgressPanelProps {
   weeklyStats: LiveSessionStats | null;
   weeklyTarget: number;
   accountDate: string;
-  accountTimezone: string;
-  todayReport: ProgressReport | null;
-  onOpenReport: (report: ProgressReport) => void;
-  onStartSimulation: () => void;
   onReviewNow: () => void;
-  onOpenCoverage: () => void;
 }
 
 const DESIGN_VERSION = 1;
@@ -55,13 +50,9 @@ export function ProgressPanel({
   weeklyStats,
   weeklyTarget,
   accountDate,
-  todayReport,
-  onOpenReport,
-  onStartSimulation,
   onReviewNow,
-  onOpenCoverage,
 }: ProgressPanelProps): JSX.Element | null {
-  const { t } = useTranslation('conversation');
+  const { t, i18n } = useTranslation('conversation');
   const direction = useDirection();
 
   const labels: ChartLabels = {
@@ -104,6 +95,7 @@ export function ProgressPanel({
     firstTryEligible > 0 ? Math.round((firstTryClean / firstTryEligible) * 100) : 0;
 
   const activeDays = activity?.activeDaysLast14 ?? 0;
+  const activityStreak = deriveActivityStreak(facts?.last14Days, accountDate);
 
   const journey = facts?.bankJourney ?? [];
   const lastWeek = journey[journey.length - 1];
@@ -215,13 +207,6 @@ export function ProgressPanel({
           <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
             {t('workspace.progress.sections.simulations')}
           </h3>
-          <button
-            type="button"
-            onClick={onStartSimulation}
-            className="text-[10px] font-semibold text-art-blue-700 underline underline-offset-2 dark:text-art-blue-200 hover:decoration-art-blue-700 dark:hover:decoration-art-blue-200"
-          >
-            {t('workspace.progress.simulations.startLink')}
-          </button>
         </div>
 
         {simsTotal === 0 ? (
@@ -232,13 +217,6 @@ export function ProgressPanel({
             <p className="mt-1 text-[10px] text-immigo-gray-600 dark:text-gray-400">
               {t('workspace.progress.simulations.emptyDescription')}
             </p>
-            <button
-              type="button"
-              onClick={onStartSimulation}
-              className="mt-2 inline-flex items-center gap-1 rounded-lg bg-art-blue-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-art-blue-700 dark:bg-art-blue-700 dark:hover:bg-art-blue-600"
-            >
-              {t('workspace.progress.simulations.startButton')}
-            </button>
           </>
         ) : (
           <>
@@ -541,13 +519,6 @@ export function ProgressPanel({
           <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
             {t('workspace.progress.sections.journey')}
           </h3>
-          <button
-            type="button"
-            onClick={onOpenCoverage}
-            className="text-[10px] font-semibold text-art-blue-700 underline underline-offset-2 dark:text-art-blue-200 hover:decoration-art-blue-700 dark:hover:decoration-art-blue-200"
-          >
-            {t('workspace.progress.journey.byArea')}
-          </button>
         </div>
 
         {journey.length === 0 ? (
@@ -731,58 +702,39 @@ export function ProgressPanel({
         tabIndex={-1} data-progress-block="activity"
         className="mt-4 shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800"
       >
-        <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
-          {t('workspace.progress.sections.activity')}
-        </h3>
-        <div className="text-xs font-semibold text-deep-navy dark:text-gray-100 mt-1">
-          {activeDays <= 1
-            ? t('workspace.progress.activity.headlineStarting')
-            : t('workspace.progress.activity.headlineMultiple', { n: activeDays })}
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
+            {t('workspace.progress.sections.activity')}
+          </h3>
+          {activityStreak > 0 && (
+            <span
+              data-testid="activity-streak"
+              className="rounded-full bg-art-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-art-blue-700 dark:bg-art-blue-900/30 dark:text-art-blue-200"
+            >
+              <span aria-hidden="true">🔥</span>{' '}
+              {t('workspace.progress.activity.streak', { count: activityStreak })}
+            </span>
+          )}
         </div>
-        <ActivityDots
-          labels={labels}
-          days={facts?.last14Days.map((day, index) => ({
-            key: `activity-${index}`,
-            label: index === 13 ? 'Today' : `${13 - index} days ago`,
-            active: day.correct > 0 || day.partial > 0 || day.incorrect > 0,
-            isToday: index === 13,
-            tooltip: t('workspace.progress.activity.dayTooltip', {
-              day: index === 13 ? 'Today' : `${13 - index} days ago`,
-              practiced: day.correct > 0 || day.partial > 0 || day.incorrect > 0,
-            }),
-          })) ?? []}
-          ariaLabel={t('workspace.progress.activity.ariaLabel')}
-          summary={t('workspace.progress.activity.summary', { n: activeDays })}
-          nLabel={`n = 14 days`}
-          table={{
-            headings: [t('workspace.progress.activity.tableDay'), t('workspace.progress.activity.tablePracticed')],
-            rows: (facts?.last14Days ?? []).map((day, index) => [
-              index === 13 ? 'Today' : `${13 - index} days ago`,
-              day.correct > 0 || day.partial > 0 || day.incorrect > 0 ? 'Yes' : 'No',
-            ]),
+        <ActivityCalendar
+          days={facts?.last14Days ?? null}
+          activeDays={activeDays}
+          accountDate={accountDate}
+          locale={i18n.language}
+          direction={direction}
+          labels={{
+            activeDays: t('workspace.progress.activity.activeDays'),
+            dayLabel: t('workspace.progress.activity.dayLabel'),
+            ariaLabel: t('workspace.progress.activity.ariaLabel'),
+            empty: t('workspace.progress.activity.empty'),
+            tableDay: t('workspace.progress.activity.tableDay'),
+            tablePracticed: t('workspace.progress.activity.tablePracticed'),
+            legendLess: t('workspace.progress.activity.legendLess'),
+            legendMore: t('workspace.progress.activity.legendMore'),
           }}
+          chartLabels={labels}
         />
-        <p className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">
-          {t('workspace.progress.activity.footnote')}
-        </p>
       </section>
-
-      {/* ── Footer ── */}
-      <div className="mt-4">
-        {todayReport ? (
-          <button
-            type="button"
-            onClick={() => onOpenReport(todayReport)}
-            className="flex items-center gap-1 text-[11px] font-semibold text-art-blue-700 underline underline-offset-2 dark:text-art-blue-200"
-          >
-            {t('workspace.progress.footer.openReport')}
-          </button>
-        ) : (
-          <p className="text-[11px] text-immigo-gray-500 dark:text-gray-400">
-            {t('workspace.progress.footer.noReport')}
-          </p>
-        )}
-      </div>
     </div>
   );
 }

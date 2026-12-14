@@ -283,6 +283,55 @@ export interface RecommendationReportingView {
 }
 
 /** F-17 PR-Ib: only the server-owned right-panel facts the client renders. */
+export type RecommendationPacingTimeframe =
+  | 'within_1_month'
+  | 'one_to_three_months'
+  | 'over_3_months'
+  | 'awaiting_notice';
+
+/** Plan v4 §9.3: the server's weekly-goal explainer. Never recomputed here. */
+export interface RecommendationPacingExplainView {
+  unseen: number;
+  weak: number;
+  due: number;
+  workload: number;
+  timeframe: RecommendationPacingTimeframe | null;
+  studyDays: number | null;
+  dailyTarget: number | null;
+  weeklyTarget: number;
+  usedDefault: boolean;
+}
+
+const RECOMMENDATION_PACING_TIMEFRAMES: readonly RecommendationPacingTimeframe[] = [
+  'within_1_month', 'one_to_three_months', 'over_3_months', 'awaiting_notice',
+];
+
+function isRecommendationPacingTimeframe(value: unknown): value is RecommendationPacingTimeframe {
+  return typeof value === 'string'
+    && (RECOMMENDATION_PACING_TIMEFRAMES as readonly string[]).includes(value);
+}
+
+function parsePacingExplain(raw: unknown): RecommendationPacingExplainView | null {
+  if (!isRecord(raw)) return null;
+  if (!isFiniteNumber(raw.unseen) || !isFiniteNumber(raw.weak) || !isFiniteNumber(raw.due)) return null;
+  if (!isFiniteNumber(raw.workload) || !isFiniteNumber(raw.weeklyTarget)) return null;
+  if (raw.timeframe !== null && !isRecommendationPacingTimeframe(raw.timeframe)) return null;
+  if (raw.studyDays !== null && !isFiniteNumber(raw.studyDays)) return null;
+  if (raw.dailyTarget !== null && !isFiniteNumber(raw.dailyTarget)) return null;
+  if (typeof raw.usedDefault !== 'boolean') return null;
+  return {
+    unseen: raw.unseen,
+    weak: raw.weak,
+    due: raw.due,
+    workload: raw.workload,
+    timeframe: raw.timeframe,
+    studyDays: raw.studyDays,
+    dailyTarget: raw.dailyTarget,
+    weeklyTarget: raw.weeklyTarget,
+    usedDefault: raw.usedDefault,
+  };
+}
+
 export interface RecommendationProgressView {
   coverage: {
     seen: number;
@@ -300,6 +349,7 @@ export interface RecommendationProgressView {
   }[];
   pacing: {
     proposedWeeklyTarget: number;
+    explain?: RecommendationPacingExplainView;
   };
   items: Record<string, { status: RecommendationItemStatus; dueAt: string | null }>;
   reporting?: RecommendationReportingView;
@@ -336,6 +386,8 @@ export interface RecommendationPlanResponse {
   engineMode: RecommendationEngineMode;
   /** Plan v4 §5.8/§7: server-owned next set, omitted when it does not apply. */
   nextSet?: RecommendationNextSetView | null;
+  /** Plan v4 §9.3: today's answered count and daily budget. */
+  todayProgress?: ActivityTodayProgress | null;
   /** The earliest hour with enough due items; never computed on the client. */
   comeBack?: ActivityComeBack | null;
 }
@@ -510,10 +562,12 @@ export class ApiClient {
     const plan = { ...data.plan } as RecommendationPlanView & { sessionPlan?: unknown };
     delete plan.sessionPlan;
     const nextSet = parseRecommendationNextSet((data as { nextSet?: unknown }).nextSet);
+    const todayProgress = parseTodayProgress((data as { todayProgress?: unknown }).todayProgress);
     const comeBack = parseComeBack((data as { comeBack?: unknown }).comeBack);
     return {
       ...data,
       ...(nextSet ? { nextSet } : {}),
+      ...(todayProgress ? { todayProgress } : {}),
       ...(comeBack ? { comeBack } : {}),
       plan: {
         ...plan,
@@ -1246,19 +1300,33 @@ function isRecommendationProgressView(value: unknown): value is RecommendationPr
  * The unchanged /recommendations response supplies these facts at the plan's
  * top level. Accept a normalized nested view too, but never synthesize values.
  */
+function narrowPacingView(raw: unknown): RecommendationProgressView['pacing'] | null {
+  if (!isRecord(raw) || !isFiniteNumber(raw.proposedWeeklyTarget)) return null;
+  const explain = parsePacingExplain(raw.explain);
+  return {
+    proposedWeeklyTarget: raw.proposedWeeklyTarget,
+    ...(explain ? { explain } : {}),
+  };
+}
+
 export function recommendationProgressFromPlan(plan: unknown): RecommendationProgressView | null {
   if (!isRecord(plan)) return null;
   if (plan.progress !== undefined) {
     if (!isRecommendationProgressView(plan.progress)) return null;
     const { reporting, ...progress } = plan.progress;
-    return isRecommendationReportingView(reporting) ? { ...progress, reporting } : progress;
+    const pacing = narrowPacingView(progress.pacing);
+    if (!pacing) return null;
+    const normalized = { ...progress, pacing };
+    return isRecommendationReportingView(reporting) ? { ...normalized, reporting } : normalized;
   }
   const { coverage, categories, pacing, items } = plan;
   if (!isRecord(coverage) || !Array.isArray(categories) || !isRecord(pacing)) return null;
+  const narrowPacing = narrowPacingView(pacing);
+  if (!narrowPacing) return null;
   const factView = {
     coverage,
     categories,
-    pacing: { proposedWeeklyTarget: pacing.proposedWeeklyTarget },
+    pacing: narrowPacing,
     items,
   };
   if (!isRecommendationProgressView(factView)) return null;

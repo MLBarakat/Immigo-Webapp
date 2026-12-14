@@ -154,6 +154,7 @@ export const activePlan: RecommendationPanelState = {
   ],
   pacing: { proposedWeeklyTarget: 60 },
   items: {},
+  secondaryActions: [],
   reporting: {
     v: 1,
     review: { dueNow: 9, reviewAgain: 3, next7 },
@@ -335,6 +336,7 @@ export const newPlan: RecommendationPanelState = {
   categories: [],
   pacing: { proposedWeeklyTarget: 40 },
   items: {},
+  secondaryActions: [],
   reporting: {
     v: 1,
     review: newFacts.reviews!,

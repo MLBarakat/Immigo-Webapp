@@ -62,27 +62,6 @@
       "notMeasuredYet": "Aún no se mide",
       "questions": "Preguntas",
       "questionsAnswered": "{{count}} respondidas",
-      "weeklyProgress": {
-        "title": "Objetivo de aprendizaje semanal",
-        "settings": "Editar objetivos",
-        "loading": "Cargando el progreso de esta semana…",
-        "error": "No se pudo cargar el progreso semanal.",
-        "countWithTarget": "{{count}} de {{target}} respuestas evaluadas",
-        "countWithoutTarget": "{{count}} respuestas evaluadas esta semana",
-        "savedFocus": "Enfoque guardado",
-        "applyFocus": "Aplicar enfoque guardado",
-        "confirmTitle": "¿Usar tu enfoque guardado?",
-        "confirmDescription": "¿Enviar «{{goal}}» a ImmiGO en {{mode}} como tu próximo mensaje?",
-        "applyFailed": "No se pudo enviar el enfoque guardado. Revisa la conversación e inténtalo de nuevo.",
-        "cancel": "Cancelar",
-        "applying": "Aplicando…",
-        "confirmApply": "Usar este enfoque",
-        "modes": {
-          "practice": "Modo de práctica",
-          "study": "Modo de estudio",
-          "standard": "simulación de entrevista"
-        }
-      },
       "reportsLoading": "Cargando informes…",
       "reportsLoadError": "No se pudieron cargar los informes de progreso.",
       "tryAgain": "Intentar de nuevo",
@@ -98,8 +77,6 @@
       "reportsTodayInProgress": "Hoy · en curso",
       "reportsFinal": "Final",
       "reportsLoadMore": "Cargar más",
-      "savedFocus": "Enfoque guardado",
-      "applySavedFocus": "Aplicar enfoque guardado",
       "analyticsLoading": "Cargando la evaluación de la sesión…",
       "analyticsError": "No se pudo cargar la evaluación de la sesión.",
       "englishPractice": "Práctica de inglés",
@@ -212,10 +189,8 @@
         "activity": "Actividad"
       },
       "simulations": {
-        "startLink": "Comenzar ▶",
         "empty": "Aún no hay simulaciones",
         "emptyDescription": "Una simulación hace preguntas como la entrevista real y se detiene al alcanzar la puntuación de aprobado o suspenso. Tus resultados aparecerán aquí.",
-        "startButton": "▶ Iniciar simulación de entrevista",
         "headlineMultiple": "Has aprobado {{passed}} de tus últimas {{total}}",
         "headlineFirstPassed": "Has aprobado tu primera simulación",
         "headlineFirstDone": "Primera simulación completada",
@@ -266,7 +241,6 @@
         "weekTooltip": "{{week}}: {{answered}} de {{target}}{{met}}"
       },
       "journey": {
-        "byArea": "Por área →",
         "empty": "Tu recorrido comienza con la primera respuesta",
         "emptyDescription": "Semana a semana, verás las preguntas pasar de No iniciadas a Sólidas.",
         "headlineMultiple": "+{{delta}} sólidas desde la semana pasada",
@@ -301,18 +275,15 @@
         "footnoteReliable": "; se vuelve fiable con 30 respuestas."
       },
       "activity": {
-        "headlineStarting": "Empezando hoy",
-        "headlineMultiple": "Activo en {{n}} de los últimos 14 días",
-        "dayTooltip": "{{day}}: {{practiced}}",
-        "ariaLabel": "Actividad de práctica en los últimos 14 días",
-        "summary": "Activo en {{n}} de los últimos 14 días",
+        "activeDays": "Actividad en {{n}} de 14 días",
+        "streak": "Racha de {{count}} días",
+        "dayLabel": "{{day}} · {{count}} respuestas",
+        "ariaLabel": "Actividad de práctica durante los últimos 14 días",
+        "empty": "Practica algunas preguntas para empezar tu calendario de actividad.",
         "tableDay": "Día",
-        "tablePracticed": "¿Practicó?",
-        "footnote": "Tomar descansos es normal — las sesiones cortas y regulares ayudan más."
-      },
-      "footer": {
-        "openReport": "Abrir el informe completo de hoy →",
-        "noReport": "Tu primer informe aparecerá después de tu primera sesión"
+        "tablePracticed": "Respuestas",
+        "legendLess": "Menos",
+        "legendMore": "Más"
       }
     },
     "voice": {
@@ -713,7 +684,39 @@
       "profileEdit": "Editar",
       "profileNotSet": "Sin definir",
       "recommendationStale": "Tu plan acaba de actualizarse. Revisa la nueva recomendación y vuelve a empezar.",
-      "whyRecommendation": "¿Por qué esta recomendación?"
+      "whyRecommendation": "¿Por qué esta recomendación?",
+      "nextStep": {
+        "kicker": "Tu siguiente paso",
+        "modeLabel": "Modo",
+        "focusLabel": "Enfoque",
+        "weeklyTargetLabel": "Meta semanal",
+        "questionsPerWeek": "{{count}} por semana",
+        "minutes": "~{{count}} min",
+        "savedWhenStart": "Se guarda al empezar",
+        "noChanges": "No cambia ningún ajuste: solo empieza.",
+        "setSizeLabel": "Tamaño de la serie",
+        "setSizeValue": "{{count}} preguntas",
+        "starting": "Empezando…",
+        "or": "O",
+        "startPractice": "Empezar práctica",
+        "startStudy": "Empezar estudio",
+        "startStandard": "Empezar simulación de entrevista"
+      },
+      "weeklyExplain": {
+        "suggestedValue": "Sugerido: {{count}} por semana",
+        "why": "Unas {{daily}} al día, {{days}} días por semana: reparte las {{workload}} respuestas que aún te quedan por trabajar durante el tiempo antes de tu entrevista.",
+        "whyDefault": "Empiezas con {{count}} por semana. Añade la fecha de tu entrevista a tu perfil para ajustarlo.",
+        "todaySets": "Hoy: {{answered}} de {{budget}}; unas {{count}} series cortas",
+        "how": "Cómo se calcula",
+        "step1": "Lo que queda por aprender",
+        "step1Body": "{{unseen}} nuevas, {{weak}} flojas o en aprendizaje, {{due}} pendientes → unas {{workload}} respuestas (nuevas ≈ 3 respuestas cada una para fijarse, flojas ≈ 2, pendientes = 1).",
+        "step2": "Tu tiempo",
+        "step2Body": "{{window}} (según tu perfil de aprendizaje) → unos {{days}} días de estudio a 5 días por semana.",
+        "step2Default": "Añade cuándo es tu entrevista en tu perfil para ajustar la cifra.",
+        "step3": "Tu ritmo",
+        "step3Body": "{{workload}} ÷ {{days}} ≈ {{daily}} al día → {{weekly}} por semana. Dos días de descanso ayudan a mantenerlo.",
+        "footnote": "Se actualiza después de cada actividad y cuando cambias tu perfil. Puedes fijar tu propio número cuando quieras; seguiremos mostrando lo que sugerimos."
+      }
     },
     "transcript": {
       "title": "Transcripción de entrevista de naturalización de ImmiGO",

@@ -55,6 +55,7 @@ import {
 import { applyTheme } from './utils/theme';
 import { MIC_CONSENT_VERSION } from './utils/micConsent';
 import type { RecommendedUiIntent } from './utils/recommendationActions';
+import { buildRecommendationSettingsPatch } from './utils/recommendationApply';
 import useMediaQuery from './hooks/useMediaQuery';
 import { readHeightBucket, type DeviceClass, type HeightBucket } from './utils/layout';
 import { logger } from './logger';
@@ -746,30 +747,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       await manager.refreshRecommendationPlan();
       return 'stale';
     }
-    const params = action.params ?? {};
-    const proposed: Partial<UserSettings> = {};
-    if ((params.mode === 'standard' || params.mode === 'practice' || params.mode === 'study')
-      && params.mode !== userSettings.preferred_mode) {
-      proposed.preferred_mode = params.mode;
-    }
-    if (params.mode !== 'standard' && Array.isArray(params.focusCategoryIds)) {
-      const goal = serializeLearningGoal(
-        params.focusCategoryIds.filter((id): id is string => typeof id === 'string'),
-        '',
-        testVersion,
-        params.allFocusAreas === true,
-      ).trim() || null;
-      if (goal !== userSettings.learning_goal) proposed.learning_goal = goal;
-    }
-    if (typeof params.includeEnglish === 'boolean'
-      && params.includeEnglish !== userSettings.include_english_simulation) {
-      proposed.include_english_simulation = params.includeEnglish;
-    }
-    if (action.actionType === 'set_weekly_target'
-      && typeof params.suggestedWeeklyTarget === 'number'
-      && params.suggestedWeeklyTarget !== userSettings.weekly_graded_answer_target) {
-      proposed.weekly_graded_answer_target = params.suggestedWeeklyTarget;
-    }
+    const proposed = buildRecommendationSettingsPatch(action, userSettings, testVersion);
     const snapshot: Partial<UserSettings> = {};
     for (const key of Object.keys(proposed) as (keyof UserSettings)[]) {
       snapshot[key] = userSettings[key] as never;
@@ -994,11 +972,6 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         error: String(error),
       });
     }
-  };
-
-  const applySavedLearningFocus = async (goal: string): Promise<boolean> => {
-    if (simulationMode === 'standard' || !manager.sessionId || !user?.id) return false;
-    return continueWithGoal(goal, simulationMode);
   };
 
   const handleWelcomeAction = async (messageId: string, action: MessageAction) => {
@@ -1769,17 +1742,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               liveStats={manager.liveStats}
               conversationLength={manager.conversationHistory.length}
               userId={user?.id}
-                sessionId={manager.sessionId}
-                testVersion={testVersion}
+              sessionId={manager.sessionId}
+              testVersion={testVersion}
               accountTimezone={userSettings.account_timezone || 'UTC'}
-              learningGoal={userSettings.learning_goal}
               weeklyGradedAnswerTarget={userSettings.weekly_graded_answer_target}
-              simulationMode={simulationMode}
-              canApplySavedFocus={Boolean(manager.sessionId && user?.id)}
-              onApplySavedFocus={applySavedLearningFocus}
               isGeneratingProgressReport={manager.isGeneratingProgressReport}
               recommendationPanel={manager.recommendationPanel}
-              onStartSimulation={startProgressSimulation}
+              onStartPractice={startProgressSimulation}
               onReviewNow={startProgressReview}
             />
           )}
@@ -2072,17 +2041,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           liveStats={manager.liveStats}
           conversationLength={manager.conversationHistory.length}
           userId={user?.id}
-            sessionId={manager.sessionId}
-            testVersion={testVersion}
+          sessionId={manager.sessionId}
+          testVersion={testVersion}
           accountTimezone={userSettings.account_timezone || 'UTC'}
-          learningGoal={userSettings.learning_goal}
           weeklyGradedAnswerTarget={userSettings.weekly_graded_answer_target}
-          simulationMode={simulationMode}
-          canApplySavedFocus={Boolean(manager.sessionId && user?.id)}
-          onApplySavedFocus={applySavedLearningFocus}
           isGeneratingProgressReport={manager.isGeneratingProgressReport}
           recommendationPanel={manager.recommendationPanel}
-          onStartSimulation={startProgressSimulation}
+          onStartPractice={startProgressSimulation}
           onReviewNow={startProgressReview}
         />
 
