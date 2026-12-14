@@ -1,0 +1,105 @@
+{
+  "frozenNow": "2026-12-14T15:00:00-05:00",
+  "timezone": "America/New_York",
+  "note": "Seed with the service role against LOCAL Supabase only. Exact column values must be taken from docs/DATABASE.md; columns marked in seed/seedPersona.ts as TODO are not yet verified.",
+  "personas": [
+    {
+      "id": "P00-anon",
+      "title": "Signed-out visitor",
+      "seed": "No auth session",
+      "exercises": "Auth, legal modals",
+      "email": "ui-p00-anon@immigo.test"
+    },
+    {
+      "id": "P01-new",
+      "title": "Brand-new learner",
+      "seed": "Auth user, user_settings.onboarding_status=pending, has_seen_welcome=false, no activities",
+      "exercises": "Welcome, onboarding, empty states",
+      "email": "ui-p01-new@immigo.test"
+    },
+    {
+      "id": "P02-day0",
+      "title": "Onboarded, nothing done",
+      "seed": "onboarding complete, weekly target set, no learning_activities",
+      "exercises": "First recommendation, interview not started, weekly goal",
+      "email": "ui-p02-day0@immigo.test"
+    },
+    {
+      "id": "P03-struggling",
+      "title": "Mid-week, weak answers",
+      "seed": "~5 days of activities, many incorrect graded_answers, due mastery items, 1 daily report",
+      "exercises": "Next step, mastery, set sizing, summary",
+      "email": "ui-p03-struggling@immigo.test"
+    },
+    {
+      "id": "P04-final-week",
+      "title": "On track, final week before interview",
+      "seed": "interview_timeframe=this week, high coverage, many reports",
+      "exercises": "Coverage, reports, goal change",
+      "email": "ui-p04-final-week@immigo.test"
+    },
+    {
+      "id": "P05-returning",
+      "title": "Back after 6 days",
+      "seed": "last activity 6 days before frozen now, no activity today",
+      "exercises": "Welcome back, brief, card stage",
+      "email": "ui-p05-returning@immigo.test"
+    },
+    {
+      "id": "P06-special-65-20",
+      "title": "65/20 exception",
+      "seed": "age_residency_exception=true, reduced bank",
+      "exercises": "Reduced set plan and copy",
+      "email": "ui-p06-special-65-20@immigo.test"
+    },
+    {
+      "id": "P07-interview-paused",
+      "title": "Interview paused midway",
+      "seed": "mock_exams in_progress/paused, current_index=7, some mock_exam_answers",
+      "exercises": "Resume card, cross-version resume",
+      "email": "ui-p07-interview-paused@immigo.test"
+    },
+    {
+      "id": "P08-interview-done",
+      "title": "Interview completed",
+      "seed": "mock_exams completed with duration_seconds, mock_exam_answers, english answers",
+      "exercises": "Interview Report",
+      "email": "ui-p08-interview-done@immigo.test"
+    },
+    {
+      "id": "P09-budget-met",
+      "title": "Daily budget already met",
+      "seed": "today's graded answers >= engine daily budget",
+      "exercises": "Bonus offer, Finish for today",
+      "email": "ui-p09-budget-met@immigo.test"
+    },
+    {
+      "id": "P10-very-active",
+      "title": "Far past soft guidance today",
+      "seed": "graded answers well above budget, 30-day activity",
+      "exercises": "Calendar, streak, long chat, soft guidance",
+      "email": "ui-p10-very-active@immigo.test"
+    },
+    {
+      "id": "P11-arabic",
+      "title": "Same as P03 in ar-SA",
+      "seed": "language=ar-SA",
+      "exercises": "RTL",
+      "email": "ui-p11-arabic@immigo.test"
+    },
+    {
+      "id": "P12-es",
+      "title": "Same as P03 in es-ES (fr-FR via override)",
+      "seed": "language=es-ES",
+      "exercises": "Long strings, locale",
+      "email": "ui-p12-es@immigo.test"
+    },
+    {
+      "id": "P12-disposable",
+      "title": "Throw-away user",
+      "seed": "Created and destroyed in the test",
+      "exercises": "Delete account",
+      "email": "ui-p12-disposable@immigo.test"
+    }
+  ]
+}

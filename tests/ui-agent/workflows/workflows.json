@@ -1,0 +1,174 @@
+[
+  {
+    "id": "WF-01",
+    "title": "First-time learner",
+    "steps": "Sign up, welcome, onboarding, first recommendation, first practice set, summary",
+    "persona": "P01-new",
+    "scenarios": [
+      "AUTH-03",
+      "ONB-01",
+      "ONB-02",
+      "ONB-03",
+      "RGT-01",
+      "RGT-02",
+      "PRC-01",
+      "CRD-10"
+    ]
+  },
+  {
+    "id": "WF-02",
+    "title": "Daily routine to bonus",
+    "steps": "Daily brief, recommended practice, natural end, summary, bonus, finish for today",
+    "persona": "P09-budget-met",
+    "scenarios": [
+      "CRD-03",
+      "RGT-02",
+      "PRC-01",
+      "CRD-10",
+      "CRD-11",
+      "PRC-03",
+      "CRD-12"
+    ]
+  },
+  {
+    "id": "WF-03",
+    "title": "Struggling learner remediation",
+    "steps": "Mastery due, focus area, study then practice, mastery updated",
+    "persona": "P03-struggling",
+    "scenarios": [
+      "LFT-03",
+      "RGT-07",
+      "PRC-02",
+      "PRC-01",
+      "LFT-01"
+    ]
+  },
+  {
+    "id": "WF-04",
+    "title": "Full mock interview",
+    "steps": "Start, answer all, complete, report",
+    "persona": "P02-day0",
+    "scenarios": [
+      "CRD-07",
+      "INT-01",
+      "INT-02",
+      "CRD-08"
+    ]
+  },
+  {
+    "id": "WF-05",
+    "title": "Interrupted interview",
+    "steps": "Exit mid-way, resume next visit, finish, report",
+    "persona": "P07-interview-paused",
+    "scenarios": [
+      "CTR-11",
+      "INT-03",
+      "CRD-06",
+      "INT-05",
+      "CRD-08"
+    ]
+  },
+  {
+    "id": "WF-06",
+    "title": "Returning after a gap",
+    "steps": "Welcome back, brief, recommended step, practice",
+    "persona": "P05-returning",
+    "scenarios": [
+      "CRD-05",
+      "CRD-03",
+      "RGT-01",
+      "PRC-01"
+    ]
+  },
+  {
+    "id": "WF-07",
+    "title": "Weekly goal management",
+    "steps": "Read education, change target, set size reflects",
+    "persona": "P04-final-week",
+    "scenarios": [
+      "RGT-08",
+      "RGT-09",
+      "PRC-01"
+    ]
+  },
+  {
+    "id": "WF-08",
+    "title": "Reports",
+    "steps": "Open archive, view latest, print, facts view",
+    "persona": "P04-final-week",
+    "scenarios": [
+      "LFT-05"
+    ]
+  },
+  {
+    "id": "WF-09",
+    "title": "Personalisation and settings",
+    "steps": "Theme, language, font, devices, persistence",
+    "persona": "P02-day0",
+    "scenarios": [
+      "MOD-01",
+      "RGT-10",
+      "MOD-09",
+      "LFT-07"
+    ]
+  },
+  {
+    "id": "WF-10",
+    "title": "Account lifecycle",
+    "steps": "Sign in, sign out, switch account, delete account",
+    "persona": "P12-disposable",
+    "scenarios": [
+      "AUTH-01",
+      "AUTH-04",
+      "AUTH-05",
+      "MOD-02",
+      "MOD-03"
+    ]
+  },
+  {
+    "id": "WF-11",
+    "title": "Mobile learner",
+    "steps": "Bottom nav, CTA to centre, practice, summary on 390x844",
+    "persona": "P03-struggling",
+    "scenarios": [
+      "MOB-01",
+      "RGT-11",
+      "PRC-01",
+      "CRD-02",
+      "MOB-02"
+    ]
+  },
+  {
+    "id": "WF-12",
+    "title": "Degraded conditions",
+    "steps": "Offline, endpoint 500, slow, session expiry",
+    "persona": "P03-struggling",
+    "scenarios": [
+      "RES-01",
+      "RES-02",
+      "RES-03",
+      "RES-04"
+    ]
+  },
+  {
+    "id": "WF-13",
+    "title": "Special 65/20 learner",
+    "steps": "Reduced plan through first set",
+    "persona": "P06-special-65-20",
+    "scenarios": [
+      "PRC-04",
+      "CRD-10"
+    ]
+  },
+  {
+    "id": "WF-14",
+    "title": "Arabic RTL journey",
+    "steps": "Onboarding, next step, practice, summary in RTL",
+    "persona": "P11-arabic",
+    "scenarios": [
+      "ONB-04",
+      "I18N-02",
+      "CRD-15"
+    ]
+  }
+]

@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Finding",
+  "type": "object",
+  "required": [
+    "id",
+    "severity",
+    "category",
+    "scenarioId",
+    "title",
+    "evidence",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^UIF-[0-9]{4}$"
+    },
+    "severity": {
+      "enum": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ]
+    },
+    "category": {
+      "enum": [
+        "functional",
+        "layout",
+        "visual",
+        "a11y",
+        "i18n",
+        "data-mismatch",
+        "performance",
+        "safety",
+        "test-defect"
+      ]
+    },
+    "scenarioId": {
+      "type": "string"
+    },
+    "workflow": {
+      "type": "string"
+    },
+    "persona": {
+      "type": "string"
+    },
+    "viewport": {
+      "type": "string"
+    },
+    "locale": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "expected": {
+      "type": "string"
+    },
+    "actual": {
+      "type": "string"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "screenshot"
+      ],
+      "properties": {
+        "screenshot": {
+          "type": "string"
+        },
+        "trace": {
+          "type": "string"
+        },
+        "video": {
+          "type": "string"
+        },
+        "ariaSnapshot": {
+          "type": "string"
+        },
+        "consoleErrors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "failedRequests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "suspectedFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "classification": {
+      "enum": [
+        "product-bug",
+        "test-defect",
+        "env-flake",
+        "spec-ambiguity"
+      ]
+    },
+    "status": {
+      "enum": [
+        "open",
+        "fix-proposed",
+        "fixed",
+        "verified",
+        "wontfix",
+        "waived"
+      ]
+    },
+    "fix": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "regressionSpec": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

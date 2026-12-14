@@ -1,0 +1,1623 @@
+{
+  "version": 1,
+  "statusValues": [
+    "planned",
+    "automated",
+    "passing",
+    "waived"
+  ],
+  "viewports": {
+    "desktop": [
+      [
+        1280,
+        720
+      ],
+      [
+        1280,
+        800
+      ],
+      [
+        1024,
+        600
+      ]
+    ],
+    "mobile": [
+      [
+        390,
+        844
+      ],
+      [
+        360,
+        640
+      ]
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "AUTH-01",
+      "category": "Auth",
+      "title": "Sign-in form renders and signs in the seeded user",
+      "persona": "P00-anon",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "auth-email",
+        "auth-password",
+        "auth-submit"
+      ],
+      "expect": "Lands on workspace; header shows account button",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "AUTH-02",
+      "category": "Auth",
+      "title": "Wrong password shows error, stays on form",
+      "persona": "P00-anon",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "auth-submit",
+        "error-message"
+      ],
+      "expect": "error-message visible; no navigation; password field not echoed",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "AUTH-03",
+      "category": "Auth",
+      "title": "Sign-up mode shows full name and state fields",
+      "persona": "P00-anon",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "auth-fullname",
+        "auth-location-state"
+      ],
+      "expect": "Fields present, required validation works",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "AUTH-04",
+      "category": "Auth",
+      "title": "Sign-out returns to auth page and clears workspace",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "aria-label",
+        "header.signOut"
+      ],
+      "expect": "Auth page shown; back button does not reveal workspace",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "AUTH-05",
+      "category": "Auth",
+      "title": "Account switch shows no data from previous account",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "signOut",
+        "+",
+        "signIn",
+        "P04"
+      ],
+      "expect": "No stale cards, counts or chat from the first account",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "ONB-01",
+      "category": "Onboarding",
+      "title": "Welcome modal appears for new user once",
+      "persona": "P01-new",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "WelcomeModal"
+      ],
+      "expect": "Shown first visit; not shown after completion",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "ONB-02",
+      "category": "Onboarding",
+      "title": "Onboarding steps: goal, mode, profile questions, can go back",
+      "persona": "P01-new",
+      "viewports": "desktop+mobile",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "OnboardingShell",
+        "LearningGoalStep",
+        "LearningModeStep",
+        "ProfileQuestion"
+      ],
+      "expect": "Each step selectable by keyboard (radio group); Back keeps answers",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "ONB-03",
+      "category": "Onboarding",
+      "title": "Onboarding completion persists to user_settings",
+      "persona": "P01-new",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "user_settings.onboarding_status"
+      ],
+      "expect": "Reload: no onboarding; DB row onboarding_status complete",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "ONB-04",
+      "category": "Onboarding",
+      "title": "Onboarding in ar-SA is RTL and options readable",
+      "persona": "P11-arabic",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 4,
+      "anchors": [
+        "dir=rtl"
+      ],
+      "expect": "No overflow; icons mirrored where expected",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "HDR-01",
+      "category": "Header",
+      "title": "Settings button opens Application Settings modal",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "header.openSettings"
+      ],
+      "expect": "Modal open, focus inside, Escape closes, focus returns",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "HDR-02",
+      "category": "Header",
+      "title": "Account button opens Account Settings page",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "header.openAccount",
+        "account-title"
+      ],
+      "expect": "Page shown; back returns to workspace",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "HDR-03",
+      "category": "Header",
+      "title": "Notifications panel opens and shows unread count",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "header.openNotifications",
+        "notifications.unreadCount"
+      ],
+      "expect": "Panel opens; closes on outside click/Escape",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "HDR-04",
+      "category": "Header",
+      "title": "Mobile menu overlay opens, lists destinations, closes",
+      "persona": "P02-day0",
+      "viewports": "mobile",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "header.openMenu",
+        "MobileMenuOverlay"
+      ],
+      "expect": "Overlay traps focus; every item reachable",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "HDR-05",
+      "category": "Header",
+      "title": "Status island reflects mode (idle, practice, study, interview)",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "app-status-island"
+      ],
+      "expect": "Text and state match mode in each phase",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "LFT-01",
+      "category": "Left panel",
+      "title": "Performance section renders analytics and progress",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "session-analytics",
+        "progress-panel"
+      ],
+      "expect": "Values equal seeded graded_answers counts",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "LFT-02",
+      "category": "Left panel",
+      "title": "Activity calendar grid and streak",
+      "persona": "P10-very-active",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "activity-calendar-grid",
+        "activity-streak"
+      ],
+      "expect": "Marked days equal seeded learning_activities days; empty state for P01",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "LFT-03",
+      "category": "Left panel",
+      "title": "Question Mastery: totals, due badge, weakest marker, empty and degraded states",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "mastery-section",
+        "mastery-totals",
+        "mastery-due-badge",
+        "mastery-weakest-marker",
+        "mastery-empty-message",
+        "mastery-degraded-note"
+      ],
+      "expect": "Each state reachable with the right persona or a forced 500",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "LFT-04",
+      "category": "Left panel",
+      "title": "Question Bank Coverage details toggle",
+      "persona": "P04-final-week",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "coverage-details-toggle"
+      ],
+      "expect": "Toggle expands/collapses; keyboard operable; counts equal seed",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "LFT-05",
+      "category": "Left panel",
+      "title": "Daily reports archive: open latest report and print view",
+      "persona": "P04-final-week",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "ReportArchive",
+        "ProgressReportViewer",
+        "report-markdown",
+        "report-glance"
+      ],
+      "expect": "Report text from daily_progress_reports; print button present",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "LFT-06",
+      "category": "Left panel",
+      "title": "Study bank and official media open",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "left.knowledgeBank"
+      ],
+      "expect": "Items list; external link opens in new tab with rel noopener",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "LFT-07",
+      "category": "Left panel",
+      "title": "Panel sections collapse/expand and remember layout",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "PanelDisclosure",
+        "workspace_layout"
+      ],
+      "expect": "State persists after reload via user_settings.workspace_layout",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "LFT-08",
+      "category": "Left panel",
+      "title": "Left panel does not show Saved focus (removed)",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "absence"
+      ],
+      "expect": "No saved-focus block anywhere",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-01",
+      "category": "Right panel",
+      "title": "Recommended Next Step shows mode, reason, time, chips, primary CTA",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "recommended-next-step",
+        "recommendation-mode",
+        "recommendation-reason",
+        "recommendation-time",
+        "recommendation-primary-cta"
+      ],
+      "expect": "Values equal engine output for persona",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-02",
+      "category": "Right panel",
+      "title": "Primary CTA starts the recommended activity",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "recommendation-primary-cta"
+      ],
+      "expect": "Activity row created; status island changes",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-03",
+      "category": "Right panel",
+      "title": "Secondary options and dismiss",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "recommendation-secondary",
+        "dismiss-recommended-action"
+      ],
+      "expect": "Dismiss posts event; item replaced or hidden per policy",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-04",
+      "category": "Right panel",
+      "title": "Preview of the next step on hover/focus",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "recommendation-preview"
+      ],
+      "expect": "Preview readable, no layout shift",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-05",
+      "category": "Right panel",
+      "title": "Learning modes: learn-how and question bank selection",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "right.learningModes"
+      ],
+      "expect": "Selecting mode starts correct activity",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-06",
+      "category": "Right panel",
+      "title": "Learning profile summary matches onboarding answers",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "learning-profile",
+        "profile-name-label"
+      ],
+      "expect": "Name and level match user_settings",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-07",
+      "category": "Right panel",
+      "title": "Focus areas combobox: add, remove, limit",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "focus-area-input",
+        "FocusAreaCombobox"
+      ],
+      "expect": "Selection persists; invalid input rejected",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-08",
+      "category": "Right panel",
+      "title": "Weekly goal education: why / how / today",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "weekly-goal-education",
+        "weekly-goal-why",
+        "weekly-goal-how",
+        "weekly-goal-today"
+      ],
+      "expect": "Texts present; today figure equals engine",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-09",
+      "category": "Right panel",
+      "title": "Weekly goal change updates plan and set size",
+      "persona": "P04-final-week",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "weekly_graded_answer_target"
+      ],
+      "expect": "New target persists; next set plan changes accordingly",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-10",
+      "category": "Right panel",
+      "title": "Controls: language, theme, font size",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "LanguageSelector",
+        "FontSizeSelector"
+      ],
+      "expect": "Applied immediately and persisted",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RGT-11",
+      "category": "Right panel",
+      "title": "Mobile: Next Step tap switches to centre workspace",
+      "persona": "P03-struggling",
+      "viewports": "mobile",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "mobileWorkspace"
+      ],
+      "expect": "Centre tab becomes active after CTA",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-01",
+      "category": "Centre",
+      "title": "Composer send text answer, shows user bubble and reply",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "centerpanel-input",
+        "centerpanel-send"
+      ],
+      "expect": "Message appended; input cleared; reply rendered",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-02",
+      "category": "Centre",
+      "title": "Composer disabled and announced when locked",
+      "persona": "P05-returning",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "composer-locked-announcement"
+      ],
+      "expect": "aria-live announcement present",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-03",
+      "category": "Centre",
+      "title": "Mic button: permission granted starts recording",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "voicehub-mic-button"
+      ],
+      "expect": "Fake media stream; state changes; stop works",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-04",
+      "category": "Centre",
+      "title": "Mic permission denied shows guidance",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "MicConsentModal"
+      ],
+      "expect": "Message shown, text input still works",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-05",
+      "category": "Centre",
+      "title": "Transcript error shows retry, no data loss",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "mockTranscriptError"
+      ],
+      "expect": "Error banner and retry; typed text kept",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-06",
+      "category": "Centre",
+      "title": "Conversation hub: download transcript",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "ConversationHub",
+        "message-actions"
+      ],
+      "expect": "File downloaded, contains the visible messages",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-07",
+      "category": "Centre",
+      "title": "Conversation hub: clear conversation with confirm",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "ConversationHub"
+      ],
+      "expect": "Cancel keeps; confirm clears; report generation still reachable",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-08",
+      "category": "Centre",
+      "title": "Conversation hub: send feedback",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 4,
+      "anchors": [
+        "feedback",
+        "table"
+      ],
+      "expect": "Submit success state; empty submit blocked",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-09",
+      "category": "Centre",
+      "title": "Jump-to-latest appears when scrolled up",
+      "persona": "P10-very-active",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "jump-to-latest",
+        "conversation-history-log"
+      ],
+      "expect": "Appears when away from bottom; click scrolls to end",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-10",
+      "category": "Centre",
+      "title": "Focus mode toggle hides distractions",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "FocusOnboardingCard"
+      ],
+      "expect": "Panels hidden/restored; composer remains usable",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-11",
+      "category": "Centre",
+      "title": "Activity exit button: ring, dialog, confirm, cancel",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "activity-exit-button",
+        "activity-exit-ring",
+        "activity-exit-dialog"
+      ],
+      "expect": "Dialog opens; cancel keeps activity; confirm ends it",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CTR-12",
+      "category": "Centre",
+      "title": "Ended composer after exit; no input possible",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "ended-composer"
+      ],
+      "expect": "Input replaced by ended state with next options",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-01",
+      "category": "Cards",
+      "title": "Card stage: blur on chat layer only, card not blurred, scrim present",
+      "persona": "P05-returning",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "card-stage",
+        "card-stage-chat",
+        "card-stage-scrim",
+        "card-stage-card"
+      ],
+      "expect": "Blur computed style only on chat; card sharp",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-02",
+      "category": "Cards",
+      "title": "Card fits viewport without scrolling (except Interview Report)",
+      "persona": "P05-returning",
+      "viewports": "desktop+mobile",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "card-stage-card",
+        "fit"
+      ],
+      "expect": "scrollHeight<=clientHeight at all matrix viewports",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-03",
+      "category": "Cards",
+      "title": "Daily Brief shows yesterday, priorities, metrics, come-back",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "brief-yesterday",
+        "brief-priorities",
+        "brief-metrics",
+        "brief-come-back"
+      ],
+      "expect": "Numbers equal seed; suppression rule respected",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-04",
+      "category": "Cards",
+      "title": "Daily Brief suppressed when plan says so",
+      "persona": "P09-budget-met",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "cardPolicy"
+      ],
+      "expect": "No brief when suppression condition holds",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-05",
+      "category": "Cards",
+      "title": "Welcome back after gap",
+      "persona": "P05-returning",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "welcome-come-back"
+      ],
+      "expect": "Shown once per return; copy mentions gap",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-06",
+      "category": "Cards",
+      "title": "Resume Interview card resumes at saved index",
+      "persona": "P07-interview-paused",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "ResumeInterviewCard"
+      ],
+      "expect": "Question index equals mock_exams.current_index",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-07",
+      "category": "Cards",
+      "title": "Interview Not Started card starts interview",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "InterviewNotStartedCard"
+      ],
+      "expect": "mock_exams row created in_progress",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-08",
+      "category": "Cards",
+      "title": "Interview Report: English and civics results, paged, scrolls",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "interview-report-card",
+        "report-english",
+        "mock-exam-review-card"
+      ],
+      "expect": "Only card allowed to scroll; counts equal seed",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-09",
+      "category": "Cards",
+      "title": "Interview Report load failure then retry",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "failFirstReportLoad"
+      ],
+      "expect": "Error state; retry loads",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-10",
+      "category": "Cards",
+      "title": "Session Summary after natural end: set plan, today progress, come back, tomorrow",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "summary-set-plan",
+        "summary-today-progress",
+        "summary-come-back",
+        "summary-tomorrow",
+        "summary-recommended"
+      ],
+      "expect": "Appears once; numbers match engine",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-11",
+      "category": "Cards",
+      "title": "Summary offers bonus set when budget met",
+      "persona": "P09-budget-met",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "summary-recommended"
+      ],
+      "expect": "Bonus first; Finish for today available",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-12",
+      "category": "Cards",
+      "title": "Past soft guidance: Finish for today on top, bonus stays",
+      "persona": "P10-very-active",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "summary-recommended"
+      ],
+      "expect": "Order and labels per owner decision",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-13",
+      "category": "Cards",
+      "title": "Card action grid: equal width buttons, touch targets >=44px",
+      "persona": "P05-returning",
+      "viewports": "desktop+mobile",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "card-action-grid",
+        "card-actions"
+      ],
+      "expect": "Widths equal; min size 44px on mobile",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-14",
+      "category": "Cards",
+      "title": "Activity-in-progress banner on second tab/device",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "ActivityInProgressBanner"
+      ],
+      "expect": "Banner shows; continue/take over works",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "CRD-15",
+      "category": "Cards",
+      "title": "Cards in RTL and dark theme",
+      "persona": "P11-arabic",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 4,
+      "anchors": [
+        "dir=rtl",
+        "theme=dark"
+      ],
+      "expect": "No clipped text, logical alignment",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "INT-01",
+      "category": "Interview",
+      "title": "Start standard interview, timer visible and counting",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "standard-interview-timer"
+      ],
+      "expect": "Timer increments (page.clock); mode locked",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "INT-02",
+      "category": "Interview",
+      "title": "Answer all questions to completion; report appears",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "mock_exams"
+      ],
+      "expect": "Status completed; duration stored; report card shown",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "INT-03",
+      "category": "Interview",
+      "title": "Pause by exit; Resume card next visit",
+      "persona": "P07-interview-paused",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "activity-exit-button"
+      ],
+      "expect": "Status paused; resume index kept",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "INT-04",
+      "category": "Interview",
+      "title": "Idle over 300 s caps duration",
+      "persona": "P07-interview-paused",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 5,
+      "anchors": [
+        "page.clock",
+        "idle"
+      ],
+      "expect": "duration_seconds excludes idle beyond cap",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "INT-05",
+      "category": "Interview",
+      "title": "Cross-version resume (E-P4)",
+      "persona": "P07-interview-paused",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "test_version"
+      ],
+      "expect": "Resumes without version error",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "INT-06",
+      "category": "Interview",
+      "title": "Only one in-progress exam allowed",
+      "persona": "P07-interview-paused",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 5,
+      "anchors": [
+        "unique",
+        "index"
+      ],
+      "expect": "Second start blocked or resumes; no duplicate row",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "INT-07",
+      "category": "Interview",
+      "title": "English simulation toggle respected",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "include_english_simulation"
+      ],
+      "expect": "English stage appears or not per setting",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "PRC-01",
+      "category": "Practice/Study",
+      "title": "Practice set runs, ends naturally, summary appears (E-P1)",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "set_size",
+        "set_reason"
+      ],
+      "expect": "Set size equals computeSetPlan; summary card",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "PRC-02",
+      "category": "Practice/Study",
+      "title": "Study set ends naturally, next-step options offered (E-P2)",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "learn-how"
+      ],
+      "expect": "Options offered by engine",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "PRC-03",
+      "category": "Practice/Study",
+      "title": "Bonus set after budget met (E-P3)",
+      "persona": "P09-budget-met",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "bonus"
+      ],
+      "expect": "Bonus set starts with its own size",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "PRC-04",
+      "category": "Practice/Study",
+      "title": "Special 65/20 learner gets reduced plan",
+      "persona": "P06-special-65-20",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "age_residency_exception"
+      ],
+      "expect": "Set sizes and wording match exception rules",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "PRC-05",
+      "category": "Practice/Study",
+      "title": "Hint use and attempt count recorded",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 4,
+      "anchors": [
+        "graded_answers.used_hint"
+      ],
+      "expect": "Rows have used_hint, attempt_number",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "PRC-06",
+      "category": "Practice/Study",
+      "title": "Exit from each mode (E-2)",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "activity-exit-dialog"
+      ],
+      "expect": "Outcome abandoned/paused per mode rules",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-01",
+      "category": "Settings",
+      "title": "Application settings: theme, language, font, audio devices",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "ApplicationSettingsModal",
+        "AudioDeviceSettings"
+      ],
+      "expect": "All persist; reopen shows saved values",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-02",
+      "category": "Settings",
+      "title": "Account settings: all 13 buttons exercised",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "AccountSettingsPage"
+      ],
+      "expect": "Each button opens expected dialog or action; no dead click",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-03",
+      "category": "Settings",
+      "title": "Delete account: confirm, data removed, signed out",
+      "persona": "P12-disposable",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "deleteAccount"
+      ],
+      "expect": "Auth user gone; sign-in fails",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-04",
+      "category": "Settings",
+      "title": "Help & Support modal",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "HelpSupportModal",
+        "HelpPopover"
+      ],
+      "expect": "Opens, links valid, closes",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-05",
+      "category": "Settings",
+      "title": "Subscription modal",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "SubscriptionModal"
+      ],
+      "expect": "Renders plans; no purchase request fired in test",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-06",
+      "category": "Settings",
+      "title": "Invite friends modal copy link",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "InviteFriendsModal"
+      ],
+      "expect": "Clipboard contains link",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-07",
+      "category": "Settings",
+      "title": "Terms and Privacy modals",
+      "persona": "P00-anon",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "TermsModal",
+        "PrivacyModal"
+      ],
+      "expect": "Open from auth page and footer",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-08",
+      "category": "Settings",
+      "title": "Mic consent modal first use",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "MicConsentModal"
+      ],
+      "expect": "Accept stores consent; decline keeps text mode",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOD-09",
+      "category": "Settings",
+      "title": "Settings persistence after reload (existing spec)",
+      "persona": "P02-day0",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 1,
+      "anchors": [
+        "settings-persistence"
+      ],
+      "expect": "Existing spec stays green",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOB-01",
+      "category": "Mobile",
+      "title": "Bottom nav three tabs: interview, resources, controls",
+      "persona": "P03-struggling",
+      "viewports": "mobile",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "mobileWorkspace"
+      ],
+      "expect": "Tab switch shows right panel; state kept",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOB-02",
+      "category": "Mobile",
+      "title": "No horizontal overflow on any tab",
+      "persona": "P10-very-active",
+      "viewports": "mobile",
+      "tier": "smoke",
+      "phase": 1,
+      "anchors": [
+        "scrollWidth"
+      ],
+      "expect": "scrollWidth<=clientWidth",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOB-03",
+      "category": "Mobile",
+      "title": "Keyboard open does not cover composer",
+      "persona": "P03-struggling",
+      "viewports": "mobile",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "visualViewport"
+      ],
+      "expect": "Composer visible while input focused",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "MOB-04",
+      "category": "Mobile",
+      "title": "Card stage on 360x640",
+      "persona": "P05-returning",
+      "viewports": "mobile",
+      "tier": "core",
+      "phase": 2,
+      "anchors": [
+        "card-stage"
+      ],
+      "expect": "Fits without scroll; actions reachable",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "A11Y-01",
+      "category": "Accessibility",
+      "title": "Keyboard-only run of the main journey",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "tab",
+        "order"
+      ],
+      "expect": "Every control reachable, visible focus, no trap",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "A11Y-02",
+      "category": "Accessibility",
+      "title": "Aria snapshots of header, panels, cards",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "toMatchAriaSnapshot"
+      ],
+      "expect": "Snapshots stable and meaningful names",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "A11Y-03",
+      "category": "Accessibility",
+      "title": "Axe scan per screen (needs approval for dependency)",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 4,
+      "anchors": [
+        "@axe-core/playwright"
+      ],
+      "expect": "No serious or critical violations",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "A11Y-04",
+      "category": "Accessibility",
+      "title": "Reduced motion and zoom 200 percent",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 4,
+      "anchors": [
+        "prefers-reduced-motion"
+      ],
+      "expect": "No clipped content; animations off",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "I18N-01",
+      "category": "Locale",
+      "title": "Every locale loads, no raw i18n keys visible",
+      "persona": "P12-es",
+      "viewports": "desktop+mobile",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "es-ES",
+        "fr-FR",
+        "ar-SA",
+        "en-US"
+      ],
+      "expect": "No text matching key pattern; lang/dir attributes right",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "I18N-02",
+      "category": "Locale",
+      "title": "ar-SA layout mirrored, never ar-AR",
+      "persona": "P11-arabic",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "dir=rtl"
+      ],
+      "expect": "html lang=ar-SA; mirrored layout",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "I18N-03",
+      "category": "Locale",
+      "title": "Long French/Spanish strings do not truncate",
+      "persona": "P12-es",
+      "viewports": "desktop+mobile",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "text",
+        "overflow"
+      ],
+      "expect": "No ellipsis on buttons; no overflow",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "THM-01",
+      "category": "Theme",
+      "title": "Light and dark render all key screens legibly",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "theme"
+      ],
+      "expect": "Contrast at least 4.5:1 on body text samples",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "VIS-01",
+      "category": "Visual",
+      "title": "Screenshot baselines of key screens in matrix",
+      "persona": "P03-struggling",
+      "viewports": "desktop+mobile",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "toHaveScreenshot"
+      ],
+      "expect": "Pixel diff within threshold",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RES-01",
+      "category": "Resilience",
+      "title": "Network offline during answer",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "network-chaos"
+      ],
+      "expect": "Message queued or error; recovery on reconnect",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RES-02",
+      "category": "Resilience",
+      "title": "Recommendations endpoint 500",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "/recommendations",
+        "500"
+      ],
+      "expect": "Fallback next step; no blank panel",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RES-03",
+      "category": "Resilience",
+      "title": "Slow endpoints show skeletons, no layout jump",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "CardSkeleton"
+      ],
+      "expect": "Skeleton shown; no CLS over 0.1",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "RES-04",
+      "category": "Resilience",
+      "title": "Session expiry mid-activity",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 5,
+      "anchors": [
+        "token",
+        "expiry"
+      ],
+      "expect": "Re-auth path; no data loss",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "PERF-01",
+      "category": "Performance",
+      "title": "Workspace interactive within budget",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 6,
+      "anchors": [
+        "performance.spec"
+      ],
+      "expect": "Meets existing budget",
+      "status": "planned",
+      "spec": null
+    },
+    {
+      "id": "SAFE-01",
+      "category": "Safety",
+      "title": "Run refuses a non-local Supabase URL (negative test)",
+      "persona": "P00-anon",
+      "viewports": "desktop",
+      "tier": "smoke",
+      "phase": 0,
+      "anchors": [
+        "global-setup",
+        "guard"
+      ],
+      "expect": "Suite aborts before any request to hosted URL",
+      "status": "planned",
+      "spec": null
+    }
+  ]
+}

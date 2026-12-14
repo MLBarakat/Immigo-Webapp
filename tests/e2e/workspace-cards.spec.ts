@@ -7,6 +7,22 @@ type EngineMode = 'on' | 'off';
 type Locale = 'en-US' | 'es-ES' | 'fr-FR' | 'ar-SA';
 type Theme = 'light' | 'dark';
 
+/** PR-E: a Practice set the server marks complete after `answersToEnd` turns. */
+interface PracticeSetOptions {
+  setSize: number;
+  answersToEnd?: number;
+  plan?: { kind: 'core' | 'bonus'; size: number; estMinutes: number; reasons: string[] };
+  todayProgress?: { answeredToday: number; budget: number };
+  comeBack?: { at: string; count: number };
+  summaryOptions?: Array<{
+    id: string;
+    kind: 'next_set' | 'quick_quiz' | 'switch_mode' | 'bonus' | 'mock' | 'english' | 'finish';
+    recommended: boolean;
+    size?: number;
+    estMinutes?: number;
+  }>;
+}
+
 // Production only recognizes report markers whose exam id is hex/UUID-shaped
 // (`/^\[\[MOCK_EXAM_REVIEW:([0-9a-f-]+)\]\]$/i`), so the fixture must be too.
 const examId = 'cade2e00-0000-4000-8000-000000000001';
@@ -43,6 +59,7 @@ async function setupCards(
     failFirstReportLoad?: boolean;
     failSecondInterviewStart?: boolean;
     englishStage?: 'reading' | 'writing' | 'complete' | null;
+    practiceSet?: PracticeSetOptions;
   } = {},
 ): Promise<{
   recommendationRequests: Record<string, unknown>[];
@@ -67,6 +84,9 @@ async function setupCards(
   let activeDeviceId: string | null = null;
   let interviewStartCount = 0;
   let messageId = 0;
+  const practiceSet = options.practiceSet;
+  let practiceAnswers = 0;
+  let practiceActivityRow: Record<string, unknown> | null = null;
 
   if (options.clock) await page.clock.install({ time: new Date(options.clock) });
 
@@ -83,16 +103,30 @@ async function setupCards(
       json: {
         engineMode: engine,
         snapshotId: engine === 'on' ? 'card-e2e-snapshot' : null,
+        ...(practiceSet
+          ? {
+            nextSet: {
+              size: practiceSet.plan?.size ?? practiceSet.setSize,
+              kind: practiceSet.plan?.kind ?? 'core',
+              estMinutes: practiceSet.plan?.estMinutes ?? 6,
+              reasons: practiceSet.plan?.reasons ?? ['weekly_share'],
+            },
+            todayProgress: practiceSet.todayProgress ?? { answeredToday: 4, budget: 30 },
+            ...(practiceSet.comeBack ? { comeBack: practiceSet.comeBack } : {}),
+          }
+          : {}),
         plan: {
           engineVersion: 'e2e',
           generatedAt: '2026-11-29T12:00:00.000Z',
           degraded: false,
           degradedReasons: [],
-          primary: {
-            id: 'confirm-test-version',
-            type: 'confirm_test_version',
-            params: {},
-          },
+          primary: practiceSet
+            ? { id: 'start-practice', type: 'start_mode', params: { mode: 'practice' } }
+            : {
+              id: 'confirm-test-version',
+              type: 'confirm_test_version',
+              params: {},
+            },
           secondary: [],
         },
       },
@@ -102,6 +136,62 @@ async function setupCards(
   await page.route('**/transcript', async route => {
     const body = requestObject(route);
     transcriptRequests.push(body);
+    if (practiceSet && body.activitySummary === true) {
+      await route.fulfill({
+        status: 200,
+        json: {
+          activityId: body.activityId,
+          mode: 'practice',
+          outcome: 'completed',
+          answered: practiceAnswers,
+          correct: practiceAnswers,
+          partial: 0,
+          incorrect: 0,
+          firstTry: { eligible: practiceAnswers, clean: practiceAnswers },
+          completed: true,
+          interrupted: false,
+          durationMinutes: 6,
+          setPlan: {
+            kind: practiceSet.plan?.kind ?? 'core',
+            size: practiceSet.setSize,
+            reasons: practiceSet.plan?.reasons ?? ['weekly_share'],
+          },
+          ...(practiceSet.summaryOptions ? { options: practiceSet.summaryOptions } : {}),
+          ...(practiceSet.todayProgress ? { todayProgress: practiceSet.todayProgress } : {}),
+          ...(practiceSet.comeBack ? { comeBack: practiceSet.comeBack } : {}),
+        },
+      });
+      return;
+    }
+    // Only an answer carries the activity id; the mode-start turn does not.
+    if (practiceSet && typeof body.transcript === 'string' && typeof body.activityId === 'string') {
+      practiceAnswers += 1;
+      const endAt = practiceSet.answersToEnd ?? practiceSet.setSize;
+      const complete = practiceAnswers >= endAt;
+      await route.fulfill({
+        status: 200,
+        json: {
+          responseText: complete ? 'That is the end of this set.' : 'Here is the next question.',
+          audioData: '',
+          nextItemId: complete ? null : `card-e2e-question-${practiceAnswers}`,
+          examRunId: null,
+          examCompleted: false,
+          examStage: 'none',
+          needsConfirmation: false,
+          modeGoalPending: false,
+          modeReadyPending: false,
+          verdict: 'correct',
+          verdictSegmentIndex: null,
+          activityProgress: {
+            answered: practiceAnswers,
+            setSize: practiceSet.setSize,
+            complete,
+            endReason: complete ? 'set_complete' : null,
+          },
+        },
+      });
+      return;
+    }
     if (body.examReview === true) {
       reportRequests.push(body);
       if (options.failFirstReportLoad && reportRequests.length === 1) {
@@ -349,6 +439,46 @@ async function setupCards(
       }
       return;
     }
+    if (table === 'learning_activities') {
+      const now = new Date().toISOString();
+      if (route.request().method() === 'POST') {
+        const request = requestObject(route);
+        practiceActivityRow = {
+          id: 'card-e2e-activity',
+          user_id: 'e2e-card-user',
+          session_id: request.session_id ?? null,
+          mode: request.mode ?? 'practice',
+          test_version: request.test_version ?? '2020',
+          focus_category_ids: request.focus_category_ids ?? [],
+          exam_id: request.exam_id ?? null,
+          started_at: now,
+          last_activity_at: now,
+          ended_at: null,
+          outcome: null,
+          set_size: practiceSet?.setSize ?? null,
+          set_reason: 'weekly_share',
+          summary_shown_at: null,
+        };
+        await route.fulfill({ status: 201, json: practiceActivityRow });
+        return;
+      }
+      if (route.request().method() === 'PATCH' && practiceActivityRow) {
+        const patch = requestObject(route);
+        practiceActivityRow = {
+          ...practiceActivityRow,
+          ...patch,
+          ended_at: typeof patch.outcome === 'string' ? now : practiceActivityRow.ended_at,
+        };
+        await route.fulfill({ status: 200, json: practiceActivityRow });
+        return;
+      }
+      if (url.searchParams.get('id')?.includes('card-e2e-activity')) {
+        await route.fulfill({ status: 200, json: practiceActivityRow });
+        return;
+      }
+      await route.fulfill({ status: 200, json: practiceActivityRow ? [practiceActivityRow] : [] });
+      return;
+    }
     if (table === 'learner_progress_snapshots') {
       await route.fulfill({
         status: 200,
@@ -360,6 +490,12 @@ async function setupCards(
           },
         }],
       });
+      return;
+    }
+    // Writes to tables the suite does not model succeed with no body, which is
+    // what PostgREST returns for a request without `Prefer: return=representation`.
+    if (route.request().method() !== 'GET') {
+      await route.fulfill({ status: 204, body: '' });
       return;
     }
     await route.fulfill({ status: 200, json: [] });
@@ -708,7 +844,7 @@ test.describe('F-19 workspace cards', () => {
     const brief = page.getByTestId('daily-brief-card');
     await expect(brief).toBeVisible();
     await expect(brief).toContainText('A short daily note.');
-    await expect(brief.getByRole('button', { name: /start a standard interview/i })).toBeVisible();
+    await expect(brief.getByRole('button', { name: /start an interview simulation/i })).toBeVisible();
   });
 
   test('E5 unfinished interview takes precedence and does not add a chat message', async ({ context, page }) => {
@@ -1010,7 +1146,7 @@ test.describe('F-19 workspace cards', () => {
     const { recommendationRequests } = await setupCards(context, page, { engine: 'on' });
     const brief = page.getByTestId('daily-brief-card');
     await expect(brief).toBeVisible();
-    await brief.getByRole('button', { name: /Start an Interview Simulation/i }).click();
+    await brief.getByRole('button', { name: /Confirm test/i }).click();
     await expect(page.getByTestId('interview-report-card')).not.toBeVisible();
     const acceptedEvents = recommendationRequests.filter(
       request => request.action === 'event' && request.event === 'accepted',
@@ -1024,7 +1160,7 @@ test.describe('F-19 workspace cards', () => {
     });
     const brief = page.getByTestId('daily-brief-card');
     await expect(brief).toBeVisible();
-    await brief.getByRole('button', { name: /not now/i }).click();
+    await brief.getByRole('button', { name: 'Not now', exact: true }).first().click();
     await expect(brief).toBeHidden();
     await page.reload();
     await expect(brief).toBeHidden();
@@ -1122,7 +1258,7 @@ test.describe('F-19 workspace cards', () => {
     await setupCards(context, page, { engine: 'on', locale: 'en-US', englishStage: 'reading' });
 
     // Start Standard Interview → session in English reading stage
-    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
 
     // Answer a question → English stage response with "Start voice" action
     await page.getByTestId('centerpanel-input').fill('The President');
@@ -1133,9 +1269,102 @@ test.describe('F-19 workspace cards', () => {
     await expect(startVoiceButton).toBeVisible();
   });
 
+  test('E-P1 a Practice set ends at its frozen size and offers next-step options', async ({ context, page }) => {
+    page.on('console', message => console.log('[browser]', message.type(), message.text()));
+    await setupCards(context, page, {
+      engine: 'on',
+      practiceSet: {
+        setSize: 3,
+        summaryOptions: [
+          { id: 'next-set', kind: 'next_set', recommended: true, size: 3 },
+          { id: 'finish', kind: 'finish', recommended: false },
+        ],
+      },
+    });
+    await page.locator('label:has-text("Practice Mode")').first().click();
+    const input = page.getByTestId('centerpanel-input');
+    await expect(input).toBeEnabled();
+
+    for (const answer of ['One', 'Two', 'Three']) {
+      await input.fill(answer);
+      await page.getByTestId('centerpanel-send').click();
+      await expect(page.getByTestId('conversation-history-log')).toContainText(answer);
+    }
+
+    const summary = page.getByTestId('session-summary-card');
+    await expect(summary).toBeVisible();
+    // S-4: the set ends on its own at the frozen size, with the server's options.
+    await expect(summary.getByRole('button', { name: 'Next set' })).toBeVisible();
+    await expect(summary.getByRole('button', { name: 'Finish for today' })).toBeVisible();
+    await expect(page.getByTestId('card-stage').getByTestId('session-summary-card')).toBeVisible();
+    // The composer is locked once the set has ended.
+    await expect(page.getByTestId('ended-composer')).toBeVisible();
+  });
+
+  test('E-P2 past 2.5x the daily target, Finish for today comes first and the bonus stays available', async ({ context, page }) => {
+    await setupCards(context, page, {
+      engine: 'on',
+      practiceSet: {
+        setSize: 2,
+        todayProgress: { answeredToday: 80, budget: 30 },
+        summaryOptions: [
+          { id: 'finish', kind: 'finish', recommended: true },
+          { id: 'bonus', kind: 'bonus', recommended: false, size: 4 },
+        ],
+      },
+    });
+    await page.locator('label:has-text("Practice Mode")').first().click();
+    const input = page.getByTestId('centerpanel-input');
+    await expect(input).toBeEnabled();
+    for (const answer of ['One', 'Two']) {
+      await input.fill(answer);
+      await page.getByTestId('centerpanel-send').click();
+    }
+
+    const summary = page.getByTestId('session-summary-card');
+    await expect(summary).toBeVisible();
+    // S-7: the server's order is kept, so Finish leads and the bonus is still offered.
+    const firstOption = summary.getByTestId('card-action-grid').first().getByRole('button').first();
+    await expect(firstOption).toHaveText(/Finish for today/);
+    await expect(summary.getByRole('button', { name: 'Bonus set' })).toBeVisible();
+    await expect(summary.getByTestId('summary-today-progress')).toContainText('80');
+  });
+
+  test('E-P3 the come-back line comes from the server and names the count', async ({ context, page }) => {
+    await setupCards(context, page, {
+      engine: 'on',
+      practiceSet: {
+        setSize: 2,
+        comeBack: { at: '2026-12-15T09:00:00.000Z', count: 8 },
+        summaryOptions: [
+          { id: 'finish', kind: 'finish', recommended: true },
+        ],
+      },
+    });
+    await page.locator('label:has-text("Practice Mode")').first().click();
+    const input = page.getByTestId('centerpanel-input');
+    await expect(input).toBeEnabled();
+    for (const answer of ['One', 'Two']) {
+      await input.fill(answer);
+      await page.getByTestId('centerpanel-send').click();
+    }
+
+    const comeBack = page.getByTestId('summary-come-back');
+    await expect(comeBack).toBeVisible();
+    await expect(comeBack).toContainText('8');
+  });
+
+  test('E-P4 cross-version resume names the other test version', async ({ context, page }) => {
+    await setupCards(context, page, { lookup: 'unfinished' });
+    const resumeCard = page.getByTestId('resume-interview-card');
+    await expect(resumeCard).toBeVisible();
+    await expect(resumeCard).toContainText(/2020/);
+    await expect(resumeCard.getByRole('button', { name: /resume/i })).toBeVisible();
+  });
+
   test('E-E1 Reload twice and open in two tabs: no duplicate or reordered messages', async ({ context, page }) => {
     await setupCards(context, page, { engine: 'on', locale: 'en-US' });
-    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
     await page.getByTestId('centerpanel-input').fill('Hello');
     await page.getByTestId('centerpanel-send').click();
     await page.getByTestId('centerpanel-input').fill('How are you?');
@@ -1146,9 +1375,9 @@ test.describe('F-19 workspace cards', () => {
 
     // Reload twice
     await page.reload();
-    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
     await page.reload();
-    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
 
     const reloadedMessages = page.getByTestId('conversation-history-log');
     const reloadedCount = await reloadedMessages.count();
@@ -1157,7 +1386,7 @@ test.describe('F-19 workspace cards', () => {
     // Open in a second tab
     const page2 = await context.newPage();
     await setupCards(context, page2, { engine: 'on', locale: 'en-US' });
-    await page2.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+    await page2.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
 
     const page2Messages = page2.getByTestId('conversation-history-log');
     const page2Count = await page2Messages.count();

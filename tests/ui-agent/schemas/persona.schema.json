@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Persona",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "seed",
+    "email"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "seed": {
+      "type": "string"
+    },
+    "exercises": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    }
+  }
+}
