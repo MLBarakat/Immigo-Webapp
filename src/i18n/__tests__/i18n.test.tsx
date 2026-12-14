@@ -291,6 +291,49 @@ describe('i18n configuration and utilities', () => {
     }
   });
 
+  it('has the same key tree in every namespace for every locale (E-5 parity)', () => {
+    const flattenKeys = (value: unknown, prefix = ''): string[] => {
+      if (typeof value !== 'object' || value === null) return [prefix];
+      return Object.entries(value).flatMap(([key, child]) =>
+        flattenKeys(child, prefix ? `${prefix}.${key}` : key)
+      );
+    };
+
+    const english = resources['en-US'] as unknown as Record<string, unknown>;
+    const namespaces = Object.keys(english);
+    expect(namespaces.length).toBeGreaterThan(0);
+
+    for (const code of SUPPORTED_LANGUAGE_CODES) {
+      const locale = resources[code] as unknown as Record<string, unknown>;
+      expect(Object.keys(locale).sort(), `${code} namespace list`).toEqual(namespaces.sort());
+      for (const ns of namespaces) {
+        const englishKeys = flattenKeys(english[ns]).sort();
+        const localeKeys = flattenKeys(locale[ns]).sort();
+        expect(localeKeys, `${code} namespace ${ns} key parity`).toEqual(englishKeys);
+      }
+    }
+  });
+
+  it('keeps the U.S. state and session time zone copy in every common locale', () => {
+    const commonKeys = [
+      'account.profile.locationState',
+      'account.profile.locationRequired',
+      'account.profile.sessionTimezone',
+      'account.profile.sessionTimezoneHelp',
+      'auth.locationState',
+      'auth.selectState',
+      'auth.sessionTimezoneDefault',
+    ];
+
+    for (const code of SUPPORTED_LANGUAGE_CODES) {
+      for (const key of commonKeys) {
+        const translated = i18n.t(key, { ns: 'common', lng: code });
+        expect(translated, `${code} is missing common.${key}`).not.toBe(key);
+        expect(translated.trim().length, `${code} has empty common.${key}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('keeps error-boundary and password copy in every common locale', () => {
     const commonKeys = [
       'errorBoundary.title',

@@ -960,7 +960,7 @@ async function validateActivityId(
 }
 
 /** PR-3 §4.3: keep only ids that exist in messages for this user (own rows only; a foreign id never resolves under RLS-scoped reads). */
-async function validateAnswerMessageIds(
+export async function validateAnswerMessageIds(
   db: ReturnType<typeof getUserScopedSupabase>,
   userId: string,
   ids: string[] | undefined,

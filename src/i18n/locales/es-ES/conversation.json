@@ -979,7 +979,9 @@
       "modePractice": "Práctica",
       "modeStudy": "Estudio",
       "exitProgressInterview": "{{done}} de {{total}} preguntas realizadas",
-      "exitProgressSet": "{{done}} de {{total}} preguntas respondidas"
+      "exitProgressSet": "{{done}} de {{total}} preguntas respondidas",
+      "lastActivity": "Última actividad {{when}}",
+      "sessionAnsweredCount": "Preguntas respondidas: {{count}}"
     }
   },
   "server": {

@@ -46,7 +46,7 @@ export function ActivityInProgressBanner({
       )}
       <p className="text-[12.5px] text-immigo-gray-600 dark:text-gray-300">
         <b className="text-immigo-gray-700 dark:text-gray-100">
-          {t('workspace.cards.sessionAnsweredCount', { count: payload.answered })}
+          {t('workspace.activity.sessionAnsweredCount', { count: payload.answered })}
         </b>
         {` · `}
         {t('workspace.activity.lastActivity', { when: whenLabel })}

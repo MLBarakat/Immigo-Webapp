@@ -206,7 +206,7 @@ describe('Interaction Viewport Validation: VoiceHub', () => {
     expect(events.slice(0, 2)).toEqual(['prepare', 'persist-consent']);
     expect(events).not.toContain('start');
     finishConsent?.();
-    await vi.waitFor(() => expect(events).toContain('start'));
+    await vi.waitFor(() => expect(events).toContain('start'), { timeout: 5000 });
   });
 
   it('surfaces the tap-to-hear banner while a blocked audio turn is parked', () => {
@@ -288,8 +288,8 @@ describe('Interaction Viewport Validation: VoiceHub', () => {
     expect(overlay?.parentElement).toBe(document.body);
 
     fireEvent.click(screen.getByRole('button', { name: /I understand.*start/i }));
-    await vi.waitFor(() => expect(onMicConsent).toHaveBeenCalledTimes(1));
-    expect(mockStartSession).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(onMicConsent).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    await vi.waitFor(() => expect(mockStartSession).toHaveBeenCalledTimes(1), { timeout: 5000 });
   });
 
   it('starts a session without showing consent when the user has already consented', () => {

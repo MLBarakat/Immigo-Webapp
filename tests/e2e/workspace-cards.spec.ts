@@ -377,7 +377,7 @@ async function setupCards(
 }
 
 async function completeInterview(page: Page): Promise<void> {
-  await page.getByTestId('daily-brief-card').getByRole('button', { name: /start a standard interview/i }).click();
+  await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
   await page.getByTestId('centerpanel-input').fill('The Constitution');
   await page.getByTestId('centerpanel-send').click();
   await expect(page.getByTestId('interview-report-card')).toBeVisible();

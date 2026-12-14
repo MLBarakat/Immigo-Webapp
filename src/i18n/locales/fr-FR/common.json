@@ -15,7 +15,11 @@
       "saving": "Enregistrement...",
       "saved": "Profil enregistré.",
       "saveFailed": "Le profil n'a pas pu être enregistré.",
-      "fullNameRequired": "Le nom complet est obligatoire."
+      "fullNameRequired": "Le nom complet est obligatoire.",
+      "locationState": "État américain",
+      "locationRequired": "Veuillez sélectionner votre État américain.",
+      "sessionTimezone": "Fuseau horaire de la session quotidienne",
+      "sessionTimezoneHelp": "Ce fuseau horaire détermine le moment où votre session d'apprentissage quotidienne change sur tous vos appareils. Une modification prend effet à la prochaine limite de journée de la session en cours. L'heure des messages reste affichée dans le fuseau horaire local de votre appareil."
     },
     "security": {
       "tab": "Sécurité et connexion",
@@ -84,6 +88,9 @@
     "email": "Adresse e-mail",
     "password": "Mot de passe",
     "primaryLanguage": "Langue principale",
+    "locationState": "État américain",
+    "selectState": "Sélectionner un État",
+    "sessionTimezoneDefault": "Le fuseau horaire de votre session quotidienne sera par défaut {{timeZone}}. Vous pourrez le modifier plus tard dans les paramètres du compte.",
     "termsAgreement": "J'ai 18 ans ou plus et je réside aux États-Unis, et j'accepte les <tos>Conditions d'utilisation</tos> et la <privacy>Politique de confidentialité</privacy>.",
     "errorMustAgree": "Vous devez confirmer avoir 18 ans ou plus et accepter les Conditions d'utilisation et la Politique de confidentialité pour vous inscrire.",
     "errorPasswordRequirements": "Veuillez vous assurer que votre mot de passe respecte toutes les exigences ci-dessous.",

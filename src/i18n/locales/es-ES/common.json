@@ -15,7 +15,11 @@
       "saving": "Guardando...",
       "saved": "Perfil guardado.",
       "saveFailed": "No se pudo guardar el perfil.",
-      "fullNameRequired": "El nombre completo es obligatorio."
+      "fullNameRequired": "El nombre completo es obligatorio.",
+      "locationState": "Estado de EE. UU.",
+      "locationRequired": "Selecciona tu estado de EE. UU.",
+      "sessionTimezone": "Zona horaria de la sesión diaria",
+      "sessionTimezoneHelp": "Esta zona horaria define cuándo cambia tu sesión de aprendizaje diaria en todos tus dispositivos. Un cambio se aplica al siguiente límite de día de la sesión actual. Las horas de los mensajes siguen apareciendo en la hora local de tu dispositivo."
     },
     "security": {
       "tab": "Seguridad e inicio de sesión",
@@ -84,6 +88,9 @@
     "email": "Correo electrónico",
     "password": "Contraseña",
     "primaryLanguage": "Idioma principal",
+    "locationState": "Estado de EE. UU.",
+    "selectState": "Selecciona un estado",
+    "sessionTimezoneDefault": "La zona horaria de tu sesión diaria se establecerá en {{timeZone}} de forma predeterminada. Puedes cambiarla más tarde en la configuración de la cuenta.",
     "termsAgreement": "Tengo 18 años o más y resido en EE. UU., y acepto los <tos>Términos de servicio</tos> y la <privacy>Política de privacidad</privacy>.",
     "errorMustAgree": "Debes confirmar que tienes 18 años o más y aceptar los Términos de servicio y la Política de privacidad para registrarte.",
     "errorPasswordRequirements": "Asegúrate de que tu contraseña cumpla con todos los requisitos mostrados a continuación.",

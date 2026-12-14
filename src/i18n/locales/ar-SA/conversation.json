@@ -979,7 +979,9 @@
       "modePractice": "التدريب",
       "modeStudy": "الدراسة",
       "exitProgressInterview": "تم طرح {{done}} من {{total}} أسئلة",
-      "exitProgressSet": "تمت الإجابة عن {{done}} من {{total}} أسئلة"
+      "exitProgressSet": "تمت الإجابة عن {{done}} من {{total}} أسئلة",
+      "lastActivity": "آخر نشاط {{when}}",
+      "sessionAnsweredCount": "الأسئلة المجابة: {{count}}"
     }
   },
   "server": {
