@@ -51,6 +51,17 @@ The full gate set for part 1 is in `2026-12-14-PR-E-part1-tests-locales-receipt.
 - E-4: PR-1/2/3 receipts not re-issued.
 - E-7: optional extraction not started.
 
+## Follow-up in this part (after your decision)
+
+- `playwright.config.ts`: the web server now starts as `npm run dev -- --mode e2e` so Vite loads `.env.e2e` (local URL), and `reuseExistingServer` is `false` so an old server cannot be reused.
+- `tests/e2e/global-setup.ts`: reads the Supabase URL the app really booted with and stops the run when it is not local. This is the check that would have caught the hosted run.
+- Verified: `E-P4` passed with `E2E_BASE_URL=http://localhost:3001` against `vite --mode e2e` (48.7 s). The guard did not fire, as expected.
+- The guard was not proven against a remote server, because that needs a non-local URL.
+
+## Still open in the tree (uncommitted)
+
+`tests/e2e/workspace-cards.spec.ts`: the `practiceSet` fixture, `E-P1`…`E-P3`, and selector fixes for the redesigned copy. `E-P1` still fails: after the Practice radio is chosen the run does not reach an enabled composer in the local harness. The natural-end, bonus, soft-guidance and come-back specs are not green.
+
 ## Risk / rollback
 
 The committed change is tests only. The uncommitted E2E changes are not part of any green gate; revert them or finish them before the PR-E receipt claims E-2.
