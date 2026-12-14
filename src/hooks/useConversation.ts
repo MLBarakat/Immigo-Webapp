@@ -2977,10 +2977,15 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     assistantReplyPendingRef.current = false;
     activeTurnControllerRef.current?.abort();
     activeTurnControllerRef.current = null;
-    cancelTextModeSegments();
+    if (completedExamIdRef.current) {
+      flushTextModeSegments();
+    } else {
+      cancelTextModeSegments();
+      finishAssistantTurn();
+    }
     clearAudioPlayback();
     stopRecording();
-  }, [activityGate?.isActive, cancelTextModeSegments, clearAudioPlayback, stopRecording]);
+  }, [activityGate?.isActive, cancelTextModeSegments, clearAudioPlayback, finishAssistantTurn, flushTextModeSegments, stopRecording]);
 
   const exportTranscriptFile = useCallback(() => {
     const exportedAt = new Date();

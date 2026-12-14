@@ -833,7 +833,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
 
   const startStandardInterview = async (
     action: 'new' | 'resume' = 'new',
-    options: { confirmedReplace?: boolean } = {},
+    options: { confirmedReplace?: boolean; origin?: 'user' | 'recommended' | 'resume' } = {},
   ) => {
     try {
       // A-3: one unfinished interview across both bank editions. Resuming an
@@ -854,7 +854,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         : null;
       let startedExamId: string | null = null;
       const started = await manager.startStandardInterview(action, {
-        origin: 'user',
+        origin: action === 'resume' ? 'resume' : (options.origin ?? 'user'),
         confirmedReplace: options.confirmedReplace === true,
         onStarted: exam => { startedExamId = exam?.id ?? null; },
       });
@@ -1173,7 +1173,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       accountDate={accountDate}
       onApplyRecommendation={applyDailyBriefAction}
       onStartStandard={startFromDailyBrief}
-      onResumeInterview={() => startStandardInterview('resume')}
+      onResumeInterview={() => startStandardInterview('resume', { origin: 'resume' })}
       onStartNewInterview={() => startStandardInterview('new', { confirmedReplace: true })}
       onRetryResumeLookup={() => { void manager.refreshStandardInterviewLookup(); }}
       onWarmUpInterview={applyDailyBriefAction}
@@ -1824,7 +1824,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               isCheckingStandardInterview={manager.isCheckingStandardInterview}
               standardInterviewLookupFailed={manager.standardInterviewLookupFailed}
               onRetryStandardInterviewLookup={() => { void manager.refreshStandardInterviewLookup(); }}
-              onResumeStandardInterview={() => { void startStandardInterview('resume'); }}
+              onResumeStandardInterview={() => { void startStandardInterview('resume', { origin: 'resume' }); }}
               onStartNewStandardInterview={() => { void startStandardInterview('new', { confirmedReplace: true }); }}
               testVersion={testVersion}
               onTestVersionChange={handleTestVersionChange}
@@ -2124,7 +2124,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           isCheckingStandardInterview={manager.isCheckingStandardInterview}
           standardInterviewLookupFailed={manager.standardInterviewLookupFailed}
           onRetryStandardInterviewLookup={() => { void manager.refreshStandardInterviewLookup(); }}
-          onResumeStandardInterview={() => { void startStandardInterview('resume'); }}
+          onResumeStandardInterview={() => { void startStandardInterview('resume', { origin: 'resume' }); }}
           onStartNewStandardInterview={() => { void startStandardInterview('new', { confirmedReplace: true }); }}
           testVersion={testVersion}
           onTestVersionChange={handleTestVersionChange}
