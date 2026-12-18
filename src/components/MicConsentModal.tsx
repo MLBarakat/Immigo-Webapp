@@ -66,6 +66,7 @@ export const MicConsentModal: React.FC<MicConsentModalProps> = ({ onAccept, onCa
           </button>
           <button
             onClick={onAccept}
+            data-testid="mic-consent-accept"
             className="px-5 py-2 bg-art-blue-600 text-star-white font-bold rounded-lg shadow-md hover:bg-art-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-art-blue-500 transition-transform transform hover:scale-105"
           >
             {t('workspace.voice.consentAccept')}

@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
-import { ensureAuthenticated } from './fixtures/auth';
+import { ensureAuthenticated, mockActiveUserSessions } from './fixtures/auth';
+import { startInterviewSimulation } from './fixtures/activity';
 
 type LookupMode = 'empty' | 'unfinished' | 'error';
 type EngineMode = 'on' | 'off';
@@ -60,13 +61,26 @@ async function setupCards(
     failSecondInterviewStart?: boolean;
     englishStage?: 'reading' | 'writing' | 'complete' | null;
     practiceSet?: PracticeSetOptions;
+    /** Which server plan the Brief receives. Default models an unconfirmed bank. */
+    recommendation?: 'confirm-test' | 'start-standard';
+    /** Rows returned for the open-activity read (same-day return). */
+    openActivities?: Record<string, unknown>[];
+    /** Rows returned for the ended-activity read (Welcome back, interruption). */
+    endedActivities?: Record<string, unknown>[];
+    /** Server activity summary for any activity id. */
+    activitySummary?: Record<string, unknown>;
+    /** Secondary tabs/contexts must not delete the primary context's rows. */
+    resetState?: boolean;
   } = {},
+  /** Optional shared message store so multiple tabs/pages see the same persisted rows. */
+  externalPersistedMessages?: Record<string, unknown>[],
 ): Promise<{
   recommendationRequests: Record<string, unknown>[];
   welcomeDates: string[];
   transcriptRequests: Record<string, unknown>[];
   reportRequests: Record<string, unknown>[];
   recordedDecisions: Record<string, unknown>[];
+  activityPatches: Record<string, unknown>[];
   persistedMessages: Record<string, unknown>[];
 }> {
   const lookup = options.lookup ?? 'empty';
@@ -79,7 +93,8 @@ async function setupCards(
   const transcriptRequests: Record<string, unknown>[] = [];
   const reportRequests: Record<string, unknown>[] = [];
   const recordedDecisions: Record<string, unknown>[] = [];
-  const persistedMessages: Record<string, unknown>[] = [];
+  const activityPatches: Record<string, unknown>[] = [];
+  const persistedMessages = externalPersistedMessages ?? [];
   let savedDecision: Record<string, unknown> | null = null;
   let activeDeviceId: string | null = null;
   let interviewStartCount = 0;
@@ -87,6 +102,18 @@ async function setupCards(
   const practiceSet = options.practiceSet;
   let practiceAnswers = 0;
   let practiceActivityRow: Record<string, unknown> | null = null;
+  // Stateful user_settings mock: PATCHes update the stored row so a reload
+  // re-applies the saved font size, theme, etc.
+  let userSettingsRow: Record<string, unknown> = {
+    user_id: 'e2e-card-user',
+    onboarding_status: 'completed',
+    account_timezone: timezone,
+    preferred_mode: 'practice',
+    question_bank_test_version: '2020',
+    theme,
+    language: locale,
+    font_size: 'medium',
+  };
 
   if (options.clock) await page.clock.install({ time: new Date(options.clock) });
 
@@ -120,13 +147,21 @@ async function setupCards(
           generatedAt: '2026-11-29T12:00:00.000Z',
           degraded: false,
           degradedReasons: [],
+          progress: {
+            coverage: { seen: 0, mastered: 0, poolSize: 0 },
+            pacing: { proposedWeeklyTarget: 20 },
+            categories: [],
+            items: {},
+          },
           primary: practiceSet
             ? { id: 'start-practice', type: 'start_mode', params: { mode: 'practice' } }
-            : {
-              id: 'confirm-test-version',
-              type: 'confirm_test_version',
-              params: {},
-            },
+            : options.recommendation === 'start-standard'
+              ? { id: 'start-standard', type: 'start_mode', params: { mode: 'standard' } }
+              : {
+                id: 'confirm-test-version',
+                type: 'confirm_test_version',
+                params: {},
+              },
           secondary: [],
         },
       },
@@ -136,7 +171,7 @@ async function setupCards(
   await page.route('**/transcript', async route => {
     const body = requestObject(route);
     transcriptRequests.push(body);
-    if (practiceSet && body.activitySummary === true) {
+    if ((practiceSet || options.activitySummary) && body.activitySummary === true) {
       await route.fulfill({
         status: 200,
         json: {
@@ -151,14 +186,19 @@ async function setupCards(
           completed: true,
           interrupted: false,
           durationMinutes: 6,
-          setPlan: {
-            kind: practiceSet.plan?.kind ?? 'core',
-            size: practiceSet.setSize,
-            reasons: practiceSet.plan?.reasons ?? ['weekly_share'],
-          },
-          ...(practiceSet.summaryOptions ? { options: practiceSet.summaryOptions } : {}),
-          ...(practiceSet.todayProgress ? { todayProgress: practiceSet.todayProgress } : {}),
-          ...(practiceSet.comeBack ? { comeBack: practiceSet.comeBack } : {}),
+          ...(practiceSet
+            ? {
+              setPlan: {
+                kind: practiceSet.plan?.kind ?? 'core',
+                size: practiceSet.setSize,
+                reasons: practiceSet.plan?.reasons ?? ['weekly_share'],
+              },
+              ...(practiceSet.summaryOptions ? { options: practiceSet.summaryOptions } : {}),
+              ...(practiceSet.todayProgress ? { todayProgress: practiceSet.todayProgress } : {}),
+              ...(practiceSet.comeBack ? { comeBack: practiceSet.comeBack } : {}),
+            }
+            : {}),
+          ...(options.activitySummary ?? {}),
         },
       });
       return;
@@ -349,18 +389,15 @@ async function setupCards(
       return;
     }
     if (table === 'user_settings') {
+      if (route.request().method() === 'PATCH') {
+        const patch = requestObject(route);
+        userSettingsRow = { ...userSettingsRow, ...patch };
+        await route.fulfill({ status: 200, json: userSettingsRow });
+        return;
+      }
       await route.fulfill({
         status: 200,
-        json: {
-          user_id: 'e2e-card-user',
-          onboarding_status: 'completed',
-          account_timezone: timezone,
-          preferred_mode: 'practice',
-          question_bank_test_version: '2020',
-          theme,
-          language: locale,
-          font_size: 'medium',
-        },
+        json: userSettingsRow,
       });
       return;
     }
@@ -462,21 +499,57 @@ async function setupCards(
         await route.fulfill({ status: 201, json: practiceActivityRow });
         return;
       }
-      if (route.request().method() === 'PATCH' && practiceActivityRow) {
+      if (route.request().method() === 'PATCH') {
         const patch = requestObject(route);
-        practiceActivityRow = {
-          ...practiceActivityRow,
-          ...patch,
-          ended_at: typeof patch.outcome === 'string' ? now : practiceActivityRow.ended_at,
-        };
-        await route.fulfill({ status: 200, json: practiceActivityRow });
+        activityPatches.push(patch);
+        const targetId = url.searchParams.get('id')?.replace(/^eq\./, '') ?? null;
+        const endedRow = options.endedActivities?.find(row => row.id === targetId);
+        if (endedRow) {
+          Object.assign(endedRow, patch);
+          await route.fulfill({ status: 200, json: endedRow });
+          return;
+        }
+        const openRow = options.openActivities?.find(row => row.id === targetId);
+        if (openRow) {
+          Object.assign(openRow, patch);
+          await route.fulfill({ status: 200, json: openRow });
+          return;
+        }
+        if (practiceActivityRow) {
+          practiceActivityRow = {
+            ...practiceActivityRow,
+            ...patch,
+            ended_at: typeof patch.outcome === 'string' ? now : practiceActivityRow.ended_at,
+          };
+          await route.fulfill({ status: 200, json: practiceActivityRow });
+          return;
+        }
+        await route.fulfill({ status: 204, body: '' });
         return;
       }
       if (url.searchParams.get('id')?.includes('card-e2e-activity')) {
         await route.fulfill({ status: 200, json: practiceActivityRow });
         return;
       }
-      await route.fulfill({ status: 200, json: practiceActivityRow ? [practiceActivityRow] : [] });
+      const openRows = [
+        ...(options.openActivities ?? []).filter(row => !row.ended_at),
+        ...(practiceActivityRow && !practiceActivityRow.ended_at ? [practiceActivityRow] : []),
+      ];
+      const endedRows = [
+        ...(options.endedActivities ?? []),
+        ...(options.openActivities ?? []).filter(row => row.ended_at),
+        ...(practiceActivityRow?.ended_at ? [practiceActivityRow] : []),
+      ];
+      const endedFilter = url.searchParams.get('ended_at');
+      if (endedFilter === 'not.is.null') {
+        await route.fulfill({ status: 200, json: endedRows });
+        return;
+      }
+      if (endedFilter === 'is.null') {
+        await route.fulfill({ status: 200, json: openRows });
+        return;
+      }
+      await route.fulfill({ status: 200, json: [...openRows, ...endedRows] });
       return;
     }
     if (table === 'learner_progress_snapshots') {
@@ -501,19 +574,20 @@ async function setupCards(
     await route.fulfill({ status: 200, json: [] });
   });
 
-  await ensureAuthenticated(context, page);
+  await ensureAuthenticated(context, page, undefined, { resetState: options.resetState });
   return {
     recommendationRequests,
     welcomeDates,
     transcriptRequests,
     reportRequests,
     recordedDecisions,
+    activityPatches,
     persistedMessages,
   };
 }
 
 async function completeInterview(page: Page): Promise<void> {
-  await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
+  await startInterviewSimulation(page);
   await page.getByTestId('centerpanel-input').fill('The Constitution');
   await page.getByTestId('centerpanel-send').click();
   await expect(page.getByTestId('interview-report-card')).toBeVisible();
@@ -534,7 +608,17 @@ async function focusByKeyboard(page: Page, target: ReturnType<Page['getByRole']>
 }
 
 async function completeInterviewByKeyboard(page: Page): Promise<void> {
-  const startButton = page.getByTestId('daily-brief-card').getByRole('button').first();
+  const brief = page.getByTestId('daily-brief-card');
+  // Wait for the card: the action grid only exists after the async card
+  // payloads hydrate, and the header dismiss button precedes the actions in
+  // DOM order, so selecting the first button before the card renders would
+  // focus and activate the dismiss control instead of the start action.
+  await expect(brief).toBeVisible({ timeout: 20000 });
+  // The primary action is the first button in the action grid: the explicit
+  // "Start an Interview Simulation" action in engine-off mode, and the
+  // server-authored start action when the plan is mocked as start-standard.
+  const startButton = brief.getByTestId('card-action-grid').getByRole('button').first();
+  await expect(startButton).toBeEnabled({ timeout: 20000 });
   await focusByKeyboard(page, startButton);
   await page.keyboard.press('Enter');
   const input = page.getByTestId('centerpanel-input');
@@ -556,6 +640,117 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   expect(width.content, 'workspace content should fit within the viewport').toBeLessThanOrEqual(width.viewport);
 }
 
+/** Create a disposable second local user for the account-switch case. */
+async function createLocalUser(email: string, password: string): Promise<string> {
+  const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error('Account-switch E2E needs the local service-role key.');
+  if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/.test(url)) {
+    throw new Error(`Refusing a non-local admin call: ${url}`);
+  }
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await fetch(`${url}/auth/v1/admin/users`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: 'Second Learner' },
+      }),
+    });
+    if (response.ok) {
+      const body = await response.json() as { id: string };
+      return body.id;
+    }
+    lastStatus = response.status;
+    if (lastStatus < 500) break;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  throw new Error(`Could not create the second local user: ${lastStatus}`);
+}
+
+async function deleteLocalUser(id: string): Promise<void> {
+  const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) return;
+  await fetch(`${url}/auth/v1/admin/users/${id}`, {
+    method: 'DELETE',
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+}
+
+/** Empty workspace for the second account: no messages, cards or activity. */
+async function installSecondUserMocks(page: Page, userId: string): Promise<void> {
+  await page.route('**/recommendations', async route => {
+    await route.fulfill({
+      status: 200,
+      json: {
+        engineMode: 'off',
+        snapshotId: null,
+        plan: {
+          engineVersion: 'e2e',
+          generatedAt: '2026-12-14T12:00:00.000Z',
+          degraded: false,
+          degradedReasons: [],
+          primary: { id: 'start-standard', type: 'start_mode', params: { mode: 'standard' } },
+          secondary: [],
+        },
+      },
+    });
+  });
+  await page.route('**/transcript', async route => {
+    await route.fulfill({ status: 200, json: { responseText: 'A short daily note.', isNewUser: false } });
+  });
+  await page.route('**/rest/v1/**', async route => {
+    const url = new URL(route.request().url());
+    const table = url.pathname.split('/').pop();
+    if (table === 'profiles') {
+      await route.fulfill({ status: 200, json: { id: userId, full_name: 'Second Learner', language: 'en-US' } });
+      return;
+    }
+    if (table === 'user_settings') {
+      await route.fulfill({
+        status: 200,
+        json: {
+          user_id: userId,
+          onboarding_status: 'completed',
+          account_timezone: 'UTC',
+          preferred_mode: 'practice',
+          question_bank_test_version: '2020',
+          theme: 'light',
+          language: 'en-US',
+          font_size: 'medium',
+        },
+      });
+      return;
+    }
+    if (url.pathname.endsWith('/rpc/get_or_create_daily_learning_session')) {
+      await route.fulfill({
+        status: 200,
+        json: [{
+          id: 'second-session',
+          current_item_id: null,
+          mode_goal_pending: false,
+          mode_ready_pending: false,
+          current_mode: 'standard',
+          test_version: '2020',
+          include_english_simulation: false,
+          local_date: '2026-12-14',
+          local_timezone: 'UTC',
+        }],
+      });
+      return;
+    }
+    if (route.request().method() !== 'GET') {
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+    await route.fulfill({ status: 200, json: [] });
+  });
+}
+
 test.describe('F-19 workspace cards', () => {
   test('E-B1 renders evidence-backed session analytics across the UI matrix', async ({ browser, context, page }, testInfo) => {
     testInfo.setTimeout(600000);
@@ -568,25 +763,35 @@ test.describe('F-19 workspace cards', () => {
           const primaryScenario = locale === 'en-US' && theme === 'light' && viewport.name === 'desktop';
           const scenarioContext = primaryScenario
             ? context
-            : await browser.newContext({ storageState: 'test-results/e2e-auth-state.json' });
+            : await browser.newContext({ storageState: { cookies: [], origins: [] } });
           const scenarioPage = primaryScenario ? page : await scenarioContext.newPage();
           await scenarioPage.setViewportSize({ width: viewport.width, height: viewport.height });
-          await setupCards(scenarioContext, scenarioPage, { locale, theme });
+          await setupCards(scenarioContext, scenarioPage, { locale, theme, resetState: primaryScenario });
 
           if (viewport.name === 'mobile') {
             await scenarioPage.getByRole('button', { name: locale === 'en-US' ? 'Library' : 'المكتبة' }).click();
+            // Mobile defaults close every subsection; open Today's Analysis the
+            // way a learner would before checking its evidence tiles.
+            const analyticsToggle = scenarioPage
+              .getByTestId('panel-subsection-left.sessionAnalytics')
+              .getByRole('button')
+              .first();
+            if (await analyticsToggle.getAttribute('aria-expanded') === 'false') {
+              await analyticsToggle.click();
+            }
           }
 
           const analytics = scenarioPage.getByTestId('session-analytics');
           await expect(analytics).toBeVisible();
           await expect(analytics).toHaveAttribute('dir', locale === 'ar-SA' ? 'rtl' : 'ltr');
           await expect(analytics.getByText(locale === 'en-US' ? 'Not measured' : 'لم يتم القياس').first()).toBeVisible();
-          await expect(analytics.getByRole('img')).toHaveAttribute(
-            'aria-label',
-            locale === 'en-US'
-              ? '0 correct · 0 partial · 0 incorrect · 0 / 128 graded · 0 attempts'
-              : '0 صحيحة · 0 جزئية · 0 غير صحيحة · 0 / 128 مُقيّمة · 0 محاولات',
+          // Zero answered hides the segment bar by design; the evidence label
+          // and the today section still state that nothing is measured.
+          await expect(analytics.getByTestId('today-answers')).toContainText(
+            locale === 'en-US' ? 'Not measured' : 'لم يتم القياس',
           );
+          await expect(analytics.getByTestId('today-answers-bar')).toHaveCount(0);
+          await expect(analytics.getByText('n = 0').first()).toBeVisible();
           await expect(analytics).not.toContainText('English Clarity');
           await scenarioPage.screenshot({
             path: testInfo.outputPath(`b1-${locale}-${theme}-${viewport.name}.png`),
@@ -599,7 +804,8 @@ test.describe('F-19 workspace cards', () => {
     }
   });
 
-  test('E-A1 left panel order, collapsed defaults, keyboard toggles, and visual states', async ({ context, page }, testInfo) => {
+  test('E-A1 left panel order, collapsed defaults, keyboard toggles, and visual states', async ({ browser, context, page }, testInfo) => {
+    testInfo.setTimeout(600000);
     const locales = {
       'en-US': {
         library: 'Library',
@@ -613,7 +819,7 @@ test.describe('F-19 workspace cards', () => {
         library: 'المكتبة',
         performance: 'الأداء والتقارير',
         knowledgeBank: 'بنك معارف USCIS',
-        studyBank: 'مواد الدراسة من USCIS',
+        studyBank: 'مواد الدراسة',
         media: 'وسائط USCIS الرسمية',
         reports: 'تقارير التقدم اليومية',
       },
@@ -627,27 +833,41 @@ test.describe('F-19 workspace cards', () => {
         ]) {
           const scenarioPage = locale === 'en-US' && theme === 'light' && viewport.name === 'desktop'
             ? page
-            : await context.newPage();
+            : await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+          const scenarioContext = scenarioPage === page ? context : scenarioPage.context();
           await scenarioPage.setViewportSize({ width: viewport.width, height: viewport.height });
-          await setupCards(context, scenarioPage, { locale, theme });
+          await setupCards(scenarioContext, scenarioPage, { locale, theme, resetState: scenarioPage === page });
 
           if (viewport.name === 'mobile') {
             await scenarioPage.getByRole('button', { name: locales[locale].library }).click();
           }
 
-          const performance = scenarioPage.getByRole('button', { name: locales[locale].performance });
-          const knowledgeBank = scenarioPage.getByRole('button', { name: locales[locale].knowledgeBank });
-          const studyBank = scenarioPage.getByRole('button', { name: locales[locale].studyBank });
-          const media = scenarioPage.getByRole('button', { name: locales[locale].media });
-          const reports = scenarioPage.getByRole('button', { name: locales[locale].reports });
+          // Each panel header has a matching "About …" help button whose
+          // accessible name contains the header text; exact keeps the header.
+          const performance = scenarioPage.getByRole('button', { name: locales[locale].performance, exact: true });
+          const knowledgeBank = scenarioPage.getByRole('button', { name: locales[locale].knowledgeBank, exact: true });
+          const studyBank = scenarioPage.getByRole('button', { name: locales[locale].studyBank, exact: true });
+          const media = scenarioPage.getByRole('button', { name: locales[locale].media, exact: true });
+          const reports = scenarioPage.getByRole('button', { name: locales[locale].reports, exact: true });
           await expect(performance).toHaveAttribute('aria-expanded', 'true');
-          await expect(knowledgeBank).toHaveAttribute('aria-expanded', 'true');
-          await expect(studyBank).toHaveAttribute('aria-expanded', 'false');
-          await expect(media).toHaveAttribute('aria-expanded', 'false');
-          await expect(reports).toHaveAttribute('aria-expanded', 'false');
+          // Knowledge Bank defaults to open on desktop, closed on mobile (§3.5).
+          await expect(knowledgeBank).toHaveAttribute(
+            'aria-expanded',
+            viewport.name === 'mobile' ? 'false' : 'true',
+          );
 
           const screenshotPath = testInfo.outputPath(`a1-${locale}-${theme}-${viewport.name}.png`);
           await scenarioPage.screenshot({ path: screenshotPath, fullPage: false });
+
+          // A collapsed section renders its header only, so the mobile default
+          // must be opened before its subsections can be inspected.
+          if (viewport.name === 'mobile') {
+            await knowledgeBank.click();
+            await expect(knowledgeBank).toHaveAttribute('aria-expanded', 'true');
+          }
+          await expect(studyBank).toHaveAttribute('aria-expanded', 'false');
+          await expect(media).toHaveAttribute('aria-expanded', 'false');
+          await expect(reports).toHaveAttribute('aria-expanded', 'false');
 
           if (locale === 'en-US' && theme === 'light' && viewport.name === 'desktop') {
             await scenarioPage.setViewportSize({ width: 1280, height: 768 });
@@ -666,24 +886,48 @@ test.describe('F-19 workspace cards', () => {
             ]);
             expect(headerBounds[0]).not.toBeNull();
             expect(headerBounds[1]).not.toBeNull();
-            expect(Math.abs(headerBounds[1]!.y - (headerBounds[0]!.y + headerBounds[0]!.height))).toBeLessThanOrEqual(1);
+            // §3.1 sections are separate card surfaces with a divider between
+            // them, so collapsed headers stay in order without overlapping.
+            expect(headerBounds[1]!.y).toBeGreaterThanOrEqual(
+              headerBounds[0]!.y + headerBounds[0]!.height,
+            );
             const leftPanel = scenarioPage.getByRole('complementary').filter({ has: performance });
             await expect(leftPanel.locator(':scope > .overflow-y-auto')).toHaveCount(1);
-            await expect(performance).toHaveClass(/sticky top-0 z-panelHeader/);
-            await expect(knowledgeBank).toHaveClass(/sticky top-0 z-panelHeader/);
+            // The sticky header wrapper lives two levels above the toggle button
+            // (section > header div > h2 > button), per PanelDisclosure.tsx:67.
+            await expect(performance.locator('xpath=../..')).toHaveClass(/sticky top-0 z-panelHeader/);
+            await expect(knowledgeBank.locator('xpath=../..')).toHaveClass(/sticky top-0 z-panelHeader/);
           }
 
-          if (scenarioPage !== page) await scenarioPage.close();
+          if (scenarioContext !== context) await scenarioContext.close();
         }
       }
     }
   });
 
   test('E-A2 keeps cards above the status island and prevents mobile input zoom', async ({ context, page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await setupCards(context, page, { completeInterview: true });
-    await completeInterviewByKeyboard(page);
+    // Mobile first: check input zoom while the composer is active (before the
+    // interview ends and replaces it with the ended composer).
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCards(context, page, { completeInterview: true, recommendation: 'start-standard' });
+    await startInterviewSimulation(page);
+    const input = page.getByTestId('centerpanel-input');
+    await expect(input).toBeEnabled();
+    await input.fill('mobile zoom check');
+    await expect(input).toBeFocused();
+    const mobileInput = await page.evaluate(() => ({
+      fontSize: Number.parseFloat(getComputedStyle(document.activeElement!).fontSize),
+      viewportScale: window.visualViewport?.scale ?? 1,
+    }));
+    expect(mobileInput.fontSize).toBeGreaterThanOrEqual(16);
+    expect(mobileInput.viewportScale).toBe(1);
 
+    // Complete the interview so the report sheet opens, then check desktop
+    // layering: the card stage must sit above the status island.
+    await page.getByTestId('centerpanel-send').click();
+    await expect(page.getByTestId('interview-report-card')).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
     const desktopLayout = await page.evaluate(() => ({
       viewportHeight: document.documentElement.clientHeight,
       documentHeight: document.documentElement.scrollHeight,
@@ -693,24 +937,13 @@ test.describe('F-19 workspace cards', () => {
         const scroller = aside.querySelector(':scope > div.overflow-y-auto');
         return scroller ? getComputedStyle(scroller).overflowY : null;
       }),
-      cardLayer: getComputedStyle(document.querySelector('[data-testid="card-stage"]')!).zIndex,
+      cardLayer: getComputedStyle(document.querySelector('[data-testid="card-stage-cardwrap"]')!).zIndex,
       islandLayer: getComputedStyle(document.querySelector('[data-testid="app-status-island-wrapper"]')!).zIndex,
     }));
     expect(desktopLayout.documentHeight).toBeLessThanOrEqual(desktopLayout.viewportHeight);
     expect(desktopLayout.documentWidth).toBeLessThanOrEqual(desktopLayout.viewportWidth);
     expect(desktopLayout.panelScrollers).toEqual(['auto', 'auto']);
     expect(Number(desktopLayout.cardLayer)).toBeGreaterThan(Number(desktopLayout.islandLayer));
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    const input = page.getByTestId('centerpanel-input');
-    await input.fill('mobile zoom check');
-    await expect(input).toBeFocused();
-    const mobileInput = await page.evaluate(() => ({
-      fontSize: Number.parseFloat(getComputedStyle(document.activeElement!).fontSize),
-      viewportScale: window.visualViewport?.scale ?? 1,
-    }));
-    expect(mobileInput.fontSize).toBeGreaterThanOrEqual(16);
-    expect(mobileInput.viewportScale).toBe(1);
   });
 
   test('E-A3 captures centered card surfaces and responsive banner/sheet layouts', async ({ browser, context, page }, testInfo) => {
@@ -723,7 +956,7 @@ test.describe('F-19 workspace cards', () => {
         ]) {
           const scenarioPage = locale === 'en-US' && theme === 'light' && viewport.name === 'desktop'
             ? page
-            : await (await browser.newContext({ storageState: 'test-results/e2e-auth-state.json' })).newPage();
+            : await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
           const scenarioContext = scenarioPage === page ? context : scenarioPage.context();
           await scenarioPage.addInitScript(() => {
             for (const key of Object.keys(localStorage)) {
@@ -731,7 +964,7 @@ test.describe('F-19 workspace cards', () => {
             }
           });
           await scenarioPage.setViewportSize({ width: viewport.width, height: viewport.height });
-          await setupCards(scenarioContext, scenarioPage, { locale, theme, completeInterview: true });
+          await setupCards(scenarioContext, scenarioPage, { locale, theme, completeInterview: true, recommendation: 'start-standard', resetState: scenarioPage === page });
 
           const banner = scenarioPage.getByTestId('daily-brief-card');
           const bannerSlot = scenarioPage.getByTestId('card-stage');
@@ -741,7 +974,10 @@ test.describe('F-19 workspace cards', () => {
           await expect(bannerSlot).toHaveAttribute('data-tier', '0');
           if (viewport.name === 'mobile') {
             await expect(bannerSlot).toHaveAttribute('data-tier');
-            await expect(banner).toHaveClass(/max-sm:min-h-full/);
+            // The card-host fills the available chat area on mobile (invariant:
+            // empty-history banner fills the space). h-full replaced the removed
+            // compactBanner/max-sm:min-h-full classes after PR-C.
+            await expect(scenarioPage.getByTestId('card-host')).toHaveClass(/h-full/);
           }
           if (viewport.name === 'desktop') {
             const [cardBounds, slotBounds] = await Promise.all([banner.boundingBox(), bannerSlot.boundingBox()]);
@@ -776,7 +1012,7 @@ test.describe('F-19 workspace cards', () => {
       }
     }
 
-    const compactContext = await browser.newContext({ storageState: 'test-results/e2e-auth-state.json' });
+    const compactContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const compactPage = await compactContext.newPage();
     await compactPage.addInitScript(() => {
       for (const key of Object.keys(localStorage)) {
@@ -784,14 +1020,34 @@ test.describe('F-19 workspace cards', () => {
       }
     });
     await compactPage.setViewportSize({ width: 390, height: 844 });
-    await setupCards(compactContext, compactPage, { locale: 'en-US', theme: 'light' });
+    await setupCards(compactContext, compactPage, {
+      locale: 'en-US',
+      theme: 'light',
+      // The composer only unlocks inside an activity; an idle workspace shows
+      // the choose-start ended state by design.
+      practiceSet: { setSize: 3 },
+      resetState: false,
+    });
     const banner = compactPage.getByTestId('daily-brief-card');
     const bannerSlot = compactPage.getByTestId('card-stage');
+    // Mobile starts on Chat; learning modes live in the Controls workspace
+    // and the section starts collapsed on mobile (§3.5 / §4.5).
+    await compactPage.getByRole('button', { name: 'Controls', exact: true }).click();
+    const learningModes = compactPage.getByRole('button', { name: 'Learning Modes', exact: true });
+    if (await learningModes.getAttribute('aria-expanded') === 'false') await learningModes.click();
+    await compactPage.locator('label:has-text("Practice Mode")').first().click();
+    await compactPage.getByRole('button', { name: 'Chat', exact: true }).click();
+    await expect(compactPage.getByTestId('centerpanel-input')).toBeEnabled({ timeout: 30000 });
     await compactPage.getByTestId('centerpanel-input').fill('I have a question.');
     await compactPage.getByTestId('centerpanel-send').click();
     await expect(compactPage.getByTestId('conversation-history-log')).toBeVisible();
-    await expect(bannerSlot).not.toHaveAttribute('data-tier', '0');
-    await expect(banner).toHaveClass(/max-sm:my-1/);
+    await expect(banner).toBeVisible();
+    // PR-C stage fit: with messages present the card fills the stage and stays
+    // within it. Tier rises above 0 only when the content does not fit; the old
+    // compactBanner/max-sm:my-1 classes no longer exist.
+    await expect(bannerSlot).toHaveAttribute('data-mode', 'fill');
+    await expect(bannerSlot).toHaveAttribute('data-overflow', 'false');
+    await expect(compactPage.getByTestId('card-host')).toHaveClass(/h-full/);
     await compactPage.screenshot({
       path: testInfo.outputPath('a3-en-US-light-mobile-compact-banner.png'),
       fullPage: false,
@@ -828,11 +1084,18 @@ test.describe('F-19 workspace cards', () => {
   test('E3 account-local midnight presents the next day Brief while idle', async ({ context, page }) => {
     const { recommendationRequests, welcomeDates } = await setupCards(context, page, {
       timezone: 'America/New_York',
-      clock: '2026-11-30T04:59:30.000Z',
+      // Playwright's installed clock ticks in real time. Start ten minutes
+      // before local midnight so page load and hydration cannot cross the
+      // boundary before the first Brief is presented; pause at the intended
+      // moment below.
+      clock: '2026-11-30T04:50:00.000Z',
     });
     await expect(page.getByTestId('daily-brief-card')).toBeVisible();
     await expect.poll(() => welcomeDates).toContain('2026-11-29');
 
+    // Freeze at 23:59:30 local, then advance across midnight exactly as the
+    // idle rollover check would in production.
+    await page.clock.pauseAt(new Date('2026-11-30T04:59:30.000Z'));
     await page.clock.fastForward(60_000);
     await expect.poll(() => welcomeDates).toContain('2026-11-30');
     await expect(page.getByTestId('daily-brief-card')).toBeVisible();
@@ -1024,7 +1287,8 @@ test.describe('F-19 workspace cards', () => {
     await expect(page.getByTestId('interview-report-card')).toBeHidden();
   });
 
-  test('E16 Arabic cards are RTL and their controls are reachable by keyboard', async ({ context, page }) => {
+  test('E16 Arabic cards are RTL and their controls are reachable by keyboard', async ({ context, page }, testInfo) => {
+    testInfo.setTimeout(300000);
     await setupCards(context, page, { engine: 'off', locale: 'ar-SA' });
     const dailyBrief = page.getByTestId('daily-brief-card');
     await expect(dailyBrief).toHaveAttribute('dir', 'rtl');
@@ -1078,12 +1342,29 @@ test.describe('F-19 workspace cards', () => {
     await expectNoHorizontalOverflow(reportPage);
   });
 
-  test('E18 card stage fit: no card body overflows at 1280x720, 390x844 and 360x640', async ({ context, page }) => {
+  test('E18 card stage fit: no card body overflows at 1280x720, 390x844 and 360x640', async ({ browser }, testInfo) => {
+    testInfo.setTimeout(600000);
     const sizes = [
       { width: 1280, height: 720 },
       { width: 390, height: 844 },
       { width: 360, height: 640 },
     ];
+    const openPage = async (size: { width: number; height: number }) => {
+      // Each scenario gets its own context: pages in one context share
+      // localStorage, and acting on the Brief in one iteration would hide it
+      // from the next.
+      const scenarioContext = await browser.newContext({
+        storageState: { cookies: [], origins: [] },
+      });
+      const scenarioPage = await scenarioContext.newPage();
+      await scenarioPage.addInitScript(() => {
+        for (const key of Object.keys(localStorage)) {
+          if (key.startsWith('immigo.cards.daily:')) localStorage.removeItem(key);
+        }
+      });
+      await scenarioPage.setViewportSize(size);
+      return { scenarioContext, scenarioPage };
+    };
     const expectFits = async (target: Page, cardTestId: string): Promise<void> => {
       await expect(target.getByTestId('card-stage')).toHaveAttribute('data-overflow', 'false');
       const gap = await target.getByTestId(cardTestId).evaluate(
@@ -1093,21 +1374,20 @@ test.describe('F-19 workspace cards', () => {
     };
 
     for (const size of sizes) {
-      const briefPage = await context.newPage();
-      await briefPage.setViewportSize(size);
-      await setupCards(context, briefPage, { engine: 'on' });
+      const { scenarioContext: briefContext, scenarioPage: briefPage } = await openPage(size);
+      await setupCards(briefContext, briefPage, { engine: 'on', resetState: false });
       await expect(briefPage.getByTestId('daily-brief-card')).toBeVisible();
       await expectFits(briefPage, 'daily-brief-card');
+      await briefContext.close();
 
-      const resumePage = await context.newPage();
-      await resumePage.setViewportSize(size);
-      await setupCards(context, resumePage, { engine: 'off', lookup: 'unfinished' });
+      const { scenarioContext: resumeContext, scenarioPage: resumePage } = await openPage(size);
+      await setupCards(resumeContext, resumePage, { engine: 'off', lookup: 'unfinished', resetState: false });
       await expect(resumePage.getByTestId('resume-interview-card')).toBeVisible();
       await expectFits(resumePage, 'resume-interview-card');
+      await resumeContext.close();
 
-      const reportPage = await context.newPage();
-      await reportPage.setViewportSize(size);
-      await setupCards(context, reportPage, { engine: 'off', completeInterview: true });
+      const { scenarioContext: reportContext, scenarioPage: reportPage } = await openPage(size);
+      await setupCards(reportContext, reportPage, { engine: 'off', completeInterview: true, resetState: false });
       await completeInterview(reportPage);
       const report = reportPage.getByTestId('interview-report-card');
       await expect(report).toBeVisible();
@@ -1125,21 +1405,16 @@ test.describe('F-19 workspace cards', () => {
         return card.getBoundingClientRect().height <= stage.getBoundingClientRect().height + 1;
       });
       expect(reportFitsStage).toBe(true);
-
-      await briefPage.close();
-      await resumePage.close();
-      await reportPage.close();
+      await reportContext.close();
     }
 
     // One ar-SA pass: the stage mirrors and the centred card still fits.
-    const arabicPage = await context.newPage();
-    await arabicPage.setViewportSize({ width: 390, height: 844 });
-    await setupCards(context, arabicPage, { engine: 'on', locale: 'ar-SA' });
+    const { scenarioContext: arabicContext, scenarioPage: arabicPage } = await openPage({ width: 390, height: 844 });
+    await setupCards(arabicContext, arabicPage, { engine: 'on', locale: 'ar-SA' });
     await expect(arabicPage.getByTestId('daily-brief-card')).toBeVisible();
     await expect(arabicPage.getByTestId('daily-brief-card')).toHaveAttribute('dir', 'rtl');
     await expectFits(arabicPage, 'daily-brief-card');
-    await arabicPage.close();
-    void page;
+    await arabicContext.close();
   });
 
   test('E19 Brief → accept starts session; exactly one accepted event', async ({ context, page }) => {
@@ -1221,9 +1496,10 @@ test.describe('F-19 workspace cards', () => {
     const brief = page.getByTestId('daily-brief-card');
     await expect(brief).toHaveAttribute('dir', 'rtl');
     await expectNoHorizontalOverflow(page);
-    // Date should be formatted, not raw ISO
+    // Date should be formatted, not raw ISO; the Arabic title proves the
+    // locale actually applied instead of the English copy.
     await expect(brief).not.toContainText('2026-12-03');
-    await expect(brief).toContainText('Daily brief');
+    await expect(brief).toContainText('ملخصك اليومي');
   });
 
   test('E-D3 Help popover: open/close with keyboard on desktop; bottom sheet on mobile', async ({ context, page }, testInfo) => {
@@ -1236,7 +1512,7 @@ test.describe('F-19 workspace cards', () => {
 
     const popover = page.getByRole('dialog', { name: 'Learning Modes' });
     await expect(popover).toBeVisible();
-    await expect(popover).toContainText('Control how you practice');
+    await expect(popover).toContainText('Controls how you practice');
 
     // Escape closes and focus returns to the trigger
     await page.keyboard.press('Escape');
@@ -1246,6 +1522,10 @@ test.describe('F-19 workspace cards', () => {
     // Mobile: bottom sheet traps focus
     await page.setViewportSize({ width: 390, height: 844 });
     await setupCards(context, page, { engine: 'on', locale: 'en-US' });
+    // The mobile workspace opens on Chat; Learning Modes lives under Controls.
+    await page.getByRole('navigation', { name: 'Workspace navigation' })
+      .getByRole('button', { name: 'Controls', exact: true })
+      .click();
     const mobileHelp = page.getByRole('button', { name: 'About Learning Modes' });
     await mobileHelp.click();
     const sheet = page.getByRole('dialog', { name: 'Learning Modes' });
@@ -1255,10 +1535,10 @@ test.describe('F-19 workspace cards', () => {
   });
 
   test('E-D4c English stage: one-tap switch to voice in text mode', async ({ context, page }) => {
-    await setupCards(context, page, { engine: 'on', locale: 'en-US', englishStage: 'reading' });
+    await setupCards(context, page, { engine: 'on', locale: 'en-US', englishStage: 'reading', recommendation: 'start-standard' });
 
     // Start Standard Interview → session in English reading stage
-    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
+    await startInterviewSimulation(page);
 
     // Answer a question → English stage response with "Start voice" action
     await page.getByTestId('centerpanel-input').fill('The President');
@@ -1362,34 +1642,241 @@ test.describe('F-19 workspace cards', () => {
     await expect(resumeCard.getByRole('button', { name: /resume/i })).toBeVisible();
   });
 
+  for (const mode of ['practice', 'study'] as const) {
+    test(`PRC-06 Exit from ${mode}: dialog, cancel keeps the activity, confirm ends it`, async ({ context, page }) => {
+      const { activityPatches } = await setupCards(context, page, {
+        engine: 'on',
+        practiceSet: { setSize: 3 },
+      });
+      const label = mode === 'practice' ? 'Practice Mode' : 'Study Mode';
+      await page.locator(`label:has-text("${label}")`).first().click();
+      const input = page.getByTestId('centerpanel-input');
+      await expect(input).toBeEnabled({ timeout: 30000 });
+
+      await page.getByTestId('activity-exit-button').click();
+      const dialog = page.getByTestId('activity-exit-dialog');
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText(mode === 'practice' ? 'End this practice?' : 'End this study session?');
+      await dialog.getByRole('button', { name: 'Keep going' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(input).toBeEnabled();
+
+      await page.getByTestId('activity-exit-button').click();
+      await dialog.getByRole('button', { name: mode === 'practice' ? 'End practice' : 'End study' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByTestId('ended-composer')).toHaveAttribute(
+        'data-situation',
+        mode === 'practice' ? 'practiceEnded' : 'studyEnded',
+      );
+      await expect(page.getByTestId('centerpanel-input')).toHaveCount(0);
+      await expect.poll(() => activityPatches.some(patch => patch.outcome === 'exited')).toBe(true);
+    });
+  }
+
+  test('PRC-06 Exit from Interview keeps the attempt resumable', async ({ context, page }) => {
+    const { activityPatches } = await setupCards(context, page, { engine: 'on', lookup: 'unfinished' });
+    const resumeCard = page.getByTestId('resume-interview-card');
+    await expect(resumeCard).toBeVisible();
+    await resumeCard.getByRole('button', { name: /resume/i }).click();
+    const input = page.getByTestId('centerpanel-input');
+    await expect(input).toBeEnabled({ timeout: 30000 });
+
+    await page.getByTestId('activity-exit-button').click();
+    const dialog = page.getByTestId('activity-exit-dialog');
+    await expect(dialog).toContainText('Exit this interview?');
+    await expect(dialog).toContainText('Your progress is saved');
+    await dialog.getByRole('button', { name: 'Exit', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId('ended-composer')).toHaveAttribute('data-situation', 'interviewPaused');
+    await expect.poll(() => activityPatches.some(patch => patch.outcome === 'exited')).toBe(true);
+
+    // Resume after Exit: the saved attempt is offered again and continues.
+    // Resume after Exit: a reload reopens the workspace with the saved attempt
+    // offered again, and Resume continues it.
+    await page.reload();
+    await expect(resumeCard).toBeVisible({ timeout: 30000 });
+    await resumeCard.getByRole('button', { name: /resume/i }).click();
+    await expect(input).toBeEnabled({ timeout: 30000 });
+  });
+
+  test('CTR-12 Ended composer replaces the input after Exit and offers the next step', async ({ context, page }) => {
+    await setupCards(context, page, {
+      engine: 'on',
+      practiceSet: {
+        setSize: 2,
+        summaryOptions: [{ id: 'finish', kind: 'finish', recommended: true }],
+      },
+    });
+    await page.locator('label:has-text("Practice Mode")').first().click();
+    await expect(page.getByTestId('centerpanel-input')).toBeEnabled({ timeout: 30000 });
+    await page.getByTestId('activity-exit-button').click();
+    await page.getByTestId('activity-exit-dialog').getByRole('button', { name: 'End practice' }).click();
+
+    const ended = page.getByTestId('ended-composer');
+    await expect(ended).toBeVisible();
+    await expect(ended).toHaveAttribute('data-situation', 'practiceEnded');
+    await expect(page.getByTestId('centerpanel-input')).toHaveCount(0);
+    await expect(page.getByTestId('centerpanel-send')).toHaveCount(0);
+    await expect(page.getByTestId('session-summary-card')).toBeVisible();
+  });
+
+  test('CRD-05 Welcome back appears once for a same-day finished activity', async ({ context, page }) => {
+    await setupCards(context, page, {
+      engine: 'on',
+      clock: '2026-12-14T20:00:00.000Z',
+      endedActivities: [{
+        id: 'ended-today',
+        user_id: 'e2e-card-user',
+        session_id: 'card-e2e-session',
+        mode: 'practice',
+        test_version: '2020',
+        focus_category_ids: [],
+        exam_id: null,
+        started_at: '2026-12-14T13:00:00.000Z',
+        last_activity_at: '2026-12-14T14:00:00.000Z',
+        ended_at: '2026-12-14T14:00:00.000Z',
+        outcome: 'exited',
+        summary_shown_at: null,
+        created_at: '2026-12-14T13:00:00.000Z',
+        updated_at: '2026-12-14T14:00:00.000Z',
+      }],
+      activitySummary: { answered: 5, correct: 4, partial: 0, incorrect: 1 },
+    });
+
+    const welcome = page.getByTestId('welcome-back-card');
+    await expect(welcome).toBeVisible({ timeout: 30000 });
+    await expect(welcome).toContainText('Welcome back');
+    await expect(page.getByTestId('daily-brief-card')).toBeHidden();
+
+    await welcome.getByTestId('card-action-grid').getByRole('button', { name: 'Not now' }).click();
+    await expect(welcome).toBeHidden();
+    await page.reload();
+    await expect(page.getByTestId('welcome-back-card')).toBeHidden();
+  });
+
+  test('PRC-06 next-day interruption closes the open activity as interrupted', async ({ context, page }) => {
+    const { activityPatches } = await setupCards(context, page, {
+      engine: 'on',
+      clock: '2026-12-14T20:00:00.000Z',
+      openActivities: [{
+        id: 'open-yesterday',
+        user_id: 'e2e-card-user',
+        session_id: 'card-e2e-session',
+        mode: 'practice',
+        test_version: '2020',
+        focus_category_ids: [],
+        exam_id: null,
+        started_at: '2026-12-13T17:00:00.000Z',
+        last_activity_at: '2026-12-13T18:00:00.000Z',
+        ended_at: null,
+        outcome: null,
+        summary_shown_at: null,
+        created_at: '2026-12-13T17:00:00.000Z',
+        updated_at: '2026-12-13T18:00:00.000Z',
+      }],
+      activitySummary: { outcome: 'interrupted', answered: 4, correct: 3, partial: 0, incorrect: 1, interrupted: true },
+    });
+
+    await expect.poll(() => activityPatches.some(patch => patch.outcome === 'interrupted')).toBe(true);
+    await expect(page.getByTestId('session-summary-card')).toBeVisible({ timeout: 30000 });
+    const interrupted = activityPatches.find(patch => patch.outcome === 'interrupted');
+    expect(interrupted?.ended_at).toBe('2026-12-13T18:00:00.000Z');
+  });
+
+  test('AUTH-05 account switch shows no data from the previous account', async ({ context, page }) => {
+    const secondEmail = `ui-second-${Date.now()}@immigo.test`;
+    const secondPassword = 'SecondLearner123!';
+    const secondId = await createLocalUser(secondEmail, secondPassword);
+    try {
+      await setupCards(context, page, { engine: 'on', recommendation: 'start-standard' });
+      await startInterviewSimulation(page);
+      await page.getByTestId('centerpanel-input').fill('Account A secret');
+      await page.getByTestId('centerpanel-send').click();
+      await expect(page.getByTestId('conversation-history-log')).toContainText('Account A secret');
+
+      await page.getByRole('button', { name: /sign out/i }).click();
+      await expect(page.getByTestId('auth-email')).toBeVisible({ timeout: 20000 });
+
+      await page.unroute('**/rest/v1/**');
+      await page.unroute('**/transcript');
+      await page.unroute('**/recommendations');
+      await installSecondUserMocks(page, secondId);
+      // Clear app storage so the first account's font-size, layout and brief
+      // flags cannot leak into the second account's session.
+      await page.evaluate(() => {
+        for (const key of Object.keys(window.localStorage)) {
+          if (!key.startsWith('sb-') && key !== 'i18nextLng') window.localStorage.removeItem(key);
+        }
+      });
+      // Route order is LIFO: keep the per-context active-device claim answer
+      // above the broad second-user REST mock.
+      await mockActiveUserSessions(page);
+
+      await page.getByTestId('auth-email').fill(secondEmail);
+      await page.getByTestId('auth-password').fill(secondPassword);
+      await page.getByTestId('auth-submit').click();
+      await expect(page.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 30000 });
+
+      await expect(page.getByTestId('conversation-history-log')).toHaveCount(0);
+      await expect(page.getByText('Account A secret')).toHaveCount(0);
+      // The fresh account gets its own empty-state Daily Brief, which proves the
+      // card comes from the new account's data and not from account A.
+      const freshBrief = page.getByTestId('daily-brief-card');
+      await expect(freshBrief).toBeVisible();
+      await expect(freshBrief).toContainText('Not measured');
+      await expect(freshBrief).not.toContainText('Account A');
+      await expect(page.getByTestId('resume-interview-card')).toHaveCount(0);
+      await expect(page.getByTestId('session-summary-card')).toHaveCount(0);
+    } finally {
+      await deleteLocalUser(secondId);
+    }
+  });
+
   test('E-E1 Reload twice and open in two tabs: no duplicate or reordered messages', async ({ context, page }) => {
-    await setupCards(context, page, { engine: 'on', locale: 'en-US' });
-    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
+    const sharedMessages: Record<string, unknown>[] = [];
+
+    // First tab: start an interview and exchange two messages.
+    await setupCards(context, page, { engine: 'on', locale: 'en-US', recommendation: 'start-standard' }, sharedMessages);
+    await startInterviewSimulation(page);
     await page.getByTestId('centerpanel-input').fill('Hello');
     await page.getByTestId('centerpanel-send').click();
     await page.getByTestId('centerpanel-input').fill('How are you?');
     await page.getByTestId('centerpanel-send').click();
 
-    const initialMessages = page.getByTestId('conversation-history-log');
-    const initialCount = await initialMessages.count();
+    const conversationLog = page.getByTestId('conversation-history-log');
+    // Only user bubbles carry the message text; the user avatar also has the
+    // same background class, so exclude it by content.
+    const userMessages = conversationLog.locator('.bg-deep-navy').filter({ hasText: /Hello|How are you/ });
+    await expect(userMessages).toHaveCount(2);
+    await expect(userMessages.first()).toContainText('Hello');
+    await expect(userMessages.last()).toContainText('How are you?');
 
-    // Reload twice
+    // Reload twice without restarting the interview — the activity hydrates
+    // active on reload, so startInterviewSimulation must not be called again.
     await page.reload();
-    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
     await page.reload();
-    await page.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
+    await expect(conversationLog).toContainText('Hello');
+    await expect(conversationLog).toContainText('How are you?');
 
-    const reloadedMessages = page.getByTestId('conversation-history-log');
-    const reloadedCount = await reloadedMessages.count();
-    expect(reloadedCount).toBe(initialCount);
+    const reloadedUserMessages = page.getByTestId('conversation-history-log')
+      .locator('.bg-deep-navy')
+      .filter({ hasText: /Hello|How are you/ });
+    await expect(reloadedUserMessages).toHaveCount(2);
+    await expect(reloadedUserMessages.first()).toContainText('Hello');
+    await expect(reloadedUserMessages.last()).toContainText('How are you?');
 
-    // Open in a second tab
+    // Open in a second tab sharing the same persisted message store. The
+    // activity row is per-mock, so the second tab opens the idle ended state;
+    // the shared message rows are what this scenario protects.
     const page2 = await context.newPage();
-    await setupCards(context, page2, { engine: 'on', locale: 'en-US' });
-    await page2.getByTestId('daily-brief-card').getByRole('button', { name: /start an interview simulation/i }).click();
+    await setupCards(context, page2, { engine: 'on', locale: 'en-US', recommendation: 'start-standard', resetState: false }, sharedMessages);
+    await expect(page2.getByTestId('conversation-history-log')).toBeVisible({ timeout: 30000 });
 
-    const page2Messages = page2.getByTestId('conversation-history-log');
-    const page2Count = await page2Messages.count();
-    expect(page2Count).toBe(initialCount);
+    const page2UserMessages = page2.getByTestId('conversation-history-log')
+      .locator('.bg-deep-navy')
+      .filter({ hasText: /Hello|How are you/ });
+    await expect(page2UserMessages).toHaveCount(2);
+    await expect(page2UserMessages.first()).toContainText('Hello');
+    await expect(page2UserMessages.last()).toContainText('How are you?');
   });
 });

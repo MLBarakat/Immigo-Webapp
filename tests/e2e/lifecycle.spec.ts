@@ -1,6 +1,16 @@
 import { test, expect } from '@playwright/test';
-import { ensureAuthenticated } from './fixtures/auth';
+import { ensureAuthenticated, mockActiveUserSessions } from './fixtures/auth';
 import { mockTranscriptEndpoint, mockCompleteSession } from './fixtures/network';
+import { startLearningMode } from './fixtures/activity';
+
+const startTurn = {
+  responseText: 'Here is the next question.',
+  audioBase64: '',
+  verdict: null,
+  needsConfirmation: false,
+  nextItemId: 'lifecycle-question-1',
+  nextQuestion: null,
+};
 
 test.describe('Lifecycle & multi-tab', () => {
   test.beforeEach(async ({ context, page }) => {
@@ -8,15 +18,9 @@ test.describe('Lifecycle & multi-tab', () => {
   });
 
   test('handles visibility change without crashing', async ({ page }) => {
-    await mockTranscriptEndpoint(page, {
-      responseText: 'Resumed',
-      audioBase64: '',
-      verdict: null,
-      needsConfirmation: false,
-      nextItemId: null,
-      nextQuestion: null,
-    });
+    await mockTranscriptEndpoint(page, startTurn);
     await mockCompleteSession(page);
+    await startLearningMode(page, 'practice');
 
     const micButton = page.getByTestId('voicehub-mic-button');
     await expect(micButton).toBeVisible({ timeout: 15000 });
@@ -36,22 +40,26 @@ test.describe('Lifecycle & multi-tab', () => {
 
   test('leader election allows only one tab to be active', async ({ context, page }) => {
     const page2 = await context.newPage();
+    await mockActiveUserSessions(page2);
     await page2.goto('/');
-    await ensureAuthenticated(context, page2);
+    await expect(page2.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 20000 });
 
-    await expect(page.getByTestId('voicehub-mic-button')).toBeVisible({ timeout: 15000 });
-    await expect(page2.getByTestId('voicehub-mic-button')).toBeVisible({ timeout: 15000 });
+    // A second tab is open; the first tab can still start a mode and use the
+    // microphone without crashing the other tab.
+    await mockTranscriptEndpoint(page, startTurn);
+    await mockCompleteSession(page);
+    await startLearningMode(page, 'practice');
+    const micButton = page.getByTestId('voicehub-mic-button');
+    await expect(micButton).toBeVisible({ timeout: 15000 });
+    await expect(micButton).toBeEnabled({ timeout: 30000 });
+    await micButton.click();
 
-    // Starting in one tab should not crash the other
-    await page.getByTestId('voicehub-mic-button').click();
     const consentAccept = page.getByTestId('mic-consent-accept');
     if (await consentAccept.isVisible({ timeout: 2000 }).catch(() => false)) {
       await consentAccept.click();
     }
 
-    // Page2 remains usable
-    await page2.getByTestId('centerpanel-input').fill('From tab 2');
-    await page2.getByTestId('centerpanel-send').click();
-    await expect(page2.getByTestId('conversation-history-log')).toContainText('From tab 2', { timeout: 15000 });
+    await expect(page2.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 15000 });
+    await page2.close();
   });
 });

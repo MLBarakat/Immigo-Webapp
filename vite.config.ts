@@ -96,6 +96,9 @@ export default defineConfig(({ mode }) => ({
       'amplify/**/node_modules/**',
       'dist',
       'tests/e2e/**/*',
+      // Playwright specs: they import @playwright/test, which cannot run
+      // inside Vitest. `npx playwright test` is their runner.
+      'tests/ui-agent/**/*',
       // Timing-sensitive (p95 ≤ 50 ms). Excluded from the default run; `npm run test:perf` uses --mode perf to include it.
       ...(mode === 'perf' ? [] : ['**/performance.test.ts']),
     ],

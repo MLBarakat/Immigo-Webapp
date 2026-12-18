@@ -24,6 +24,19 @@ export function isMobileUserAgent(userAgent: string, maxTouchPoints = 0): boolea
 }
 
 /**
+ * Absolute same-origin base for the bundled ONNX Runtime wasm assets.
+ *
+ * A root-relative path is imported by Vite's dev server with an `?import`
+ * query. ORT derives the URLs of its wasm thread workers from the module URL,
+ * so the suffix makes every nested worker fail to start and session creation
+ * waits forever for threads that never report. A fully-qualified URL is served
+ * untouched by Vite and is identical in the production build.
+ */
+export function resolveOrtWasmPaths(origin: string): string {
+  return new URL('/assets/js/', origin).href;
+}
+
+/**
  * Forces `numThreads = 1` on mobile and leaves the runtime's own default
  * (all cores) untouched elsewhere. Mutates `wasmEnv` in place — pass
  * `ort.env.wasm` (main thread) or `env.backends.onnx.wasm` (whisper worker).

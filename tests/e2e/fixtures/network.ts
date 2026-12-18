@@ -9,7 +9,7 @@ export interface TranscriptFixture {
   nextQuestion?: string | null;
 }
 
-const DEFAULT_SILENT_MP3_BASE64 = 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjgzLjEwMAAAAAAAAAAAAAAA';
+export const SILENT_MP3_BASE64 = 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjgzLjEwMAAAAAAAAAAAAAAA';
 // Fallback silent audio if needed; most specs will provide their own base64 WAV/MP3.
 // Using a tiny placeholder keeps the shape valid for the API client decoder.
 
@@ -26,7 +26,7 @@ export async function mockTranscriptEndpoint(page: Page, fixture: TranscriptFixt
         }
       : {
           responseText: fixture.responseText,
-          audioData: DEFAULT_SILENT_MP3_BASE64,
+          audioData: SILENT_MP3_BASE64,
           verdict: fixture.verdict ?? null,
           needsConfirmation: fixture.needsConfirmation ?? false,
           nextItemId: fixture.nextItemId ?? null,

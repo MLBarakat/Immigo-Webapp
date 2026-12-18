@@ -63,7 +63,7 @@ export function PanelDisclosure({
   const rowDirection = direction === 'rtl' ? 'flex-row-reverse' : 'flex-row';
 
   return (
-    <section aria-labelledby={titleId} data-testid={`${testIdPrefix}-${layoutKey}`} className={surfaceClassName}>
+    <section aria-labelledby={titleId} data-testid={`${testIdPrefix}-${layoutKey}`} data-open={open} className={surfaceClassName}>
       <div className={`flex items-center gap-1 ${stickyHeader ? `sticky top-0 z-panelHeader ${headerSurfaceClassName}` : ''}`}>
         <Heading className="min-w-0 flex-1">
           <button

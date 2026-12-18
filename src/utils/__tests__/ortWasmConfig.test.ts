@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isMobileUserAgent, constrainOrtWasmThreadsForMobile } from '../ortWasmConfig';
+import { isMobileUserAgent, constrainOrtWasmThreadsForMobile, resolveOrtWasmPaths } from '../ortWasmConfig';
 
 const IPHONE_CRIOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_6_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/155.0.8059.37 Mobile/15E148 Safari/604.1';
 const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36';
@@ -25,6 +25,16 @@ describe('isMobileUserAgent', () => {
 
   it('does not flag desktop Chrome', () => {
     expect(isMobileUserAgent(DESKTOP_CHROME, 0)).toBe(false);
+  });
+});
+
+describe('resolveOrtWasmPaths', () => {
+  it('returns an absolute same-origin wasm base with no import query', () => {
+    expect(resolveOrtWasmPaths('http://localhost:3000')).toBe('http://localhost:3000/assets/js/');
+  });
+
+  it('keeps the deployed origin', () => {
+    expect(resolveOrtWasmPaths('https://app.example.com')).toBe('https://app.example.com/assets/js/');
   });
 });
 

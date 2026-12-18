@@ -149,6 +149,23 @@ describe('useCardCoordinator daily brief persistence', () => {
     expect(result.current.state.accountDate).toBe('2026-11-30');
   });
 
+  it('reconciles the account day when a render crosses midnight before the next timer tick', () => {
+    clearDailyBriefRecords('coordinator-user');
+    let accountDate = '2026-11-29';
+    vi.spyOn(ChatPersistenceService, 'getSessionDate').mockImplementation(() => accountDate);
+    const { result, rerender } = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      { initialProps: options({ dailyPlan: null }) },
+    );
+    expect(result.current.cards.banner).toBeNull();
+
+    accountDate = '2026-11-30';
+    act(() => rerender(options({ dailyPlan: brief })));
+
+    expect(result.current.state.accountDate).toBe('2026-11-30');
+    expect(result.current.cards.banner?.type).toBe('daily_brief');
+  });
+
   it('T8: coordinator and dailyBrief record agree after present → act → dismiss → rollover', async () => {
     clearDailyBriefRecords('coordinator-user');
     vi.spyOn(ChatPersistenceService, 'getSessionDate').mockReturnValue('2026-11-29');

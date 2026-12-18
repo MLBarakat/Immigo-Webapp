@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ensureAuthenticated } from './fixtures/auth';
 import { mockTranscriptEndpoint, mockCompleteSession } from './fixtures/network';
+import { startLearningMode } from './fixtures/activity';
 
 test.describe('Network chaos', () => {
   test.beforeEach(async ({ context, page }) => {
@@ -18,6 +19,7 @@ test.describe('Network chaos', () => {
       nextQuestion: null,
     });
     await mockCompleteSession(page);
+    await startLearningMode(page, 'practice');
 
     await page.context().setOffline(true);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);

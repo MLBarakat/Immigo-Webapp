@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { completeOnboardingIfNeeded, ensureAuthenticated } from './fixtures/auth';
 
@@ -73,10 +71,6 @@ async function setSettings(patch: { theme: Theme; language: Language }): Promise
     body: JSON.stringify({ language: patch.language }),
   });
   if (!profile.ok) throw new Error(`profile language update failed: ${profile.status}`);
-  // The shared auth state keeps the session token from an earlier sign-in, and that token carries the old metadata.
-  // Reset it to an empty but valid state so every test signs in fresh with the settings written above.
-  // No cookies key: ensureAuthenticated then signs in through the form instead of reusing this state.
-  fs.writeFileSync(path.join(process.cwd(), 'test-results', 'e2e-auth-state.json'), JSON.stringify({ origins: [] }));
 }
 
 async function openWorkspace(page: Page, context: BrowserContext, language: Language): Promise<void> {
@@ -88,9 +82,13 @@ async function openWorkspace(page: Page, context: BrowserContext, language: Lang
   await page.goto('/');
   await completeOnboardingIfNeeded(page);
   if (language === 'ar-SA') {
-    // Choose Arabic the way a learner does: the header language menu. The menu persists the choice.
-    await page.getByRole('button', { name: 'Select Language', exact: true }).click();
-    await page.getByRole('menuitem', { name: /العربية/ }).click();
+    // The saved settings already apply ar-SA on sign-in. Only use the header
+    // menu when the app did not pick the saved language up.
+    const alreadyArabic = await page.locator('html').getAttribute('lang') === 'ar-SA';
+    if (!alreadyArabic) {
+      await page.getByRole('button', { name: /Select Language|اختيار اللغة/ }).click();
+      await page.getByRole('menuitem', { name: /العربية/ }).click();
+    }
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar-SA', { timeout: 30000 });
   }
 }

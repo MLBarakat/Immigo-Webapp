@@ -115,6 +115,30 @@ describe('ConversationHistory', () => {
     expect(onOpenExamReview).toHaveBeenCalledWith(examId);
   });
 
+  it('keeps the persisted Interview Report marker openable while the activity locks transcript actions', () => {
+    const onOpenExamReview = vi.fn();
+    const examId = '11111111-2222-3333-4444-555555555555';
+    render(
+      <ConversationHistory
+        messages={[{
+          ...message('report', '2025-01-01T12:00:00.000Z'),
+          content: `[[MOCK_EXAM_REVIEW:${examId}]]`,
+        }]}
+        displayUser={displayUser}
+        interimTranscript=""
+        onOpenExamReview={onOpenExamReview}
+        actionsDisabled
+      />
+    );
+
+    // Reloads and ended activities leave the composer locked, but the marker
+    // row is the documented manual reopen path for the saved report.
+    const open = screen.getByRole('button', { name: 'Review this exam' }) as HTMLButtonElement;
+    expect(open.disabled).toBe(false);
+    fireEvent.click(open);
+    expect(onOpenExamReview).toHaveBeenCalledWith(examId);
+  });
+
   it('PLAN-REC-01 PR-Ia lets the learner dismiss a recommended action', () => {
     const onDismissMessageAction = vi.fn();
     const action = {

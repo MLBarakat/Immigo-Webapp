@@ -79,7 +79,7 @@ export function CardHost(props: CardHostProps): JSX.Element | null {
   switch (banner.type) {
     case 'daily_brief':
       return (
-        <div dir={direction} data-testid="card-host" className="flex min-h-0 w-full flex-col">
+        <div dir={direction} data-testid="card-host" className="flex h-full min-h-0 w-full flex-col">
         <DailyBriefCard
           payload={banner.payload}
           accountDate={props.accountDate}

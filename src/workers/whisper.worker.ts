@@ -1,5 +1,5 @@
 import { env, pipeline } from '@huggingface/transformers';
-import { constrainOrtWasmThreadsForMobile } from '../utils/ortWasmConfig';
+import { constrainOrtWasmThreadsForMobile, resolveOrtWasmPaths } from '../utils/ortWasmConfig';
 
 type WorkerAction = 'INIT' | 'TRANSCRIBE' | 'RESET';
 // INIT_COMPLETED now fires as soon as the fast quantized-tiny tier is ready —
@@ -243,7 +243,9 @@ async function createTranscriber(correlationId: string, tier: RuntimeTier): Prom
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const runtimeEnv = env as any;
   if (runtimeEnv.backends?.onnx?.wasm) {
-    runtimeEnv.backends.onnx.wasm.wasmPaths = '/assets/js/';
+    // Absolute, not root-relative, so Vite dev does not import the module with
+    // `?import` and break ORT's wasm thread workers (see resolveOrtWasmPaths).
+    runtimeEnv.backends.onnx.wasm.wasmPaths = resolveOrtWasmPaths(self.location.origin);
     // Mobile memory guard: this worker is a separate realm from the main
     // thread, so it needs its own ORT configuration. See useWhisper.ts /
     // src/utils/ortWasmConfig.ts for the iOS process-kill evidence.

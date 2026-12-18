@@ -1083,6 +1083,11 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     ? coordinator.cards.sheet.payload.examId
     : null;
   const reportSheetVisible = reportExamId !== null;
+  // CardHost renders nothing when neither a sheet nor a banner exists. Passing
+  // its element unconditionally would make CardStage treat the stage as
+  // occupied forever, leaving the chat layer inert and hidden from assistive
+  // technology even when no card is open.
+  const hasStageCard = reportSheetVisible || coordinator.cards.banner !== null;
   const stageCardKey = reportExamId
     ? `interview_report:${reportExamId}`
     : coordinator.cards.banner
@@ -1788,7 +1793,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           simulationMode={simulationMode}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={requestExamReview}
-          stageCard={cardHost}
+          stageCard={hasStageCard ? cardHost : null}
           stageCardKey={stageCardKey}
           stageDismiss={reportSheetVisible ? undefined : dismissStageCard}
           stageScrollAllowed={reportSheetVisible}
@@ -2087,7 +2092,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           simulationMode={simulationMode}
           onFocusOnboardingSubmit={handleFocusOnboardingSubmit}
           onOpenExamReview={requestExamReview}
-          stageCard={cardHost}
+          stageCard={hasStageCard ? cardHost : null}
           stageCardKey={stageCardKey}
           stageDismiss={reportSheetVisible ? undefined : dismissStageCard}
           stageScrollAllowed={reportSheetVisible}

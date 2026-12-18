@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ensureAuthenticated } from './fixtures/auth';
 import { mockTranscriptEndpoint, mockCompleteSession } from './fixtures/network';
+import { startLearningMode } from './fixtures/activity';
 
 test.describe('Infinite scroll history', () => {
   test.beforeEach(async ({ context, page }) => {
@@ -17,6 +18,7 @@ test.describe('Infinite scroll history', () => {
       nextQuestion: null,
     });
     await mockCompleteSession(page);
+    await startLearningMode(page, 'practice');
 
     // Send a message to create history
     const input = page.getByTestId('centerpanel-input');

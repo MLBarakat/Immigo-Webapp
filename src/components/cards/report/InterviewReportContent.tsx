@@ -214,7 +214,7 @@ export function InterviewReportContent({
       onKeyDown={event => {
         if (event.key === 'Escape' && !saving && !decisionSaving && !continuing) close();
       }}
-      className="flex w-full flex-col rounded-2xl bg-star-white text-start shadow-sm dark:bg-gray-900 overscroll-contain pb-[env(safe-area-inset-bottom)]"
+      className="flex min-h-0 max-h-full w-full flex-col rounded-2xl bg-star-white text-start shadow-sm dark:bg-gray-900 overscroll-contain pb-[env(safe-area-inset-bottom)]"
       data-testid="interview-report-card"
     >
       <header className="flex flex-shrink-0 items-center justify-between border-b border-immigo-gray-200 bg-gradient-to-r from-blue-50 to-white p-4 dark:border-gray-700 dark:from-blue-950/40 dark:to-gray-900 sm:p-6">

@@ -21,7 +21,8 @@ test.describe('Auth flow', () => {
     await page.getByTestId('auth-password').fill(TEST_USER_PASSWORD);
     await page.getByTestId('auth-submit').click();
 
-    // After auth, should see voice/workspace UI
-    await expect(page.getByRole('region', { name: /voice/i })).toBeVisible({ timeout: 30000 });
+    // After auth, the workspace header replaces the auth form.
+    await expect(page.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('auth-email')).toHaveCount(0);
   });
 });

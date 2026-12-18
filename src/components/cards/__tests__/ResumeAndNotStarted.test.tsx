@@ -100,7 +100,15 @@ describe('ResumeInterviewCard (§3.5)', () => {
   });
 
   it('offers the warm-up row only when reviews are due', () => {
-    const warmUpAction = { id: 'review_due', titleKey: 'workspace.cards.dailyTitle' };
+    const warmUpAction = {
+      kind: 'recommendation' as const,
+      actionId: 'review_due',
+      actionType: 'review_due',
+      params: {},
+      titleKey: 'workspace.cards.dailyTitle',
+      snapshotId: null,
+      label: 'Warm-up',
+    };
     const { rerender } = render(
       <ResumeInterviewCard
         payload={resumePayload({ warmUp: { action: warmUpAction, dueCount: 0 } })}
@@ -205,7 +213,17 @@ describe('InterviewNotStartedCard (§3.6)', () => {
     const onApply = vi.fn(async () => false);
     render(
       <InterviewNotStartedCard
-        payload={notStartedPayload({ primary: { id: 'primary', titleKey: 'workspace.cards.dailyTitle' } })}
+        payload={notStartedPayload({
+          primary: {
+            kind: 'recommendation',
+            actionId: 'primary',
+            actionType: 'start_mode',
+            params: { mode: 'practice' },
+            titleKey: 'workspace.cards.dailyTitle',
+            snapshotId: null,
+            label: 'Continue',
+          },
+        })}
         onApply={onApply}
         onStartInterview={vi.fn()}
         onChooseMode={vi.fn()}

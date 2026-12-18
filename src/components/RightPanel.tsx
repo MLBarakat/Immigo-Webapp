@@ -714,7 +714,7 @@ export function RightPanel({
                   return (
                     <label
                       key={modeId}
-                      className={`flex cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 ${
+                      className={`relative flex cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 ${
                         isSelected
                           ? 'border-art-blue-600 bg-art-blue-50'
                           : 'border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50'
@@ -774,7 +774,7 @@ export function RightPanel({
                 <legend className="mb-1.5 text-[11px] font-semibold text-immigo-gray-600">{t('workspace.right.testVersion')}</legend>
                 <div className="grid grid-cols-2 gap-1">
                   {(['2008', '2020'] as TestVersion[]).map(version => (
-                    <label key={version} className={`cursor-pointer rounded-md border px-2 py-1.5 text-center text-[11px] ${testVersion === version ? 'border-art-blue-600 bg-art-blue-50 font-semibold text-art-blue-700' : 'border-immigo-gray-200 text-immigo-gray-600'}`}>
+                    <label key={version} className={`relative cursor-pointer rounded-md border px-2 py-1.5 text-center text-[11px] ${testVersion === version ? 'border-art-blue-600 bg-art-blue-50 font-semibold text-art-blue-700' : 'border-immigo-gray-200 text-immigo-gray-600'}`}>
                       {version === '2008' ? t('workspace.right.version2008') : t('workspace.right.version2020')}
                       <input type="radio" name="test-version" value={version} checked={testVersion === version} onChange={() => onTestVersionChange(version)} className="sr-only" />
                     </label>

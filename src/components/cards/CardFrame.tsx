@@ -97,7 +97,7 @@ export function CardFrame({
       data-testid={id}
       data-card-tier={tier}
       data-card-view={view}
-      className={`relative flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border bg-star-white shadow-xl dark:bg-gray-800 ${border}`}
+      className={`relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border bg-star-white shadow-xl dark:bg-gray-800 ${border}`}
     >
       <header className={`flex flex-none items-start gap-2.5 ${compact ? 'px-3 pt-3' : 'px-4 pt-4'} ${compact ? 'pb-0' : 'pb-1'}`}>
         {Icon && (

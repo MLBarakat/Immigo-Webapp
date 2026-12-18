@@ -32,10 +32,16 @@ async function globalSetup(config: FullConfig) {
 
   try {
     await page.goto(baseURL);
-    await page.waitForTimeout(2000);
-    const remote = supabaseUrls.find(
-      url => !/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|::1)(:\d+)?\/?$/.test(url),
-    );
+    // Wait up to 10s for the page to log VITE_SUPABASE_URL (the dev server
+    // logs it on boot). A cold or loaded server can take longer than 2s.
+    let remote: string | undefined;
+    for (let i = 0; i < 100; i += 1) {
+      await page.waitForTimeout(100);
+      remote = supabaseUrls.find(
+        url => !/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|::1)(:\d+)?\/?$/.test(url),
+      );
+      if (remote) break;
+    }
     if (remote) {
       throw new Error(
         `E2E refused: the app is using a non-local Supabase project (${remote}). ` +
@@ -43,17 +49,17 @@ async function globalSetup(config: FullConfig) {
       );
     }
     const emailInput = page.getByTestId('auth-email');
-    if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
+    // `isVisible({ timeout })` does not wait, and a cold dev server can render
+    // the auth form a moment after `load`. Wait explicitly before deciding.
+    await emailInput.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    if (await emailInput.isVisible().catch(() => false)) {
       await emailInput.fill(email);
       await page.getByTestId('auth-password').fill(password);
       await page.getByTestId('auth-submit').click();
-      await page.getByTestId('auth-email').waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
+      await page.getByTestId('auth-email').waitFor({ state: 'hidden', timeout: 30000 }).catch(() => {});
     }
 
-    const stillOnAuthPage = await page
-      .getByTestId('auth-email')
-      .isVisible({ timeout: 3000 })
-      .catch(() => false);
+    const stillOnAuthPage = await emailInput.isVisible().catch(() => false);
     if (stillOnAuthPage) {
       throw new Error(
         'E2E global setup could not authenticate. Start local Supabase, apply migrations, and run "npm run seed:e2e" before the suite.',

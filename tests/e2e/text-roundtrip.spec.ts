@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ensureAuthenticated } from './fixtures/auth';
 import { mockTranscriptEndpoint, mockCompleteSession } from './fixtures/network';
+import { startLearningMode } from './fixtures/activity';
 
 test.describe('Text conversation roundtrip', () => {
   test.beforeEach(async ({ context, page }) => {
@@ -17,6 +18,7 @@ test.describe('Text conversation roundtrip', () => {
       nextQuestion: null,
     });
     await mockCompleteSession(page);
+    await startLearningMode(page, 'practice');
 
     // Send a text message
     const input = page.getByTestId('centerpanel-input');

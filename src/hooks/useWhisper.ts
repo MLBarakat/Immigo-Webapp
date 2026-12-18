@@ -9,6 +9,7 @@ import { createMicrophoneStream } from '../utils/audioUtils';
 import { conditionAudio } from '../utils/audioConditioning';
 import { markDocTombstone } from '../utils/docTombstone';
 import { micFailureCase } from '../utils/micFailureCopy';
+import { resolveOrtWasmPaths } from '../utils/ortWasmConfig';
 
 export interface WhisperHook {
   currentState: TranscriptionState;
@@ -698,7 +699,10 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
           console.info(`[VAD-MOUNT] ${JSON.stringify({ instanceId, tabId: tabIdRef.current, phase: 'init-start' })}`);
           const initializedVad = await MicVAD.new({
             baseAssetPath: '/',
-            onnxWASMBasePath: '/assets/js/',
+            // Absolute so Vite dev serves the ORT module without an `?import`
+            // query; the query breaks ORT's wasm thread workers and the VAD
+            // then waits forever for them (see resolveOrtWasmPaths).
+            onnxWASMBasePath: resolveOrtWasmPaths(window.location.origin),
             model: 'legacy',
             startOnLoad: false,
             getStream: acquireMicStream,

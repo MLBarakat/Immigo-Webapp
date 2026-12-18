@@ -225,7 +225,12 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
         if (unshown && active) setInterruptedActivity(unshown);
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      // StrictMode re-runs this effect after cleanup; let the second run
+      // hydrate instead of skipping it as already done.
+      if (hydratedForRef.current === hydrationKey) hydratedForRef.current = null;
+    };
   }, [
     accountDate,
     accountTimezone,

@@ -142,6 +142,34 @@ describe('PanelSection (T-1.10)', () => {
     expect(toggle.getAttribute('type')).toBe('button');
   });
 
+  it('a collapsed section reserves only its header strip, so first-visit headers stay in the viewport (E-1.1)', () => {
+    render(
+      <PanelLayoutTestProvider overrides={{ 'right.controls': false }}>
+        <PanelSection layoutKey="right.controls" title="Controls" iconKey="right.controls">
+          <p>x</p>
+        </PanelSection>
+      </PanelLayoutTestProvider>,
+    );
+    const surface = screen.getByTestId('panel-section-right.controls');
+    expect(surface.getAttribute('data-open')).toBe('false');
+    expect(surface.className).toContain('data-[open=false]:py-0');
+    // Horizontal padding is untouched; only the collapsed vertical padding goes.
+    expect(surface.className).toContain('p-3');
+  });
+
+  it('marks an open section so the collapsed padding override never applies', () => {
+    render(
+      <PanelLayoutTestProvider overrides={{ 'right.controls': true }}>
+        <PanelSection layoutKey="right.controls" title="Controls" iconKey="right.controls">
+          <p>x</p>
+        </PanelSection>
+      </PanelLayoutTestProvider>,
+    );
+    const surface = screen.getByTestId('panel-section-right.controls');
+    expect(surface.getAttribute('data-open')).toBe('true');
+    expect(surface.className).toContain('data-[open=false]:py-0');
+  });
+
   it('uses the surface tokens from §3.1 (pale-blue level-1 region)', () => {
     render(
       <PanelLayoutTestProvider>
@@ -194,5 +222,19 @@ describe('PanelSubsection (T-1.12 surfaces)', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('Study items')).toBeNull();
     expect(screen.getByTestId('panel-subsection-left.studyBank').className).toContain('bg-star-white');
+  });
+
+  it('a collapsed subsection also reserves only its header strip (E-1.1)', () => {
+    render(
+      <PanelLayoutTestProvider overrides={{ 'left.questionMastery': false }}>
+        <PanelSubsection layoutKey="left.questionMastery" title="Question Mastery" iconKey="left.questionMastery">
+          <p>Mastery details</p>
+        </PanelSubsection>
+      </PanelLayoutTestProvider>,
+    );
+    const surface = screen.getByTestId('panel-subsection-left.questionMastery');
+    expect(surface.getAttribute('data-open')).toBe('false');
+    expect(surface.className).toContain('data-[open=false]:py-0');
+    expect(surface.className).toContain('p-2.5');
   });
 });

@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { completeOnboardingIfNeeded, ensureAuthenticated } from './fixtures/auth';
 
+// Every case resets and then reads the same user's saved workspace_layout.
+// Running them in parallel lets one viewport overwrite another's defaults.
+test.describe.configure({ mode: 'serial' });
+
 /**
  * R3 browser checks for the workspace layout (E-1.x in the remediation plan).
  * Runs against the local Supabase stack with the seeded e2e user. Fails loudly when setup is missing.

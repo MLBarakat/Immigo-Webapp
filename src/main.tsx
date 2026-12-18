@@ -6,7 +6,7 @@ import './index.css';
 import './i18n';
 import { logger } from './logger';
 import { ErrorBoundary } from './ErrorBoundary';
-import { constrainOrtWasmThreadsForMobile } from './utils/ortWasmConfig';
+import { constrainOrtWasmThreadsForMobile, resolveOrtWasmPaths } from './utils/ortWasmConfig';
 import { readDocTombstone, writeDocTombstone, markDocTombstone } from './utils/docTombstone';
 import { registerServiceWorker } from './pwa/registerServiceWorker';
 
@@ -22,6 +22,10 @@ const ortWasmThreads = constrainOrtWasmThreadsForMobile(
   typeof navigator !== 'undefined' ? navigator.userAgent : '',
   typeof navigator !== 'undefined' ? (navigator.maxTouchPoints ?? 0) : 0,
 );
+// The VAD's ORT session lives in this realm. Point it at the same-origin wasm
+// assets with an absolute URL so Vite dev does not import them with `?import`
+// and break ORT's wasm thread workers (see resolveOrtWasmPaths).
+ortEnv.wasm.wasmPaths = resolveOrtWasmPaths(window.location.origin);
 console.info(`[ORT-CONFIG] ${JSON.stringify({ scope: 'main-thread-vad', wasmThreads: ortWasmThreads })}`);
 
 // --- Temporary mobile reload diagnostics (no mic data, tokens, or PII) ---

@@ -1616,8 +1616,8 @@
         "guard"
       ],
       "expect": "Suite aborts before any request to hosted URL",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "tests/ui-agent/specs/smoke/safety.spec.ts"
     }
   ]
 }

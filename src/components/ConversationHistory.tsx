@@ -218,7 +218,7 @@ export function ConversationHistory({
                     <button
                       type="button"
                       onClick={() => onOpenExamReview?.(examReviewMatch[1])}
-                      disabled={!onOpenExamReview || actionsDisabled}
+                      disabled={!onOpenExamReview}
                       aria-describedby={`exam-review-description-${msg.id}`}
                       className="min-h-11 shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-art-blue-700 underline-offset-2 transition hover:underline disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600"
                     >

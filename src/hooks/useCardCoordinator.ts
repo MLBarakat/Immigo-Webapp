@@ -83,14 +83,19 @@ export function useCardCoordinator(options: UseCardCoordinatorOptions) {
   const checkAccountDate = useCallback(() => {
     if (context.isSessionActive) return;
     const nextDate = ChatPersistenceService.getSessionDate(options.accountTimezone || 'UTC');
-    if (nextDate !== accountDate) {
+    // `accountDate` is derived from the current render, while `state.accountDate`
+    // is the day the reducer last reconciled. A render can observe the new day
+    // before the rollover timer fires; comparing only against the derived date
+    // would then skip `day_changed` and leave the previous day's state (and a
+    // hidden Daily Brief) wedged until reload.
+    if (nextDate !== accountDate || nextDate !== state.accountDate) {
       send({ kind: 'day_changed', accountDate: nextDate });
       const record = context.userId
         ? readDailyBriefRecord(context.userId, nextDate)
         : null;
       send({ kind: 'daily_restored', status: record?.status ?? null });
     }
-  }, [accountDate, context, options.accountTimezone, send]);
+  }, [accountDate, context, options.accountTimezone, send, state.accountDate]);
 
   useEffect(() => {
     window.addEventListener('focus', checkAccountDate);
