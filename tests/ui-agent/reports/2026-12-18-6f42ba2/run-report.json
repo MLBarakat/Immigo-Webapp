@@ -1,0 +1,533 @@
+{
+  "runId": "2026-12-18T15-57-19-964Z",
+  "startedAt": "2026-12-18T15:01:01.531Z",
+  "git": {
+    "branch": "dev",
+    "sha": "6f42ba2"
+  },
+  "env": {
+    "supabaseUrl": "http://127.0.0.1:55321",
+    "localOnlyVerified": true
+  },
+  "tier": "full",
+  "totals": {
+    "planned": 85,
+    "passed": 85,
+    "failed": 0,
+    "skipped": 0
+  },
+  "scenarios": [
+    {
+      "id": "shows auth page when unauthenticated",
+      "result": "passed",
+      "durationMs": 7717,
+      "findingIds": []
+    },
+    {
+      "id": "logs in with valid credentials (uses local Supabase if configured)",
+      "result": "passed",
+      "durationMs": 8419,
+      "findingIds": []
+    },
+    {
+      "id": "handles empty transcript gracefully",
+      "result": "passed",
+      "durationMs": 36592,
+      "findingIds": []
+    },
+    {
+      "id": "handles very long message input",
+      "result": "passed",
+      "durationMs": 23208,
+      "findingIds": []
+    },
+    {
+      "id": "rapid successive clicks are debounced",
+      "result": "passed",
+      "durationMs": 32603,
+      "findingIds": []
+    },
+    {
+      "id": "handles browser back/forward gracefully",
+      "result": "passed",
+      "durationMs": 15072,
+      "findingIds": []
+    },
+    {
+      "id": "prepends older messages without jumping to bottom",
+      "result": "passed",
+      "durationMs": 21263,
+      "findingIds": []
+    },
+    {
+      "id": "handles visibility change without crashing",
+      "result": "passed",
+      "durationMs": 21118,
+      "findingIds": []
+    },
+    {
+      "id": "leader election allows only one tab to be active",
+      "result": "passed",
+      "durationMs": 39408,
+      "findingIds": []
+    },
+    {
+      "id": "handles offline during transcript and recovers when online",
+      "result": "passed",
+      "durationMs": 22457,
+      "findingIds": []
+    },
+    {
+      "id": "memory does not grow unbounded over moderate operations",
+      "result": "passed",
+      "durationMs": 21760,
+      "findingIds": []
+    },
+    {
+      "id": "LCP is reasonable",
+      "result": "passed",
+      "durationMs": 9734,
+      "findingIds": []
+    },
+    {
+      "id": "SAFE-01",
+      "result": "passed",
+      "durationMs": 4870,
+      "findingIds": []
+    },
+    {
+      "id": "persists font size across reload",
+      "result": "passed",
+      "durationMs": 28935,
+      "findingIds": []
+    },
+    {
+      "id": "should handle network chaos during transcription",
+      "result": "passed",
+      "durationMs": 5533,
+      "findingIds": []
+    },
+    {
+      "id": "memory leak soak simulation (structure)",
+      "result": "passed",
+      "durationMs": 5194,
+      "findingIds": []
+    },
+    {
+      "id": "sends text message and receives assistant response",
+      "result": "passed",
+      "durationMs": 22006,
+      "findingIds": []
+    },
+    {
+      "id": "should render the app and show the record button",
+      "result": "passed",
+      "durationMs": 4795,
+      "findingIds": []
+    },
+    {
+      "id": "should allow interaction with recording elements",
+      "result": "passed",
+      "durationMs": 3922,
+      "findingIds": []
+    },
+    {
+      "id": "auth page snapshot",
+      "result": "passed",
+      "durationMs": 15373,
+      "findingIds": []
+    },
+    {
+      "id": "workspace default state snapshot",
+      "result": "passed",
+      "durationMs": 10637,
+      "findingIds": []
+    },
+    {
+      "id": "surfaces error state when transcript request fails",
+      "result": "passed",
+      "durationMs": 21360,
+      "findingIds": []
+    },
+    {
+      "id": "recovers on retry after transient failure",
+      "result": "passed",
+      "durationMs": 22445,
+      "findingIds": []
+    },
+    {
+      "id": "shows error and recovers after granting permission",
+      "result": "passed",
+      "durationMs": 63796,
+      "findingIds": []
+    },
+    {
+      "id": "starts voice session and renders assistant response",
+      "result": "passed",
+      "durationMs": 33110,
+      "findingIds": []
+    },
+    {
+      "id": "E-B1 renders evidence-backed session analytics across the UI matrix",
+      "result": "passed",
+      "durationMs": 160816,
+      "findingIds": []
+    },
+    {
+      "id": "E-A1 left panel order, collapsed defaults, keyboard toggles, and visual states",
+      "result": "passed",
+      "durationMs": 121893,
+      "findingIds": []
+    },
+    {
+      "id": "E-A2 keeps cards above the status island and prevents mobile input zoom",
+      "result": "passed",
+      "durationMs": 10744,
+      "findingIds": []
+    },
+    {
+      "id": "E-A3 captures centered card surfaces and responsive banner/sheet layouts",
+      "result": "passed",
+      "durationMs": 181235,
+      "findingIds": []
+    },
+    {
+      "id": "E1 returning learner sees one Daily Brief without a chat message",
+      "result": "passed",
+      "durationMs": 33479,
+      "findingIds": []
+    },
+    {
+      "id": "E2 reload re-presents an unacted Brief and keeps it hidden after an action",
+      "result": "passed",
+      "durationMs": 43831,
+      "findingIds": []
+    },
+    {
+      "id": "E3 account-local midnight presents the next day Brief while idle",
+      "result": "passed",
+      "durationMs": 34340,
+      "findingIds": []
+    },
+    {
+      "id": "E4 engine off shows only the neutral Daily Brief",
+      "result": "passed",
+      "durationMs": 6615,
+      "findingIds": []
+    },
+    {
+      "id": "E5 unfinished interview takes precedence and does not add a chat message",
+      "result": "passed",
+      "durationMs": 35046,
+      "findingIds": []
+    },
+    {
+      "id": "E6 Resume restores the unfinished interview",
+      "result": "passed",
+      "durationMs": 33927,
+      "findingIds": []
+    },
+    {
+      "id": "E7 Start new requires confirmation before replacing an unfinished interview",
+      "result": "passed",
+      "durationMs": 14400,
+      "findingIds": []
+    },
+    {
+      "id": "E8 failed interview lookup shows retry and withholds the Daily Brief",
+      "result": "passed",
+      "durationMs": 33560,
+      "findingIds": []
+    },
+    {
+      "id": "E9 live completion opens the report after audio settles and keeps the marker row",
+      "result": "passed",
+      "durationMs": 37109,
+      "findingIds": []
+    },
+    {
+      "id": "E10 reload does not auto-open; the persisted marker opens the saved report",
+      "result": "passed",
+      "durationMs": 40485,
+      "findingIds": []
+    },
+    {
+      "id": "E11 expands question outcomes inside the report",
+      "result": "passed",
+      "durationMs": 38641,
+      "findingIds": []
+    },
+    {
+      "id": "E12 saves a Practice decision with the selected focus",
+      "result": "passed",
+      "durationMs": 36760,
+      "findingIds": []
+    },
+    {
+      "id": "E12 saves a Study decision with the selected focus",
+      "result": "passed",
+      "durationMs": 37111,
+      "findingIds": []
+    },
+    {
+      "id": "E12 saves a New interview decision and starts the next interview",
+      "result": "passed",
+      "durationMs": 17834,
+      "findingIds": []
+    },
+    {
+      "id": "E12 saves Finish for now and closes without another prompt",
+      "result": "passed",
+      "durationMs": 37014,
+      "findingIds": []
+    },
+    {
+      "id": "E13 report failure offers retry and then displays the report",
+      "result": "passed",
+      "durationMs": 36150,
+      "findingIds": []
+    },
+    {
+      "id": "E14 preserves a saved New interview decision when continuation fails and retries",
+      "result": "passed",
+      "durationMs": 37305,
+      "findingIds": []
+    },
+    {
+      "id": "E15 keeps the single report card consistent across desktop and mobile",
+      "result": "passed",
+      "durationMs": 35493,
+      "findingIds": []
+    },
+    {
+      "id": "E16 Arabic cards are RTL and their controls are reachable by keyboard",
+      "result": "passed",
+      "durationMs": 64354,
+      "findingIds": []
+    },
+    {
+      "id": "E17 all three cards fit at 320px with 200% font size",
+      "result": "passed",
+      "durationMs": 29670,
+      "findingIds": []
+    },
+    {
+      "id": "E18 card stage fit: no card body overflows at 1280x720, 390x844 and 360x640",
+      "result": "passed",
+      "durationMs": 156460,
+      "findingIds": []
+    },
+    {
+      "id": "E19 Brief → accept starts session; exactly one accepted event",
+      "result": "passed",
+      "durationMs": 9803,
+      "findingIds": []
+    },
+    {
+      "id": "E20 Brief dismiss persists across reload on same day; reappears next local day",
+      "result": "passed",
+      "durationMs": 38549,
+      "findingIds": []
+    },
+    {
+      "id": "E21 unfinished interview: user-chosen start shows confirmation; Resume continues",
+      "result": "passed",
+      "durationMs": 33876,
+      "findingIds": []
+    },
+    {
+      "id": "E22 Report overlay on mobile: sticky header, close works, Escape returns focus",
+      "result": "passed",
+      "durationMs": 9701,
+      "findingIds": []
+    },
+    {
+      "id": "E23 Report decision double-tap saves once",
+      "result": "passed",
+      "durationMs": 16308,
+      "findingIds": []
+    },
+    {
+      "id": "E24 ar-SA: layout mirrored, no horizontal overflow at 390px, date renders correctly",
+      "result": "passed",
+      "durationMs": 7571,
+      "findingIds": []
+    },
+    {
+      "id": "E-D3 Help popover: open/close with keyboard on desktop; bottom sheet on mobile",
+      "result": "passed",
+      "durationMs": 35807,
+      "findingIds": []
+    },
+    {
+      "id": "E-D4c English stage: one-tap switch to voice in text mode",
+      "result": "passed",
+      "durationMs": 35713,
+      "findingIds": []
+    },
+    {
+      "id": "E-P1 a Practice set ends at its frozen size and offers next-step options",
+      "result": "passed",
+      "durationMs": 34653,
+      "findingIds": []
+    },
+    {
+      "id": "E-P2 past 2.5x the daily target, Finish for today comes first and the bonus stays available",
+      "result": "passed",
+      "durationMs": 33733,
+      "findingIds": []
+    },
+    {
+      "id": "E-P3 the come-back line comes from the server and names the count",
+      "result": "passed",
+      "durationMs": 11975,
+      "findingIds": []
+    },
+    {
+      "id": "E-P4 cross-version resume names the other test version",
+      "result": "passed",
+      "durationMs": 35971,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-06",
+      "result": "passed",
+      "durationMs": 12155,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-06",
+      "result": "passed",
+      "durationMs": 34715,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-06",
+      "result": "passed",
+      "durationMs": 36784,
+      "findingIds": []
+    },
+    {
+      "id": "CTR-12",
+      "result": "passed",
+      "durationMs": 34774,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-05",
+      "result": "passed",
+      "durationMs": 35028,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-06",
+      "result": "passed",
+      "durationMs": 33896,
+      "findingIds": []
+    },
+    {
+      "id": "AUTH-05",
+      "result": "passed",
+      "durationMs": 37684,
+      "findingIds": []
+    },
+    {
+      "id": "E-E1 Reload twice and open in two tabs: no duplicate or reordered messages",
+      "result": "passed",
+      "durationMs": 46750,
+      "findingIds": []
+    },
+    {
+      "id": "captures the first-visit workspace",
+      "result": "passed",
+      "durationMs": 9550,
+      "findingIds": []
+    },
+    {
+      "id": "captures the first-visit workspace",
+      "result": "passed",
+      "durationMs": 11949,
+      "findingIds": []
+    },
+    {
+      "id": "captures the Library tab",
+      "result": "passed",
+      "durationMs": 10595,
+      "findingIds": []
+    },
+    {
+      "id": "captures the Library tab",
+      "result": "passed",
+      "durationMs": 10206,
+      "findingIds": []
+    },
+    {
+      "id": "captures the first-visit workspace in Arabic",
+      "result": "passed",
+      "durationMs": 12240,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.1 first visit: top-level headers are inside the viewport and the question bank follows the height bucket",
+      "result": "passed",
+      "durationMs": 14968,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.2 a collapsed section stays collapsed after reload (saved per device class)",
+      "result": "passed",
+      "durationMs": 15393,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.3 (partial) a help popover opened near the bottom of a panel stays inside the viewport",
+      "result": "passed",
+      "durationMs": 11951,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.1 first visit: top-level headers are inside the viewport and the question bank follows the height bucket",
+      "result": "passed",
+      "durationMs": 11533,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.2 a collapsed section stays collapsed after reload (saved per device class)",
+      "result": "passed",
+      "durationMs": 13817,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.3 (partial) a help popover opened near the bottom of a panel stays inside the viewport",
+      "result": "passed",
+      "durationMs": 14468,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.1 first visit: top-level headers are inside the viewport and the question bank follows the height bucket",
+      "result": "passed",
+      "durationMs": 15344,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.2 a collapsed section stays collapsed after reload (saved per device class)",
+      "result": "passed",
+      "durationMs": 13592,
+      "findingIds": []
+    },
+    {
+      "id": "E-1.3 (partial) a help popover opened near the bottom of a panel stays inside the viewport",
+      "result": "passed",
+      "durationMs": 16429,
+      "findingIds": []
+    },
+    {
+      "id": "the Library tab shows the Performance and Knowledge Bank headers, with the performance section open",
+      "result": "passed",
+      "durationMs": 7641,
+      "findingIds": []
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}
