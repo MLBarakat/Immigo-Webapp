@@ -1,0 +1,149 @@
+{
+  "runId": "2026-12-19T10-48-24-097Z",
+  "startedAt": "2026-12-19T10:42:55.301Z",
+  "git": {
+    "branch": "dev",
+    "sha": "73d6167"
+  },
+  "env": {
+    "supabaseUrl": "http://127.0.0.1:55321",
+    "localOnlyVerified": true
+  },
+  "tier": "smoke",
+  "totals": {
+    "planned": 21,
+    "passed": 21,
+    "failed": 0,
+    "skipped": 0
+  },
+  "scenarios": [
+    {
+      "id": "AUTH-01",
+      "result": "passed",
+      "durationMs": 8651,
+      "findingIds": []
+    },
+    {
+      "id": "AUTH-04",
+      "result": "passed",
+      "durationMs": 10090,
+      "findingIds": []
+    },
+    {
+      "id": "ONB-01",
+      "result": "passed",
+      "durationMs": 10989,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-01",
+      "result": "passed",
+      "durationMs": 8087,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-02",
+      "result": "passed",
+      "durationMs": 8929,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-05",
+      "result": "passed",
+      "durationMs": 11787,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-06",
+      "result": "passed",
+      "durationMs": 11404,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-08",
+      "result": "passed",
+      "durationMs": 10379,
+      "findingIds": []
+    },
+    {
+      "id": "INT-01",
+      "result": "passed",
+      "durationMs": 23828,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-01",
+      "result": "passed",
+      "durationMs": 24463,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-10",
+      "result": "passed",
+      "durationMs": 23674,
+      "findingIds": []
+    },
+    {
+      "id": "CTR-01",
+      "result": "passed",
+      "durationMs": 21992,
+      "findingIds": []
+    },
+    {
+      "id": "CTR-11",
+      "result": "passed",
+      "durationMs": 23794,
+      "findingIds": []
+    },
+    {
+      "id": "HDR-01",
+      "result": "passed",
+      "durationMs": 14197,
+      "findingIds": []
+    },
+    {
+      "id": "HDR-02",
+      "result": "passed",
+      "durationMs": 9853,
+      "findingIds": []
+    },
+    {
+      "id": "MOB-02",
+      "result": "passed",
+      "durationMs": 11717,
+      "findingIds": []
+    },
+    {
+      "id": "MOB-01",
+      "result": "passed",
+      "durationMs": 11793,
+      "findingIds": []
+    },
+    {
+      "id": "LFT-01",
+      "result": "passed",
+      "durationMs": 8927,
+      "findingIds": []
+    },
+    {
+      "id": "RGT-01",
+      "result": "passed",
+      "durationMs": 8548,
+      "findingIds": []
+    },
+    {
+      "id": "RGT-02",
+      "result": "passed",
+      "durationMs": 9233,
+      "findingIds": []
+    },
+    {
+      "id": "SAFE-01",
+      "result": "passed",
+      "durationMs": 4653,
+      "findingIds": []
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}
