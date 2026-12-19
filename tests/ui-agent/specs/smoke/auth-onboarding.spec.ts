@@ -50,21 +50,26 @@ test.describe('smoke: auth and onboarding', () => {
       const shell = page.locator('[data-onboarding-step]');
       await expect(shell).toBeVisible({ timeout: 20000 });
       const firstStep = await shell.getAttribute('data-onboarding-step');
+      expect(firstStep).toBeTruthy();
 
-      for (let i = 0; i < 10; i += 1) {
+      const skip = page.getByRole('button', { name: /skip for now/i });
+      const start = page.getByRole('button', { name: /let's get started|next|continue/i }).first();
+      for (let i = 0; i < 5; i += 1) {
         if ((await shell.count()) === 0) break;
-        const skip = page.getByRole('button', { name: /skip for now/i });
-        if ((await skip.count()) > 0) {
-          await skip.first().click();
+        const before = await shell.getAttribute('data-onboarding-step').catch(() => null);
+        if (await skip.isVisible().catch(() => false)) {
+          await skip.click();
         } else {
-          const next = page.getByRole('button', { name: /let's get started|next|continue/i }).first();
-          if ((await next.count()) === 0) break;
-          await next.click();
+          await expect(start).toBeEnabled({ timeout: 10000 });
+          await start.click();
         }
-        await page.waitForTimeout(250);
+        // Wait for the step transition or dismissal before the next click.
+        await expect.poll(async () => {
+          if ((await shell.count()) === 0) return 'closed';
+          return shell.getAttribute('data-onboarding-step');
+        }, { timeout: 15000 }).not.toBe(before);
       }
       await expect(shell).toHaveCount(0, { timeout: 10000 });
-      expect(firstStep).toBeTruthy();
 
       await page.reload();
       await expect(page.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 30000 });

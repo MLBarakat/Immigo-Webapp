@@ -50,7 +50,13 @@ export async function sendTextAnswer(page: Page, text: string): Promise<void> {
   const input = page.getByTestId('centerpanel-input');
   await expect(input).toBeEnabled({ timeout: 30000 });
   await input.fill(text);
+  // Wait for this turn's response before the caller can send the next answer,
+  // so rapid sends cannot interleave with a completing set.
+  const response = page.waitForResponse((res) => (
+    res.url().includes('/transcript') && res.request().method() === 'POST'
+  ), { timeout: 30000 });
   await page.getByTestId('centerpanel-send').click();
+  await response;
   await expect.poll(async () => {
     if ((await input.count()) === 0) return '';
     return input.first().inputValue();
