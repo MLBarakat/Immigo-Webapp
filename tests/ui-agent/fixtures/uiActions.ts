@@ -1,0 +1,68 @@
+// Small UI actions shared by smoke specs. They use only real controls.
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, type Page } from '@playwright/test';
+
+const enConversation = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'src/i18n/locales/en-US/conversation.json'), 'utf8'),
+) as Record<string, unknown>;
+
+type Catalog = Record<string, unknown>;
+
+function lookupKey(catalog: Catalog, key: string): string | null {
+  let current: unknown = catalog;
+  for (const part of key.split('.')) {
+    if (typeof current !== 'object' || current === null || Array.isArray(current)) return null;
+    current = (current as Catalog)[part];
+  }
+  return typeof current === 'string' ? current : null;
+}
+
+export function translate(key: string, params: Record<string, unknown> = {}): string {
+  const template = lookupKey(enConversation as Catalog, key);
+  if (template === null) return key;
+  return template.replace(/\{\{(\w+)\}\}/g, (_match, name: string) => {
+    const value = params[name];
+    if (Array.isArray(value)) return value.join(', ');
+    if (value === null || value === undefined) return '';
+    return String(value);
+  });
+}
+
+export async function openSubsection(page: Page, layoutKey: string): Promise<void> {
+  const toggle = page.getByTestId(`panel-subsection-${layoutKey}`).getByRole('button').first();
+  await expect(toggle).toBeVisible({ timeout: 20000 });
+  if (await toggle.getAttribute('aria-expanded') === 'false') {
+    await toggle.click();
+  }
+}
+
+export async function startPracticeMode(page: Page): Promise<void> {
+  const input = page.getByTestId('centerpanel-input');
+  if (await input.isEnabled().catch(() => false)) return;
+  const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
+  await option.waitFor({ state: 'visible', timeout: 20000 });
+  await option.click();
+  await expect(input).toBeEnabled({ timeout: 30000 });
+}
+
+export async function sendTextAnswer(page: Page, text: string): Promise<void> {
+  const input = page.getByTestId('centerpanel-input');
+  await expect(input).toBeEnabled({ timeout: 30000 });
+  await input.fill(text);
+  await page.getByTestId('centerpanel-send').click();
+  await expect.poll(async () => {
+    if ((await input.count()) === 0) return '';
+    return input.first().inputValue();
+  }, { timeout: 15000 }).toBe('');
+  await expect(page.getByTestId('conversation-history-log')).toContainText(text);
+}
+
+export async function startStandardInterview(page: Page): Promise<void> {
+  const input = page.getByTestId('centerpanel-input');
+  if (await input.isEnabled().catch(() => false)) return;
+  const option = page.locator('label').filter({ hasText: /Interview Simulation/i }).first();
+  await option.waitFor({ state: 'visible', timeout: 20000 });
+  await option.click();
+  await expect(input).toBeEnabled({ timeout: 30000 });
+}

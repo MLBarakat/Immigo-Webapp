@@ -47,8 +47,8 @@
         "auth-submit"
       ],
       "expect": "Lands on workspace; header shows account button",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/auth-onboarding.spec.ts"
     },
     {
       "id": "AUTH-02",
@@ -95,8 +95,8 @@
         "header.signOut"
       ],
       "expect": "Auth page shown; back button does not reveal workspace",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/auth-onboarding.spec.ts"
     },
     {
       "id": "AUTH-05",
@@ -128,8 +128,8 @@
         "WelcomeModal"
       ],
       "expect": "Shown first visit; not shown after completion",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/auth-onboarding.spec.ts"
     },
     {
       "id": "ONB-02",
@@ -191,8 +191,8 @@
         "header.openSettings"
       ],
       "expect": "Modal open, focus inside, Escape closes, focus returns",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/header.spec.ts"
     },
     {
       "id": "HDR-02",
@@ -207,8 +207,8 @@
         "account-title"
       ],
       "expect": "Page shown; back returns to workspace",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/header.spec.ts"
     },
     {
       "id": "HDR-03",
@@ -270,8 +270,8 @@
         "progress-panel"
       ],
       "expect": "Values equal seeded graded_answers counts",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/panels.spec.ts"
     },
     {
       "id": "LFT-02",
@@ -404,8 +404,8 @@
         "recommendation-primary-cta"
       ],
       "expect": "Values equal engine output for persona",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/panels.spec.ts"
     },
     {
       "id": "RGT-02",
@@ -419,8 +419,8 @@
         "recommendation-primary-cta"
       ],
       "expect": "Activity row created; status island changes",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/panels.spec.ts"
     },
     {
       "id": "RGT-03",
@@ -577,8 +577,8 @@
         "centerpanel-send"
       ],
       "expect": "Message appended; input cleared; reply rendered",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/center.spec.ts"
     },
     {
       "id": "CTR-02",
@@ -732,8 +732,8 @@
         "activity-exit-dialog"
       ],
       "expect": "Dialog opens; cancel keeps activity; confirm ends it",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/center.spec.ts"
     },
     {
       "id": "CTR-12",
@@ -765,8 +765,8 @@
         "card-stage-card"
       ],
       "expect": "Blur computed style only on chat; card sharp",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/cards.spec.ts"
     },
     {
       "id": "CRD-02",
@@ -781,8 +781,8 @@
         "fit"
       ],
       "expect": "scrollHeight<=clientHeight at all matrix viewports",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/cards.spec.ts"
     },
     {
       "id": "CRD-03",
@@ -829,8 +829,8 @@
         "welcome-come-back"
       ],
       "expect": "Shown once per return; copy mentions gap",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/cards.spec.ts"
     },
     {
       "id": "CRD-06",
@@ -844,8 +844,8 @@
         "ResumeInterviewCard"
       ],
       "expect": "Question index equals mock_exams.current_index",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/cards.spec.ts"
     },
     {
       "id": "CRD-07",
@@ -876,8 +876,8 @@
         "mock-exam-review-card"
       ],
       "expect": "Only card allowed to scroll; counts equal seed",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/cards.spec.ts"
     },
     {
       "id": "CRD-09",
@@ -910,8 +910,8 @@
         "summary-recommended"
       ],
       "expect": "Appears once; numbers match engine",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/cards.spec.ts"
     },
     {
       "id": "CRD-11",
@@ -1002,8 +1002,8 @@
         "standard-interview-timer"
       ],
       "expect": "Timer increments (page.clock); mode locked",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/cards.spec.ts"
     },
     {
       "id": "INT-02",
@@ -1110,8 +1110,8 @@
         "set_reason"
       ],
       "expect": "Set size equals computeSetPlan; summary card",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/cards.spec.ts"
     },
     {
       "id": "PRC-02",
@@ -1323,8 +1323,8 @@
         "settings-persistence"
       ],
       "expect": "Existing spec stays green",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "tests/e2e/settings-persistence.spec.ts"
     },
     {
       "id": "MOB-01",
@@ -1338,8 +1338,8 @@
         "mobileWorkspace"
       ],
       "expect": "Tab switch shows right panel; state kept",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/mobile.spec.ts"
     },
     {
       "id": "MOB-02",
@@ -1353,8 +1353,8 @@
         "scrollWidth"
       ],
       "expect": "scrollWidth<=clientWidth",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/smoke/mobile.spec.ts"
     },
     {
       "id": "MOB-03",
