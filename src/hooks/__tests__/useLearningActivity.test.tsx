@@ -107,6 +107,28 @@ describe('useLearningActivity', () => {
     expect(mocks.end).not.toHaveBeenCalled();
   });
 
+  it('ends a same-day banner activity without continuing it first', async () => {
+    mocks.getOpen.mockResolvedValueOnce(row({ last_activity_at: new Date().toISOString() }));
+    const onActivityEnded = vi.fn();
+    const { result } = renderHook(() => useLearningActivity({ ...options, onActivityEnded }));
+    await waitFor(() => expect(result.current.bannerActivity?.id).toBe('activity-1'));
+    expect(result.current.state).toBe('idle');
+
+    let ended = false;
+    await act(async () => {
+      ended = await result.current.endActivity('exited');
+    });
+
+    expect(ended).toBe(true);
+    expect(mocks.end).toHaveBeenCalledWith('user-1', 'activity-1', 'exited');
+    expect(onActivityEnded).toHaveBeenCalledWith(expect.objectContaining({
+      outcome: 'exited',
+      activity: expect.objectContaining({ id: 'activity-1' }),
+    }));
+    expect(result.current.state).toBe('ended');
+    expect(result.current.bannerActivity).toBeNull();
+  });
+
   it('keeps the activity active and surfaces the error when the end write fails online', async () => {
     mocks.end.mockRejectedValueOnce(new Error('network'));
     const { result } = renderHook(() => useLearningActivity(options));

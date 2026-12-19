@@ -1053,12 +1053,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // §3.7–§3.10: once dismissed, the same card never returns for that activity
   // or day in this load. The dismiss key is derived from the resolved card id.
   const dismissActivityCard = (cardId: string) => {
-    const id = cardId.split(':')[0];
-    const card = id === 'session_summary'
-      || id === 'activity_in_progress'
-      || id === 'welcome_back'
-      || id === 'interview_not_started'
-      ? id
+    const type = cardId.split(':')[0];
+    const card = type === 'session_summary'
+      || type === 'activity_in_progress'
+      || type === 'welcome_back'
+      || type === 'interview_not_started'
+      ? type
       : null;
     if (!card) return;
     if (card === 'session_summary') dismissActivitySummary();
@@ -1076,7 +1076,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         });
       }
     }
-    coordinator.send({ kind: 'activity_dismissed', card });
+    coordinator.send({ kind: 'activity_dismissed', card: cardId });
   };
 
   const reportExamId = coordinator.cards.sheet?.type === 'interview_report'
@@ -1104,7 +1104,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       dismissResumeInterview();
       return;
     }
-    dismissActivityCard(card.type);
+    dismissActivityCard(card.id);
   };
   const visibleDailyBriefId = coordinator.cards.banner?.type === 'daily_brief'
     ? coordinator.cards.banner.id
@@ -1186,7 +1186,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       onContinueActivity={() => { void activity.continueActivity(); }}
       onEndActivity={() => { void activity.endActivity('exited'); }}
       onStartMode={mode => { void applySimulationModeChange(mode); }}
-      onStartInterview={() => { void startStandardInterview('new'); }}
+      onStartInterview={() => startStandardInterview('new')}
       onFinishForNow={() => { dismissActivitySummary(); setInterviewNotStarted(null); }}
       onOpenTodayReport={() => {
         const today = dailyReports.find(report => report.date === accountDate);

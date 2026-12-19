@@ -103,4 +103,13 @@ describe('WelcomeBackCard (§5.8 come-back)', () => {
     fireEvent.click(dismiss);
     expect(onDismiss).toHaveBeenCalled();
   });
+
+  it('dismisses after choosing another mode', () => {
+    const { onChooseMode, onDismiss } = renderWelcomeBack(makePayload());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Choose another' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Study' }));
+    expect(onChooseMode).toHaveBeenCalledWith('study');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
 });

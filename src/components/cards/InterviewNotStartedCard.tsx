@@ -11,7 +11,7 @@ import { useDirection } from '../../hooks/useDirection';
 interface InterviewNotStartedCardProps {
   payload: InterviewNotStartedPayload;
   onApply: (action: RecommendationMessageAction) => Promise<boolean>;
-  onStartInterview: () => void;
+  onStartInterview: () => void | boolean | Promise<boolean | void>;
   onChooseMode: (mode: 'practice' | 'study' | 'standard') => void;
   onFinishForNow: () => void;
   onDismiss: () => void;
@@ -42,11 +42,33 @@ export function InterviewNotStartedCard({
     setError(false);
     try {
       if (!(await onApply(action))) setError(true);
+      else onDismiss();
     } catch {
       setError(true);
     } finally {
       setApplying(false);
     }
+  };
+
+  const startInterview = async () => {
+    if (applying) return;
+    setApplying(true);
+    setError(false);
+    try {
+      const accepted = await onStartInterview();
+      if (accepted === false) setError(true);
+      else onDismiss();
+    } catch {
+      setError(true);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const chooseMode = (mode: 'practice' | 'study' | 'standard') => {
+    setChoosing(false);
+    onChooseMode(mode);
+    onDismiss();
   };
 
   const notMeasured = t('workspace.cards.notMeasured');
@@ -64,8 +86,10 @@ export function InterviewNotStartedCard({
   actions.push({
     id: 'interview',
     label: t('workspace.cards.startInterview'),
-    onClick: onStartInterview,
+    onClick: () => { void startInterview(); },
     variant: primary ? ('secondary' as const) : ('primary' as const),
+    disabled: applying,
+    busy: applying,
   });
   actions.push({
     id: 'choose',
@@ -139,9 +163,9 @@ export function InterviewNotStartedCard({
         <CardActionGrid
           singleColumn
           actions={[
-            { label: t('workspace.cards.choosePractice'), onClick: () => onChooseMode('practice'), variant: 'secondary' },
-            { label: t('workspace.cards.chooseStudy'), onClick: () => onChooseMode('study'), variant: 'secondary' },
-            { label: t('workspace.cards.chooseInterview'), onClick: () => onChooseMode('standard'), variant: 'secondary' },
+            { label: t('workspace.cards.choosePractice'), onClick: () => chooseMode('practice'), variant: 'secondary' },
+            { label: t('workspace.cards.chooseStudy'), onClick: () => chooseMode('study'), variant: 'secondary' },
+            { label: t('workspace.cards.chooseInterview'), onClick: () => chooseMode('standard'), variant: 'secondary' },
           ]}
         />
       )}

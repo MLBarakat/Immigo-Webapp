@@ -218,7 +218,7 @@ export type CardSignal =
   | { kind: 'daily_acted' }
   | { kind: 'banner_shown'; card: 'session_summary' | 'welcome_back' }
   | { kind: 'session_started' }
-  | { kind: 'activity_dismissed'; card: 'session_summary' | 'activity_in_progress' | 'welcome_back' | 'interview_not_started' };
+  | { kind: 'activity_dismissed'; card: string };
 
 export interface CardState {
   ownerUserId: string | null;
@@ -228,7 +228,7 @@ export interface CardState {
   pendingAutoReportExamId: string | null;
   activeReportExamId: string | null;
   autoOpenedExamIds: readonly string[];
-  /** Dismissal keys are card type + activity id (or date) per §3.12. */
+  /** Canonical full resolved card ids (e.g. `session_summary:activity-9`) dismissed this load. */
   dismissedActivityCards: readonly string[];
 }
 

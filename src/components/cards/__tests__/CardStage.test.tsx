@@ -29,6 +29,19 @@ describe('CardStage', () => {
     expect(screen.getByTestId('card-stage-chat').getAttribute('aria-hidden')).toBe('true');
     expect(screen.getByTestId('card-stage-scrim')).toBeDefined();
     expect(screen.getByTestId('card-stage-card')).toBeDefined();
+    expect(screen.getByTestId('card-stage-chat').style.filter).toContain('blur');
+  });
+
+  it('clears the chat blur and scrim when the card closes', () => {
+    const { rerender } = render(<CardStage card={card} chat={chat} onDismiss={() => {}} />);
+    expect(screen.getByTestId('card-stage-chat').style.filter).toContain('blur');
+
+    rerender(<CardStage card={null} chat={chat} />);
+
+    expect(screen.getByTestId('card-stage-chat').style.filter).toBe('');
+    expect(screen.queryByTestId('card-stage-scrim')).toBeNull();
+    expect(screen.getByTestId('card-stage-chat').getAttribute('aria-hidden')).toBeNull();
+    expect((screen.getByTestId('card-stage-chat') as HTMLElement & { inert?: boolean }).inert).toBe(false);
   });
 
   it('dismisses on Escape when onDismiss is provided', () => {

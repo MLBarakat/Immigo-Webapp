@@ -284,9 +284,18 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
 
   const endActivity = useCallback(async (outcome: LearningActivityOutcome): Promise<boolean> => {
     const current = activityRef.current;
+    // A hydrated same-day Practice/Study activity sits on the in-progress
+    // banner while the hook state is idle; End must close it without first
+    // continuing it into the chat.
+    const endingBanner = stateRef.current === 'idle' && bannerActivity?.id === current?.id;
     // A second click, a double submit, or an exit after completion must not
     // write a second end or overwrite the recorded outcome.
-    if (!userId || !current || endWriteInFlightRef.current || stateRef.current !== 'active') return false;
+    if (
+      !userId
+      || !current
+      || endWriteInFlightRef.current
+      || (stateRef.current !== 'active' && !endingBanner)
+    ) return false;
     endWriteInFlightRef.current = true;
     setEndError(false);
     applyState('ending');
@@ -294,6 +303,7 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
       const row = await LearningActivityService.end(userId, current.id, outcome);
       applyActivity(row);
       applyState('ended');
+      setBannerActivity(null);
       if (row) emitEnded(row, outcome, 0);
       return true;
     } catch (error) {
@@ -303,6 +313,7 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
         // once the queued write succeeds.
         writeQueue(userId, [...readQueue(userId), { activityId: current.id, outcome }]);
         applyState('ended');
+        setBannerActivity(null);
         return true;
       }
       void error;
@@ -312,7 +323,7 @@ export function useLearningActivity(options: UseLearningActivityOptions) {
     } finally {
       endWriteInFlightRef.current = false;
     }
-  }, [applyActivity, applyState, emitEnded, userId]);
+  }, [applyActivity, applyState, bannerActivity, emitEnded, userId]);
 
   const continueActivity = useCallback(async (): Promise<boolean> => {
     const open = bannerActivity ?? activityRef.current;

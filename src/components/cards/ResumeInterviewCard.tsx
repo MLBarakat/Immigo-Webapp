@@ -85,11 +85,15 @@ export function ResumeInterviewCard({
         if (!resumeData?.recommendation && !resumeData?.warmUp) return;
         const applied = resumeData?.warmUp && onWarmUp ? await onWarmUp(resumeData.warmUp.action) : false;
         if (!applied) setError(true);
+        else onDismiss();
         return;
       }
       const accepted = action === 'resume' ? await onResume() : await onStartNew();
       if (!accepted) setError(true);
-      else setConfirmingNew(false);
+      else {
+        setConfirmingNew(false);
+        onDismiss();
+      }
     } catch {
       setError(true);
     } finally {

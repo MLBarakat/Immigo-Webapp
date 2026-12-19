@@ -277,9 +277,10 @@ describe('card policy', () => {
     const id = 'session_summary:activity-9';
     const next = cardReducer(
       createInitialCardState('user-1', '2026-11-29'),
-      { kind: 'activity_dismissed', card: `session_summary:${id}` as 'session_summary' },
+      { kind: 'activity_dismissed', card: id },
       context({ sessionSummary: summary }),
     );
+    expect(next.dismissedActivityCards).toEqual([id]);
     expect(resolveCards(next, context({ sessionSummary: summary })).banner?.type).toBe('daily_brief');
   });
 });

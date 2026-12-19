@@ -142,6 +142,18 @@ export function SessionSummaryCard({
     onFinish();
   };
 
+  // Starting the next activity replaces the summary immediately.
+  const keepPracticing = () => {
+    onKeep();
+    onDismiss();
+  };
+
+  const chooseMode = (mode: 'practice' | 'study' | 'standard') => {
+    setChoosing(false);
+    onChooseMode(mode);
+    onDismiss();
+  };
+
   const applyOption = async (option: ActivityNextOption) => {
     if (applyingId) return;
     if (option.kind === 'finish') {
@@ -218,7 +230,7 @@ export function SessionSummaryCard({
           disabled: applyingId !== null,
           busy: applyingId === primary.actionId,
         },
-        { id: 'keep', label: keepLabel, onClick: onKeep, variant: 'secondary' },
+        { id: 'keep', label: keepLabel, onClick: keepPracticing, variant: 'secondary' },
         {
           id: 'choose',
           label: t('workspace.cards.chooseAnother'),
@@ -230,9 +242,9 @@ export function SessionSummaryCard({
   ) : (
     <CardActionGrid
       actions={[
-        { id: 'practice', label: t('workspace.cards.choosePractice'), onClick: () => onChooseMode('practice'), variant: 'primary' },
-        { id: 'study', label: t('workspace.cards.chooseStudy'), onClick: () => onChooseMode('study'), variant: 'secondary' },
-        { id: 'interview', label: t('workspace.cards.chooseInterview'), onClick: () => onChooseMode('standard'), variant: 'secondary' },
+        { id: 'practice', label: t('workspace.cards.choosePractice'), onClick: () => chooseMode('practice'), variant: 'primary' },
+        { id: 'study', label: t('workspace.cards.chooseStudy'), onClick: () => chooseMode('study'), variant: 'secondary' },
+        { id: 'interview', label: t('workspace.cards.chooseInterview'), onClick: () => chooseMode('standard'), variant: 'secondary' },
       ]}
     />
   );
@@ -263,9 +275,9 @@ export function SessionSummaryCard({
         <CardActionGrid
           singleColumn
           actions={[
-            { label: t('workspace.cards.choosePractice'), onClick: () => onChooseMode('practice'), variant: 'secondary' },
-            { label: t('workspace.cards.chooseStudy'), onClick: () => onChooseMode('study'), variant: 'secondary' },
-            { label: t('workspace.cards.chooseInterview'), onClick: () => onChooseMode('standard'), variant: 'secondary' },
+            { label: t('workspace.cards.choosePractice'), onClick: () => chooseMode('practice'), variant: 'secondary' },
+            { label: t('workspace.cards.chooseStudy'), onClick: () => chooseMode('study'), variant: 'secondary' },
+            { label: t('workspace.cards.chooseInterview'), onClick: () => chooseMode('standard'), variant: 'secondary' },
           ]}
         />
       )}

@@ -45,15 +45,16 @@ function notStartedPayload(overrides: Partial<InterviewNotStartedPayload> = {}):
 }
 
 describe('ResumeInterviewCard (§3.5)', () => {
-  it('shows the server figures and resumes once', async () => {
+  it('shows the server figures, resumes once and dismisses the card', async () => {
     const onResume = vi.fn(async () => true);
+    const onDismiss = vi.fn();
     render(
       <ResumeInterviewCard
         payload={resumePayload()}
         onResume={onResume}
         onStartNew={vi.fn(async () => true)}
         onRetry={vi.fn()}
-        onDismiss={vi.fn()}
+        onDismiss={onDismiss}
       />,
     );
     const card = screen.getByTestId('resume-interview-card');
@@ -61,6 +62,34 @@ describe('ResumeInterviewCard (§3.5)', () => {
     expect(card.textContent).toContain('2');
     fireEvent.click(screen.getByRole('button', { name: /^resume/i }));
     await waitFor(() => expect(onResume).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
+  });
+
+  it('dismisses after a warm-up starts', async () => {
+    const action = {
+      kind: 'recommendation' as const,
+      actionId: 'review_due',
+      actionType: 'review_due',
+      params: {},
+      titleKey: 'workspace.cards.dailyTitle',
+      snapshotId: null,
+      label: 'Warm-up',
+    };
+    const onWarmUp = vi.fn(async () => true);
+    const onDismiss = vi.fn();
+    render(
+      <ResumeInterviewCard
+        payload={resumePayload({ warmUp: { action, dueCount: 6 } })}
+        onResume={vi.fn(async () => true)}
+        onStartNew={vi.fn(async () => true)}
+        onRetry={vi.fn()}
+        onDismiss={onDismiss}
+        onWarmUp={onWarmUp}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /warm-up|warm up/i }));
+    await waitFor(() => expect(onWarmUp).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
   });
 
   it('asks before starting a new interview and can cancel', async () => {
@@ -186,10 +215,11 @@ describe('InterviewNotStartedCard (§3.6)', () => {
     expect(card.textContent).not.toContain('0 / 0');
   });
 
-  it('starts the interview, lists the three modes and finishes for now', () => {
-    const onStartInterview = vi.fn();
+  it('starts the interview, lists the three modes and finishes for now', async () => {
+    const onStartInterview = vi.fn(async () => true);
     const onChooseMode = vi.fn();
     const onFinishForNow = vi.fn();
+    const onDismiss = vi.fn();
     render(
       <InterviewNotStartedCard
         payload={notStartedPayload()}
@@ -197,15 +227,17 @@ describe('InterviewNotStartedCard (§3.6)', () => {
         onStartInterview={onStartInterview}
         onChooseMode={onChooseMode}
         onFinishForNow={onFinishForNow}
-        onDismiss={vi.fn()}
+        onDismiss={onDismiss}
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: /start interview/i }));
+    await waitFor(() => expect(onStartInterview).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole('button', { name: /choose another/i }));
     fireEvent.click(screen.getByRole('button', { name: /practice/i }));
-    fireEvent.click(screen.getByRole('button', { name: /finish for now/i }));
-    expect(onStartInterview).toHaveBeenCalledTimes(1);
     expect(onChooseMode).toHaveBeenCalledWith('practice');
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: /finish for now/i }));
     expect(onFinishForNow).toHaveBeenCalledTimes(1);
   });
 
@@ -234,5 +266,31 @@ describe('InterviewNotStartedCard (§3.6)', () => {
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole('alert')).toBeDefined();
+  });
+
+  it('dismisses after the primary action succeeds', async () => {
+    const onDismiss = vi.fn();
+    render(
+      <InterviewNotStartedCard
+        payload={notStartedPayload({
+          primary: {
+            kind: 'recommendation',
+            actionId: 'primary',
+            actionType: 'start_mode',
+            params: { mode: 'practice' },
+            titleKey: 'workspace.cards.dailyTitle',
+            snapshotId: null,
+            label: 'Continue',
+          },
+        })}
+        onApply={vi.fn(async () => true)}
+        onStartInterview={vi.fn()}
+        onChooseMode={vi.fn()}
+        onFinishForNow={vi.fn()}
+        onDismiss={onDismiss}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
   });
 });

@@ -59,6 +59,12 @@ export function WelcomeBackCard({
     : null;
   const circumference = 2 * Math.PI * 25;
 
+  const chooseMode = (mode: 'practice' | 'study' | 'standard') => {
+    setChoosing(false);
+    onChooseMode(mode);
+    onDismiss();
+  };
+
   const apply = async (action: RecommendationMessageAction) => {
     if (busyActionId) return;
     setBusyActionId(action.actionId);
@@ -138,9 +144,9 @@ export function WelcomeBackCard({
             <CardActionGrid
               singleColumn
               actions={[
-                { label: t('workspace.cards.choosePractice'), onClick: () => onChooseMode('practice'), variant: 'secondary' },
-                { label: t('workspace.cards.chooseStudy'), onClick: () => onChooseMode('study'), variant: 'secondary' },
-                { label: t('workspace.cards.chooseInterview'), onClick: () => onChooseMode('standard'), variant: 'secondary' },
+                { label: t('workspace.cards.choosePractice'), onClick: () => chooseMode('practice'), variant: 'secondary' },
+                { label: t('workspace.cards.chooseStudy'), onClick: () => chooseMode('study'), variant: 'secondary' },
+                { label: t('workspace.cards.chooseInterview'), onClick: () => chooseMode('standard'), variant: 'secondary' },
               ]}
             />
           )}

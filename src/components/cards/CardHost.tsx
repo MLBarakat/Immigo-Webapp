@@ -27,7 +27,7 @@ interface CardHostProps {
   onContinueActivity?: () => void;
   onEndActivity?: () => void;
   onStartMode?: (mode: SimulationMode) => void;
-  onStartInterview?: () => void;
+  onStartInterview?: () => void | boolean | Promise<boolean | void>;
   onFinishForNow?: () => void;
   onOpenTodayReport?: () => void;
   onDismissDailyBrief: () => void;

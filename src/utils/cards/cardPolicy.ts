@@ -21,10 +21,6 @@ export function createInitialCardState(
   };
 }
 
-function cardKey(card: string, id: string): string {
-  return `${card}:${id}`;
-}
-
 export function cardReducer(
   state: CardState,
   signal: CardSignal,
@@ -154,7 +150,7 @@ export function resolveCards(state: CardState, context: CardContext): ResolvedCa
   // it; the app clears the payload once the learner moves on.
   if (context.interviewNotStarted) {
     const id = `interview_not_started:${context.userId}:${context.accountDate}:${context.interviewNotStarted.weeklyAnswered ?? 0}:${context.interviewNotStarted.simulationsThisWeek ?? 0}`;
-    if (!isDismissed(state, cardKey('interview_not_started', id))) {
+    if (!isDismissed(state, id)) {
       return {
         sheet,
         banner: { type: 'interview_not_started', id, payload: context.interviewNotStarted },
@@ -166,7 +162,7 @@ export function resolveCards(state: CardState, context: CardContext): ResolvedCa
   // won above when an unfinished interview exists.
   if (context.activityInProgress) {
     const id = `activity_in_progress:${context.activityInProgress.activityId}`;
-    if (!isDismissed(state, cardKey('activity_in_progress', id))) {
+    if (!isDismissed(state, id)) {
       return {
         sheet,
         banner: { type: 'activity_in_progress', id, payload: context.activityInProgress },
@@ -177,7 +173,7 @@ export function resolveCards(state: CardState, context: CardContext): ResolvedCa
   // §3.7: Session Summary for a just-ended or interrupted Practice/Study.
   if (context.sessionSummary) {
     const id = `session_summary:${context.sessionSummary.activityId}`;
-    if (!isDismissed(state, cardKey('session_summary', id))) {
+    if (!isDismissed(state, id)) {
       return {
         sheet,
         banner: { type: 'session_summary', id, payload: context.sessionSummary },
@@ -188,7 +184,7 @@ export function resolveCards(state: CardState, context: CardContext): ResolvedCa
   // §3.9: Welcome back outranks the Daily Brief once per load.
   if (context.welcomeBack) {
     const id = `welcome_back:${context.userId}:${context.accountDate}`;
-    if (!isDismissed(state, cardKey('welcome_back', id))) {
+    if (!isDismissed(state, id)) {
       return {
         sheet,
         banner: { type: 'welcome_back', id, payload: context.welcomeBack },

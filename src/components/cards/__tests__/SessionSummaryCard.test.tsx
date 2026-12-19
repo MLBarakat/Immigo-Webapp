@@ -127,7 +127,7 @@ describe('SessionSummaryCard (§5.8)', () => {
   });
 
   it('falls back to primary / keep / choose when the server sends no options', () => {
-    const { onApply, onKeep, onChooseMode } = renderSummary(
+    const { onApply, onKeep, onChooseMode, onDismiss } = renderSummary(
       makePayload({ recommendation: makeAction(), options: null }),
     );
 
@@ -137,9 +137,11 @@ describe('SessionSummaryCard (§5.8)', () => {
     expect(onApply).toHaveBeenCalledWith(makeAction());
     fireEvent.click(screen.getByRole('button', { name: 'Keep practicing' }));
     expect(onKeep).toHaveBeenCalled();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Choose another' }));
     fireEvent.click(screen.getByRole('button', { name: 'Practice' }));
     expect(onChooseMode).toHaveBeenCalledWith('practice');
+    expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
   it('keeps finish reachable as an overflow action when it is not in the grid', () => {
