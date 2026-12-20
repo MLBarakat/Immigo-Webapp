@@ -52,7 +52,20 @@
       "deleting": "Deleting...",
       "cancel": "Cancel",
       "mustSignIn": "You must be signed in to delete your account.",
-      "failed": "Account deletion failed. Please contact support."
+      "failed": "Account deletion failed. Please contact support.",
+      "includes": {
+        "conversations": "Your conversations",
+        "results": "Your practice results",
+        "progress": "Your progress and study history",
+        "reports": "Your reports"
+      },
+      "typePrompt": "To confirm, type DELETE below.",
+      "goodbye": {
+        "title": "Your account has been deleted",
+        "body": "Your data was permanently removed. Thank you for studying with ImmiGO.",
+        "create": "Create a new account",
+        "signIn": "Return to sign in"
+      }
     },
     "close": "Close settings"
   },
@@ -393,7 +406,10 @@
       "optional": {
         "badge": "Optional",
         "title": "Make sure you study the right questions",
-        "subtitle": "These answers are optional. You can change them later."
+        "subtitle": "These answers are optional. You can change them later.",
+        "filingLabel": "N-400 Filing Date",
+        "exceptionLabel": "Application Exceptions",
+        "placeholder": "Select an option"
       },
       "filing": {
         "text": "When did you file your N-400?",

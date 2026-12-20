@@ -320,6 +320,59 @@ describe('AuthProvider', () => {
     expect(supabase.client.removeChannel).toHaveBeenCalled();
   });
 
+  it('keeps the last known settings when the settings row is deleted with the account', async () => {
+    const session = createSession('user-a');
+    const supabase = createSupabaseMock(session);
+    const profile = { id: 'user-a', full_name: 'Old Name', language: 'en-US', created_at: '', updated_at: '' };
+    const settingsRow = {
+      user_id: 'user-a',
+      language: 'en-US',
+      theme: 'light',
+      ai_voice_id: 'Joanna',
+      live_feedback_enabled: true,
+      mic_mode: 'voice_activity',
+      barge_in: 'balanced',
+      progress_report_frequency: 'weekly',
+      font_size: 'default',
+      has_seen_welcome: true,
+      onboarding_status: 'completed',
+      updated_at: '',
+    };
+    const profileQuery = {
+      select: () => profileQuery,
+      eq: () => profileQuery,
+      single: vi.fn().mockResolvedValue({ data: profile, error: null }),
+    };
+    const settingsQuery = {
+      select: () => ({
+        eq: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: settingsRow, error: null }),
+        }),
+      }),
+      upsert: vi.fn().mockResolvedValue({ error: null }),
+    };
+    supabase.client.from.mockImplementation((table: string) => (
+      table === 'active_user_sessions' ? supabase.activeSessionQuery
+        : table === 'user_settings' ? settingsQuery
+          : profileQuery
+    ));
+    getSupabaseClientMock.mockResolvedValue(supabase.client);
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.userSettings.onboarding_status).toBe('completed'));
+    await waitFor(() => expect(supabase.realtimeHandlers).toHaveLength(3));
+    const settingsListener = supabase.realtimeHandlers.find(({ filter }) => filter.table === 'user_settings');
+
+    // Deleting the account cascades to the settings row. Falling back to the
+    // defaults would read as onboarding_status 'not_started' and bring the
+    // Welcome Modal back for a learner who is about to be signed out.
+    act(() => {
+      settingsListener?.callback({ eventType: 'DELETE', new: {} });
+    });
+
+    expect(result.current.userSettings.onboarding_status).toBe('completed');
+  });
+
   it('warns and signs out locally when another device claims the account', async () => {
     const session = createSession('user-a');
     const supabase = createSupabaseMock(session);

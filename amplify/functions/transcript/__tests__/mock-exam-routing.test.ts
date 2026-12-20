@@ -1073,11 +1073,12 @@ describe('transcript handler — mock exam civics phase routing', () => {
       expect(body.responseText).toContain('You pass with 12 correct answers');
       expect(body.responseText).toContain('ends early at 12 correct or 9 incorrect');
       expect(body.responseText).toContain('Civics test: 2020 version.');
-      expect(body.responseText).toContain('You can answer by speaking or typing.');
+      expect(body.responseText).not.toContain('You can answer by speaking or typing.');
       expect(body.responseText).toContain("The officer won't give hints. You'll see feedback in your report afterwards.");
       expect(body.responseText).toContain('8 USCIS civics topics');
       expect(body.responseText).not.toContain('nine USCIS civics topics');
-      expect(body.responseText).toContain('Choose Ready to begin.');
+      expect(body.responseText).toContain('When you are ready, choose Speak to answer in your own voice or Type to key in your answer.');
+      expect(body.responseText).not.toContain('Choose Ready to begin.');
       expect(body.responseText).not.toContain('When you are ready, choose Ready.');
       expect(body.responseText).not.toContain(FIRST_QUESTION.question);
       expect(body.nextItemId).toBeNull();
@@ -1086,7 +1087,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
       expect(body.assistantSegments[0]).toContain(body.examIntro?.icebreaker ?? '');
       expect(body.assistantSegments[0]).toContain('up to 20 civics questions');
       expect(body.assistantSegments[0]).toContain('8 USCIS civics topics');
-      expect(body.assistantSegments[0]).toContain('Choose Ready to begin.');
+      expect(body.assistantSegments[0]).toContain('When you are ready, choose Speak to answer in your own voice or Type to key in your answer.');
       expect(body.audioData).toBe('');
       expect(mocks.pollySend).not.toHaveBeenCalled();
     }
@@ -1163,9 +1164,9 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(response.statusCode).toBe(200);
     const body = JSON.parse(response.body) as { responseText: string };
     expect(body.responseText).toContain('My name is Officer Mía, and I will be conducting your interview.');
-    expect(body.responseText).toContain('Choose Ready to begin.');
+    expect(body.responseText).toContain('When you are ready, choose Speak to answer in your own voice or Type to key in your answer.');
     expect(body.responseText).not.toContain('Me llamo');
-    expect(body.responseText).not.toContain('Elige Listo');
+    expect(body.responseText).not.toContain('Elige Hablar');
   });
 
   it('summarises the last completed interview before asking for Ready', async () => {
@@ -1194,7 +1195,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     expect(body.responseText).toContain('You reached the passing threshold that time.');
     expect(body.responseText).toContain('The interview ended early when a threshold was reached.');
     expect(body.responseText).toContain('up to 20 civics questions');
-    expect(body.responseText).toContain('Choose Ready to begin.');
+    expect(body.responseText).toContain('When you are ready, choose Speak to answer in your own voice or Type to key in your answer.');
     expect(body.responseText).not.toMatch(/failed/i);
     expect(body.nextItemId).toBeNull();
     expect(body.assistantSegments).toHaveLength(1);
@@ -1963,7 +1964,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
     // First-time entry explains the mode, why it matters, and what to expect.
     expect(body.responseText).toContain('mirrors the civics interview');
     expect(body.responseText).toContain('builds the confidence');
-    expect(body.responseText).toContain('choose Ready');
+    expect(body.responseText).toContain('choose Speak');
     expect(body.audioData).toBe('');
     expect(body.nextItemId).toBeNull();
     expect(body.modeGoalPending).toBe(false);
@@ -2064,7 +2065,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
       modeReadyPending: boolean;
     };
     expect(body.responseText).toContain('Great. We will use Symbols, Recent American History and Other Important Historical Information in Practice Mode.');
-    expect(body.responseText).toContain('choose Ready');
+    expect(body.responseText).toContain('choose Speak');
     expect(body.nextItemId).toBeNull();
     expect(body.modeGoalPending).toBe(false);
     expect(body.modeReadyPending).toBe(true);
@@ -2100,7 +2101,7 @@ describe('transcript handler — mock exam civics phase routing', () => {
       modeReadyPending: boolean;
     };
     expect(body.responseText).toContain('Great. We will use Symbols, Recent American History and Other Important Historical Information in Practice Mode.');
-    expect(body.responseText).toContain('choose Ready');
+    expect(body.responseText).toContain('choose Speak');
     expect(body.nextItemId).toBeNull();
     expect(body.modeGoalPending).toBe(false);
     expect(body.modeReadyPending).toBe(true);

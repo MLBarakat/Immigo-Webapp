@@ -15,9 +15,9 @@ import { ImmiGOLabel } from './ImmiGOLabel';
 import i18n, { applyLanguageDirection } from '../i18n';
 import { getDefaultTimeZoneForState, US_STATES, getTimeZoneLabel } from '../utils/usLocation';
 
-export function AuthPage(): JSX.Element {
+export function AuthPage({ startInSignUp = false }: { startInSignUp?: boolean } = {}): JSX.Element {
   const { t } = useTranslation('common');
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(!startInSignUp);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

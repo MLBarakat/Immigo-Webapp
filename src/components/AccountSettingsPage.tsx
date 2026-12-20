@@ -5,6 +5,7 @@ import { ArrowLeft, User, Lock, Share2, AlertTriangle, X, Eye, EyeOff } from 'lu
 import { useAuth } from '../hooks/useAuth';
 import { amplifyOutputs } from '../config/amplifyOutputs';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { markAccountDeleted } from '../utils/accountDeleted';
 import { useDraggableOverlay } from '../hooks/useDraggableOverlay';
 import { getDefaultTimeZoneForState, getTimeZoneLabel, US_STATES, US_TIME_ZONES } from '../utils/usLocation';
 
@@ -36,6 +37,7 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop }: AccountSettin
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteTyped, setDeleteTyped] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -56,7 +58,9 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop }: AccountSettin
       const dynamicGatewayUrl = amplifyOutputs?.custom?.apiBaseUrl;
       const client = new ApiClient(session.access_token, dynamicGatewayUrl);
       await client.deleteAccount();
-      await logout();
+      // Show the goodbye page first so the old workspace never flashes.
+      markAccountDeleted();
+      await logout().catch(() => undefined);
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : t('account.delete.failed'));
       setDeleting(false);
@@ -265,16 +269,34 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop }: AccountSettin
             ) : (
               <div className="space-y-3 p-4 border border-art-red-200 rounded-lg bg-art-red-50">
                 <p className="text-sm font-semibold text-art-red-700">{t('account.delete.confirm')}</p>
+                <ul className="list-disc ps-5 text-sm text-art-red-700">
+                  <li>{t('account.delete.includes.conversations')}</li>
+                  <li>{t('account.delete.includes.results')}</li>
+                  <li>{t('account.delete.includes.progress')}</li>
+                  <li>{t('account.delete.includes.reports')}</li>
+                </ul>
+                <label className="block text-sm text-art-red-700">
+                  {t('account.delete.typePrompt')}
+                  <input
+                    type="text"
+                    value={deleteTyped}
+                    onChange={event => setDeleteTyped(event.target.value)}
+                    disabled={deleting}
+                    autoComplete="off"
+                    data-testid="delete-confirm-input"
+                    className="mt-1 block w-full rounded-md border border-art-red-300 bg-white px-3 py-2 text-deep-navy"
+                  />
+                </label>
                 <div className="flex gap-3">
                   <button
                     onClick={handleDeleteAccount}
-                    disabled={deleting}
+                    disabled={deleting || deleteTyped.trim() !== 'DELETE'}
                     className="px-4 py-2 bg-art-red-600 text-white rounded-md font-semibold hover:bg-art-red-700 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {deleting ? t('account.delete.deleting') : t('account.delete.yes')}
                   </button>
                   <button
-                    onClick={() => { setConfirmDelete(false); setDeleteError(null); }}
+                    onClick={() => { setConfirmDelete(false); setDeleteError(null); setDeleteTyped(''); }}
                     disabled={deleting}
                     className="px-4 py-2 bg-immigo-gray-100 text-immigo-gray-700 rounded-md font-semibold hover:bg-immigo-gray-200 disabled:opacity-60"
                   >

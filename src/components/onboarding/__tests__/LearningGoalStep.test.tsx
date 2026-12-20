@@ -69,26 +69,51 @@ describe('LearningGoalStep', () => {
     expect(screen.getByRole('radio', { name: 'Pass my upcoming interview' }).getAttribute('aria-checked')).toBe('false');
   });
 
-  it('shows the regulated filing insight without rendering its source key', () => {
+  it('renders the optional questions as labelled drop-down lists', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByTestId('optional-filing'));
-    fireEvent.click(screen.getByRole('radio', { name: 'Before Oct 20, 2025' }));
 
+    const filing = screen.getByLabelText('N-400 Filing Date') as HTMLSelectElement;
+    const exception = screen.getByLabelText('Application Exceptions') as HTMLSelectElement;
+    expect(filing.tagName).toBe('SELECT');
+    expect(exception.tagName).toBe('SELECT');
+    expect(filing.value).toBe('');
+    expect(Array.from(filing.options).map(option => option.textContent)).toEqual([
+      'Select an option',
+      'Before Oct 20, 2025',
+      'On or after Oct 20, 2025',
+      "I haven't filed yet",
+      "I'm not sure",
+    ]);
+    expect(Array.from(exception.options).map(option => option.value)).toEqual([
+      '',
+      'exception_50_20',
+      'exception_55_15',
+      'special_65_20',
+      'none',
+    ]);
+  });
+
+  it('shows the regulated filing insight without rendering its source key', () => {
+    const onAnswer = vi.fn();
+    render(<Harness onAnswer={onAnswer} />);
+    fireEvent.change(screen.getByLabelText('N-400 Filing Date'), { target: { value: 'before_2025_10_20' } });
+
+    expect(onAnswer).toHaveBeenCalledWith('filing', 'before_2025_10_20');
     const insight = screen.getByRole('status');
     expect(insight.textContent).toContain('2008 civics test');
     expect(insight.textContent).toContain('Check your USCIS notices for your situation.');
     expect(insight.textContent).not.toContain('https://');
   });
 
-  it('keeps exception badges in LTR digits under Arabic RTL', async () => {
+  it('reports an exception choice and its insight under Arabic RTL', async () => {
     await i18n.changeLanguage('ar-SA');
-    render(<Harness />);
-    fireEvent.click(screen.getByTestId('optional-exception'));
-    fireEvent.click(screen.getByRole('radio', { name: /65\/20/ }));
+    const onAnswer = vi.fn();
+    render(<Harness onAnswer={onAnswer} />);
+    const exception = screen.getByTestId('optional-exception') as HTMLSelectElement;
+    fireEvent.change(exception, { target: { value: 'special_65_20' } });
 
-    const badges = screen.getAllByText('65/20', { selector: 'span[dir="ltr"]' });
-    expect(badges.length).toBeGreaterThanOrEqual(1);
-    for (const badge of badges) expect(badge.getAttribute('dir')).toBe('ltr');
+    expect(onAnswer).toHaveBeenCalledWith('exception', 'special_65_20');
+    expect(exception.value).toBe('special_65_20');
     expect(screen.getByRole('status')).toBeTruthy();
   });
 });

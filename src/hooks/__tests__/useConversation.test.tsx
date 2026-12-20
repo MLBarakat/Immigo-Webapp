@@ -2361,6 +2361,23 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     }));
   });
 
+  it('reports the saved conversation as restored only after hydration finishes', async () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(
+      () => useConversation({ apiClient: mockApiClient, userId: 'user-hydration-flag' }),
+      { wrapper },
+    );
+
+    // The Ready gate is read from the restored history, so callers must be able
+    // to tell "not restored yet" apart from "restored, no gate".
+    expect(result.current.isHistoryHydrated).toBe(false);
+    await waitFor(() => expect(result.current.isHistoryHydrated).toBe(true));
+  });
+
   it('sends the device-local hour and renders one Standard intro bubble with a persisted Ready action', async () => {
     const introSegment = 'Good afternoon. My name is Officer Ruth, and I will be conducting your interview.\n\n'
       + 'This practice interview has up to 20 civics questions. You pass with 12 correct answers. '
@@ -2402,7 +2419,10 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       type: 'ADD_ASSISTANT_MESSAGE',
       payload: expect.objectContaining({
         content: introSegment,
-        actions: [{ kind: 'ready', label: 'Ready' }],
+        actions: [
+          { kind: 'ready', input: 'voice', label: 'workspace.center.readySpeak', ariaLabel: 'workspace.center.readySpeakAria', variant: 'primary' },
+          { kind: 'ready', input: 'text', label: 'workspace.center.readyType', ariaLabel: 'workspace.center.readyTypeAria', variant: 'primary' },
+        ],
       }),
     });
     const introDispatches = mockDispatch.mock.calls.filter(([action]) =>
@@ -2416,7 +2436,10 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       'user-standard-intro',
       'assistant',
       introSegment,
-      [{ kind: 'ready', label: 'Ready' }],
+      [
+          { kind: 'ready', input: 'voice', label: 'workspace.center.readySpeak', ariaLabel: 'workspace.center.readySpeakAria', variant: 'primary' },
+          { kind: 'ready', input: 'text', label: 'workspace.center.readyType', ariaLabel: 'workspace.center.readyTypeAria', variant: 'primary' },
+        ],
       expect.anything(),
     ));
   });
@@ -3366,7 +3389,10 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       type: 'ADD_STANDALONE_ASSISTANT_MESSAGE',
       payload: expect.objectContaining({
         content: expect.stringContaining('mirrors the civics interview'),
-        actions: [{ kind: 'ready', label: 'Ready' }],
+        actions: [
+          { kind: 'ready', input: 'voice', label: 'workspace.center.readySpeak', ariaLabel: 'workspace.center.readySpeakAria', variant: 'primary' },
+          { kind: 'ready', input: 'text', label: 'workspace.center.readyType', ariaLabel: 'workspace.center.readyTypeAria', variant: 'primary' },
+        ],
       }),
     });
     expect(mockContextValue.state.appStatus).not.toBe('speaking');

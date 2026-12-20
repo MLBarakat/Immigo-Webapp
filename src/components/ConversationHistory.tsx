@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Keyboard, Mic } from 'lucide-react';
 import { Message, MessageAction, RecommendationMessageAction } from '../context/conversationContextTypes';
 import { DisplayUser } from '../types/user';
 import { ChatMessageContent } from './ChatMessageContent';
@@ -238,19 +238,22 @@ export function ConversationHistory({
                     {msg.actions.map(action => {
                       const actionKey = action.kind === 'recommendation'
                         ? action.actionId
-                        : `${action.kind}-${action.kind === 'exam' ? action.examAction : action.kind === 'mode' ? action.mode : 'ready'}`;
+                        : `${action.kind}-${action.kind === 'exam' ? action.examAction : action.kind === 'mode' ? action.mode : action.kind === 'ready' ? action.input ?? 'ready' : 'ready'}`;
                       return (
                         <div key={actionKey} className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => onMessageAction?.(msg.id, action)}
                             disabled={!onMessageAction || actionsDisabled}
+                            aria-label={action.kind === 'ready' ? action.ariaLabel : undefined}
                             className={
                               action.variant === 'secondary'
-                                ? 'rounded-lg border border-immigo-gray-300 px-4 py-2 text-sm font-semibold text-deep-navy transition hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
-                                : 'rounded-lg bg-art-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-art-blue-700 disabled:cursor-not-allowed disabled:opacity-60'
+                                ? 'inline-flex items-center justify-center gap-2 rounded-lg border border-immigo-gray-300 px-4 py-2 text-sm font-semibold text-deep-navy transition hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
+                                : 'inline-flex items-center justify-center gap-2 rounded-lg bg-art-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-art-blue-700 disabled:cursor-not-allowed disabled:opacity-60'
                             }
                           >
+                            {action.kind === 'ready' && action.input === 'voice' && <Mic aria-hidden="true" className="h-4 w-4" />}
+                            {action.kind === 'ready' && action.input === 'text' && <Keyboard aria-hidden="true" className="h-4 w-4" />}
                             {action.label}
                           </button>
                           {action.kind === 'recommendation' && onDismissMessageAction && (

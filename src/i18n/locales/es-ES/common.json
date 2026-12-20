@@ -52,7 +52,20 @@
       "deleting": "Eliminando...",
       "cancel": "Cancelar",
       "mustSignIn": "Debes iniciar sesión para eliminar tu cuenta.",
-      "failed": "No se pudo eliminar la cuenta. Comunícate con soporte."
+      "failed": "No se pudo eliminar la cuenta. Comunícate con soporte.",
+      "includes": {
+        "conversations": "Tus conversaciones",
+        "results": "Tus resultados de práctica",
+        "progress": "Tu progreso e historial de estudio",
+        "reports": "Tus informes"
+      },
+      "typePrompt": "Para confirmar, escribe DELETE abajo.",
+      "goodbye": {
+        "title": "Tu cuenta ha sido eliminada",
+        "body": "Tus datos se eliminaron de forma permanente. Gracias por estudiar con ImmiGO.",
+        "create": "Crear una cuenta nueva",
+        "signIn": "Volver a iniciar sesión"
+      }
     },
     "close": "Cerrar configuración"
   },
@@ -393,7 +406,10 @@
       "optional": {
         "badge": "Opcional",
         "title": "Asegúrate de estudiar las preguntas correctas",
-        "subtitle": "Estas respuestas son opcionales. Puedes cambiarlas después."
+        "subtitle": "Estas respuestas son opcionales. Puedes cambiarlas después.",
+        "filingLabel": "Fecha de presentación del N-400",
+        "exceptionLabel": "Excepciones de la solicitud",
+        "placeholder": "Selecciona una opción"
       },
       "filing": {
         "text": "¿Cuándo presentaste el N-400?",

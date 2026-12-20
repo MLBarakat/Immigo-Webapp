@@ -421,7 +421,7 @@ export function CenterPanel({
                   onOpenExamReview={onOpenExamReview}
                   onMessageAction={onMessageAction}
                   onDismissMessageAction={onDismissMessageAction}
-                  actionsDisabled={lifecycleOwned && !inputUnlocked}
+                  actionsDisabled={focusLocked || (lifecycleOwned && activityState !== 'active')}
                 />
                 {(englishStage === 'reading' || englishStage === 'writing') && conversationHistory.length > 0 && (
                   <EnglishStageActions

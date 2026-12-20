@@ -74,7 +74,7 @@ describe('Practice/Study onboarding copy', () => {
     expect(firstTime).not.toContain('questions are Strong');
     expect(returning).not.toContain('mirrors the civics interview');
     expect(returning).toContain('Your saved focus stays Geography, Symbols.');
-    expect(returning).toContain('Choose Ready when you are ready to begin.');
+    expect(returning).toContain('Choose Speak to answer in your own voice or Type to key in your answer when you are ready to begin.');
   });
 
   it('keeps the saved All-focus resume boundary in every locale', () => {
@@ -93,7 +93,7 @@ describe('Practice/Study onboarding copy', () => {
     for (const language of languages) {
       const copy = buildReturningOnboarding('study', '2020', allStats, language, { readyGate: true });
       expect(copy).toContain(expected[language]);
-      expect(copy).toMatch(language === 'ar-SA' ? /جاهز/ : /Ready|Listo|Prêt/);
+      expect(copy).toMatch(language === 'ar-SA' ? /تحدّث/ : /Speak|Hablar|Parler/);
     }
   });
 

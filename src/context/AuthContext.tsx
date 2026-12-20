@@ -267,7 +267,10 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
         (payload) => {
           settingsRealtimeGenerationRef.current += 1;
           if (payload.eventType === 'DELETE') {
-            setUserSettings(DEFAULT_USER_SETTINGS);
+            // The row disappears when the account is deleted (cascade). Resetting
+            // to defaults here would report onboarding_status 'not_started' and
+            // flash the Welcome Modal to a signed-in user who is about to be
+            // signed out. Keep the last known settings until sign-out clears them.
             return;
           }
           setUserSettings((current) => ({

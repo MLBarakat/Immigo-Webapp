@@ -139,6 +139,42 @@ describe('ConversationHistory', () => {
     expect(onOpenExamReview).toHaveBeenCalledWith(examId);
   });
 
+  it('renders the Ready gate as Speak and Type with their accessible names', () => {
+    const onMessageAction = vi.fn();
+    const speak = {
+      kind: 'ready' as const,
+      input: 'voice' as const,
+      label: 'Speak',
+      ariaLabel: 'Answer by speaking',
+      variant: 'primary' as const,
+    };
+    const type = {
+      kind: 'ready' as const,
+      input: 'text' as const,
+      label: 'Type',
+      ariaLabel: 'Answer by typing',
+      variant: 'primary' as const,
+    };
+    render(
+      <ConversationHistory
+        messages={[{ ...message('gate', '2025-01-01T12:00:00.000Z'), actions: [speak, type] }]}
+        displayUser={displayUser}
+        interimTranscript=""
+        onMessageAction={onMessageAction}
+      />
+    );
+
+    const speakButton = screen.getByRole('button', { name: 'Answer by speaking' });
+    const typeButton = screen.getByRole('button', { name: 'Answer by typing' });
+    expect(speakButton.textContent).toContain('Speak');
+    expect(typeButton.textContent).toContain('Type');
+    expect(screen.queryByRole('button', { name: 'Ready' })).toBeNull();
+    fireEvent.click(speakButton);
+    fireEvent.click(typeButton);
+    expect(onMessageAction).toHaveBeenNthCalledWith(1, 'gate', speak);
+    expect(onMessageAction).toHaveBeenNthCalledWith(2, 'gate', type);
+  });
+
   it('PLAN-REC-01 PR-Ia lets the learner dismiss a recommended action', () => {
     const onDismissMessageAction = vi.fn();
     const action = {

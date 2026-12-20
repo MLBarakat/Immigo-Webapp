@@ -368,6 +368,28 @@ describe('CenterPanel activity exit visibility', () => {
     expect(screen.queryByRole('button', { name: /Exit/ })).toBeNull();
   });
 
+  it('keeps the Speak and Type choices usable while the Ready gate holds the composer closed', () => {
+    const onMessageAction = vi.fn();
+    const speak = { kind: 'ready' as const, input: 'voice' as const, label: 'Speak', ariaLabel: 'Answer by speaking' };
+    const type = { kind: 'ready' as const, input: 'text' as const, label: 'Type', ariaLabel: 'Answer by typing' };
+    renderCenterPanel({
+      activityState: 'active',
+      awaitingReady: true,
+      onMessageAction,
+      conversationHistory: [{ ...conversation[0], actions: [speak, type] }],
+    });
+
+    // The gate keeps typing and the microphone closed, but its own buttons are
+    // the only way past it, so they must stay enabled.
+    expect((screen.getByTestId('centerpanel-input') as HTMLTextAreaElement).disabled).toBe(true);
+    const speakButton = screen.getByRole('button', { name: 'Answer by speaking' }) as HTMLButtonElement;
+    const typeButton = screen.getByRole('button', { name: 'Answer by typing' }) as HTMLButtonElement;
+    expect(speakButton.disabled).toBe(false);
+    expect(typeButton.disabled).toBe(false);
+    fireEvent.click(typeButton);
+    expect(onMessageAction).toHaveBeenCalledWith('message-1', type);
+  });
+
   it('hides the exit control once the activity is ending or ended', () => {
     renderCenterPanel({ activityState: 'ended' });
     expect(screen.queryByRole('button', { name: /Exit/ })).toBeNull();

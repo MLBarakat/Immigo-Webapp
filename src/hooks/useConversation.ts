@@ -190,6 +190,28 @@ function mockExamReviewIdOf(content: string): string | null {
 
 const OPEN_ACTIVITY_GATE = { isActive: true, activityId: null } as const;
 
+type ReadyMessageAction = Extract<MessageAction, { kind: 'ready' }>;
+
+/** The Ready gate is two choices: answer by speaking or by typing. */
+function buildReadyActions(t: (key: string) => string): ReadyMessageAction[] {
+  return [
+    {
+      kind: 'ready',
+      input: 'voice',
+      label: t('workspace.center.readySpeak'),
+      ariaLabel: t('workspace.center.readySpeakAria'),
+      variant: 'primary',
+    },
+    {
+      kind: 'ready',
+      input: 'text',
+      label: t('workspace.center.readyType'),
+      ariaLabel: t('workspace.center.readyTypeAria'),
+      variant: 'primary',
+    },
+  ];
+}
+
 export function useConversation({ apiClient, userId, voiceId, simulationMode = 'standard', testVersion = '2020', includeEnglishSimulation = false, preferredLanguage = 'en-US', accountTimezone = 'UTC', bargeIn = 'balanced', isChatVisible = true, onboardingStatus = 'completed', welcomeBannerSuppressed = false, onRecommendedUiIntent, onExamCompleted, onTurnAccepted, onSetComplete, onActivityProgress, activityGate }: UseConversationManagerProps) {
   const { t, i18n } = useTranslation('conversation');
   const activityGateRef = useRef(activityGate ?? OPEN_ACTIVITY_GATE);
@@ -220,6 +242,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const [recommendationEngineMode, setRecommendationEngineMode] = useState<RecommendationEngineMode>('off');
   const [recommendationPanel, setRecommendationPanel] = useState<RecommendationPanelState | null>(null);
   const [dailyPlanResponse, setDailyPlanResponse] = useState<RecommendationPlanResponse | null>(null);
+  // False from mount until the saved conversation for this account has been
+  // restored. The Ready gate lives in that history, so the UI must not decide
+  // whether the learner can answer yet (the Exit control flashed on refresh).
+  const [historyHydratedFor, setHistoryHydratedFor] = useState<string | null>(null);
+  const isHistoryHydrated = !userId || historyHydratedFor === userId;
   const [isOnboardingHandoffPending, setIsOnboardingHandoffPending] = useState(() => Boolean(
     userId && readOnboardingHandoff(
       userId,
@@ -1081,7 +1108,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
    * stream. A failed acquisition surfaces the mic error and parks the session
    * in 'error' instead of pretending to listen on a dead mic.
    */
-  const startListeningWithMicGate = useCallback(async () => {
+  const startListeningWithMicGate = useCallback(async (): Promise<boolean> => {
     const started = await startRecording();
     // Classifies "status went to error right after micVAD started" from the
     // console alone: this line lands immediately before the dispatch.
@@ -1092,6 +1119,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       logger.warn('Mic gate parking the session in error: capture did not start.');
       dispatch({ type: 'SET_STATUS', payload: 'error' });
     }
+    return started;
   }, [startRecording, dispatch]);
 
   /**
@@ -1187,7 +1215,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     const estimatedDate = getCurrentSessionDate();
 
     void ChatPersistenceService.getOrCreateDailySession(userId, estimatedDate, accountTimezoneRef.current).then(async dailySession => {
-      if (!isMounted || !dailySession) return;
+      if (!isMounted) return;
+      if (!dailySession) {
+        setHistoryHydratedFor(userId);
+        return;
+      }
       // The database clock is authoritative for the session day. Read the
       // local snapshot only after resolving that date, so skewed device clocks
       // cannot briefly show another day's cached conversation.
@@ -1314,8 +1346,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           },
         });
       }
+      setHistoryHydratedFor(userId);
     }).catch(err => {
       logger.error('Failed to hydrate chat history:', undefined, { error: String(err) });
+      if (isMounted) setHistoryHydratedFor(userId);
     });
 
     return () => {
@@ -2281,7 +2315,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         const readyGate = (res.examIntro !== null && res.nextItemId === null)
           || res.modeReadyPending === true;
         const readyActions = readyGate
-          ? [{ kind: 'ready' as const, label: t('workspace.center.ready') }]
+          ? buildReadyActions(t)
           : undefined;
         if (userId && newSessionId) {
           void (async () => {
@@ -2321,7 +2355,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         const displaySegments = res.assistantSegments.length > 0
           ? res.assistantSegments
           : [res.responseText];
-        const readyActions = [{ kind: 'ready' as const, label: t('workspace.center.ready') }];
+        const readyActions = buildReadyActions(t);
         if (userId && newSessionId) {
           void (async () => {
             for (const [index, segment] of displaySegments.entries()) {
@@ -2529,9 +2563,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
    * call postSessionStart, resume/abandon a mock exam, grade anything, or move
    * the current question. The first spoken utterance is still a normal turn.
    */
-  const startVoiceMode = useCallback(async () => {
+  const startVoiceMode = useCallback(async (): Promise<boolean> => {
     // PR-2: voice capture is another input path and obeys the same gate.
-    if (!activityGateRef.current.isActive) return;
+    if (!activityGateRef.current.isActive) return false;
     unlockAudioPlayback();
     historyChangedBeforeHydrationRef.current = true;
     if (!voiceSessionRef.current) {
@@ -2542,7 +2576,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (!conversationState.isSessionActive) dispatch({ type: 'START_SESSION' });
       openingResponseRef.current = !currentItemIdRef.current;
     }
-    await startListeningWithMicGate();
+    return startListeningWithMicGate();
   }, [conversationState.isSessionActive, dispatch, startListeningWithMicGate]);
 
   /**
@@ -3046,7 +3080,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       : [response.responseText];
     const focusSpeaker = speakerForMode(activeMode);
     const readyActions = response.modeReadyPending
-      ? [{ kind: 'ready' as const, label: t('workspace.center.ready') }]
+      ? buildReadyActions(t)
       : undefined;
     segments.forEach((content, index) => {
       const isLast = index === segments.length - 1;
@@ -3229,7 +3263,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       // focus actions. Practice/Study onboarding actions live on the
       // post-report card instead, not on the intro bubble.
       const readyActions = response.modeReadyPending
-        ? [{ kind: 'ready' as const, label: t('workspace.center.ready') }]
+        ? buildReadyActions(t)
         : undefined;
 
       const modeSpeaker = speakerForMode(mode);
@@ -3540,6 +3574,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     refreshRecommendationPlan,
     recordRecommendationEvent,
     isOnboardingHandoffPending,
+    isHistoryHydrated,
     beginOnboardingHandoff,
     englishStage,
     handleEnglishAction,

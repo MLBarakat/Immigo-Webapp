@@ -18,6 +18,8 @@ import { getSupabaseClient } from './supabaseClient';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { AuthPage } from './components/AuthPage';
+import { AccountDeletedPage } from './components/AccountDeletedPage';
+import { useAccountDeleted } from './utils/accountDeleted';
 
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -53,7 +55,8 @@ import {
   toRecommendationMessageAction,
 } from './utils/recommendationActions';
 import { applyTheme } from './utils/theme';
-import { MIC_CONSENT_VERSION } from './utils/micConsent';
+import { MIC_CONSENT_VERSION, hasMicConsent } from './utils/micConsent';
+import { MicConsentModal } from './components/MicConsentModal';
 import type { RecommendedUiIntent } from './utils/recommendationActions';
 import { buildRecommendationSettingsPatch } from './utils/recommendationApply';
 import useMediaQuery from './hooks/useMediaQuery';
@@ -145,6 +148,12 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // chat banner while onboarding is still pending.
   const onboardingStatus: OnboardingStatus = userSettings.onboarding_status ?? 'not_started';
   const showWelcomeModal = onboardingStatus === 'not_started' || onboardingStatus === 'in_progress';
+  // Set the moment the learner finishes or skips the welcome in this load and
+  // kept until reload or account change. The saved status flips to terminal
+  // before the handoff marker is written, so without this the Daily Brief is
+  // briefly eligible and flashes before the first session opens. A learner who
+  // was just walked into their first activity never gets the Daily Brief.
+  const [onboardingFinishedThisLoad, setOnboardingFinishedThisLoad] = useState(false);
   // F-17 PR-Ia: the hook emits UI intents from click handlers. A ref lets App
   // route them to existing UI state without a setState-in-effect cascade.
   const recommendationUiIntentHandlerRef = useRef<(intent: RecommendedUiIntent) => void>(() => {});
@@ -220,6 +229,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     && !authLoading
     && (onboardingStatus === 'completed' || onboardingStatus === 'skipped')
     && !showWelcomeModal
+    && !onboardingFinishedThisLoad
     && !manager.isOnboardingHandoffPending
     && !manager.isSessionActive
     && !manager.focusOnboarding
@@ -598,7 +608,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     unfinished: resumeCardPayload,
     engineMode: manager.dailyPlanResponse?.engineMode
       ?? (dailyBrief.payload?.engineMode ?? 'unknown'),
-    dailyPlan: dailyBrief.payload,
+    dailyPlan: onboardingFinishedThisLoad ? null : dailyBrief.payload,
     postExamId: manager.postExamId,
     activityInProgress: activity.bannerActivity && activity.bannerActivity.mode !== 'standard' && bannerActivitySummary
       ? {
@@ -974,6 +984,49 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     }
   };
 
+  // Speak at the Ready gate: the interview only starts once the microphone is
+  // actually listening. If it cannot start, the gate stays open and the
+  // microphone error is shown, so the learner can retry or choose Type.
+  const [speakConsent, setSpeakConsent] = useState<{ label: string } | null>(null);
+  const [speakConsentError, setSpeakConsentError] = useState<string | null>(null);
+
+  const startReadyBySpeaking = async (label: string): Promise<void> => {
+    const listening = await manager.startVoiceMode();
+    if (!listening) {
+      manager.stopVoiceMode();
+      return;
+    }
+    await manager.confirmReady(label);
+  };
+
+  const acceptSpeakConsent = async () => {
+    const pending = speakConsent;
+    if (!pending) return;
+    setSpeakConsentError(null);
+    void manager.prepareVoiceCapture();
+    try {
+      await updateUserSettings({ mic_consent_version: MIC_CONSENT_VERSION });
+    } catch (error) {
+      manager.releasePreparedVoiceCapture();
+      setSpeakConsentError(error instanceof Error ? error.message : tConversation('workspace.voice.consentSaveFailed'));
+      return;
+    }
+    setSpeakConsent(null);
+    await startReadyBySpeaking(pending.label);
+  };
+
+  const speakConsentModal = speakConsent ? (
+    <MicConsentModal
+      onAccept={() => { void acceptSpeakConsent(); }}
+      onCancel={() => {
+        manager.releasePreparedVoiceCapture();
+        setSpeakConsent(null);
+        setSpeakConsentError(null);
+      }}
+      error={speakConsentError}
+    />
+  ) : null;
+
   const handleWelcomeAction = async (messageId: string, action: MessageAction) => {
     if (action.kind === 'recommendation') {
       const applied = await manager.applyRecommendedAction(action, messageId);
@@ -986,9 +1039,23 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       return;
     }
     if (action.kind === 'ready') {
-      // Standard and Practice/Study both gate the first question behind Ready.
-      // The hook sends the dedicated modeReady flag when a Learning Mode gate
-      // is pending, so the server can use its latest persisted focus.
+      // Standard and Practice/Study both gate the first question behind this
+      // choice. Speak opens the microphone and starts in voice mode; Type (and
+      // older saved messages with a plain Ready) starts in text mode. The hook
+      // sends the dedicated modeReady flag when a Learning Mode gate is pending,
+      // so the server can use its latest persisted focus.
+      if (action.input === 'voice') {
+        analytics.track('ready_choice', { input: 'voice' });
+        // The microphone prompt must start inside this tap on iOS.
+        void manager.prepareVoiceCapture();
+        if (!hasMicConsent(userSettings.mic_consent_version)) {
+          setSpeakConsent({ label: action.label });
+          return;
+        }
+        await startReadyBySpeaking(action.label);
+        return;
+      }
+      if (action.input === 'text') analytics.track('ready_choice', { input: 'text' });
       await manager.confirmReady(action.label);
       return;
     }
@@ -1235,6 +1302,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     const nextUserId = user?.id ?? null;
     if (onboardingUserIdRef.current === nextUserId) return;
     onboardingUserIdRef.current = nextUserId;
+    setOnboardingFinishedThisLoad(false);
     onboardingPlanGenerationRef.current += 1;
     profilePendingAnswersRef.current = null;
     profileSavePromiseRef.current = null;
@@ -1376,6 +1444,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     setWelcomePending({ status, mode });
     setWelcomeSaving(true);
     setWelcomeSaveError(null);
+    // Claim the handoff before the status flips so no card can render in the gap.
+    if (status === 'completed' || status === 'skipped') setOnboardingFinishedThisLoad(true);
     try {
       const now = new Date().toISOString();
       await updateUserSettings({
@@ -1389,6 +1459,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       setWelcomeSaving(false);
       return true;
     } catch (error) {
+      setOnboardingFinishedThisLoad(false);
       setWelcomeSaveError(error instanceof Error ? error.message : 'Could not save your choice.');
       setWelcomeSaving(false);
       return false;
@@ -1633,12 +1704,78 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     />
   ) : null;
 
+  const exitDialog = exitRequest ? (() => {
+    const exitMode = activity.activity?.mode ?? simulationMode;
+    const modeName = exitMode === 'practice'
+      ? tConversation('workspace.activity.modePractice')
+      : exitMode === 'study'
+        ? tConversation('workspace.activity.modeStudy')
+        : tConversation('workspace.activity.modeStandard');
+    const isSwitch = exitRequest.kind === 'switch';
+    const nextName = isSwitch
+      ? exitRequest.mode === 'practice'
+        ? tConversation('workspace.activity.modePractice')
+        : exitRequest.mode === 'study'
+          ? tConversation('workspace.activity.modeStudy')
+          : tConversation('workspace.activity.modeStandard')
+      : modeName;
+    const answered = lastExitAnswered ?? resumePayload?.answered ?? 0;
+    const title = isSwitch
+      ? tConversation('workspace.activity.dialogSwitchTitle', { mode: modeName, nextMode: nextName })
+      : exitMode === 'standard'
+        ? tConversation('workspace.activity.dialogInterviewAnswersTitle')
+        : exitMode === 'practice'
+          ? tConversation('workspace.activity.dialogPracticeTitle')
+          : tConversation('workspace.activity.dialogStudyTitle');
+    const body = isSwitch
+      ? exitMode === 'standard'
+        ? tConversation('workspace.activity.dialogInterviewAnswersBody')
+        : exitMode === 'practice'
+          ? tConversation('workspace.activity.dialogPracticeBody')
+          : tConversation('workspace.activity.dialogStudyBody')
+      : exitMode === 'standard'
+        ? answered > 0
+          ? tConversation('workspace.activity.dialogInterviewAnswersBody')
+          : tConversation('workspace.activity.dialogInterviewEmptyBody')
+        : exitMode === 'practice'
+          ? tConversation('workspace.activity.dialogPracticeBody')
+          : tConversation('workspace.activity.dialogStudyBody');
+    const confirmLabel = isSwitch
+      ? exitMode === 'standard'
+        ? tConversation('workspace.activity.pauseAndSwitch')
+        : tConversation('workspace.activity.switch')
+      : exitMode === 'standard'
+        ? tConversation('workspace.activity.exit')
+        : exitMode === 'practice'
+          ? tConversation('workspace.activity.endPractice')
+          : tConversation('workspace.activity.endStudy');
+    return (
+      <ActivityExitDialog
+        title={title}
+        body={body}
+        confirmLabel={confirmLabel}
+        cancelLabel={tConversation('workspace.activity.keepGoing')}
+        variant={!isSwitch && exitMode === 'standard' && answered > 0 ? 'destructive' : 'primary'}
+        busy={exitBusy}
+        onConfirm={() => {
+          if (isSwitch) void confirmExitToMode();
+          else void confirmExit();
+        }}
+        onCancel={() => setExitRequest(null)}
+      />
+    );
+  })() : null;
+
   // ── Mobile layout ──
   // PR-2 (§3.2, §3.11): the intro/Ready gate owns the first turn, so the stop
   // icon stays hidden until the learner can actually answer.
   const lastConversationMessage = manager.conversationHistory[manager.conversationHistory.length - 1];
   const readyActionPending = lastConversationMessage?.actions?.some(action => action.kind === 'ready') ?? false;
-  const awaitingReady = manager.modeReadyPending || readyActionPending;
+  // The Ready gate is read from the saved conversation. Until it has been
+  // restored, treat the gate as unknown (closed) so the Exit control does not
+  // flash on refresh and then vanish once the gate appears.
+  const historyRestoring = manager.isHistoryHydrated === false;
+  const awaitingReady = manager.modeReadyPending || readyActionPending || historyRestoring;
   const endedSituation: EndedComposerSituation | null = (() => {
     if (activity.state === 'active' || activity.state === 'starting' || activity.state === 'ending') return null;
     if (manager.focusOnboarding) return null;
@@ -1684,6 +1821,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       <PanelLayoutProvider value={panelLayout}>
       <div className="flex flex-col h-dvh w-full bg-immigo-gray-50 dark:bg-gray-900 text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
         {welcomeModal}
+        {speakConsentModal}
+        {exitDialog}
         {showAppSettings && (
           <ApplicationSettingsModal
             isOpen={showAppSettings}
@@ -1904,6 +2043,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
 
       {/* Modals / Overlays */}
       {welcomeModal}
+      {speakConsentModal}
 
       {showAppSettings && (
         <ApplicationSettingsModal
@@ -1948,67 +2088,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         />
       )}
 
-      {exitRequest && (() => {
-        const exitMode = activity.activity?.mode ?? simulationMode;
-        const modeName = exitMode === 'practice'
-          ? tConversation('workspace.activity.modePractice')
-          : exitMode === 'study'
-            ? tConversation('workspace.activity.modeStudy')
-            : tConversation('workspace.activity.modeStandard');
-        const isSwitch = exitRequest.kind === 'switch';
-        const nextName = isSwitch
-          ? exitRequest.mode === 'practice'
-            ? tConversation('workspace.activity.modePractice')
-            : exitRequest.mode === 'study'
-              ? tConversation('workspace.activity.modeStudy')
-              : tConversation('workspace.activity.modeStandard')
-          : modeName;
-        const answered = lastExitAnswered ?? resumePayload?.answered ?? 0;
-        const title = isSwitch
-          ? tConversation('workspace.activity.dialogSwitchTitle', { mode: modeName, nextMode: nextName })
-          : exitMode === 'standard'
-            ? tConversation('workspace.activity.dialogInterviewAnswersTitle')
-            : exitMode === 'practice'
-              ? tConversation('workspace.activity.dialogPracticeTitle')
-              : tConversation('workspace.activity.dialogStudyTitle');
-        const body = isSwitch
-          ? exitMode === 'standard'
-            ? tConversation('workspace.activity.dialogInterviewAnswersBody')
-            : exitMode === 'practice'
-              ? tConversation('workspace.activity.dialogPracticeBody')
-              : tConversation('workspace.activity.dialogStudyBody')
-          : exitMode === 'standard'
-            ? answered > 0
-              ? tConversation('workspace.activity.dialogInterviewAnswersBody')
-              : tConversation('workspace.activity.dialogInterviewEmptyBody')
-            : exitMode === 'practice'
-              ? tConversation('workspace.activity.dialogPracticeBody')
-              : tConversation('workspace.activity.dialogStudyBody');
-        const confirmLabel = isSwitch
-          ? exitMode === 'standard'
-            ? tConversation('workspace.activity.pauseAndSwitch')
-            : tConversation('workspace.activity.switch')
-          : exitMode === 'standard'
-            ? tConversation('workspace.activity.exit')
-            : exitMode === 'practice'
-              ? tConversation('workspace.activity.endPractice')
-              : tConversation('workspace.activity.endStudy');
-        return (
-          <ActivityExitDialog
-            title={title}
-            body={body}
-            confirmLabel={confirmLabel}
-            cancelLabel={tConversation('workspace.activity.keepGoing')}
-            variant={!isSwitch && exitMode === 'standard' && answered > 0 ? 'destructive' : 'primary'}
-            busy={exitBusy}
-            onConfirm={() => {
-              if (isSwitch) void confirmExitToMode();
-              else void confirmExit();
-            }}
-            onCancel={() => setExitRequest(null)}
-          />
-        );
-      })()}
+      {exitDialog}
 
       <MobileMenuOverlay
         isOpen={showMobileMenu}
@@ -2183,6 +2263,7 @@ function AppContent() {
   const isArabic = i18n.language === 'ar-SA';
   const sessionReplacedRef = useFocusTrap(Boolean(sessionReplacementPending));
   const accessToken = session?.access_token;
+  const accountDeleted = useAccountDeleted();
 
   // Capture invite attribution before authentication so the value survives the
   // sign-up round trip. The code is stored in user_metadata by signUp().
@@ -2233,6 +2314,8 @@ function AppContent() {
     }
     appBranchRef.current = branch;
   }, [sessionReplacementPending, loading, initializationError, session]);
+
+  if (accountDeleted.deleted) return <AccountDeletedPage />;
 
   if (sessionReplacementPending) {
     return (
@@ -2286,7 +2369,7 @@ function AppContent() {
     );
   }
 
-  if (!session) return <AuthPage />;
+  if (!session) return <AuthPage startInSignUp={accountDeleted.next === 'signup'} />;
 
   return (
     <TranscriptionProvider>

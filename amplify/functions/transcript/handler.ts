@@ -1925,7 +1925,6 @@ function buildStandardInterviewIntro(
 
   const rules = [
     serverCopyTemplate('examIntroTestVersion', 'en-US', { version: start.exam.test_version }),
-    serverCopy('examIntroInput', 'en-US'),
     serverCopy('examIntroNoHints', 'en-US'),
     serverCopyTemplate('examIntroTopics', 'en-US', {
       count: FOCUS_CATEGORY_IDS[start.exam.test_version].length,

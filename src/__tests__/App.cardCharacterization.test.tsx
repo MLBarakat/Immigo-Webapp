@@ -228,6 +228,7 @@ function makeManager() {
     dailyPlanResponse: null,
     recordRecommendationEvent: vi.fn().mockResolvedValue(undefined),
     isOnboardingHandoffPending: false,
+    isHistoryHydrated: true,
   };
   return manager;
 }

@@ -52,7 +52,20 @@
       "deleting": "Suppression...",
       "cancel": "Annuler",
       "mustSignIn": "Vous devez être connecté pour supprimer votre compte.",
-      "failed": "La suppression du compte a échoué. Veuillez contacter l'assistance."
+      "failed": "La suppression du compte a échoué. Veuillez contacter l'assistance.",
+      "includes": {
+        "conversations": "Vos conversations",
+        "results": "Vos résultats d’entraînement",
+        "progress": "Votre progression et votre historique d’étude",
+        "reports": "Vos rapports"
+      },
+      "typePrompt": "Pour confirmer, saisissez DELETE ci-dessous.",
+      "goodbye": {
+        "title": "Votre compte a été supprimé",
+        "body": "Vos données ont été définitivement supprimées. Merci d’avoir étudié avec ImmiGO.",
+        "create": "Créer un nouveau compte",
+        "signIn": "Retour à la connexion"
+      }
     },
     "close": "Fermer les paramètres"
   },
@@ -393,7 +406,10 @@
       "optional": {
         "badge": "Facultatif",
         "title": "Assurez-vous d’étudier les bonnes questions",
-        "subtitle": "Ces réponses sont facultatives. Vous pouvez les modifier plus tard."
+        "subtitle": "Ces réponses sont facultatives. Vous pouvez les modifier plus tard.",
+        "filingLabel": "Date de dépôt du N-400",
+        "exceptionLabel": "Exceptions applicables à la demande",
+        "placeholder": "Sélectionnez une option"
       },
       "filing": {
         "text": "Quand avez-vous déposé le formulaire N-400 ?",

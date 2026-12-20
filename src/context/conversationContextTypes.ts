@@ -24,6 +24,13 @@ export type MessageAction =
     kind: 'ready';
     label: string;
     variant?: 'primary' | 'secondary';
+    /**
+     * How the learner chose to answer. Speak starts voice mode and Type keeps
+     * text. Absent on older saved messages, which behave as Type.
+     */
+    input?: 'voice' | 'text';
+    /** Accessible name when it differs from the visible label. */
+    ariaLabel?: string;
   }
   | {
     kind: 'learn';

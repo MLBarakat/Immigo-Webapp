@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { OptionGlyph } from './OptionGlyph';
 import { ProfileQuestion } from './ProfileQuestion';
-import { handleRadioGroupKeys } from './radioGroupKeys';
 import {
   OPTIONAL_QUESTIONS,
   REQUIRED_QUESTIONS,
@@ -37,25 +36,18 @@ function firstUnanswered(answers: LearningGoalAnswers): RequiredQuestionId | nul
   return REQUIRED_QUESTIONS.find((question) => answers[question.id] === undefined)?.id ?? null;
 }
 
-const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600';
-const RADIO_DOT = 'grid h-[1.15rem] w-[1.15rem] shrink-0 place-items-center rounded-full border-2 bg-white';
+const OPTIONAL_LABEL_KEYS: Record<OptionalQuestionId, string> = {
+  filing: 'onboarding.goal.optional.filingLabel',
+  exception: 'onboarding.goal.optional.exceptionLabel',
+};
 
-function RadioDot({ selected }: { selected: boolean }): ReactElement {
-  return (
-    <span
-      aria-hidden="true"
-      className={`${RADIO_DOT} ${selected ? 'border-art-blue-600 after:h-[0.55rem] after:w-[0.55rem] after:rounded-full after:bg-art-blue-600' : 'border-[#C8D0DC]'}`}
-    />
-  );
-}
+const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600';
 
 export function LearningGoalStep({ answers, onAnswer, variant = 'onboarding' }: LearningGoalStepProps): ReactElement {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const optionalTitleId = useId();
-  const isRtl = i18n.language === 'ar-SA';
-  const isPanel = variant === 'panel';
+    const isPanel = variant === 'panel';
   const [openRequired, setOpenRequired] = useState<RequiredQuestionId | null>(() => firstUnanswered(answers));
-  const [openOptional, setOpenOptional] = useState<OptionalQuestionId | null>(null);
   const answeredCount = countRequiredAnswers(answers);
 
   function chooseRequired(questionId: RequiredQuestionId, option: OnboardingOption): void {
@@ -150,59 +142,29 @@ export function LearningGoalStep({ answers, onAnswer, variant = 'onboarding' }: 
         <h2 id={optionalTitleId} className="mt-1 text-[0.95rem] font-extrabold leading-tight">{t('onboarding.goal.optional.title')}</h2>
         <p className="mt-0.5 text-[0.8rem] leading-snug text-slate-500">{t('onboarding.goal.optional.subtitle')}</p>
 
-        <div className="mt-2.5 flex flex-col gap-2">
+        <div className="mt-2.5 flex flex-col gap-3">
           {OPTIONAL_QUESTIONS.map((question) => {
             const selected = findOption(question.options, answers[question.id]);
-            const expanded = openOptional === question.id;
+            const selectId = `${optionalTitleId}-${question.id}`;
             return (
               <div key={question.id}>
-                <button
-                  type="button"
+                <label htmlFor={selectId} className="block text-[0.8rem] font-bold text-slate-600">
+                  {t(OPTIONAL_LABEL_KEYS[question.id])}
+                </label>
+                <select
+                  id={selectId}
                   data-testid={`optional-${question.id}`}
-                  aria-expanded={expanded}
-                  onClick={() => setOpenOptional(expanded ? null : question.id)}
-                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-[#E5E9F0] bg-[#FBFCFE] px-2.5 text-start ${FOCUS_RING}`}
+                  value={selected?.value ?? ''}
+                  onChange={(event) => {
+                    if (event.target.value) onAnswer(question.id, event.target.value);
+                  }}
+                  className={`mt-1 min-h-11 w-full rounded-xl border border-[#E5E9F0] bg-[#FBFCFE] px-2.5 text-[0.9rem] font-semibold text-deep-navy ${FOCUS_RING}`}
                 >
-                  {selected && (
-                    <span aria-hidden="true" className="grid h-[2.1rem] shrink-0 place-items-center text-art-blue-800">
-                      <OptionGlyph option={selected} iconClassName="h-[1.4rem] w-[1.4rem]" />
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[0.72rem] font-bold text-slate-500">{t(question.shortKey)}</span>
-                    {selected && <span className="block text-[0.88rem] font-bold leading-tight">{t(selected.labelKey)}</span>}
-                  </span>
-                  <span aria-hidden="true" className="text-[0.8rem] font-bold text-art-blue-600 underline underline-offset-2">
-                    {selected ? t('onboarding.goal.change') : ''}
-                  </span>
-                </button>
-
-                {expanded && (
-                  <div role="radiogroup" aria-label={t(question.textKey)} onKeyDown={(event) => handleRadioGroupKeys(event, isRtl)} className="mt-2 flex flex-col gap-1.5">
-                    {question.options.map((option, optionIndex) => {
-                      const isSelected = selected?.value === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={isSelected}
-                          tabIndex={isSelected || (selected === undefined && optionIndex === 0) ? 0 : -1}
-                          onClick={() => onAnswer(question.id, option.value)}
-                          className={`flex min-h-12 items-center gap-2.5 rounded-xl border p-2.5 text-start ${FOCUS_RING} ${
-                            isSelected ? 'border-2 border-art-blue-600 bg-art-blue-50' : 'border-[#E5E9F0] bg-[#FBFCFE] hover:border-art-blue-300'
-                          }`}
-                        >
-                          <span className={`grid min-h-[2.1rem] min-w-[2.1rem] shrink-0 place-items-center rounded-lg text-art-blue-800 ${option.badge !== undefined ? '' : isSelected ? 'bg-white' : 'bg-[#EEF2F8]'}`}>
-                            <OptionGlyph option={option} iconClassName="h-[1.4rem] w-[1.4rem]" />
-                          </span>
-                          <span className="flex-1 text-[0.88rem] font-bold leading-snug">{t(option.labelKey)}</span>
-                          <RadioDot selected={isSelected} />
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                  <option value="" disabled>{t('onboarding.goal.optional.placeholder')}</option>
+                  {question.options.map((option) => (
+                    <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
+                  ))}
+                </select>
 
                 {selected?.insightKey && (
                   <p role="status" className="mt-2 rounded-lg border-s-4 border-green-600 bg-[#F0F8F3] px-3 py-2 text-[0.84rem] font-semibold leading-snug text-[#173A26]">
