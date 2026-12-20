@@ -16,7 +16,8 @@ import {
   writeDailyBriefRecord,
 } from '../utils/cards/dailyBriefState';
 import type { DailyBriefRecord } from '../utils/cards/dailyBriefState';
-import type { DailyBriefPayload, DailyBriefReportSnapshot } from '../utils/cards/cardTypes';
+import type { DailyBriefPayload, DailyBriefReportSnapshot, DailyBriefYesterday } from '../utils/cards/cardTypes';
+import type { ReportFactsV1 } from '../types/reportFacts';
 import type { RecommendationMessageAction } from '../context/conversationContextTypes';
 
 interface UseDailyBriefOptions {
@@ -41,6 +42,20 @@ interface ProgressReportRecord {
   date: string;
   report_markdown: string;
   updated_at?: string;
+  report_facts?: ReportFactsV1 | null;
+}
+
+/** Previous account-local day as YYYY-MM-DD, in the account timezone. */
+function previousAccountDate(accountDate: string, accountTimezone: string): string {
+  const [year, month, day] = accountDate.split('-').map(Number);
+  const previous = new Date(year, month - 1, day);
+  previous.setDate(previous.getDate() - 1);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: accountTimezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(previous);
 }
 
 function serverActions(response: RecommendationPlanResponse | null): RecommendationActionView[] {
@@ -161,6 +176,28 @@ export function useDailyBrief({
     return { id: prior[0].id, date: prior[0].date };
   }, [records, accountDate]);
 
+  // Yesterday strip: derived from the previous account-local day's report facts.
+  const yesterday = useMemo<DailyBriefYesterday | null>(() => {
+    const prior = records
+      .filter(report => report.date < accountDate)
+      .sort((a, b) => (b.date < a.date ? -1 : b.date > a.date ? 1 : 0));
+    if (prior.length === 0) return null;
+    const facts = prior[0].report_facts;
+    if (!facts) return null;
+    const key = previousAccountDate(accountDate, accountTimezone);
+    const day = facts.last14Days.find(entry => entry.date === key);
+    if (!day) return null;
+    const answered = (day.correct ?? 0) + (day.partial ?? 0) + (day.incorrect ?? 0);
+    if (answered === 0) return null;
+    return {
+      kind: 'practice',
+      answered,
+      correct: day.correct ?? 0,
+      strongArea: null,
+      strongDelta: null,
+    };
+  }, [records, accountDate, accountTimezone]);
+
   const payload = useMemo<DailyBriefPayload | null>(() => {
     if (!engineMode) return null;
     if (engineMode === 'on' && !actions.length) return null;
@@ -188,6 +225,7 @@ export function useDailyBrief({
       ...(categoryStats ? { strong: categoryStats.strong, seen: categoryStats.seen, poolSize: categoryStats.poolSize, dueCount: categoryStats.dueCount } : {}),
       ...(focusToday ? { focusToday: focusToday.map(category => ({ categoryId: category.categoryId, title: category.title, poolSize: category.poolSize, seen: category.seen, statusCounts: category.statusCounts, dueCount: category.dueCount })) } : {}),
       ...(yesterdayReport ? { yesterdayReport } : {}),
+      ...(yesterday ? { yesterday } : {}),
       ...(planResponse?.comeBack ? { comeBack: planResponse.comeBack } : {}),
       degraded: planResponse?.plan.degraded ?? false,
     };
@@ -203,6 +241,7 @@ export function useDailyBrief({
     categoryStats,
     focusToday,
     yesterdayReport,
+    yesterday,
   ]);
 
   const updateRecord = useCallback((next: DailyBriefRecord) => {

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readDailyBriefRecord } from '../../utils/cards/dailyBriefState';
 import type { ApiClient, RecommendationPlanResponse } from '../../services/apiClient';
 import type { RecommendationMessageAction } from '../../context/conversationContextTypes';
+import type { ReportFactsV1 } from '../../types/reportFacts';
 import { useDailyBrief } from '../useDailyBrief';
 
 afterEach(() => {
@@ -138,5 +139,55 @@ describe('useDailyBrief', () => {
     );
     resolveEvent();
     await act(async () => dismissal);
+  });
+
+  it('CRD-03: sets yesterday from the previous day report facts', async () => {
+    const props = options({
+      userId: 'daily-brief-yesterday-user',
+      accountDate: '2026-11-29',
+      accountTimezone: 'UTC',
+      records: [{
+        id: 'report-2026-11-28',
+        date: '2026-11-28',
+        report_markdown: 'yesterday',
+        report_facts: {
+          v: 1,
+          generatedAt: '2026-11-29T00:00:00.000Z',
+          accountDate: '2026-11-29',
+          timezone: 'UTC',
+          language: 'en-US',
+          testVersion: '2020',
+          engineMode: 'on',
+          today: { answered: 0, correct: 0, partial: 0, incorrect: 0, byMode: [], firstTry: null },
+          last14Days: [
+            { date: '2026-11-28', correct: 1, partial: 0, incorrect: 3 },
+          ],
+          weeklyGoal: { weeks: [{ weekStart: '2026-11-29', answered: 0 }], target: null, targetSource: null, daysLeftInWeek: 4 },
+          bankJourney: [],
+          focusAreas: [],
+          reviews: null,
+          simulations: null,
+          firstTry30d: null,
+          english: null,
+        } as ReportFactsV1,
+      }],
+    });
+    const { result } = renderHook(() => useDailyBrief(props));
+    await waitFor(() => expect(result.current.payload?.yesterday).toEqual({
+      kind: 'practice',
+      answered: 4,
+      correct: 1,
+      strongArea: null,
+      strongDelta: null,
+    }));
+  });
+
+  it('CRD-03: leaves yesterday undefined when there is no prior report', async () => {
+    const props = options({
+      userId: 'daily-brief-no-yesterday-user',
+      records: [],
+    });
+    const { result } = renderHook(() => useDailyBrief(props));
+    await waitFor(() => expect(result.current.payload?.yesterday).toBeUndefined());
   });
 });
