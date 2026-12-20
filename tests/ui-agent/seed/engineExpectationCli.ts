@@ -37,6 +37,9 @@ async function main(): Promise<void> {
   const input = buildSetPlanInput(snapshot, planWithQueue, 'practice');
   const setPlan = computeSetPlan(input);
   const view = setPlanView(setPlan);
+  const studyInput = buildSetPlanInput(snapshot, planWithQueue, 'study');
+  const studyPlan = computeSetPlan(studyInput);
+  const studyView = setPlanView(studyPlan);
   const comeBack = computeComeBack(
     Object.values(plan.items ?? {}).map((item) => ({ dueAt: item.dueAt })),
     FROZEN_NOW_ISO,
@@ -47,6 +50,9 @@ async function main(): Promise<void> {
     snapshotId: `ui-smoke-${userId.slice(0, 8)}`,
     practiceSetPlan: view
       ? { size: view.size, kind: view.kind, estMinutes: view.estMinutes, reasons: view.reasons }
+      : null,
+    studySetPlan: studyView
+      ? { size: studyView.size, kind: studyView.kind, estMinutes: studyView.estMinutes, reasons: studyView.reasons }
       : null,
     practiceAnsweredToday: input.answeredToday,
     practiceDailyTarget: input.dailyTarget,

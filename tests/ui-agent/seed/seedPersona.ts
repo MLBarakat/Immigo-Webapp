@@ -360,12 +360,61 @@ function buildHistory(userId: string, days: HistoryDay[]): HistoryResult {
   return { sessions, activities, gradedAnswers, reports };
 }
 
-function reportRow(userId: string, date: string, markdown: string): Row {
+function buildReportFacts(history: HistoryDay[], language: string): Row {
+  const accountDate = localDateKey(FROZEN_NOW_ISO);
+  const todayDay = history.find((day) => day.daysAgo === 0);
+  const correct = todayDay?.correct ?? 0;
+  const incorrect = todayDay?.incorrect ?? 0;
+  const answered = correct + incorrect;
+  const last14Days: Row[] = [];
+  for (let daysAgo = 13; daysAgo >= 0; daysAgo -= 1) {
+    const day = history.find((entry) => entry.daysAgo === daysAgo);
+    last14Days.push({
+      date: localDateKey(daysAgoIso(daysAgo)),
+      correct: day?.correct ?? 0,
+      partial: 0,
+      incorrect: day?.incorrect ?? 0,
+    });
+  }
+  const safeLanguage = ['en-US', 'es-ES', 'fr-FR', 'ar-SA'].includes(language) ? language : 'en-US';
+  return {
+    v: 1,
+    generatedAt: FROZEN_NOW_ISO,
+    accountDate,
+    timezone: ACCOUNT_TIMEZONE,
+    language: safeLanguage,
+    testVersion: '2020',
+    engineMode: 'on',
+    today: {
+      answered,
+      correct,
+      partial: 0,
+      incorrect,
+      byMode: answered > 0 ? [{ mode: 'practice', answered, correct }] : [],
+      firstTry: answered > 0 ? { eligible: answered, clean: correct } : null,
+    },
+    last14Days,
+    weeklyGoal: {
+      weeks: [{ weekStart: accountDate, answered }],
+      target: null,
+      targetSource: null,
+      daysLeftInWeek: 4,
+    },
+    bankJourney: [],
+    focusAreas: [],
+    reviews: null,
+    simulations: null,
+    firstTry30d: null,
+    english: null,
+  };
+}
+
+function reportRow(userId: string, date: string, markdown: string, facts: Row): Row {
   return {
     user_id: userId,
     date,
     report_markdown: markdown,
-    report_facts: { v: 1, generatedBy: 'ui-persona-seed' },
+    report_facts: facts,
   };
 }
 
@@ -419,7 +468,12 @@ async function seedCompletedLearner(
   // Oldest first so tests can rely on the report order.
   const sortedDays = [...history].sort((a, b) => b.daysAgo - a.daysAgo).slice(-reportCount);
   const reports = sortedDays.map((day) =>
-    reportRow(userId, localDateKey(daysAgoIso(day.daysAgo)), `Daily progress for ${localDateKey(daysAgoIso(day.daysAgo))}.`),
+    reportRow(
+      userId,
+      localDateKey(daysAgoIso(day.daysAgo)),
+      `Daily progress for ${localDateKey(daysAgoIso(day.daysAgo))}.`,
+      buildReportFacts(history, locale),
+    ),
   );
   await insertRows('daily_progress_reports', reports, 'daily_progress_reports');
   return { locale, theme };

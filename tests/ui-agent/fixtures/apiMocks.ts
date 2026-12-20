@@ -22,6 +22,7 @@ export interface EngineExpectation {
   plan: RecommendationPlan;
   snapshotId: string;
   practiceSetPlan: SetPlanExpectation | null;
+  studySetPlan: SetPlanExpectation | null;
   practiceAnsweredToday: number;
   practiceDailyTarget: number;
   comeBack: { at: string; count: number } | null;
@@ -107,11 +108,33 @@ async function loadExamReview(userId: string): Promise<SeededExamReview | null> 
 export interface EngineMockController {
   expectation: EngineExpectation;
   requests: { recommendations: Row[]; transcript: Row[] };
-  practice: { answers: number; setSize: number; activityId: string | null };
-  interview: { examId: string | null };
+  practice: { answers: number; setSize: number; activityId: string | null; mode: 'practice' | 'study' };
+  interview: { examId: string | null; answers: number; total: number };
   examReview: SeededExamReview | null;
   /** The frozen practice set the mock serves for this persona (from the engine). */
   expectedSetPlan: SetPlanExpectation | null;
+  /** The frozen study set the mock serves for this persona (from the engine). */
+  expectedStudySetPlan: SetPlanExpectation | null;
+  /** Optional delay before a /transcript response, for status-state checks. */
+  transcriptDelayMs: number;
+  /** Force the recommendation plan into its degraded shape (LFT-03). */
+  forceDegraded: boolean;
+  /** Serve `modeGoalPending` on the next Practice/Study transition (CTR-02). */
+  focusGate: boolean;
+}
+
+function summaryOptions(plan: SetPlanExpectation | null): Row[] {
+  if (!plan) return [];
+  if (plan.kind === 'bonus') {
+    return [
+      { id: 'bonus', kind: 'bonus', size: plan.size, estMinutes: plan.estMinutes, recommended: true },
+      { id: 'finish', kind: 'finish', recommended: false },
+    ];
+  }
+  return [
+    { id: 'next-set', kind: 'next_set', size: plan.size, estMinutes: plan.estMinutes, recommended: true },
+    { id: 'finish', kind: 'finish', recommended: false },
+  ];
 }
 
 function turnPayload(overrides: Row = {}): Row {
@@ -143,20 +166,57 @@ export async function installEngineMocks(
   const expectation = computeEngineExpectation(userId);
   const examReview = await loadExamReview(userId);
   const setPlan = expectation.practiceSetPlan;
+  const studyPlan = expectation.studySetPlan ?? setPlan;
+  const interviewTotal = expectation.plan.examFormat.questionsAsked;
   const controller: EngineMockController = {
     expectation,
     requests: { recommendations: [], transcript: [] },
-    practice: { answers: 0, setSize: setPlan?.size ?? 5, activityId: null },
-    interview: { examId: examReview?.examId ?? null },
+    practice: {
+      answers: 0,
+      setSize: setPlan?.size ?? 5,
+      activityId: null,
+      mode: expectation.plan.sessionPlan.mode === 'study' ? 'study' : 'practice',
+    },
+    interview: { examId: examReview?.examId ?? null, answers: 0, total: interviewTotal },
     examReview,
     expectedSetPlan: setPlan,
+    expectedStudySetPlan: studyPlan,
+    transcriptDelayMs: 0,
+    forceDegraded: false,
+    focusGate: false,
   };
   const practiceMode: 'practice' | 'study' = expectation.plan.sessionPlan.mode === 'study' ? 'study' : 'practice';
   const interviewExamId = examReview?.examId ?? '11111111-1111-4111-8111-111111111111';
 
+  const applyMode = (rawMode: unknown): 'practice' | 'study' | 'standard' => {
+    if (rawMode === 'study') {
+      if (controller.practice.mode !== 'study') controller.practice.answers = 0;
+      controller.practice.mode = 'study';
+      controller.practice.setSize = studyPlan?.size ?? controller.practice.setSize;
+      return 'study';
+    }
+    if (rawMode === 'standard') return 'standard';
+    if (controller.practice.mode !== 'practice') controller.practice.answers = 0;
+    controller.practice.mode = 'practice';
+    controller.practice.setSize = setPlan?.size ?? controller.practice.setSize;
+    return 'practice';
+  };
+
+  const beginActivity = (rawMode: unknown, activityId: unknown): void => {
+    const mode = applyMode(rawMode);
+    if (mode === 'standard') return;
+    const nextId = typeof activityId === 'string' ? activityId : null;
+    if (nextId && controller.practice.activityId !== nextId) {
+      controller.practice.answers = 0;
+      controller.practice.activityId = nextId;
+    }
+  };
+
+  let bonusActive = false;
   await page.route('**/recommendations', async (route) => {
     const body = requestObject(route);
     controller.requests.recommendations.push(body);
+    if (body.action === 'event' && body.event === 'accepted') bonusActive = false;
     if (body.action === 'event') {
       await route.fulfill({ status: 200, json: { recorded: true } });
       return;
@@ -170,7 +230,7 @@ export async function installEngineMocks(
       json: {
         engineMode: 'on',
         snapshotId: expectation.snapshotId,
-        plan: expectation.plan,
+        plan: controller.forceDegraded ? { ...expectation.plan, degraded: true } : expectation.plan,
         ...(setPlan ? { nextSet: setPlan } : {}),
         todayProgress: {
           answeredToday: expectation.practiceAnsweredToday,
@@ -184,6 +244,9 @@ export async function installEngineMocks(
   await page.route('**/transcript', async (route) => {
     const body = requestObject(route);
     controller.requests.transcript.push(body);
+    if (controller.transcriptDelayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, controller.transcriptDelayMs));
+    }
 
     if (body.welcomeBanner === true) {
       await route.fulfill({ status: 200, json: { responseText: 'A short daily note.', isNewUser: false } });
@@ -192,13 +255,18 @@ export async function installEngineMocks(
 
     if (body.activitySummary === true) {
       const activityId = typeof body.activityId === 'string' ? body.activityId : 'ui-activity';
+      const mode = controller.practice.mode;
+      const activePlan = mode === 'study' ? studyPlan : setPlan;
       const answered = controller.practice.activityId === activityId ? controller.practice.answers : 0;
       const correct = answered;
+      const summaryPlan = bonusActive || activePlan?.kind === 'bonus'
+        ? (activePlan ?? { size: controller.practice.setSize, kind: 'bonus' as const, estMinutes: 3, reasons: ['bonus'] })
+        : activePlan;
       await route.fulfill({
         status: 200,
         json: {
           activityId,
-          mode: 'practice',
+          mode,
           outcome: 'completed',
           answered,
           correct,
@@ -207,20 +275,18 @@ export async function installEngineMocks(
           firstTry: { eligible: answered, clean: answered },
           focusAreas: [],
           dueCount: null,
-          questionsStudied: null,
+          questionsStudied: mode === 'study' ? answered : null,
           position: null,
           durationMinutes: 3,
           interrupted: false,
           completed: true,
           recommendation: null,
-          setPlan: setPlan
-            ? { size: setPlan.size, kind: setPlan.kind, estMinutes: setPlan.estMinutes, reasons: setPlan.reasons }
+          setPlan: summaryPlan
+            ? { size: summaryPlan.size, kind: summaryPlan.kind, estMinutes: summaryPlan.estMinutes, reasons: summaryPlan.reasons }
             : null,
-          options: setPlan
-            ? [{ id: 'next-set', kind: 'next_set', size: setPlan.size, estMinutes: setPlan.estMinutes, recommended: true }]
-            : [],
+          options: summaryOptions(summaryPlan),
           todayProgress: {
-            answeredToday: expectation.practiceAnsweredToday,
+            answeredToday: expectation.practiceAnsweredToday + answered,
             budget: expectation.practiceDailyTarget,
           },
           comeBack: expectation.comeBack,
@@ -261,9 +327,11 @@ export async function installEngineMocks(
     }
 
     if (body.sessionStart === true) {
-      if (typeof body.activityId === 'string') controller.practice.activityId = body.activityId;
-      const mode = typeof body.simulationMode === 'string' ? body.simulationMode : 'practice';
+      const mode = applyMode(typeof body.simulationMode === 'string' ? body.simulationMode : 'practice');
+      beginActivity(mode, body.activityId);
       if (mode === 'standard') {
+        controller.interview.answers = 0;
+        controller.interview.examId = interviewExamId;
         await route.fulfill({
           status: 200,
           json: turnPayload({
@@ -290,7 +358,9 @@ export async function installEngineMocks(
     }
 
     if (body.modeTransition === true) {
-      const mode = typeof body.simulationMode === 'string' ? body.simulationMode : 'standard';
+      const mode = applyMode(typeof body.simulationMode === 'string' ? body.simulationMode : 'standard');
+      if (mode !== 'standard') beginActivity(mode, body.activityId);
+      const modeGoalPending = mode !== 'standard' && controller.focusGate;
       await route.fulfill({
         status: 200,
         json: mode === 'standard'
@@ -302,13 +372,21 @@ export async function installEngineMocks(
           : turnPayload({
             responseText: 'Your session is ready.',
             nextItemId: 'q-001',
+            modeGoalPending,
+            activityProgress: {
+              answered: 0,
+              setSize: controller.practice.setSize,
+              complete: false,
+            },
           }),
       });
       return;
     }
 
     if (body.modeGoalResponse === true) {
-      if (typeof body.activityId === 'string') controller.practice.activityId = body.activityId;
+      const mode = applyMode(typeof body.simulationMode === 'string' ? body.simulationMode : controller.practice.mode);
+      controller.focusGate = false;
+      if (mode !== 'standard') beginActivity(mode, body.activityId);
       await route.fulfill({
         status: 200,
         json: turnPayload({
@@ -320,16 +398,22 @@ export async function installEngineMocks(
     }
 
     if (typeof body.transcript === 'string') {
+      const mode = applyMode(typeof body.simulationMode === 'string' ? body.simulationMode : controller.practice.mode);
       if (typeof body.activityId === 'string') controller.practice.activityId = body.activityId;
-      const mode = typeof body.simulationMode === 'string' ? body.simulationMode : 'practice';
       if (mode === 'standard') {
+        controller.interview.answers += 1;
+        const answered = controller.interview.answers;
+        const complete = answered >= controller.interview.total;
         await route.fulfill({
           status: 200,
           json: turnPayload({
-            responseText: 'Thank you. Next question.',
+            responseText: complete ? 'Your interview is complete.' : 'Thank you. Next question.',
             verdict: 'correct',
-            examRunId: typeof body.examRunId === 'string' ? body.examRunId : interviewExamId,
-            nextItemId: 'q-003',
+            examRunId: complete ? null : (typeof body.examRunId === 'string' ? body.examRunId : interviewExamId),
+            nextItemId: complete ? null : `q-${String(answered + 2).padStart(3, '0')}`,
+            examCompleted: complete,
+            examReviewId: complete ? interviewExamId : null,
+            examStage: complete ? 'complete' : 'none',
           }),
         });
         return;

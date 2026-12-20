@@ -63,8 +63,8 @@
         "error-message"
       ],
       "expect": "error-message visible; no navigation; password field not echoed",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/auth/auth.spec.ts"
     },
     {
       "id": "AUTH-03",
@@ -146,8 +146,8 @@
         "ProfileQuestion"
       ],
       "expect": "Each step selectable by keyboard (radio group); Back keeps answers",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/onboarding/onboarding.spec.ts"
     },
     {
       "id": "ONB-03",
@@ -161,8 +161,8 @@
         "user_settings.onboarding_status"
       ],
       "expect": "Reload: no onboarding; DB row onboarding_status complete",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/onboarding/onboarding.spec.ts"
     },
     {
       "id": "ONB-04",
@@ -254,8 +254,8 @@
         "app-status-island"
       ],
       "expect": "Text and state match mode in each phase",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/header/header.spec.ts"
     },
     {
       "id": "LFT-01",
@@ -592,8 +592,8 @@
         "composer-locked-announcement"
       ],
       "expect": "aria-live announcement present",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CTR-03",
@@ -747,8 +747,8 @@
         "ended-composer"
       ],
       "expect": "Input replaced by ended state with next options",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CRD-01",
