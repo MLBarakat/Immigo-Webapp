@@ -59,6 +59,28 @@ interface SeededExamReview {
   questionOutcomes: Row[];
 }
 
+interface InProgressExamRow {
+  id: string;
+  test_version: string;
+  current_index: number;
+  correct_count: number;
+  incorrect_count: number;
+}
+
+async function loadInProgressExam(userId: string): Promise<InProgressExamRow | null> {
+  const db = getAdminClient();
+  const { data, error } = await db
+    .from('mock_exams')
+    .select('id,test_version,current_index,correct_count,incorrect_count')
+    .eq('user_id', userId)
+    .eq('status', 'in_progress')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`loadInProgressExam: ${error.message}`);
+  return data ? (data as InProgressExamRow) : null;
+}
+
 async function loadExamReview(userId: string): Promise<SeededExamReview | null> {
   const db = getAdminClient();
   const { data: exams, error } = await db
@@ -109,7 +131,7 @@ export interface EngineMockController {
   expectation: EngineExpectation;
   requests: { recommendations: Row[]; transcript: Row[] };
   practice: { answers: number; setSize: number; activityId: string | null; mode: 'practice' | 'study' };
-  interview: { examId: string | null; answers: number; total: number };
+  interview: { examId: string | null; answers: number; total: number; startIndex: number };
   examReview: SeededExamReview | null;
   /** The frozen practice set the mock serves for this persona (from the engine). */
   expectedSetPlan: SetPlanExpectation | null;
@@ -165,6 +187,7 @@ export async function installEngineMocks(
   const { userId } = options;
   const expectation = computeEngineExpectation(userId);
   const examReview = await loadExamReview(userId);
+  const inProgressExam = await loadInProgressExam(userId);
   const setPlan = expectation.practiceSetPlan;
   const studyPlan = expectation.studySetPlan ?? setPlan;
   const interviewTotal = expectation.plan.examFormat.questionsAsked;
@@ -177,7 +200,7 @@ export async function installEngineMocks(
       activityId: null,
       mode: expectation.plan.sessionPlan.mode === 'study' ? 'study' : 'practice',
     },
-    interview: { examId: examReview?.examId ?? null, answers: 0, total: interviewTotal },
+    interview: { examId: inProgressExam?.id ?? examReview?.examId ?? null, answers: 0, total: interviewTotal, startIndex: 0 },
     examReview,
     expectedSetPlan: setPlan,
     expectedStudySetPlan: studyPlan,
@@ -186,7 +209,45 @@ export async function installEngineMocks(
     focusGate: false,
   };
   const practiceMode: 'practice' | 'study' = expectation.plan.sessionPlan.mode === 'study' ? 'study' : 'practice';
-  const interviewExamId = examReview?.examId ?? '11111111-1111-4111-8111-111111111111';
+  const interviewExamId = inProgressExam?.id ?? examReview?.examId ?? '11111111-1111-4111-8111-111111111111';
+  const db = getAdminClient();
+  const nowIso = () => new Date().toISOString();
+
+  const startExamRow = async (body: Row): Promise<string> => {
+    const examId = crypto.randomUUID();
+    const abandon = await db
+      .from('mock_exams')
+      .update({ status: 'abandoned', completed_at: null, updated_at: nowIso() } as never)
+      .eq('user_id', userId)
+      .eq('status', 'in_progress');
+    if (abandon.error) throw new Error(`abandon in-progress exam: ${abandon.error.message}`);
+    const row = {
+      id: examId,
+      user_id: userId,
+      session_id: null,
+      test_version: body.testVersion === '2008' ? '2008' : '2020',
+      include_english_simulation: body.includeEnglishSimulation === true,
+      status: 'in_progress',
+      question_ids: Array.from({ length: interviewTotal }, (_, index) => `ui-q-${String(index + 1).padStart(3, '0')}`),
+      current_index: 0,
+      correct_count: 0,
+      incorrect_count: 0,
+      report_markdown: null,
+      english_stage: 'none',
+      reading_prompt_ids: [],
+      writing_prompt_ids: [],
+      reading_passed: null,
+      writing_passed: null,
+      interview_language: 'en-US',
+      created_at: nowIso(),
+      updated_at: nowIso(),
+      completed_at: null,
+      duration_seconds: null,
+    };
+    const inserted = await db.from('mock_exams').insert(row as never);
+    if (inserted.error) throw new Error(`start mock exam: ${inserted.error.message}`);
+    return examId;
+  };
 
   const applyMode = (rawMode: unknown): 'practice' | 'study' | 'standard' => {
     if (rawMode === 'study') {
@@ -297,11 +358,21 @@ export async function installEngineMocks(
     }
 
     if (body.examReview === true) {
+      const liveExamId = controller.interview.examId ?? interviewExamId;
+      const liveTotal = controller.interview.total;
+      const liveCorrect = Math.min(liveTotal, controller.interview.startIndex + controller.interview.answers);
       const review = examReview ?? {
-        examId: interviewExamId,
+        examId: liveExamId,
         scorecard: {
           testVersion: '2020',
-          civics: { correct: 0, incorrect: 0, total: 0, accuracyPercent: 0, passAt: 12, thresholdReached: false },
+          civics: {
+            correct: liveCorrect,
+            incorrect: Math.max(0, liveTotal - liveCorrect),
+            total: liveTotal,
+            accuracyPercent: liveTotal > 0 ? Math.round((liveCorrect / liveTotal) * 100) : 0,
+            passAt: 12,
+            thresholdReached: liveCorrect >= 12,
+          },
           english: { included: false, readingPassed: null, writingPassed: null },
         },
         questionOutcomes: [],
@@ -330,18 +401,30 @@ export async function installEngineMocks(
       const mode = applyMode(typeof body.simulationMode === 'string' ? body.simulationMode : 'practice');
       beginActivity(mode, body.activityId);
       if (mode === 'standard') {
+        const action = typeof body.examAction === 'string' ? body.examAction : '';
+        let examId = interviewExamId;
+        if (action === 'resume' && inProgressExam) {
+          examId = inProgressExam.id;
+          controller.interview.startIndex = Number(inProgressExam.current_index ?? 0);
+        } else {
+          examId = await startExamRow(body);
+          controller.interview.startIndex = 0;
+        }
         controller.interview.answers = 0;
-        controller.interview.examId = interviewExamId;
+        controller.interview.total = interviewTotal;
+        controller.interview.examId = examId;
         await route.fulfill({
           status: 200,
           json: turnPayload({
             responseText: 'Your interview is ready.',
-            examRunId: interviewExamId,
-            nextItemId: 'q-002',
+            examRunId: examId,
+            nextItemId: controller.interview.startIndex > 0 ? `q-${String(controller.interview.startIndex + 1).padStart(3, '0')}` : 'q-001',
           }),
         });
         return;
       }
+      controller.practice.answers = 0;
+      if (typeof body.activityId === 'string') controller.practice.activityId = body.activityId;
       await route.fulfill({
         status: 200,
         json: turnPayload({
@@ -361,24 +444,43 @@ export async function installEngineMocks(
       const mode = applyMode(typeof body.simulationMode === 'string' ? body.simulationMode : 'standard');
       if (mode !== 'standard') beginActivity(mode, body.activityId);
       const modeGoalPending = mode !== 'standard' && controller.focusGate;
+      if (mode === 'standard') {
+        const action = typeof body.examAction === 'string' ? body.examAction : '';
+        let examId = interviewExamId;
+        if (action === 'resume' && inProgressExam) {
+          examId = inProgressExam.id;
+          controller.interview.startIndex = Number(inProgressExam.current_index ?? 0);
+        } else {
+          examId = await startExamRow(body);
+          controller.interview.startIndex = 0;
+        }
+        controller.interview.answers = 0;
+        controller.interview.total = interviewTotal;
+        controller.interview.examId = examId;
+        await route.fulfill({
+          status: 200,
+          json: turnPayload({
+            responseText: 'Your interview is ready.',
+            examRunId: examId,
+            nextItemId: controller.interview.startIndex > 0 ? `q-${String(controller.interview.startIndex + 1).padStart(3, '0')}` : 'q-001',
+          }),
+        });
+        return;
+      }
+      controller.practice.answers = 0;
+      if (typeof body.activityId === 'string') controller.practice.activityId = body.activityId;
       await route.fulfill({
         status: 200,
-        json: mode === 'standard'
-          ? turnPayload({
-            responseText: 'Your interview is ready.',
-            examRunId: interviewExamId,
-            nextItemId: 'q-002',
-          })
-          : turnPayload({
-            responseText: 'Your session is ready.',
-            nextItemId: 'q-001',
-            modeGoalPending,
-            activityProgress: {
-              answered: 0,
-              setSize: controller.practice.setSize,
-              complete: false,
-            },
-          }),
+        json: turnPayload({
+          responseText: 'Your session is ready.',
+          nextItemId: 'q-001',
+          modeGoalPending,
+          activityProgress: {
+            answered: 0,
+            setSize: controller.practice.setSize,
+            complete: false,
+          },
+        }),
       });
       return;
     }
@@ -402,17 +504,34 @@ export async function installEngineMocks(
       if (typeof body.activityId === 'string') controller.practice.activityId = body.activityId;
       if (mode === 'standard') {
         controller.interview.answers += 1;
-        const answered = controller.interview.answers;
+        const answered = controller.interview.startIndex + controller.interview.answers;
         const complete = answered >= controller.interview.total;
+        const examId = controller.interview.examId ?? interviewExamId;
+        if (examId && !examId.startsWith('11111111')) {
+          const patch: Row = {
+            current_index: answered,
+            updated_at: nowIso(),
+            ...(complete
+              ? {
+                status: 'completed',
+                completed_at: nowIso(),
+                duration_seconds: 180,
+                report_markdown: 'Interview report summary.',
+              }
+              : {}),
+          };
+          const updated = await db.from('mock_exams').update(patch as never).eq('id', examId);
+          if (updated.error) throw new Error(`update mock exam: ${updated.error.message}`);
+        }
         await route.fulfill({
           status: 200,
           json: turnPayload({
             responseText: complete ? 'Your interview is complete.' : 'Thank you. Next question.',
             verdict: 'correct',
-            examRunId: complete ? null : (typeof body.examRunId === 'string' ? body.examRunId : interviewExamId),
-            nextItemId: complete ? null : `q-${String(answered + 2).padStart(3, '0')}`,
+            examRunId: complete ? null : examId,
+            nextItemId: complete ? null : `q-${String(answered + 1).padStart(3, '0')}`,
             examCompleted: complete,
-            examReviewId: complete ? interviewExamId : null,
+            examReviewId: complete ? examId : null,
             examStage: complete ? 'complete' : 'none',
           }),
         });

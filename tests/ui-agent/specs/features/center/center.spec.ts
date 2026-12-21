@@ -39,6 +39,28 @@ test.describe('feature: center panel', () => {
   test.describe('P03 struggling learner', () => {
     test.use({ persona: 'P03-struggling' });
 
+    test('CTR-03 mic button starts a voice session with the fake stream and stops again', async ({ page }) => {
+      test.setTimeout(240000);
+      await startPracticeMode(page);
+      const micButton = page.getByTestId('voicehub-mic-button');
+      await expect(micButton).toBeVisible({ timeout: 30000 });
+      await expect(micButton).toHaveAttribute('aria-label', 'Start Voice Mode', { timeout: 30000 });
+      await expect(micButton).toBeEnabled({ timeout: 90000 });
+
+      await micButton.click();
+      const consentAccept = page.getByTestId('mic-consent-accept');
+      await consentAccept.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+      if (await consentAccept.isVisible().catch(() => false)) {
+        await consentAccept.click();
+      }
+
+      await expect(micButton).toHaveAttribute('aria-label', 'Pause', { timeout: 90000 });
+      await expect(page.getByTestId('app-status-island')).toContainText(/Listening|Ready/, { timeout: 30000 });
+
+      await micButton.click();
+      await expect(micButton).toHaveAttribute('aria-label', 'Start Voice Mode', { timeout: 30000 });
+    });
+
     test('CTR-12 ending practice replaces the composer with the locked ended line', async ({ page, uiSession }) => {
       await startPracticeMode(page);
       const exitButton = page.getByTestId('activity-exit-button');

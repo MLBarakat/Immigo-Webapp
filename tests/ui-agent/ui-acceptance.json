@@ -286,8 +286,8 @@
         "activity-streak"
       ],
       "expect": "Marked days equal seeded learning_activities days; empty state for P01",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/left/left.spec.ts"
     },
     {
       "id": "LFT-03",
@@ -306,8 +306,8 @@
         "mastery-degraded-note"
       ],
       "expect": "Each state reachable with the right persona or a forced 500",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/left/left.spec.ts"
     },
     {
       "id": "LFT-04",
@@ -321,8 +321,8 @@
         "coverage-details-toggle"
       ],
       "expect": "Toggle expands/collapses; keyboard operable; counts equal seed",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/left/left.spec.ts"
     },
     {
       "id": "LFT-05",
@@ -385,8 +385,8 @@
         "absence"
       ],
       "expect": "No saved-focus block anywhere",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/left/left.spec.ts"
     },
     {
       "id": "RGT-01",
@@ -435,8 +435,8 @@
         "dismiss-recommended-action"
       ],
       "expect": "Dismiss posts event; item replaced or hidden per policy",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/right/right.spec.ts"
     },
     {
       "id": "RGT-04",
@@ -465,8 +465,8 @@
         "right.learningModes"
       ],
       "expect": "Selecting mode starts correct activity",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/right/right.spec.ts"
     },
     {
       "id": "RGT-06",
@@ -515,8 +515,8 @@
         "weekly-goal-today"
       ],
       "expect": "Texts present; today figure equals engine",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/right/right.spec.ts"
     },
     {
       "id": "RGT-09",
@@ -546,8 +546,8 @@
         "FontSizeSelector"
       ],
       "expect": "Applied immediately and persisted",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/right/right.spec.ts"
     },
     {
       "id": "RGT-11",
@@ -607,8 +607,8 @@
         "voicehub-mic-button"
       ],
       "expect": "Fake media stream; state changes; stop works",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CTR-04",
@@ -799,8 +799,8 @@
         "brief-come-back"
       ],
       "expect": "Numbers equal seed; suppression rule respected",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/cards/crd.spec.ts"
     },
     {
       "id": "CRD-04",
@@ -859,8 +859,8 @@
         "InterviewNotStartedCard"
       ],
       "expect": "mock_exams row created in_progress",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/cards/crd.spec.ts"
     },
     {
       "id": "CRD-08",
@@ -925,8 +925,8 @@
         "summary-recommended"
       ],
       "expect": "Bonus first; Finish for today available",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/cards/crd.spec.ts"
     },
     {
       "id": "CRD-12",
@@ -956,8 +956,8 @@
         "card-actions"
       ],
       "expect": "Widths equal; min size 44px on mobile",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/cards/crd.spec.ts"
     },
     {
       "id": "CRD-14",
@@ -1017,8 +1017,8 @@
         "mock_exams"
       ],
       "expect": "Status completed; duration stored; report card shown",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/interview/interview.spec.ts"
     },
     {
       "id": "INT-03",
@@ -1032,8 +1032,8 @@
         "activity-exit-button"
       ],
       "expect": "Status paused; resume index kept",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/interview/interview.spec.ts"
     },
     {
       "id": "INT-04",
@@ -1063,8 +1063,8 @@
         "test_version"
       ],
       "expect": "Resumes without version error",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/interview/interview.spec.ts"
     },
     {
       "id": "INT-06",
@@ -1125,8 +1125,8 @@
         "learn-how"
       ],
       "expect": "Options offered by engine",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/practice/practice.spec.ts"
     },
     {
       "id": "PRC-03",
@@ -1140,8 +1140,8 @@
         "bonus"
       ],
       "expect": "Bonus set starts with its own size",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/practice/practice.spec.ts"
     },
     {
       "id": "PRC-04",
@@ -1185,8 +1185,8 @@
         "activity-exit-dialog"
       ],
       "expect": "Outcome abandoned/paused per mode rules",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/practice/practice.spec.ts"
     },
     {
       "id": "MOD-01",
@@ -1201,8 +1201,8 @@
         "AudioDeviceSettings"
       ],
       "expect": "All persist; reopen shows saved values",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/settings/settings.spec.ts"
     },
     {
       "id": "MOD-02",
@@ -1383,8 +1383,8 @@
         "card-stage"
       ],
       "expect": "Fits without scroll; actions reachable",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/mobile/mobile.spec.ts"
     },
     {
       "id": "A11Y-01",
