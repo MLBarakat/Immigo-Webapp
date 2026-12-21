@@ -80,6 +80,7 @@ describe("Today's Analysis (T1.6)", () => {
     render(<SessionAnalytics evaluation={evaluation} labels={labels} updatedTime="10:00 AM" />);
 
     expect(screen.getByText('100%')).not.toBeNull();
-    expect(screen.getByText('n = 2 · Early · 1 unclear')).not.toBeNull();
+    expect(screen.getByText('Early · 1 unclear')).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/\bn = \d/);
   });
 });

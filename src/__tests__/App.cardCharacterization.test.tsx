@@ -1,5 +1,5 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { useConversation } from '../hooks/useConversation';
@@ -133,7 +133,22 @@ vi.mock('../components/HelpSupportModal', () => ({ HelpSupportModal: () => null 
 vi.mock('../components/InviteFriendsModal', () => ({ InviteFriendsModal: () => null }));
 vi.mock('../components/NotificationsPanel', () => ({ NotificationsPanel: () => null }));
 vi.mock('../components/LeftPanel', () => ({ LeftPanel: () => null }));
-vi.mock('../components/RightPanel', () => ({ RightPanel: () => null }));
+vi.mock('../components/RightPanel', async () => {
+  const ReactModule = await import('react');
+  return {
+    RightPanel: ({ onBeginMode }: { onBeginMode?: (mode: 'standard' | 'practice' | 'study') => void }) =>
+      ReactModule.createElement(
+        'div',
+        null,
+        (['standard', 'practice', 'study'] as const).map(mode =>
+          ReactModule.createElement(
+            'button',
+            { key: mode, type: 'button', onClick: () => onBeginMode?.(mode) },
+            `begin ${mode}`,
+          )),
+      ),
+  };
+});
 vi.mock('../components/AuthPage', () => ({ AuthPage: () => null }));
 
 const review = {
@@ -303,5 +318,25 @@ describe('App interview-report integration', () => {
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(screen.queryByTestId('interview-report-card')).toBeNull();
     expect(mocks.getReview).not.toHaveBeenCalled();
+  });
+});
+
+describe('App Begin (Learning Modes)', () => {
+  it('starts a new Standard Interview when Begin is chosen and nothing is running', async () => {
+    setupApp();
+    fireEvent.click(screen.getByRole('button', { name: 'begin standard' }));
+    await vi.waitFor(() => expect(mocks.startStandardInterview).toHaveBeenCalledTimes(1));
+    expect(mocks.startStandardInterview.mock.calls[0][0]).toBe('new');
+  });
+
+  it('starts Practice and Study through the existing mode-change path', async () => {
+    const { manager } = setupApp();
+    manager.sessionId = 'session-1';
+    for (const mode of ['practice', 'study'] as const) {
+      mocks.changeMode.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: `begin ${mode}` }));
+      await vi.waitFor(() => expect(mocks.changeMode).toHaveBeenCalledWith(mode));
+    }
+    expect(mocks.startStandardInterview).not.toHaveBeenCalled();
   });
 });

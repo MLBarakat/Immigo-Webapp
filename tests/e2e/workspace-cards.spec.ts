@@ -809,7 +809,7 @@ test.describe('F-19 workspace cards', () => {
             locale === 'en-US' ? 'Not measured' : 'لم يتم القياس',
           );
           await expect(analytics.getByTestId('today-answers-bar')).toHaveCount(0);
-          await expect(analytics.getByText('n = 0').first()).toBeVisible();
+          await expect(analytics).not.toContainText(/\bn = \d/);
           await expect(analytics).not.toContainText('English Clarity');
           await scenarioPage.screenshot({
             path: testInfo.outputPath(`b1-${locale}-${theme}-${viewport.name}.png`),

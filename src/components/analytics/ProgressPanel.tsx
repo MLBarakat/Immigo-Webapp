@@ -280,7 +280,6 @@ export function ProgressPanel({
                   : simsData.recent[simsTotal - 1]!.passed
                     ? t('workspace.progress.simulations.summaryFirstPassed')
                     : t('workspace.progress.simulations.summaryFirstDone')}
-              nLabel={`n = ${simsTotal}`}
               table={{
                 headings: [
                   t('workspace.progress.simulations.tableDate'),
@@ -397,7 +396,6 @@ export function ProgressPanel({
                   ? t('workspace.progress.reviews.summaryDue', { count: dueToday })
                   : t('workspace.progress.reviews.summaryNone')
               }
-              nLabel={`n = ${reviewsData.next7.length} days`}
               table={{
                 headings: [
                   t('workspace.progress.reviews.tableDay'),
@@ -444,7 +442,6 @@ export function ProgressPanel({
             summary={weeklyGoalReached
               ? t('workspace.progress.weeklyGoal.summaryReached')
               : t('workspace.progress.weeklyGoal.summaryToGo', { toGo: weeklyToGo })}
-            nLabel={`n = ${weeklyAnswered}`}
             labels={labels}
             table={{
               headings: [
@@ -492,7 +489,6 @@ export function ProgressPanel({
               answered: weeklyAnswered,
               target: weeklyTarget,
             })}
-            nLabel={`n = ${weeklyWeeks.length} weeks`}
             table={{
               headings: [
                 t('workspace.progress.weeklyGoal.tableWeek'),
@@ -588,7 +584,6 @@ export function ProgressPanel({
               ]}
               ariaLabel={t('workspace.progress.journey.ariaLabel')}
               summary={t('workspace.progress.journey.summary', { delta: strongSinceLastWeek })}
-              nLabel={`n = ${totalInJourney} questions`}
               table={{
                 headings: [
                   t('workspace.progress.journey.tableWeek'),
@@ -675,7 +670,6 @@ export function ProgressPanel({
                 }))}
                 ariaLabel={t('workspace.progress.firstTry.ariaLabel')}
                 summary={t('workspace.progress.firstTry.summary', { pct: firstTryPct })}
-                nLabel={`n = ${firstTryEligible}`}
                 table={{
                   headings: [
                     t('workspace.progress.firstTry.tableWeek'),

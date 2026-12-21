@@ -66,6 +66,20 @@ function renderMastery(props: Partial<{
 }
 
 describe('CategoryMastery (T1.10-T1.13, PR-D L-2)', () => {
+  it('colour-codes every bar segment (SegmentBar paints with currentColor, so text-* classes)', () => {
+    const { container } = renderMastery();
+
+    const rects = Array.from(container.querySelectorAll('svg rect'))
+      .filter(rect => (rect.getAttribute('class') ?? '').includes('status'));
+    expect(rects.length).toBeGreaterThan(0);
+    for (const rect of rects) {
+      const className = rect.getAttribute('class') ?? '';
+      // bg-* does not colour an SVG rect: the bar would render black.
+      expect(className).toMatch(/\btext-status-(strong|learning|review|not-started)\b/);
+      expect(className).not.toMatch(/\bbg-/);
+    }
+  });
+
   it('hides the focus-area rows and shows the totals when details are closed', () => {
     const onToggleDetails = vi.fn();
     renderMastery({ onToggleDetails });

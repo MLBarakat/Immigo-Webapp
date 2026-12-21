@@ -275,7 +275,7 @@
         "weekTooltip": "{{week}} week: {{clean}} of {{eligible}} ({{pct}}%)",
         "tableWeek": "Week",
         "tableFirstTry": "First try",
-        "footnote": "no hint, no second try · n = {{eligible}}",
+        "footnote": "no hint, no second try",
         "footnoteReliable": "; it becomes reliable at 30 answers."
       },
       "activity": {
@@ -328,6 +328,7 @@
       "retry": "Try again",
       "overview": "Overview",
       "questionBank": "Question bank: {{version}}",
+      "durationMinutes": "{{count}} min",
       "scoreBreakdown": "Score breakdown",
       "accuracy": "Civics accuracy",
       "resultNotReached": "You did not reach the passing threshold this time ({{passAt}} correct answers needed).",
@@ -546,7 +547,7 @@
       "sessionCorrect": "correct",
       "sessionFirstTry": "first try on your own",
       "sessionQuestionsStudied": "questions studied",
-      "sessionEarlyEstimate": "early estimate · n = {{count}}",
+      "sessionEarlyEstimate": "early estimate",
       "sessionNothingAnswered": "Nothing was answered in this session.",
       "sessionInterrupted": "Your last practice ended unexpectedly. Here's what was saved.",
       "sessionDueReviews": "{{count}} reviews due",
@@ -606,6 +607,8 @@
       "downloadTitle": "Download Transcript",
       "simulationModes": "Learning Modes",
       "modeLegend": "Learning mode",
+      "begin": "Begin",
+      "beginAria": "Begin {{mode}}",
       "checkingInterview": "Checking for an unfinished Interview Simulation…",
       "interviewCheckFailed": "We couldn't check for an unfinished Interview Simulation. Mode changes are paused to protect your progress.",
       "interviewActionFailed": "We couldn't update the interview. Your current mode and progress are unchanged. Please try again.",
@@ -932,10 +935,6 @@
       },
       "startPractice": "Start practice",
       "notMeasured": "Not measured yet",
-      "nLabel": "n = {{n}}",
-      "nDays": "n = {{n}} days",
-      "nWeeks": "n = {{n}} weeks",
-      "nQuestions": "n = {{n}} questions",
       "goalOf": "of {{goal}}"
     },
     "charts": {

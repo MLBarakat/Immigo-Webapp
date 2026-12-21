@@ -92,7 +92,9 @@ export function CardStage({
     onDismiss();
   }, [isOpen, onDismiss]);
 
-  const centred = isOpen && state.mode === 'center';
+  // Every open card blurs the chat behind it, centred or filling the stage, so
+  // no card leaves a readable chat showing around its edges.
+  const blurred = isOpen;
 
   return (
     <CardStageContext.Provider value={state}>
@@ -109,13 +111,13 @@ export function CardStage({
           ref={chatRef}
           data-testid="card-stage-chat"
           aria-hidden={isOpen ? true : undefined}
-          style={centred ? { filter: 'blur(6px) saturate(0.9)' } : undefined}
+          style={blurred ? { filter: 'blur(6px) saturate(0.9)' } : undefined}
           className="flex min-h-0 flex-1 flex-col overflow-hidden transition-[filter] duration-200 motion-reduce:transition-none"
         >
           {chat}
         </div>
 
-        {centred && (
+        {blurred && (
           <div
             data-testid="card-stage-scrim"
             aria-hidden="true"

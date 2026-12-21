@@ -17,7 +17,9 @@ export function MetricTile({ label, valuePct, evidenceLabel, unavailableLabel, h
       <p className="mt-1 text-lg font-bold leading-none text-deep-navy dark:text-gray-100">
         {valuePct === null ? unavailableLabel : `${valuePct}%`}
       </p>
-      <p className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">{evidenceLabel}</p>
+      {evidenceLabel && (
+        <p className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">{evidenceLabel}</p>
+      )}
       {hint && <p className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">{hint}</p>}
     </section>
   );

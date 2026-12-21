@@ -275,7 +275,7 @@
         "weekTooltip": "Semana {{week}}: {{clean}} de {{eligible}} ({{pct}}%)",
         "tableWeek": "Semana",
         "tableFirstTry": "Primer intento",
-        "footnote": "sin pistas ni segundo intento · n = {{eligible}}",
+        "footnote": "sin pistas ni segundo intento",
         "footnoteReliable": "; se vuelve fiable con 30 respuestas."
       },
       "activity": {
@@ -328,6 +328,7 @@
       "retry": "Intentar de nuevo",
       "overview": "Resumen",
       "questionBank": "Banco de preguntas: {{version}}",
+      "durationMinutes": "{{count}} min",
       "scoreBreakdown": "Desglose de resultados",
       "accuracy": "Precisión en civismo",
       "resultNotReached": "No alcanzaste el umbral de aprobación esta vez (se necesitaban {{passAt}} respuestas correctas).",
@@ -546,7 +547,7 @@
       "sessionCorrect": "correctas",
       "sessionFirstTry": "a la primera por tu cuenta",
       "sessionQuestionsStudied": "preguntas estudiadas",
-      "sessionEarlyEstimate": "estimación inicial · n = {{count}}",
+      "sessionEarlyEstimate": "estimación inicial",
       "sessionNothingAnswered": "No se respondió nada en esta sesión.",
       "sessionInterrupted": "Tu última práctica terminó inesperadamente. Esto es lo que se guardó.",
       "sessionDueReviews": "{{count}} repasos pendientes",
@@ -606,6 +607,8 @@
       "downloadTitle": "Descargar transcripción",
       "simulationModes": "Modos de aprendizaje",
       "modeLegend": "Modo de aprendizaje",
+      "begin": "Comenzar",
+      "beginAria": "Comenzar {{mode}}",
       "checkingInterview": "Buscando una simulación de entrevista sin terminar…",
       "interviewCheckFailed": "No pudimos comprobar si hay una simulación de entrevista sin terminar. Los cambios de modo están en pausa para proteger tu progreso.",
       "interviewActionFailed": "No pudimos actualizar la entrevista. Tu modo y progreso actuales no han cambiado. Inténtalo de nuevo.",
@@ -932,10 +935,6 @@
       },
       "startPractice": "Empezar práctica",
       "notMeasured": "Aún no medido",
-      "nLabel": "n = {{n}}",
-      "nDays": "n = {{n}} días",
-      "nWeeks": "n = {{n}} semanas",
-      "nQuestions": "n = {{n}} preguntas",
       "goalOf": "de {{goal}}"
     },
     "charts": {

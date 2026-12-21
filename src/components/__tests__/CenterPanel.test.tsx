@@ -309,6 +309,29 @@ describe('CenterPanel text interview flow', () => {
     expect(input.value).toBe('My typed answer');
   });
 
+  it('flushes the composer immediately on send, even while the turn is still pending', () => {
+    const onSendMessage = vi.fn().mockReturnValue(new Promise(() => {}));
+    renderCenterPanel({ isSessionActive: true, onSendMessage });
+
+    const input = screen.getByRole('textbox', { name: 'Type your response' }) as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: 'My typed answer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(onSendMessage).toHaveBeenCalledWith('My typed answer');
+    expect(input.value).toBe('');
+    expect(input.style.height).toBe('');
+  });
+
+  it('flushes the composer when Enter submits and the handler is synchronous', () => {
+    renderCenterPanel({ isSessionActive: true, onSendMessage: vi.fn() });
+
+    const input = screen.getByRole('textbox', { name: 'Type your response' }) as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: 'Enter to send' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(input.value).toBe('');
+  });
+
   it('places Send and microphone controls inside the input and provides two initial text lines', () => {
     renderCenterPanel();
 
@@ -361,6 +384,33 @@ describe('CenterPanel activity exit visibility', () => {
     renderCenterPanel({ activityState: 'active' });
     // Default mode is standard; the ring is the only exit control.
     expect(screen.getAllByRole('button', { name: /Exit/ })).toHaveLength(1);
+  });
+
+  it('centres the exit control vertically like Send and Voice and keeps it clickable in voice mode', () => {
+    const onExitActivity = vi.fn();
+    renderCenterPanel({
+      activityState: 'active',
+      isSessionActive: true,
+      isVoiceSessionActive: true,
+      onExitActivity,
+    });
+
+    const exit = screen.getByRole('button', { name: /Exit/ });
+    const slot = exit.closest('[data-testid="activity-exit-wrapper"]')?.parentElement as HTMLElement;
+    expect(slot.className).toContain('top-1/2');
+    expect(slot.className).toContain('-translate-y-1/2');
+    // Positioned (absolute) so it paints above the disabled textarea in voice mode.
+    expect(slot.className).toContain('absolute');
+    expect((exit as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(exit);
+    expect(onExitActivity).toHaveBeenCalledTimes(1);
+  });
+
+  it('animates the exit ring with a real element that reduced-motion hides', () => {
+    renderCenterPanel({ activityState: 'active' });
+    const pulse = screen.getByTestId('activity-exit-pulse');
+    expect(pulse.className).toContain('motion-safe:animate-exit-ring');
+    expect(pulse.className).toContain('motion-reduce:hidden');
   });
 
   it('hides the exit control while the Ready gate is shown', () => {

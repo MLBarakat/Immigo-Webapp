@@ -275,7 +275,7 @@
         "weekTooltip": "Semaine {{week}} : {{clean}} sur {{eligible}} ({{pct}}%)",
         "tableWeek": "Semaine",
         "tableFirstTry": "Premier essai",
-        "footnote": "sans indice ni deuxième essai · n = {{eligible}}",
+        "footnote": "sans indice ni deuxième essai",
         "footnoteReliable": "; devient fiable à 30 réponses."
       },
       "activity": {
@@ -328,6 +328,7 @@
       "retry": "Réessayer",
       "overview": "Vue d’ensemble",
       "questionBank": "Banque de questions : {{version}}",
+      "durationMinutes": "{{count}} min",
       "scoreBreakdown": "Détail du score",
       "accuracy": "Précision en civisme",
       "resultNotReached": "Vous n’avez pas atteint le seuil de réussite cette fois (il fallait {{passAt}} bonnes réponses).",
@@ -546,7 +547,7 @@
       "sessionCorrect": "correctes",
       "sessionFirstTry": "du premier coup seul",
       "sessionQuestionsStudied": "questions étudiées",
-      "sessionEarlyEstimate": "estimation initiale · n = {{count}}",
+      "sessionEarlyEstimate": "estimation initiale",
       "sessionNothingAnswered": "Aucune réponse dans cette session.",
       "sessionInterrupted": "Votre dernière pratique s’est terminée de façon inattendue. Voici ce qui a été enregistré.",
       "sessionDueReviews": "{{count}} révisions à faire",
@@ -606,6 +607,8 @@
       "downloadTitle": "Télécharger la transcription",
       "simulationModes": "Modes d’apprentissage",
       "modeLegend": "Mode d’apprentissage",
+      "begin": "Commencer",
+      "beginAria": "Commencer {{mode}}",
       "checkingInterview": "Recherche d’une simulation d’entretien inachevée…",
       "interviewCheckFailed": "Impossible de vérifier s’il existe une simulation d’entretien inachevée. Les changements de mode sont suspendus pour protéger ta progression.",
       "interviewActionFailed": "Impossible de mettre à jour l’entretien. Votre mode et votre progression n’ont pas changé. Réessayez.",
@@ -932,10 +935,6 @@
       },
       "startPractice": "Commencer l’entraînement",
       "notMeasured": "Pas encore mesuré",
-      "nLabel": "n = {{n}}",
-      "nDays": "n = {{n}} jours",
-      "nWeeks": "n = {{n}} semaines",
-      "nQuestions": "n = {{n}} questions",
       "goalOf": "sur {{goal}}"
     },
     "charts": {

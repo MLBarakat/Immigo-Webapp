@@ -75,8 +75,13 @@ export function ActivityExitButton({
         />
         <span
           aria-hidden="true"
-          className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full bg-gradient-to-br from-status-review-300 via-status-review-600 to-status-review-700 shadow-[0_8px_16px_-6px_rgba(225,29,72,0.6),inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-2px_4px_rgba(0,0,0,0.12)] motion-safe:after:absolute motion-safe:after:inset-0 motion-safe:after:animate-exit-ring motion-safe:after:rounded-full motion-safe:after:border-2 motion-safe:after:border-status-review-600 motion-safe:after:content-[''] motion-reduce:after:hidden"
+          className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full bg-gradient-to-br from-status-review-300 via-status-review-600 to-status-review-700 shadow-[0_8px_16px_-6px_rgba(225,29,72,0.6),inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-2px_4px_rgba(0,0,0,0.12)] "
         >
+          <span
+            aria-hidden="true"
+            data-testid="activity-exit-pulse"
+            className="pointer-events-none absolute inset-0 rounded-full border-2 border-status-review-600 motion-safe:animate-exit-ring motion-reduce:hidden"
+          />
           {disabled ? (
             <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent motion-reduce:animate-none" />
           ) : (

@@ -90,7 +90,6 @@ describe('progress chart primitives (T3.6)', () => {
           passMarkLabel="pass 6"
           ariaLabel="Last 2 simulation scores against the pass mark of 6"
           summary="You passed 1 of your last 2"
-          nLabel="n = 2"
           table={{ headings: ['Date', 'Correct', 'Result'], rows: [['Nov 14', '5 of 10', 'Not passed'], ['Nov 21', '7 of 10', 'Passed']] }}
         />
         <DayColumns
@@ -98,7 +97,6 @@ describe('progress chart primitives (T3.6)', () => {
           days={columnDays}
           ariaLabel="Today's answers"
           summary="4 correct, 1 partial, 1 incorrect"
-          nLabel="n = 6"
           table={{ headings: ['Date', 'Correct', 'Partial', 'Incorrect'], rows: [['Dec 8', '4', '0', '0']] }}
           legend={legend.slice(0, 3)}
         />
@@ -109,7 +107,6 @@ describe('progress chart primitives (T3.6)', () => {
           centerLabel="of 60"
           ariaLabel="42 of 60 questions this week"
           summary="18 to go this week"
-          nLabel="n = 42"
           table={{ headings: ['Answered', 'Goal'], rows: [['42', '60']] }}
         />
         <WeekGoalBars
@@ -121,7 +118,6 @@ describe('progress chart primitives (T3.6)', () => {
           target={60}
           ariaLabel="Weekly goal by week"
           summary="42 of 60 this week"
-          nLabel="n = 4 weeks"
           table={{ headings: ['Week', 'Answered', 'Goal'], rows: [['Now', '42', '60']] }}
         />
         <StackedWeeks
@@ -130,7 +126,6 @@ describe('progress chart primitives (T3.6)', () => {
           legend={legend}
           ariaLabel="Question statuses by week"
           summary="+25 Strong since last week"
-          nLabel="n = 128 questions"
           table={{ headings: ['Week', 'Strong', 'Learning', 'Review again', 'Not started'], rows: [['Dec 8', '34', '25', '2', '67']] }}
         />
         <TrendLine
@@ -138,7 +133,6 @@ describe('progress chart primitives (T3.6)', () => {
           points={trendPoints}
           ariaLabel="First-try rate by week"
           summary="62% first try this week"
-          nLabel="n = 34"
           table={{ headings: ['Week', 'First try'], rows: [['Dec 8', '62%']] }}
         />
         <ActivityDots
@@ -146,7 +140,6 @@ describe('progress chart primitives (T3.6)', () => {
           days={activityDays}
           ariaLabel="Practice activity over the last 14 days"
           summary="Active on 9 of the last 14 days"
-          nLabel="n = 14 days"
           table={{ headings: ['Day', 'Practiced'], rows: [['Today', 'Yes']] }}
         />
         <UnlockBar value={4} max={10} ariaLabel="4 of 10 answers" />
@@ -157,7 +150,7 @@ describe('progress chart primitives (T3.6)', () => {
     expect(markup).toContain('role="img"');
     expect(markup).toContain('aria-label="Last 2 simulation scores against the pass mark of 6"');
     expect(markup).toContain('You passed 1 of your last 2');
-    expect(markup).toContain('n = 2');
+    expect(markup).not.toMatch(/\bn = \d/);
     expect(markup).toContain('Show as table');
     expect(markup).toContain('34');
     expect(markup).toContain('62%');

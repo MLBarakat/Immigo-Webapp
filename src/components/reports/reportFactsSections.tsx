@@ -129,7 +129,6 @@ export function buildReportFactsSections(
             partial: today.partial,
             incorrect: today.incorrect,
           })}
-          nLabel={t('nLabel', { n: todayTotal })}
           table={{
             headings: [
               t('table.date'),
@@ -194,7 +193,6 @@ export function buildReportFactsSections(
             ? t('summary.last14', { total: last14Total })
             : t('summary.last14None')
         }
-        nLabel={t('nDays', { n: facts.last14Days.length })}
         table={{
           headings: [
             t('table.day'),
@@ -241,7 +239,6 @@ export function buildReportFactsSections(
             centerLabel={t('goalOf', { goal: target })}
             ariaLabel={t('summary.weekAnswered', { week: t('labels.thisWeek'), answered: thisWeek, goal: target })}
             summary={reached ? t('summary.goalReached') : t('summary.goalToGo', { toGo })}
-            nLabel={t('nLabel', { n: thisWeek })}
             table={{
               headings: [t('table.answered'), t('table.goal')],
               rows: [[String(thisWeek), String(target)]],
@@ -269,7 +266,6 @@ export function buildReportFactsSections(
               target={target}
               ariaLabel={t('aria.goal')}
               summary={reached ? t('summary.goalReached') : t('summary.goalToGo', { toGo })}
-              nLabel={t('nWeeks', { n: weeklyGoal.weeks.length })}
               table={{
                 headings: [t('table.week'), t('table.answered'), t('table.goal')],
                 rows: weeklyGoal.weeks.map((week) => [
@@ -327,7 +323,6 @@ export function buildReportFactsSections(
                 ? t('summary.bankDelta', { delta: strongDelta })
                 : t('summary.bankSingle', { strong: latestJourney.strong })
             }
-            nLabel={t('nQuestions', { n: latestJourney.poolSize })}
             table={{
               headings: [
                 t('table.week'),
@@ -389,7 +384,6 @@ export function buildReportFactsSections(
                 ]}
                 ariaLabel={t('aria.focus', { title: area.title })}
                 summary={t('summary.focus', { seen: area.seen, pool: area.poolSize, title: area.title })}
-                nLabel={t('nQuestions', { n: area.poolSize })}
                 table={{
                   headings: [t('table.status'), t('table.answered')],
                   rows: [
@@ -463,7 +457,6 @@ export function buildReportFactsSections(
               passMark: simulations.passMark,
             })}
             summary={headline}
-            nLabel={t('nLabel', { n: recent.length })}
             table={{
               headings: [t('table.date'), t('table.correct'), t('table.result')],
               rows: recent.map((row) => [
@@ -533,7 +526,6 @@ export function buildReportFactsSections(
                 ? t('summary.reviewsDue', { count: reviews.dueNow })
                 : t('summary.reviewsNone')
             }
-            nLabel={t('nDays', { n: reviews.next7.length })}
             table={{
               headings: [t('table.day'), t('table.due')],
               rows: reviews.next7.map((day) => [formatDay(day.date, 'weekday'), String(day.count)]),
@@ -571,7 +563,6 @@ export function buildReportFactsSections(
               }))}
               ariaLabel={t('aria.firstTry')}
               summary={t('summary.firstTry', { pct })}
-              nLabel={t('nLabel', { n: firstTry30d.eligible })}
               table={{
                 headings: [t('table.week'), t('table.firstTry')],
                 rows: weekly.map((week) => [
@@ -591,7 +582,7 @@ export function buildReportFactsSections(
           <UnlockBar
             value={firstTry30d.eligible}
             max={10}
-            ariaLabel={t('nLabel', { n: firstTry30d.eligible })}
+            ariaLabel={t('summary.firstTryNone')}
           />
         </div>
       ),

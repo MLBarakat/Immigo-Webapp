@@ -129,6 +129,59 @@ describe('RightPanel Learning Modes (T1.7)', () => {
   });
 });
 
+describe('RightPanel Learning Modes: Begin and removed blocks', () => {
+  it('never shows a "Question mastery" block under Learning Modes', () => {
+    renderPanel({ currentItemId: 'q-1', engineMode: 'on', recommendationPanel: makePanel() });
+    expect(screen.queryByText(/question mastery/i)).toBeNull();
+    expect(screen.queryByText(/no mastery yet/i)).toBeNull();
+  });
+
+  it('shows one Begin button per Learning Mode that starts exactly that mode', () => {
+    const onBeginMode = vi.fn();
+    renderPanel({ onBeginMode });
+
+    for (const [id, label] of [
+      ['standard', /Begin Interview Simulation/],
+      ['practice', /Begin Practice Mode/],
+      ['study', /Begin Study Mode/],
+    ] as const) {
+      fireEvent.click(screen.getByRole('button', { name: label }));
+      expect(onBeginMode).toHaveBeenLastCalledWith(id);
+    }
+    expect(onBeginMode).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not render Begin buttons when no start handler is wired', () => {
+    renderPanel();
+    expect(screen.queryByTestId('begin-mode-practice')).toBeNull();
+  });
+
+  it('asks Resume or Start new before beginning a Standard Interview that is paused', () => {
+    const onBeginMode = vi.fn();
+    renderPanel({ onBeginMode, hasUnfinishedStandardInterview: true });
+
+    fireEvent.click(screen.getByTestId('begin-mode-standard'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(onBeginMode).not.toHaveBeenCalled();
+  });
+
+  it('does not re-ask when the Standard Interview is already the running activity', () => {
+    const onBeginMode = vi.fn();
+    renderPanel({ onBeginMode, hasUnfinishedStandardInterview: true, runningMode: 'standard' });
+
+    fireEvent.click(screen.getByTestId('begin-mode-standard'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onBeginMode).toHaveBeenCalledWith('standard');
+  });
+
+  it('disables Begin while the interview lookup is unresolved', () => {
+    const onBeginMode = vi.fn();
+    renderPanel({ onBeginMode, isCheckingStandardInterview: true });
+    fireEvent.click(screen.getByTestId('begin-mode-practice'));
+    expect(onBeginMode).not.toHaveBeenCalled();
+  });
+});
+
 describe('RightPanel Learning Goals (T1.18)', () => {
   it('shows Focus Areas and Weekly Learning Goal subsections without auto-save copy', () => {
     renderPanel();

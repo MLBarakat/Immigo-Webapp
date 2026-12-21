@@ -51,7 +51,17 @@ export function computeAggregate(
     else itemsByCategory.set(categoryId, [item]);
   }
 
-  const categories: CategoryAggregate[] = bank.categories.map((category) => {
+  // Several legacy bank categories normalize to the same study category (the
+  // 2008 bank maps three onto "system-of-government"). Count each normalized
+  // category once, or its pool is multiplied and the bank total overshoots.
+  const seenCategoryIds = new Set<string>();
+  const uniqueCategories = bank.categories.filter((category) => {
+    const id = normalizeCategoryId(category.id, bank.version) ?? category.id;
+    if (seenCategoryIds.has(id)) return false;
+    seenCategoryIds.add(id);
+    return true;
+  });
+  const categories: CategoryAggregate[] = uniqueCategories.map((category) => {
     const categoryId = normalizeCategoryId(category.id, bank.version) ?? category.id;
     const categoryItems = itemsByCategory.get(categoryId) ?? [];
     const states = categoryItems

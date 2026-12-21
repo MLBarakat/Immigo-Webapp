@@ -870,6 +870,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       });
       if (started) {
         setSimulationMode('standard');
+        if (!isDesktop) setMobileWorkspace('interview');
         const openStandardActivity = activity.state === 'active' && activity.activity?.mode === 'standard'
           ? activity.activity
           : null;
@@ -1212,6 +1213,32 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     if (activity.state === 'active') {
       setLastExitAnswered(resumePayload?.answered ?? null);
       setExitRequest({ kind: 'switch', mode });
+      return;
+    }
+    void applySimulationModeChange(mode);
+  };
+
+  // "Begin" beside a Learning Mode: bring the chat forward, then start that
+  // mode by the same rules the rest of the app uses, looking at what the chat
+  // is doing right now.
+  const handleBeginMode = (mode: SimulationMode): void => {
+    if (!isDesktop) setMobileWorkspace('interview');
+    if (activity.state === 'ending') return;
+    if (activity.state === 'active' || activity.state === 'starting') {
+      // The same mode is already running: nothing to start, the chat is shown.
+      if (activity.activity?.mode === mode) return;
+      // A different mode is running: use the exit / switch dialog.
+      handleSimulationModeChange(mode);
+      return;
+    }
+    // An unfinished activity of this mode waits on the in-progress banner:
+    // Begin continues it instead of opening a second one.
+    if (activity.bannerActivity?.mode === mode) {
+      void activity.continueActivity();
+      return;
+    }
+    if (mode === 'standard') {
+      void startStandardInterview('new');
       return;
     }
     void applySimulationModeChange(mode);
@@ -1983,6 +2010,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               onToggleCollapse={() => setMobileWorkspace('interview')}
               simulationMode={simulationMode}
               onSimulationModeChange={handleSimulationModeChange}
+              onBeginMode={handleBeginMode}
+              runningMode={activity.state === 'active' ? activity.activity?.mode ?? null : null}
               hasUnfinishedStandardInterview={manager.hasUnfinishedStandardInterview}
               isCheckingStandardInterview={manager.isCheckingStandardInterview}
               standardInterviewLookupFailed={manager.standardInterviewLookupFailed}
@@ -2224,6 +2253,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onToggleCollapse={() => { closeAllHelpPopovers(); toggleLayout('right.open'); }}
           simulationMode={simulationMode}
           onSimulationModeChange={handleSimulationModeChange}
+          onBeginMode={handleBeginMode}
+          runningMode={activity.state === 'active' ? activity.activity?.mode ?? null : null}
           hasUnfinishedStandardInterview={manager.hasUnfinishedStandardInterview}
           isCheckingStandardInterview={manager.isCheckingStandardInterview}
           standardInterviewLookupFailed={manager.standardInterviewLookupFailed}

@@ -36,10 +36,9 @@ export function SessionAnalytics({
   updatedTime: string;
 }): JSX.Element {
   const direction = useDirection();
-  const civicsEvidence = (confidence: string | undefined, count: number) => [
-    `n = ${count}`,
-    confidence,
-  ].filter(Boolean).join(' · ');
+  // Evidence strength is shown as a word (Provisional / Early), never as a raw
+  // sample size such as "n = 3".
+  const civicsEvidence = (confidence: string | undefined) => confidence ?? '';
 
   // D-6: today's answers counts every attempt this session, never a bank total.
   const { correct, partial, incorrect } = evaluation.answerCounts;
@@ -51,13 +50,13 @@ export function SessionAnalytics({
         <MetricTile
           label={labels.answerAccuracy}
           valuePct={evaluation.accuracyPct}
-          evidenceLabel={civicsEvidence(confidenceLabel(evaluation.attempts, labels), evaluation.attempts)}
+          evidenceLabel={civicsEvidence(confidenceLabel(evaluation.attempts, labels))}
           unavailableLabel={labels.notMeasured}
         />
         <MetricTile
           label={labels.answerCompleteness}
           valuePct={evaluation.completenessPct}
-          evidenceLabel={civicsEvidence(confidenceLabel(evaluation.attempts, labels), evaluation.attempts)}
+          evidenceLabel={civicsEvidence(confidenceLabel(evaluation.attempts, labels))}
           unavailableLabel={labels.notMeasured}
         />
       </div>
@@ -105,8 +104,9 @@ export function SessionAnalytics({
                   {data.accuracyPct === null ? labels.notMeasured : `${data.accuracyPct}%`}
                 </p>
                 <p className="mt-0.5 text-[10px] text-immigo-gray-500 dark:text-gray-400">
-                  {civicsEvidence(confidence, data.attempts)}
-                  {data.uncertain > 0 && ` · ${data.uncertain} ${labels.unclear}`}
+                  {[confidence, data.uncertain > 0 ? `${data.uncertain} ${labels.unclear}` : undefined]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
               </div>
             );

@@ -275,7 +275,7 @@
         "weekTooltip": "أسبوع {{week}}: {{clean}} من {{eligible}} ({{pct}}%)",
         "tableWeek": "الأسبوع",
         "tableFirstTry": "المحاولة الأولى",
-        "footnote": "بدون تلميح أو محاولة ثانية · n = {{eligible}}",
+        "footnote": "بدون تلميح أو محاولة ثانية",
         "footnoteReliable": "; يصبح موثوقًا عند 30 إجابة."
       },
       "activity": {
@@ -328,6 +328,7 @@
       "retry": "حاول مرة أخرى",
       "overview": "نظرة عامة",
       "questionBank": "بنك الأسئلة: {{version}}",
+      "durationMinutes": "{{count}} دقيقة",
       "scoreBreakdown": "تفصيل النتيجة",
       "accuracy": "دقة إجابات التربية المدنية",
       "resultNotReached": "لم تبلغ حد النجاح هذه المرة (كنت تحتاج إلى {{passAt}} إجابات صحيحة).",
@@ -546,7 +547,7 @@
       "sessionCorrect": "صحيحة",
       "sessionFirstTry": "من المحاولة الأولى بنفسك",
       "sessionQuestionsStudied": "أسئلة مدروسة",
-      "sessionEarlyEstimate": "تقدير مبكر · n = {{count}}",
+      "sessionEarlyEstimate": "تقدير مبكر",
       "sessionNothingAnswered": "لم تتم الإجابة عن أي سؤال في هذه الجلسة.",
       "sessionInterrupted": "انتهى تدريبك الأخير بشكل غير متوقع. إليك ما تم حفظه.",
       "sessionDueReviews": "{{count}} مراجعات مستحقة",
@@ -606,6 +607,8 @@
       "downloadTitle": "تنزيل نص المقابلة",
       "simulationModes": "أوضاع التعلّم",
       "modeLegend": "وضع التعلّم",
+      "begin": "ابدأ",
+      "beginAria": "ابدأ {{mode}}",
       "checkingInterview": "جارٍ البحث عن محاكاة مقابلة غير مكتملة…",
       "interviewCheckFailed": "تعذّر التحقق من وجود محاكاة مقابلة غير مكتملة. تم إيقاف تغيير الأوضاع مؤقتًا لحماية تقدّمك.",
       "interviewActionFailed": "تعذّر تحديث المقابلة. لم يتغير وضعك الحالي أو تقدمك. حاول مرة أخرى.",
@@ -932,10 +935,6 @@
       },
       "startPractice": "ابدأ التدرّب",
       "notMeasured": "لم يُقس بعد",
-      "nLabel": "n = {{n}}",
-      "nDays": "n = {{n}} أيام",
-      "nWeeks": "n = {{n}} أسابيع",
-      "nQuestions": "n = {{n}} أسئلة",
       "goalOf": "من {{goal}}"
     },
     "charts": {

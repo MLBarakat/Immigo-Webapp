@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { MockExamReview } from '../../../../services/apiClient';
 import { ReportOutcomes } from '../ReportOutcomes';
 import { ReportScorecard } from '../ReportScorecard';
+import { ReportSummary } from '../ReportSummary';
 
 afterEach(cleanup);
 
@@ -90,5 +91,24 @@ describe('Interview report details (PR-C fixes)', () => {
     screen.getByText('Question-by-question').click();
     expect(screen.getByText('Principles of American Government')).toBeDefined();
     expect(screen.queryByText(/Your answer isn't available/)).toBeNull();
+  });
+
+  it('shows the question bank and the duration as two separate, readable pills', () => {
+    const withDuration: MockExamReview = {
+      ...review,
+      scorecard: { ...review.scorecard, durationMinutes: 14 },
+    };
+    render(<ReportSummary review={withDuration} />);
+    expect(screen.getByTestId('report-question-bank').textContent).toBe('Question bank: 2020');
+    const duration = screen.getByTestId('report-duration');
+    expect(duration.textContent).toBe('14 min');
+    // A missing translation would print the raw key.
+    expect(duration.textContent).not.toContain('examReview');
+  });
+
+  it('omits the duration pill when the exam has no duration', () => {
+    render(<ReportSummary review={{ ...review, scorecard: { ...review.scorecard, durationMinutes: null } }} />);
+    expect(screen.getByTestId('report-question-bank')).toBeDefined();
+    expect(screen.queryByTestId('report-duration')).toBeNull();
   });
 });

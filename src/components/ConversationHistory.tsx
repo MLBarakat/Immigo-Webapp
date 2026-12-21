@@ -234,13 +234,22 @@ export function ConversationHistory({
                   </div>
                 ) : <p className="whitespace-pre-wrap">{msg.content}</p>}
                 {msg.actions && msg.actions.length > 0 && (
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap" data-testid="message-actions">
+                  <div
+                    className={msg.actions.every(action => action.kind === 'ready')
+                      // Speak / Type are a pair: one line, equal size, at every width.
+                      ? 'mt-3 flex flex-row gap-2'
+                      : 'mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap'}
+                    data-testid="message-actions"
+                  >
                     {msg.actions.map(action => {
                       const actionKey = action.kind === 'recommendation'
                         ? action.actionId
                         : `${action.kind}-${action.kind === 'exam' ? action.examAction : action.kind === 'mode' ? action.mode : action.kind === 'ready' ? action.input ?? 'ready' : action.kind === 'examReview' ? action.examId : 'ready'}`;
                       return (
-                        <div key={actionKey} className="flex items-center gap-1">
+                        <div
+                          key={actionKey}
+                          className={action.kind === 'ready' ? 'flex min-w-0 flex-1 items-center' : 'flex items-center gap-1'}
+                        >
                           <button
                             type="button"
                             onClick={() => (action.kind === 'examReview'
@@ -250,11 +259,11 @@ export function ConversationHistory({
                             // when the other transcript actions are locked.
                             disabled={action.kind === 'examReview' ? !onOpenExamReview : !onMessageAction || actionsDisabled}
                             aria-label={action.kind === 'ready' ? action.ariaLabel : undefined}
-                            className={
+                            className={`${action.kind === 'ready' ? 'w-full ' : ''}${
                               action.variant === 'secondary'
                                 ? 'inline-flex items-center justify-center gap-2 rounded-lg border border-immigo-gray-300 px-4 py-2 text-sm font-semibold text-deep-navy transition hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
                                 : 'inline-flex items-center justify-center gap-2 rounded-lg bg-art-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-art-blue-700 disabled:cursor-not-allowed disabled:opacity-60'
-                            }
+                            }`}
                           >
                             {action.kind === 'ready' && action.input === 'voice' && <Mic aria-hidden="true" className="h-4 w-4" />}
                             {action.kind === 'ready' && action.input === 'text' && <Keyboard aria-hidden="true" className="h-4 w-4" />}

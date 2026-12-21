@@ -135,6 +135,9 @@ describe('CardStage', () => {
       expect(screen.getByTestId('card-stage').getAttribute('data-tier')).toBe('2');
       expect(screen.getByTestId('card-stage').getAttribute('data-mode')).toBe('fill');
       expect(screen.getByTestId('card-stage').getAttribute('data-overflow')).toBe('true');
+      // A card that fills the stage blurs the chat exactly like a centred one.
+      expect(screen.getByTestId('card-stage-chat').style.filter).toContain('blur');
+      expect(screen.getByTestId('card-stage-scrim')).toBeDefined();
     });
   });
 });

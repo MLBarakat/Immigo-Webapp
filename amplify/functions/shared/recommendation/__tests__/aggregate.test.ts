@@ -133,4 +133,21 @@ describe('recommendation aggregates and activity signals', () => {
       { examId: 'exam-old', thresholdReached: false },
     ]);
   });
+
+  it.each(['2008', '2020'] as const)(
+    'category pools add up to the %s bank total (no category counted twice)',
+    (version) => {
+      const input = snapshot({}, { questionBankTestVersion: version });
+      const evidence = normalizeEvidence(input);
+      const pool = resolvePool(input, 'standard');
+      const model = computeItemModel(input, evidence, pool.items);
+      const aggregate = computeAggregate(input, model, pool.items);
+
+      const ids = aggregate.categories.map((entry) => entry.categoryId);
+      expect(new Set(ids).size).toBe(ids.length);
+      const total = aggregate.categories.reduce((sum, entry) => sum + entry.poolSize, 0);
+      expect(total).toBe(pool.items.length);
+      expect(total).toBe(version === '2008' ? 100 : 128);
+    },
+  );
 });

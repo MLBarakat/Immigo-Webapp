@@ -120,7 +120,7 @@ export function SegmentBar({
         <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-immigo-gray-600 dark:text-gray-300">
           {visible.map((segment) => (
             <li key={segment.key} className="inline-flex items-center gap-1">
-              <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 rounded-sm ${segment.colorClass}`} />
+              <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 rounded-sm bg-current ${segment.colorClass}`} />
               <span>{segment.count} {segment.label}</span>
             </li>
           ))}

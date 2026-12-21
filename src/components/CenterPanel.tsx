@@ -251,26 +251,27 @@ export function CenterPanel({
     const text = message.trim();
     if (!text || !inputUnlocked || isVoiceSessionActive || appStatus === 'preparing' || appStatus === 'processing') return;
     setSendError(null);
+    // Flush the composer as soon as the turn is submitted: the text is already
+    // in the chat. If the request is rejected, restore what the learner wrote
+    // (unless they have started typing something new) so nothing is lost.
+    const restore = () => {
+      setSendError(t('workspace.center.sendFailed'));
+      setMessage(current => (current === '' ? text : current));
+    };
+    setMessage('');
+    if (composerRef.current) {
+      composerRef.current.style.height = '';
+      composerRef.current.style.overflowY = 'hidden';
+    }
     const result = onSendMessage(text);
-    // Keep the typed text until the request has been accepted, so a failed
-    // turn never loses what the learner wrote. Synchronous handlers (mock or
-    // legacy callers returning void) are accepted immediately.
     if (result && typeof (result as Promise<unknown>).then === 'function') {
       void (result as Promise<unknown>).then(
         accepted => {
-          if (accepted === false) {
-            setSendError(t('workspace.center.sendFailed'));
-            return;
-          }
-          setMessage(current => (current === text ? '' : current));
+          if (accepted === false) restore();
         },
-        () => {
-          setSendError(t('workspace.center.sendFailed'));
-        },
+        restore,
       );
-      return;
     }
-    setMessage('');
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -486,7 +487,7 @@ export function CenterPanel({
           <div className="relative">
             <div className="relative min-h-[68px] rounded-xl border-2 border-immigo-gray-200 dark:border-gray-600 bg-star-white dark:bg-gray-800 transition-colors duration-150 focus-within:border-art-blue-500">
               {exitVisible && (
-                <div className="absolute top-2.5 start-1.5">
+                <div className="absolute top-1/2 start-1.5 -translate-y-1/2">
                   <ActivityExitButton
                     mode={activityMode}
                     disabled={exitDisabled}

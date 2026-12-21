@@ -21,7 +21,6 @@ interface ChartFrameProps {
   testId: string;
   labels: ChartLabels;
   summary: string;
-  nLabel?: string;
   table?: ChartTable;
   /** Print mode renders the table open; interactive charts start closed. */
   tableOpen?: boolean;
@@ -37,7 +36,6 @@ export function ChartFrame({
   testId,
   labels,
   summary,
-  nLabel,
   table,
   tableOpen,
   onTableToggle,
@@ -59,9 +57,6 @@ export function ChartFrame({
       <span id={summaryId} className="font-semibold text-deep-navy dark:text-gray-100">
         {summary}
       </span>
-      {nLabel && (
-        <span className="text-[10px] text-immigo-gray-500 dark:text-gray-400">{nLabel}</span>
-      )}
     </figcaption>
   );
 
@@ -151,7 +146,6 @@ export interface ScoreBarsProps {
   passMarkLabel: string;
   ariaLabel: string;
   summary: string;
-  nLabel?: string;
   table?: ChartTable;
   tableOpen?: boolean;
   onTableToggle?: (open: boolean) => void;
@@ -172,7 +166,6 @@ export function ScoreBars({
   passMarkLabel,
   ariaLabel,
   summary,
-  nLabel,
   table,
   tableOpen,
   onTableToggle,
@@ -193,7 +186,6 @@ export function ScoreBars({
       testId="score-bars"
       labels={labels}
       summary={summary}
-      nLabel={nLabel}
       table={table}
       tableOpen={tableOpen}
       onTableToggle={onTableToggle}
@@ -330,7 +322,6 @@ export interface DayColumnsProps {
   days: readonly DayColumn[];
   ariaLabel: string;
   summary: string;
-  nLabel?: string;
   table?: ChartTable;
   tableOpen?: boolean;
   onTableToggle?: (open: boolean) => void;
@@ -349,7 +340,6 @@ export function DayColumns({
   days,
   ariaLabel,
   summary,
-  nLabel,
   table,
   tableOpen,
   onTableToggle,
@@ -369,7 +359,6 @@ export function DayColumns({
       testId={testId}
       labels={labels}
       summary={summary}
-      nLabel={nLabel}
       table={table}
       tableOpen={tableOpen}
       onTableToggle={onTableToggle}
@@ -472,7 +461,6 @@ export interface GoalRingProps {
   centerLabel: string;
   ariaLabel: string;
   summary: string;
-  nLabel?: string;
   table?: ChartTable;
   tableOpen?: boolean;
   onTableToggle?: (open: boolean) => void;
@@ -487,7 +475,6 @@ export function GoalRing({
   centerLabel,
   ariaLabel,
   summary,
-  nLabel,
   table,
   tableOpen,
   onTableToggle,
@@ -500,7 +487,6 @@ export function GoalRing({
       testId="goal-ring"
       labels={labels}
       summary={summary}
-      nLabel={nLabel}
       table={table}
       tableOpen={tableOpen}
       onTableToggle={onTableToggle}
@@ -538,7 +524,6 @@ export interface WeekGoalBarsProps {
   target: number;
   ariaLabel: string;
   summary: string;
-  nLabel?: string;
   table?: ChartTable;
   tableOpen?: boolean;
   onTableToggle?: (open: boolean) => void;
@@ -552,7 +537,6 @@ export function WeekGoalBars({
   target,
   ariaLabel,
   summary,
-  nLabel,
   table,
   tableOpen,
   onTableToggle,
@@ -575,7 +559,6 @@ export function WeekGoalBars({
       testId="week-goal-bars"
       labels={labels}
       summary={summary}
-      nLabel={nLabel}
       table={table}
       tableOpen={tableOpen}
       onTableToggle={onTableToggle}
@@ -667,7 +650,6 @@ export interface StackedWeeksProps {
   legend: readonly { key: string; label: string; colorClass: string }[];
   ariaLabel: string;
   summary: string;
-  nLabel?: string;
   table?: ChartTable;
   tableOpen?: boolean;
   onTableToggle?: (open: boolean) => void;
@@ -689,7 +671,6 @@ export function StackedWeeks({
   legend,
   ariaLabel,
   summary,
-  nLabel,
   table,
   tableOpen,
   onTableToggle,
@@ -709,7 +690,6 @@ export function StackedWeeks({
       testId="stacked-weeks"
       labels={labels}
       summary={summary}
-      nLabel={nLabel}
       table={table}
       tableOpen={tableOpen}
       onTableToggle={onTableToggle}
@@ -803,7 +783,6 @@ export interface TrendLineProps {
   points: readonly TrendPoint[];
   ariaLabel: string;
   summary: string;
-  nLabel?: string;
   table?: ChartTable;
   tableOpen?: boolean;
   onTableToggle?: (open: boolean) => void;
@@ -816,7 +795,6 @@ export function TrendLine({
   points,
   ariaLabel,
   summary,
-  nLabel,
   table,
   tableOpen,
   onTableToggle,
@@ -836,7 +814,6 @@ export function TrendLine({
       testId="trend-line"
       labels={labels}
       summary={summary}
-      nLabel={nLabel}
       table={table}
       tableOpen={tableOpen}
       onTableToggle={onTableToggle}
@@ -935,7 +912,6 @@ export interface ActivityDotsProps {
   days: readonly ActivityDay[];
   ariaLabel: string;
   summary: string;
-  nLabel?: string;
   table?: ChartTable;
   tableOpen?: boolean;
   onTableToggle?: (open: boolean) => void;
@@ -948,7 +924,6 @@ export function ActivityDots({
   days,
   ariaLabel,
   summary,
-  nLabel,
   table,
   tableOpen,
   onTableToggle,
@@ -960,7 +935,6 @@ export function ActivityDots({
       testId="activity-dots"
       labels={labels}
       summary={summary}
-      nLabel={nLabel}
       table={table}
       tableOpen={tableOpen}
       onTableToggle={onTableToggle}

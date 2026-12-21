@@ -199,6 +199,36 @@ describe('ConversationHistory', () => {
     expect(onMessageAction).toHaveBeenNthCalledWith(2, 'gate', type);
   });
 
+  it('lays Speak and Type on one row with equal-width buttons at every width', () => {
+    const base = { kind: 'ready' as const, variant: 'primary' as const };
+    render(
+      <ConversationHistory
+        messages={[{
+          ...message('gate', '2025-01-01T12:00:00.000Z'),
+          actions: [
+            { ...base, input: 'voice' as const, label: 'Speak', ariaLabel: 'Answer by speaking' },
+            { ...base, input: 'text' as const, label: 'Type', ariaLabel: 'Answer by typing' },
+          ],
+        }]}
+        displayUser={displayUser}
+        interimTranscript=""
+        onMessageAction={vi.fn()}
+      />
+    );
+
+    const row = screen.getByTestId('message-actions');
+    expect(row.className).toContain('flex-row');
+    expect(row.className).not.toContain('flex-col');
+    const buttons = [
+      screen.getByRole('button', { name: 'Answer by speaking' }),
+      screen.getByRole('button', { name: 'Answer by typing' }),
+    ];
+    for (const button of buttons) {
+      expect(button.className).toContain('w-full');
+      expect(button.parentElement?.className).toContain('flex-1');
+    }
+  });
+
   it('PLAN-REC-01 PR-Ia lets the learner dismiss a recommended action', () => {
     const onDismissMessageAction = vi.fn();
     const action = {

@@ -18,12 +18,22 @@ export function ReportSummary({ review }: ReportSummaryProps): JSX.Element {
       <p className="text-sm leading-relaxed text-immigo-gray-700 dark:text-gray-200">
         {review.feedback.summary.trim() ? review.feedback.summary : review.report}
       </p>
-      <p className="mt-3 text-xs font-medium text-immigo-gray-600 dark:text-gray-300">
-        {t('workspace.examReview.questionBank', { version: review.scorecard.testVersion })}
+      <ul className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-immigo-gray-700 dark:text-gray-200">
+        <li
+          data-testid="report-question-bank"
+          className="whitespace-nowrap rounded-full border border-blue-100 bg-white/70 px-2.5 py-1 dark:border-blue-900 dark:bg-gray-900/40"
+        >
+          {t('workspace.examReview.questionBank', { version: review.scorecard.testVersion })}
+        </li>
         {review.scorecard.durationMinutes !== null && review.scorecard.durationMinutes !== undefined && (
-          <> · {t('workspace.examReview.durationMinutes', { count: review.scorecard.durationMinutes })}</>
+          <li
+            data-testid="report-duration"
+            className="whitespace-nowrap rounded-full border border-blue-100 bg-white/70 px-2.5 py-1 dark:border-blue-900 dark:bg-gray-900/40"
+          >
+            {t('workspace.examReview.durationMinutes', { count: review.scorecard.durationMinutes })}
+          </li>
         )}
-      </p>
+      </ul>
     </section>
   );
 }

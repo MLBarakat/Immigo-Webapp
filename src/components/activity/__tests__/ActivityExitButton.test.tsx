@@ -74,9 +74,9 @@ describe('ActivityExitButton (session ring)', () => {
 
   it('keeps reduced-motion classes alongside the pulse and anchors the RTL pill', () => {
     render(<ActivityExitButton mode="standard" progress={{ done: 1, total: 2 }} onExit={vi.fn()} />);
-    const core = Array.from(screen.getByTestId('activity-exit-button').querySelectorAll('span'))
-      .find(element => element.className.includes('animate-exit-ring'));
-    expect(core?.className).toContain('motion-reduce:after:hidden');
+    const pulse = screen.getByTestId('activity-exit-pulse');
+    expect(pulse.className).toContain('motion-safe:animate-exit-ring');
+    expect(pulse.className).toContain('motion-reduce:hidden');
     const pill = screen.getByTestId('activity-exit-wrapper').querySelector('.start-0');
     expect(pill?.className).toContain('start-0');
   });

@@ -83,6 +83,10 @@ interface RightPanelProps {
   onToggleCollapse: () => void;
   simulationMode: SimulationMode;
   onSimulationModeChange: (mode: SimulationMode) => void | boolean | Promise<void | boolean>;
+  /** "Begin" beside a Learning Mode: go to the chat and start that mode. */
+  onBeginMode?: (mode: SimulationMode) => void | boolean | Promise<void | boolean>;
+  /** The mode whose activity is running right now, if any. */
+  runningMode?: SimulationMode | null;
   hasUnfinishedStandardInterview?: boolean;
   isCheckingStandardInterview?: boolean;
   standardInterviewLookupFailed?: boolean;
@@ -125,6 +129,8 @@ export function RightPanel({
   onToggleCollapse,
   simulationMode,
   onSimulationModeChange,
+  onBeginMode,
+  runningMode = null,
   hasUnfinishedStandardInterview = false,
   isCheckingStandardInterview = false,
   standardInterviewLookupFailed = false,
@@ -136,7 +142,6 @@ export function RightPanel({
   includeEnglishSimulation,
   onIncludeEnglishSimulationChange,
   questionBankPreferenceError = null,
-  currentItemId,
   onClearSession,
   onDownloadTranscript,
   conversationLength,
@@ -173,11 +178,6 @@ export function RightPanel({
   const [isApplyingModeDecision, setIsApplyingModeDecision] = useState(false);
   const [modeChangeError, setModeChangeError] = useState(false);
   const modeDecisionRef = useFocusTrap(Boolean(modeDecision));
-  // The validated plan item is the only per-question mastery source (F-17); the legacy
-  // SQL mastery view is retired.
-  const engineItem = engineMode === 'on' && currentItemId
-    ? recommendationPanel?.items?.[currentItemId] ?? null
-    : null;
 
   const initialGoal = parseLearningGoal(learningGoal, testVersion);
   const [selectedFocusIds, setSelectedFocusIds] = useState<string[]>(initialGoal.selectedIds);
@@ -460,6 +460,19 @@ export function RightPanel({
     void onSimulationModeChange(mode);
   };
 
+  const handleBeginMode = (mode: SimulationMode) => {
+    if (isModeUnavailable) return;
+    setModeChangeError(false);
+    // A paused Standard Interview keeps its Resume / Start new choice; a mode
+    // that is already running just brings the chat forward.
+    if (mode === 'standard' && hasUnfinishedStandardInterview && runningMode !== 'standard') {
+      setModeDecisionError(false);
+      setModeDecision({ type: 'resume' });
+      return;
+    }
+    void onBeginMode?.(mode);
+  };
+
   const applyModeDecision = async (action: () => void | boolean | Promise<void | boolean>) => {
     if (isApplyingModeDecision) return;
     setIsApplyingModeDecision(true);
@@ -695,14 +708,6 @@ export function RightPanel({
           iconKey="right.learningModes"
           help={helpModes}
         >
-          {currentItemId && (
-            <div className="rounded-lg bg-star-white/70 px-2.5 py-2 text-[11px] text-immigo-gray-600 dark:bg-gray-700/40 dark:text-gray-300">
-              <div className="font-semibold text-immigo-gray-700 dark:text-gray-200">{t('workspace.right.questionMastery')}</div>
-              {engineItem
-                ? <span>{t(`recommendation.itemStatus.${engineItem.status}`)}</span>
-                : <span>{t('workspace.right.noMasteryYet')}</span>}
-            </div>
-          )}
 
           <PanelSubsection layoutKey="right.learnHow" title={t('workspace.right.learnHowTitle')} iconKey="right.learnHow">
             <fieldset disabled={isModeUnavailable}>
@@ -712,9 +717,9 @@ export function RightPanel({
                   const isSelected = simulationMode === modeId;
                   const mode = t(`workspace.right.${modeId}`, { returnObjects: true }) as { label: string; description: string };
                   return (
+                    <div key={modeId} className="flex items-stretch gap-1.5" data-testid={`learning-mode-row-${modeId}`}>
                     <label
-                      key={modeId}
-                      className={`relative flex cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 ${
+                      className={`relative flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 ${
                         isSelected
                           ? 'border-art-blue-600 bg-art-blue-50'
                           : 'border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50'
@@ -744,6 +749,18 @@ export function RightPanel({
                         className="sr-only"
                       />
                     </label>
+                    {onBeginMode && (
+                      <button
+                        type="button"
+                        data-testid={`begin-mode-${modeId}`}
+                        aria-label={t('workspace.right.beginAria', { mode: mode.label })}
+                        onClick={() => handleBeginMode(modeId)}
+                        className="inline-flex min-h-10 shrink-0 items-center justify-center self-center rounded-lg bg-art-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-art-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {t('workspace.right.begin')}
+                      </button>
+                    )}
+                    </div>
                   );
                 })}
               </div>

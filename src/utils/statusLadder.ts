@@ -70,10 +70,15 @@ export function emptyLadderCounts(): LadderCounts {
   return { notStarted: 0, learning: 0, strong: 0, reviewAgain: 0 };
 }
 
-/** Tailwind token for one ladder state; the only colour source for status bars. */
+/**
+ * Tailwind text-colour token for one ladder state; the only colour source for
+ * status bars. SegmentBar paints with `currentColor`, so these must be `text-*`
+ * classes (a `bg-*` class leaves the bar black). Names stay literal so Tailwind
+ * can see them.
+ */
 export const LADDER_CLASS: Record<LadderStatus, string> = {
-  notStarted: 'bg-status-not-started',
-  learning: 'bg-status-learning',
-  strong: 'bg-status-strong',
-  reviewAgain: 'bg-status-review',
+  notStarted: 'text-status-not-started',
+  learning: 'text-status-learning',
+  strong: 'text-status-strong',
+  reviewAgain: 'text-status-review',
 };
