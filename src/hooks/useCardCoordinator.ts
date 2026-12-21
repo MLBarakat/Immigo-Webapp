@@ -147,14 +147,8 @@ export function useCardCoordinator(options: UseCardCoordinatorOptions) {
     state.daily,
   ]);
 
-  const previousPostExamIdRef = useRef(options.postExamId ?? null);
-  useEffect(() => {
-    const nextExamId = options.postExamId ?? null;
-    if (nextExamId && nextExamId !== previousPostExamIdRef.current) {
-      send({ kind: 'exam_completed', examId: nextExamId });
-    }
-    previousPostExamIdRef.current = nextExamId;
-  }, [options.postExamId, send]);
+  // The Interview Report never opens by itself: the learner opens it from the
+  // link on the last feedback bubble (`report_requested`).
 
   useEffect(() => {
     if (state.pendingAutoReportExamId && !context.isAssistantBusy) {

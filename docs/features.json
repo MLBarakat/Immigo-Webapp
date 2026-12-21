@@ -953,7 +953,7 @@
         "Recommended action `accepted` is recorded only after the start call resolves successfully; on failure nothing is recorded and the caller surfaces the error.",
         "The Daily Brief consumes the single daily_first_open response and fetches its coach note only when eligible to appear. Recommendation events use welcome_banner and the persisted snapshot id; no event is sent without a snapshot id.",
         "Report load ignores results from stale requests via a monotonically increasing request id.",
-        "A live completed interview opens one Interview Report sheet per exam only after assistant audio settles; reloads do not auto-open it, and the persisted marker row remains the manual reopen path.",
+        "A live completed interview never opens the Interview Report sheet automatically; the learner opens it from the Review this exam link on the last AI feedback bubble, which stays openable after reloads and after the activity ends. Older separate marker rows remain a manual reopen path.",
         "`report_requested` clears `pendingAutoReportExamId` and replaces an active report deterministically (new id wins).",
         "Dismissing the Interview Report saves no decision. Decisions remain immutable; a successful finish_for_now save closes the sheet without a second prompt, and a failed continuation preserves the saved choice for retry.",
         "Resume presents existing unfinished-interview facts only; Start new requires explicit confirmation. A failed lookup offers retry and withholds the Daily Brief.",

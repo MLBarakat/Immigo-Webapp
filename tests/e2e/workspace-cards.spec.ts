@@ -586,11 +586,25 @@ async function setupCards(
   };
 }
 
+/** The report never opens by itself; the learner opens it from the link on the last feedback bubble. */
+function reportLink(page: Page) {
+  // The link is the last action on the last feedback bubble; the label is localized.
+  return page.locator('[data-testid="message-actions"] button').last();
+}
+
+async function openReportFromLink(page: Page): Promise<void> {
+  const link = reportLink(page);
+  await expect(link).toBeVisible();
+  await expect(page.getByTestId('interview-report-card')).toBeHidden();
+  await link.click();
+  await expect(page.getByTestId('interview-report-card')).toBeVisible();
+}
+
 async function completeInterview(page: Page): Promise<void> {
   await startInterviewSimulation(page);
   await page.getByTestId('centerpanel-input').fill('The Constitution');
   await page.getByTestId('centerpanel-send').click();
-  await expect(page.getByTestId('interview-report-card')).toBeVisible();
+  await openReportFromLink(page);
 }
 
 async function chooseAndSaveReportDecision(page: Page, choice: RegExp): Promise<void> {
@@ -625,6 +639,10 @@ async function completeInterviewByKeyboard(page: Page): Promise<void> {
   await expect(input).toBeEnabled();
   await focusByKeyboard(page, input);
   await page.keyboard.type('The Constitution');
+  await page.keyboard.press('Enter');
+  const link = reportLink(page);
+  await expect(link).toBeVisible();
+  await focusByKeyboard(page, link);
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('interview-report-card')).toBeVisible();
 }
@@ -925,7 +943,7 @@ test.describe('F-19 workspace cards', () => {
     // Complete the interview so the report sheet opens, then check desktop
     // layering: the card stage must sit above the status island.
     await page.getByTestId('centerpanel-send').click();
-    await expect(page.getByTestId('interview-report-card')).toBeVisible();
+    await openReportFromLink(page);
 
     await page.setViewportSize({ width: 1280, height: 800 });
     const desktopLayout = await page.evaluate(() => ({
@@ -1147,7 +1165,7 @@ test.describe('F-19 workspace cards', () => {
     await expect(page.getByTestId('daily-brief-card')).toBeHidden();
   });
 
-  test('E9 live completion opens the report after audio settles and keeps the marker row', async ({ context, page }) => {
+  test('E9 live completion links the report from the last feedback bubble and never opens it by itself', async ({ context, page }) => {
     const { reportRequests, persistedMessages } = await setupCards(context, page, {
       engine: 'off',
       completeInterview: true,
@@ -1155,15 +1173,19 @@ test.describe('F-19 workspace cards', () => {
 
     await completeInterview(page);
 
-    await expect(page.getByTestId('mock-exam-review-card')).toBeVisible();
+    // The link lives on the feedback bubble, not in a bubble of its own.
+    await expect(page.getByTestId('mock-exam-review-card')).toHaveCount(0);
     await expect(page.getByTestId('interview-report-card')).toContainText('A concise interview summary.');
     await expect.poll(() => reportRequests).toHaveLength(1);
     await expect.poll(() => persistedMessages.some(message =>
-      message.content === `[[MOCK_EXAM_REVIEW:${examId}]]`,
+      JSON.stringify(message.actions ?? []).includes(examId),
     )).toBe(true);
+    await expect(persistedMessages.some(message =>
+      message.content === `[[MOCK_EXAM_REVIEW:${examId}]]`,
+    )).toBe(false);
   });
 
-  test('E10 reload does not auto-open; the persisted marker opens the saved report', async ({ context, page }) => {
+  test('E10 reload does not auto-open; the persisted link opens the saved report', async ({ context, page }) => {
     const { recordedDecisions } = await setupCards(context, page, {
       engine: 'off',
       completeInterview: true,
@@ -1176,9 +1198,9 @@ test.describe('F-19 workspace cards', () => {
 
     await page.reload();
     await expect(page.getByTestId('interview-report-card')).toBeHidden();
-    const marker = page.getByTestId('mock-exam-review-card');
-    await expect(marker).toBeVisible();
-    await marker.getByRole('button', { name: 'Review this exam' }).click();
+    const link = page.getByRole('button', { name: 'Review this exam' }).last();
+    await expect(link).toBeVisible();
+    await link.click();
     await expect(page.getByTestId('interview-report-card')).toContainText('A concise interview summary.');
     await expect(page.getByTestId('interview-report-card')).toContainText('You chose to finish for now');
   });
@@ -1474,7 +1496,7 @@ test.describe('F-19 workspace cards', () => {
     await expect(report).toBeHidden();
 
     // Reopen via marker and close via Escape
-    await page.getByTestId('mock-exam-review-card').getByRole('button', { name: /review this exam/i }).click();
+    await page.getByRole('button', { name: /review this exam/i }).last().click();
     await expect(report).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(report).toBeHidden();

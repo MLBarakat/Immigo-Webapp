@@ -1428,11 +1428,30 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     }
     setSimulationMode(mode);
     void (async () => {
-      await manager.startSession(true, false);
-      await manager.submitFocusOnboarding({
+      const started = await manager.startSession(true, false);
+      if (!started) return;
+      const focusStarted = await manager.submitFocusOnboarding({
         selectedIds: focus.focusIds,
         allFocusAreas: focus.allFocusAreas,
       });
+      if (!focusStarted) return;
+      const goal = serializeLearningGoal(
+        focus.focusIds,
+        '',
+        testVersion,
+        focus.allFocusAreas,
+      );
+      await activity.startActivity({
+        mode: simulationMode === 'standard' ? 'practice' : simulationMode,
+        focusCategoryIds: focus.focusIds,
+      });
+      try {
+        await updateUserSettings({ learning_goal: goal });
+      } catch (error) {
+        logger.warn('The focus choice started the first question, but the account goal could not be refreshed in memory.', {
+          error: String(error),
+        });
+      }
     })();
   };
 

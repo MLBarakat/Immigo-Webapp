@@ -120,7 +120,7 @@ interface AssistantReveal {
   // message; later segments are standalone bubbles). Revealing proceeds across
   // bubbles in order, so the "next question" bubble appears only once the
   // previous bubble's words are all spoken.
-  bubbles: Array<{ messageId: string; tokens: string[]; created: boolean; verdict?: MessageVerdict; speaker?: MessageSpeaker }>;
+  bubbles: Array<{ messageId: string; tokens: string[]; created: boolean; verdict?: MessageVerdict; speaker?: MessageSpeaker; actions?: readonly MessageAction[] }>;
   /** Cumulative token count at the end of each bubble (index == bubble index). */
   wordCounts: number[];
   totalWords: number;
@@ -174,6 +174,8 @@ function findLatestMockExamReviewId(messages: readonly Message[]): string | null
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const match = /^\[\[MOCK_EXAM_REVIEW:([0-9a-f-]+)\]\]$/i.exec(messages[index].content);
     if (match) return match[1];
+    const linked = messages[index].actions?.find(action => action.kind === 'examReview');
+    if (linked?.kind === 'examReview') return linked.examId;
   }
   return null;
 }
@@ -746,9 +748,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     assistantRevealRef.current = null;
   }, [dispatch]);
 
-  const startAssistantReveal = useCallback((messageId: string, segments: readonly string[], audioNode: HTMLAudioElement | null = null, speaker?: MessageSpeaker, verdictPlacement?: VerdictPlacement) => {
+  const startAssistantReveal = useCallback((messageId: string, segments: readonly string[], audioNode: HTMLAudioElement | null = null, speaker?: MessageSpeaker, verdictPlacement?: VerdictPlacement, lastBubbleActions?: readonly MessageAction[]) => {
     stopAssistantReveal();
-    const bubbles: Array<{ messageId: string; tokens: string[]; created: boolean; verdict?: MessageVerdict; speaker?: MessageSpeaker }> = segments
+    const bubbles: Array<{ messageId: string; tokens: string[]; created: boolean; verdict?: MessageVerdict; speaker?: MessageSpeaker; actions?: readonly MessageAction[] }> = segments
       .map((segment, index) => ({
         messageId: index === 0 ? messageId : `asst-msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         tokens: tokenizeAssistantReveal(segment),
@@ -758,6 +760,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }))
       .filter(bubble => bubble.tokens.length > 0);
     if (bubbles.length === 0) return;
+    if (lastBubbleActions?.length) bubbles[bubbles.length - 1].actions = lastBubbleActions;
 
     let cumulative = 0;
     const wordCounts = bubbles.map(bubble => (cumulative += bubble.tokens.length));
@@ -783,9 +786,9 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (!bubble.created) {
         bubble.created = true;
         if (bubbleIndex === 0) {
-          dispatch({ type: 'ADD_ASSISTANT_MESSAGE', payload: { assistantMessageId: bubble.messageId, content: token, ...(bubble.verdict ? { verdict: bubble.verdict } : {}), ...(bubble.speaker ? { speaker: bubble.speaker } : {}) } });
+          dispatch({ type: 'ADD_ASSISTANT_MESSAGE', payload: { assistantMessageId: bubble.messageId, content: token, ...(bubble.actions ? { actions: bubble.actions } : {}), ...(bubble.verdict ? { verdict: bubble.verdict } : {}), ...(bubble.speaker ? { speaker: bubble.speaker } : {}) } });
         } else {
-          dispatch({ type: 'ADD_STANDALONE_ASSISTANT_MESSAGE', payload: { assistantMessageId: bubble.messageId, content: token, ...(bubble.verdict ? { verdict: bubble.verdict } : {}), ...(bubble.speaker ? { speaker: bubble.speaker } : {}) } });
+          dispatch({ type: 'ADD_STANDALONE_ASSISTANT_MESSAGE', payload: { assistantMessageId: bubble.messageId, content: token, ...(bubble.actions ? { actions: bubble.actions } : {}), ...(bubble.verdict ? { verdict: bubble.verdict } : {}), ...(bubble.speaker ? { speaker: bubble.speaker } : {}) } });
         }
       } else {
         dispatch({ type: 'RECEIVE_ASSISTANT_CHUNK', payload: { assistantMessageId: bubble.messageId, content: token } });
@@ -1680,6 +1683,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       let examCompleted = false;
       let activityProgress: ActivityProgressPayload | null | undefined = null;
       let completedExamIdForActivity: string | null = null;
+      let examReviewAction: MessageAction | null = null;
       let assistantSegments: string[] = [];
 
       // If we're mid-confirmation/mid-multi-part-answer on THIS item, tell the
@@ -1720,7 +1724,14 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
             setPostExamId(res.examReviewId);
             if (!alreadyCompleted) {
               completedExamIdForActivity = res.examReviewId;
-              assistantSegments.push(`[[MOCK_EXAM_REVIEW:${res.examReviewId}]]`);
+              // The report link rides on the last feedback bubble; it is never
+              // a bubble of its own and never opens the report by itself.
+              examReviewAction = {
+                kind: 'examReview',
+                examId: res.examReviewId,
+                label: t('workspace.examReview.openReview'),
+                variant: 'secondary',
+              };
               // F-12: completion ends the activity as `completed`, and that
               // end writes the day's report (`activity_ended`). No legacy
               // report call is made here.
@@ -1807,10 +1818,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       const turnSpeaker = speakerForMode(submittedMode);
       const speakerForSegment = (segment: string): MessageSpeaker =>
         /^\[\[MOCK_EXAM_REVIEW:[0-9a-f-]+\]\]$/i.test(segment.trim()) ? 'report' : turnSpeaker;
+      const turnActions: readonly MessageAction[] | undefined = examReviewAction ? [examReviewAction] : undefined;
       if (userId && activeSessionId) {
         void (async () => {
-          for (const segment of displaySegments) {
-            await ChatPersistenceService.persistMessage(activeSessionId, userId, 'assistant', segment, undefined, speakerForSegment(segment));
+          for (const [segmentIndex, segment] of displaySegments.entries()) {
+            const isLastSegment = segmentIndex === displaySegments.length - 1;
+            await ChatPersistenceService.persistMessage(activeSessionId, userId, 'assistant', segment, isLastSegment ? turnActions : undefined, speakerForSegment(segment));
           }
         })();
       }
@@ -1820,7 +1833,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         // out so they read as separate AI responses. The word-by-word
         // typewriter remains reserved for voice mode where it tracks Polly.
         assistantReplyPendingRef.current = true;
-        presentTextModeSegments(secureAssistantMessageId, displaySegments, undefined, turnSpeaker, verdictPlacement);
+        presentTextModeSegments(secureAssistantMessageId, displaySegments, turnActions, turnSpeaker, verdictPlacement);
         if (examCompleted) {
           pauseStandardInterviewTimer(true);
         } else if (submittedMode === 'standard' && nextItemId && examRunIdRef.current) {
@@ -1848,7 +1861,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       // One shared Polly track covers every segment; the reveal walks bubbles
       // in order so the next-question bubble only appears once the previous
       // bubble's words have been spoken.
-      startAssistantReveal(secureAssistantMessageId, displaySegments, audioPlaybackNode, turnSpeaker, verdictPlacement);
+      startAssistantReveal(secureAssistantMessageId, displaySegments, audioPlaybackNode, turnSpeaker, verdictPlacement, turnActions);
       if (examCompleted) {
         pauseStandardInterviewTimer(true);
       } else if (submittedMode === 'standard' && nextItemId && examRunIdRef.current) {

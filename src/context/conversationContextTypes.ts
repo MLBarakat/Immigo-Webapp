@@ -44,6 +44,13 @@ export type MessageAction =
     variant?: 'primary' | 'secondary';
   }
   | {
+    /** Opens the Interview Report; attached to the last feedback bubble of a finished interview. */
+    kind: 'examReview';
+    examId: string;
+    label: string;
+    variant?: 'primary' | 'secondary';
+  }
+  | {
     kind: 'mode';
     /** The Learning Mode the onboarding handed off into. */
     mode: SimulationMode;

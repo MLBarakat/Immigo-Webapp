@@ -291,33 +291,17 @@ afterEach(() => {
 });
 
 describe('App interview-report integration', () => {
-  it('auto-opens once after assistant audio settles and does not reopen the same exam', async () => {
+  it('never opens the Interview Report by itself after an interview completes', async () => {
     const { manager, rerender } = setupApp();
     manager.appStatus = 'speaking';
     manager.postExamId = 'exam-1';
     rerender(<App />);
-
-    expect(screen.queryByTestId('interview-report-card')).toBeNull();
-
     manager.appStatus = 'idle';
     rerender(<App />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('interview-report-card')).toBeDefined();
-    });
-    expect(mocks.getReview).toHaveBeenCalledOnce();
-    expect(mocks.getReviewDecision).toHaveBeenCalledOnce();
-
-    fireEvent.click(screen.getByRole('button', { name: 'workspace.examReview.close' }));
-    await waitFor(() => {
-      expect(screen.queryByTestId('interview-report-card')).toBeNull();
-    });
-
-    manager.postExamId = null;
-    rerender(<App />);
-    manager.postExamId = 'exam-1';
-    rerender(<App />);
-
+    // The learner opens the report from the link on the last feedback bubble.
+    await new Promise(resolve => setTimeout(resolve, 50));
     expect(screen.queryByTestId('interview-report-card')).toBeNull();
+    expect(mocks.getReview).not.toHaveBeenCalled();
   });
 });

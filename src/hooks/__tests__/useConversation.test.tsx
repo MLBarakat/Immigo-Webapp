@@ -2420,8 +2420,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       payload: expect.objectContaining({
         content: introSegment,
         actions: [
-          { kind: 'ready', input: 'voice', label: 'workspace.center.readySpeak', ariaLabel: 'workspace.center.readySpeakAria', variant: 'primary' },
-          { kind: 'ready', input: 'text', label: 'workspace.center.readyType', ariaLabel: 'workspace.center.readyTypeAria', variant: 'primary' },
+          { kind: 'ready', input: 'voice', label: 'Speak', ariaLabel: 'Answer by speaking', variant: 'primary' },
+          { kind: 'ready', input: 'text', label: 'Type', ariaLabel: 'Answer by typing', variant: 'primary' },
         ],
       }),
     });
@@ -2437,8 +2437,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       'assistant',
       introSegment,
       [
-          { kind: 'ready', input: 'voice', label: 'workspace.center.readySpeak', ariaLabel: 'workspace.center.readySpeakAria', variant: 'primary' },
-          { kind: 'ready', input: 'text', label: 'workspace.center.readyType', ariaLabel: 'workspace.center.readyTypeAria', variant: 'primary' },
+          { kind: 'ready', input: 'voice', label: 'Speak', ariaLabel: 'Answer by speaking', variant: 'primary' },
+          { kind: 'ready', input: 'text', label: 'Type', ariaLabel: 'Answer by typing', variant: 'primary' },
         ],
       expect.anything(),
     ));
@@ -3390,8 +3390,8 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       payload: expect.objectContaining({
         content: expect.stringContaining('mirrors the civics interview'),
         actions: [
-          { kind: 'ready', input: 'voice', label: 'workspace.center.readySpeak', ariaLabel: 'workspace.center.readySpeakAria', variant: 'primary' },
-          { kind: 'ready', input: 'text', label: 'workspace.center.readyType', ariaLabel: 'workspace.center.readyTypeAria', variant: 'primary' },
+          { kind: 'ready', input: 'voice', label: 'Speak', ariaLabel: 'Answer by speaking', variant: 'primary' },
+          { kind: 'ready', input: 'text', label: 'Type', ariaLabel: 'Answer by typing', variant: 'primary' },
         ],
       }),
     });

@@ -139,6 +139,30 @@ describe('ConversationHistory', () => {
     expect(onOpenExamReview).toHaveBeenCalledWith(examId);
   });
 
+  it('puts the report link on the last feedback bubble and keeps it openable after the activity ends', () => {
+    const onOpenExamReview = vi.fn();
+    const examId = '11111111-2222-3333-4444-555555555555';
+    render(
+      <ConversationHistory
+        messages={[{
+          ...message('feedback', '2025-01-01T12:00:00.000Z'),
+          actions: [{ kind: 'examReview', examId, label: 'Review this exam', variant: 'secondary' }],
+        }]}
+        displayUser={displayUser}
+        interimTranscript=""
+        onOpenExamReview={onOpenExamReview}
+        actionsDisabled
+      />
+    );
+
+    expect(screen.queryByTestId('mock-exam-review-card')).toBeNull();
+    expect(screen.getByText('Message feedback')).toBeTruthy();
+    const link = screen.getByRole('button', { name: 'Review this exam' }) as HTMLButtonElement;
+    expect(link.disabled).toBe(false);
+    fireEvent.click(link);
+    expect(onOpenExamReview).toHaveBeenCalledWith(examId);
+  });
+
   it('renders the Ready gate as Speak and Type with their accessible names', () => {
     const onMessageAction = vi.fn();
     const speak = {

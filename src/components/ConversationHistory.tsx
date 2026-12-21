@@ -238,13 +238,17 @@ export function ConversationHistory({
                     {msg.actions.map(action => {
                       const actionKey = action.kind === 'recommendation'
                         ? action.actionId
-                        : `${action.kind}-${action.kind === 'exam' ? action.examAction : action.kind === 'mode' ? action.mode : action.kind === 'ready' ? action.input ?? 'ready' : 'ready'}`;
+                        : `${action.kind}-${action.kind === 'exam' ? action.examAction : action.kind === 'mode' ? action.mode : action.kind === 'ready' ? action.input ?? 'ready' : action.kind === 'examReview' ? action.examId : 'ready'}`;
                       return (
                         <div key={actionKey} className="flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => onMessageAction?.(msg.id, action)}
-                            disabled={!onMessageAction || actionsDisabled}
+                            onClick={() => (action.kind === 'examReview'
+                              ? onOpenExamReview?.(action.examId)
+                              : onMessageAction?.(msg.id, action))}
+                            // The saved report stays openable after the activity ends,
+                            // when the other transcript actions are locked.
+                            disabled={action.kind === 'examReview' ? !onOpenExamReview : !onMessageAction || actionsDisabled}
                             aria-label={action.kind === 'ready' ? action.ariaLabel : undefined}
                             className={
                               action.variant === 'secondary'

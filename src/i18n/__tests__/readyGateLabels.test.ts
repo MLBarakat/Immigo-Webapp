@@ -13,7 +13,7 @@ describe('Ready gate Speak/Type labels', () => {
     ['fr-FR', frFR, 'Parler', 'Écrire'],
     ['ar-SA', arSA, 'تحدّث', 'اكتب'],
   ] as const)('%s resolves under workspace.center', (_locale, catalog, speak, type) => {
-    const center = catalog.workspace.center as Record<string, string>;
+    const center = catalog.workspace.center as unknown as Record<string, string>;
     expect(center.readySpeak).toBe(speak);
     expect(center.readyType).toBe(type);
     expect(center.readySpeakAria).toBeTruthy();

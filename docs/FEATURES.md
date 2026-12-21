@@ -139,7 +139,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - Completion, returning intro, report, and scorecard describe the civics result as reaching or not reaching the passing threshold; the word failed is never used.
 - The scorecard exposes `passAt` and `thresholdReached` so the client renders the recorded result without recalculating it.
 - The completed-exam review presents the interview report, score breakdown, question outcomes, strengths, focus areas, and one explicit next-step decision; it has no separate question-review or detailed-report entry points.
-- A live completion opens the Interview Report once per exam after assistant audio settles. It does not auto-open after reload; the persisted marker row reopens the report sheet.
+- A live completion never opens the Interview Report by itself. The report link (Review this exam) is attached to the last AI feedback bubble, not shown as a separate bubble, and the learner opens the sheet by clicking it. The link persists with that bubble, so it reopens the saved report after a reload; older separate marker rows still render as a link row.
 - Dismissing the review is not a decision; Save persists each next-step choice and Back returns to the choices without saving. A saved decision is immutable, and Practice/Study choices require one to three official USCIS focus categories that update the account goal atomically.
 - A successful `finish_for_now` save closes the report automatically without inline confirmation or a second prompt.
 - A saved next-step decision is shown consistently in the report and remains distinct from the follow-on action, which can be retried without changing the saved decision.
@@ -541,7 +541,7 @@ If a feature cannot be tested at the unit level, document the integration or E2E
 
 - Showing a Session Summary or Welcome back on the account-local day marks the Daily Brief superseded on the device, persists the same status, and keeps the Daily Brief away for the rest of that day (iteration 41 F-08).
 - The Daily Brief consumes the single `daily_first_open` plan, fetches its coach note only when eligible to appear, and records recommendation events on `welcome_banner` with the persisted snapshot id.
-- A live completed interview opens one Interview Report sheet per exam only after assistant audio settles; reloads do not auto-open it, and the persisted marker row remains the manual reopen path.
+- A live completed interview never opens the Interview Report sheet automatically; the learner opens it from the Review this exam link on the last AI feedback bubble, which stays openable after reloads and after the activity ends. Older separate marker rows remain a manual reopen path.
 - Dismissing the Interview Report saves no decision. Decisions remain immutable; a successful `finish_for_now` save closes the sheet without a second prompt, and a failed continuation preserves the saved choice for retry.
 - Resume shows existing unfinished-interview facts only; Start new requires explicit confirmation. A failed lookup offers retry and withholds the Daily Brief.
 - Cards render only typed data available to their source services; they do not derive readiness or other unprovided metrics.
