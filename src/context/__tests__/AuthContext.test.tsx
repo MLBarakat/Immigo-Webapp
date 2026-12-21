@@ -481,4 +481,90 @@ describe('AuthProvider', () => {
       data: { settings: expect.objectContaining({ language: 'es-ES' }) },
     });
   });
+
+  it('serializes a language change behind an in-flight settings write so neither is lost', async () => {
+    const session = createSession('user-a');
+    const supabase = createSupabaseMock(session);
+    const profile = { id: 'user-a', full_name: 'User A', language: 'en-US', created_at: '', updated_at: '' };
+    const settingsRow = {
+      user_id: 'user-a',
+      language: 'en-US',
+      theme: 'light',
+      ai_voice_id: 'Joanna',
+      live_feedback_enabled: true,
+      mic_mode: 'voice_activity',
+      barge_in: 'balanced',
+      progress_report_frequency: 'after_session',
+      font_size: 'default',
+      has_seen_welcome: false,
+      account_timezone: 'UTC',
+      location_state: 'CA',
+      updated_at: '',
+    };
+    const upsertPayloads: Array<Record<string, unknown>> = [];
+    let releaseFontWrite: (() => void) | undefined;
+    const userSettingsUpsert = vi.fn((payload: Record<string, unknown>) => {
+      upsertPayloads.push(payload);
+      if (upsertPayloads.length === 1) {
+        return new Promise((resolve) => {
+          releaseFontWrite = () => resolve({ error: null });
+        });
+      }
+      return Promise.resolve({ error: null });
+    });
+    const profileEqAfterUpdate = vi.fn().mockResolvedValue({ error: null });
+    const profileUpdate = vi.fn(() => ({ eq: profileEqAfterUpdate }));
+    const profileQuery = {
+      select: () => profileQuery,
+      eq: () => profileQuery,
+      single: vi.fn().mockResolvedValue({ data: profile, error: null }),
+      update: profileUpdate,
+    };
+    const userSettingsQuery = {
+      select: () => ({
+        eq: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: settingsRow, error: null }),
+        }),
+      }),
+      upsert: userSettingsUpsert,
+    };
+    supabase.client.from.mockImplementation((table: string) => (
+      table === 'active_user_sessions' ? supabase.activeSessionQuery
+        : table === 'user_settings' ? userSettingsQuery
+          : profileQuery
+    ));
+    supabase.client.auth.updateUser = vi.fn().mockResolvedValue({ data: { user: session.user }, error: null });
+    getSupabaseClientMock.mockResolvedValue(supabase.client);
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.user?.id).toBe('user-a'));
+    await waitFor(() => expect(result.current.userSettings.language).toBe('en-US'));
+
+    let fontUpdate: Promise<void> | undefined;
+    let languageUpdate: Promise<void> | undefined;
+    act(() => {
+      fontUpdate = result.current.updateUserSettings({ font_size: 'large' });
+      languageUpdate = result.current.updateUserLanguage('es-ES');
+    });
+
+    // The language write must wait for the in-flight font write instead of
+    // racing it with a stale settings snapshot.
+    await waitFor(() => expect(userSettingsUpsert).toHaveBeenCalledTimes(1));
+    expect(upsertPayloads).toHaveLength(1);
+    expect(result.current.userSettings.language).toBe('es-ES');
+
+    releaseFontWrite?.();
+    await act(async () => {
+      await fontUpdate;
+      await languageUpdate;
+    });
+
+    expect(upsertPayloads).toHaveLength(2);
+    expect(upsertPayloads[1]).toEqual(expect.objectContaining({
+      language: 'es-ES',
+      font_size: 'large',
+    }));
+    expect(result.current.userSettings.language).toBe('es-ES');
+    expect(profileUpdate).toHaveBeenCalledWith({ language: 'es-ES' });
+  });
 });

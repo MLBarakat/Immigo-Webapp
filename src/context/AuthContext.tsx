@@ -555,48 +555,70 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   const updateUserLanguage = useCallback(async (newLanguageCode: string): Promise<void> => {
     if (!user || !supabase) throw new Error("User not authenticated or Supabase client not initialized.");
 
-    const previousSettings = userSettings;
-    const nextSettings: UserSettings = {
-      ...userSettings,
+    // Optimistic UI update, but serialized through the same write queue as the
+    // other settings so a concurrent font/theme write cannot overwrite it with
+    // a stale snapshot (and vice versa).
+    const previousSettings = userSettingsRef.current;
+    const optimisticSettings: UserSettings = {
+      ...previousSettings,
       language: newLanguageCode,
-      ai_voice_id: normalizeVoiceId(userSettings.ai_voice_id, newLanguageCode),
+      ai_voice_id: normalizeVoiceId(previousSettings.ai_voice_id, newLanguageCode),
     };
-    setUserSettings(nextSettings);
+    userSettingsRef.current = optimisticSettings;
+    setUserSettings(optimisticSettings);
 
-    const tableOk = await UserSettingsService.upsertSettings(supabase, user.id, nextSettings);
-    if (!tableOk) {
-      logger.warn('user_settings language update failed; attempting profile/user_metadata sync.', { userId: user.id });
-    }
+    const write = settingsWriteQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        const base = userSettingsRef.current;
+        const nextSettings: UserSettings = {
+          ...base,
+          language: newLanguageCode,
+          ai_voice_id: normalizeVoiceId(base.ai_voice_id, newLanguageCode),
+        };
+        userSettingsRef.current = nextSettings;
+        setUserSettings(nextSettings);
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ language: newLanguageCode })
-      .eq('id', user.id);
+        const tableOk = await UserSettingsService.upsertSettings(supabase, user.id, nextSettings);
+        if (!tableOk) {
+          logger.warn('user_settings language update failed; attempting profile/user_metadata sync.', { userId: user.id });
+        }
 
-    if (error) {
-      logger.error('Failed to update user language in profile.', { error: error.message, userId: user.id });
-      if (!tableOk) {
-        setUserSettings(previousSettings);
-        throw error;
-      }
-    } else {
-      setProfile((prevProfile: UserProfile | null) => prevProfile ? { ...prevProfile, language: newLanguageCode } : null);
-    }
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({ language: newLanguageCode })
+          .eq('id', user.id);
 
-    const { data, error: metadataError } = await supabase.auth.updateUser({
-      data: { settings: nextSettings },
-    });
+        if (profileError) {
+          logger.error('Failed to update user language in profile.', { error: profileError.message, userId: user.id });
+          if (!tableOk) {
+            userSettingsRef.current = previousSettings;
+            setUserSettings(previousSettings);
+            throw profileError;
+          }
+        } else {
+          setProfile((prevProfile: UserProfile | null) => prevProfile ? { ...prevProfile, language: newLanguageCode } : null);
+        }
 
-    if (metadataError) {
-      if (!tableOk && error) {
-        setUserSettings(previousSettings);
-        throw metadataError;
-      }
-      logger.warn('user_metadata language sync failed.', { userId: user.id, error: metadataError.message });
-      return;
-    }
-    if (data.user) setUser(data.user);
-  }, [supabase, user, userSettings]);
+        const { data, error: metadataError } = await supabase.auth.updateUser({
+          data: { settings: nextSettings },
+        });
+
+        if (metadataError) {
+          if (!tableOk && profileError) {
+            userSettingsRef.current = previousSettings;
+            setUserSettings(previousSettings);
+            throw metadataError;
+          }
+          logger.warn('user_metadata language sync failed.', { userId: user.id, error: metadataError.message });
+          return;
+        }
+        if (data.user) setUser(data.user);
+      });
+
+    settingsWriteQueueRef.current = write.catch(() => undefined);
+    await write;
+  }, [supabase, user]);
 
   const value = useMemo(() => ({
     session,
