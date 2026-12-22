@@ -63,7 +63,7 @@
         "error-message"
       ],
       "expect": "error-message visible; no navigation; password field not echoed",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/auth/auth.spec.ts"
     },
     {
@@ -146,7 +146,7 @@
         "ProfileQuestion"
       ],
       "expect": "Each step selectable by keyboard (radio group); Back keeps answers",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/onboarding/onboarding.spec.ts"
     },
     {
@@ -161,7 +161,7 @@
         "user_settings.onboarding_status"
       ],
       "expect": "Reload: no onboarding; DB row onboarding_status complete",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/onboarding/onboarding.spec.ts"
     },
     {
@@ -254,7 +254,7 @@
         "app-status-island"
       ],
       "expect": "Text and state match mode in each phase",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/header/header.spec.ts"
     },
     {
@@ -286,7 +286,7 @@
         "activity-streak"
       ],
       "expect": "Marked days equal seeded learning_activities days; empty state for P01",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/left/left.spec.ts"
     },
     {
@@ -306,7 +306,7 @@
         "mastery-degraded-note"
       ],
       "expect": "Each state reachable with the right persona or a forced 500",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/left/left.spec.ts"
     },
     {
@@ -321,7 +321,7 @@
         "coverage-details-toggle"
       ],
       "expect": "Toggle expands/collapses; keyboard operable; counts equal seed",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/left/left.spec.ts"
     },
     {
@@ -385,7 +385,7 @@
         "absence"
       ],
       "expect": "No saved-focus block anywhere",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/left/left.spec.ts"
     },
     {
@@ -435,7 +435,7 @@
         "dismiss-recommended-action"
       ],
       "expect": "Dismiss posts event; item replaced or hidden per policy",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/right/right.spec.ts"
     },
     {
@@ -465,7 +465,7 @@
         "right.learningModes"
       ],
       "expect": "Selecting mode starts correct activity",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/right/right.spec.ts"
     },
     {
@@ -515,7 +515,7 @@
         "weekly-goal-today"
       ],
       "expect": "Texts present; today figure equals engine",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/right/right.spec.ts"
     },
     {
@@ -546,7 +546,7 @@
         "FontSizeSelector"
       ],
       "expect": "Applied immediately and persisted",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/right/right.spec.ts"
     },
     {
@@ -592,7 +592,7 @@
         "composer-locked-announcement"
       ],
       "expect": "aria-live announcement present",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/center/center.spec.ts"
     },
     {
@@ -607,7 +607,7 @@
         "voicehub-mic-button"
       ],
       "expect": "Fake media stream; state changes; stop works",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/center/center.spec.ts"
     },
     {
@@ -747,7 +747,7 @@
         "ended-composer"
       ],
       "expect": "Input replaced by ended state with next options",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/center/center.spec.ts"
     },
     {
@@ -799,7 +799,7 @@
         "brief-come-back"
       ],
       "expect": "Numbers equal seed; suppression rule respected",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/cards/crd.spec.ts"
     },
     {
@@ -859,7 +859,7 @@
         "InterviewNotStartedCard"
       ],
       "expect": "mock_exams row created in_progress",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/cards/crd.spec.ts"
     },
     {
@@ -925,7 +925,7 @@
         "summary-recommended"
       ],
       "expect": "Bonus first; Finish for today available",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/cards/crd.spec.ts"
     },
     {
@@ -956,7 +956,7 @@
         "card-actions"
       ],
       "expect": "Widths equal; min size 44px on mobile",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/cards/crd.spec.ts"
     },
     {
@@ -1017,7 +1017,7 @@
         "mock_exams"
       ],
       "expect": "Status completed; duration stored; report card shown",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/interview/interview.spec.ts"
     },
     {
@@ -1032,7 +1032,7 @@
         "activity-exit-button"
       ],
       "expect": "Status paused; resume index kept",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/interview/interview.spec.ts"
     },
     {
@@ -1063,7 +1063,7 @@
         "test_version"
       ],
       "expect": "Resumes without version error",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/interview/interview.spec.ts"
     },
     {
@@ -1125,7 +1125,7 @@
         "learn-how"
       ],
       "expect": "Options offered by engine",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/practice/practice.spec.ts"
     },
     {
@@ -1140,7 +1140,7 @@
         "bonus"
       ],
       "expect": "Bonus set starts with its own size",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/practice/practice.spec.ts"
     },
     {
@@ -1185,7 +1185,7 @@
         "activity-exit-dialog"
       ],
       "expect": "Outcome abandoned/paused per mode rules",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/practice/practice.spec.ts"
     },
     {
@@ -1201,7 +1201,7 @@
         "AudioDeviceSettings"
       ],
       "expect": "All persist; reopen shows saved values",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/settings/settings.spec.ts"
     },
     {
@@ -1383,7 +1383,7 @@
         "card-stage"
       ],
       "expect": "Fits without scroll; actions reachable",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/mobile/mobile.spec.ts"
     },
     {

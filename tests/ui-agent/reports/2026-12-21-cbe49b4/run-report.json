@@ -1,0 +1,365 @@
+{
+  "runId": "2026-12-22T02-48-21-050Z",
+  "startedAt": "2026-12-22T02:33:23.515Z",
+  "git": {
+    "branch": "dev",
+    "sha": "cbe49b4"
+  },
+  "env": {
+    "supabaseUrl": "http://127.0.0.1:55321",
+    "localOnlyVerified": true
+  },
+  "tier": "core",
+  "totals": {
+    "planned": 57,
+    "passed": 57,
+    "failed": 0,
+    "skipped": 0
+  },
+  "scenarios": [
+    {
+      "id": "AUTH-02",
+      "result": "passed",
+      "durationMs": 3830,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-03",
+      "result": "passed",
+      "durationMs": 6165,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-07",
+      "result": "passed",
+      "durationMs": 21880,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-11",
+      "result": "passed",
+      "durationMs": 23843,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-13",
+      "result": "passed",
+      "durationMs": 8041,
+      "findingIds": []
+    },
+    {
+      "id": "CTR-02",
+      "result": "passed",
+      "durationMs": 22657,
+      "findingIds": []
+    },
+    {
+      "id": "CTR-03",
+      "result": "passed",
+      "durationMs": 23007,
+      "findingIds": []
+    },
+    {
+      "id": "CTR-12",
+      "result": "passed",
+      "durationMs": 21781,
+      "findingIds": []
+    },
+    {
+      "id": "HDR-05",
+      "result": "passed",
+      "durationMs": 23694,
+      "findingIds": []
+    },
+    {
+      "id": "INT-02",
+      "result": "passed",
+      "durationMs": 26422,
+      "findingIds": []
+    },
+    {
+      "id": "INT-03",
+      "result": "passed",
+      "durationMs": 16496,
+      "findingIds": []
+    },
+    {
+      "id": "INT-05",
+      "result": "passed",
+      "durationMs": 11786,
+      "findingIds": []
+    },
+    {
+      "id": "LFT-02",
+      "result": "passed",
+      "durationMs": 8159,
+      "findingIds": []
+    },
+    {
+      "id": "LFT-02",
+      "result": "passed",
+      "durationMs": 6349,
+      "findingIds": []
+    },
+    {
+      "id": "LFT-03",
+      "result": "passed",
+      "durationMs": 11381,
+      "findingIds": []
+    },
+    {
+      "id": "LFT-04",
+      "result": "passed",
+      "durationMs": 6908,
+      "findingIds": []
+    },
+    {
+      "id": "LFT-08",
+      "result": "passed",
+      "durationMs": 6362,
+      "findingIds": []
+    },
+    {
+      "id": "MOB-04",
+      "result": "passed",
+      "durationMs": 7912,
+      "findingIds": []
+    },
+    {
+      "id": "ONB-02",
+      "result": "passed",
+      "durationMs": 7347,
+      "findingIds": []
+    },
+    {
+      "id": "ONB-03",
+      "result": "passed",
+      "durationMs": 10863,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-02",
+      "result": "passed",
+      "durationMs": 12560,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-06",
+      "result": "passed",
+      "durationMs": 24284,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-03",
+      "result": "passed",
+      "durationMs": 36791,
+      "findingIds": []
+    },
+    {
+      "id": "RGT-03",
+      "result": "passed",
+      "durationMs": 10858,
+      "findingIds": []
+    },
+    {
+      "id": "RGT-05",
+      "result": "passed",
+      "durationMs": 8376,
+      "findingIds": []
+    },
+    {
+      "id": "RGT-08",
+      "result": "passed",
+      "durationMs": 7954,
+      "findingIds": []
+    },
+    {
+      "id": "RGT-10",
+      "result": "passed",
+      "durationMs": 12508,
+      "findingIds": []
+    },
+    {
+      "id": "MOD-01",
+      "result": "passed",
+      "durationMs": 12886,
+      "findingIds": []
+    },
+    {
+      "id": "AUTH-01",
+      "result": "passed",
+      "durationMs": 10307,
+      "findingIds": []
+    },
+    {
+      "id": "AUTH-04",
+      "result": "passed",
+      "durationMs": 10283,
+      "findingIds": []
+    },
+    {
+      "id": "ONB-01",
+      "result": "passed",
+      "durationMs": 11976,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-01",
+      "result": "passed",
+      "durationMs": 10855,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-02",
+      "result": "passed",
+      "durationMs": 7694,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-05",
+      "result": "passed",
+      "durationMs": 13223,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-06",
+      "result": "passed",
+      "durationMs": 10524,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-08",
+      "result": "passed",
+      "durationMs": 9065,
+      "findingIds": []
+    },
+    {
+      "id": "INT-01",
+      "result": "passed",
+      "durationMs": 28058,
+      "findingIds": []
+    },
+    {
+      "id": "PRC-01",
+      "result": "passed",
+      "durationMs": 25870,
+      "findingIds": []
+    },
+    {
+      "id": "CRD-10",
+      "result": "passed",
+      "durationMs": 22350,
+      "findingIds": []
+    },
+    {
+      "id": "CTR-01",
+      "result": "passed",
+      "durationMs": 20670,
+      "findingIds": []
+    },
+    {
+      "id": "CTR-11",
+      "result": "passed",
+      "durationMs": 20892,
+      "findingIds": []
+    },
+    {
+      "id": "HDR-01",
+      "result": "passed",
+      "durationMs": 8175,
+      "findingIds": []
+    },
+    {
+      "id": "HDR-02",
+      "result": "passed",
+      "durationMs": 8300,
+      "findingIds": []
+    },
+    {
+      "id": "MOB-02",
+      "result": "passed",
+      "durationMs": 8938,
+      "findingIds": []
+    },
+    {
+      "id": "MOB-01",
+      "result": "passed",
+      "durationMs": 8755,
+      "findingIds": []
+    },
+    {
+      "id": "LFT-01",
+      "result": "passed",
+      "durationMs": 8276,
+      "findingIds": []
+    },
+    {
+      "id": "RGT-01",
+      "result": "passed",
+      "durationMs": 6843,
+      "findingIds": []
+    },
+    {
+      "id": "RGT-02",
+      "result": "passed",
+      "durationMs": 9258,
+      "findingIds": []
+    },
+    {
+      "id": "SAFE-01",
+      "result": "passed",
+      "durationMs": 5027,
+      "findingIds": []
+    },
+    {
+      "id": "WF-01 sign up, onboarding, first practice set and summary",
+      "result": "passed",
+      "durationMs": 23456,
+      "findingIds": []
+    },
+    {
+      "id": "WF-02 daily brief, recommended practice, summary, bonus and finish for today",
+      "result": "passed",
+      "durationMs": 33947,
+      "findingIds": []
+    },
+    {
+      "id": "WF-03 mastery due, focus area, study then practice, analytics",
+      "result": "passed",
+      "durationMs": 32579,
+      "findingIds": []
+    },
+    {
+      "id": "WF-04 start, timer ticks, answer all questions, complete and show report",
+      "result": "passed",
+      "durationMs": 30423,
+      "findingIds": []
+    },
+    {
+      "id": "WF-05 exit mid-interview, resume next visit, finish and show report",
+      "result": "passed",
+      "durationMs": 19650,
+      "findingIds": []
+    },
+    {
+      "id": "WF-06 gap return, daily brief, recommended step and practice",
+      "result": "passed",
+      "durationMs": 17255,
+      "findingIds": []
+    },
+    {
+      "id": "WF-07 read weekly goal education, change target and run a sized practice set",
+      "result": "passed",
+      "durationMs": 25872,
+      "findingIds": []
+    },
+    {
+      "id": "WF-11 bottom nav, CTA to centre, practice and summary on 390x844",
+      "result": "passed",
+      "durationMs": 12290,
+      "findingIds": []
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}
