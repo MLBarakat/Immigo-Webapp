@@ -113,6 +113,68 @@ test.describe('feature: practice and study', () => {
     });
   });
 
+  test.describe('P06 special 65/20 learner', () => {
+    test.use({ persona: 'P06-special-65-20' });
+
+    test('PRC-04 reduced exam and set plan match the 65/20 exception rules and wording', async ({ page, uiSession }) => {
+      test.setTimeout(240000);
+      const db = getAdminClient();
+      const { data: settings } = await db
+        .from('user_settings')
+        .select('age_residency_exception')
+        .eq('user_id', uiSession.seeded.userId)
+        .maybeSingle();
+      expect(settings?.age_residency_exception).toBe('special_65_20');
+
+      const mocks = uiSession.mocks;
+      expect(mocks).toBeTruthy();
+      expect(mocks!.expectation.plan.examFormat).toMatchObject({
+        testVersion: '2020',
+        poolKind: 'special_65_20',
+        poolSize: 20,
+        questionsAsked: 10,
+        passMark: 6,
+        failAtIncorrect: 5,
+        englishRequired: false,
+      });
+      const setPlan = mocks!.expectedSetPlan;
+      expect(setPlan).toBeTruthy();
+      expect(setPlan).toMatchObject({
+        size: 5,
+        kind: 'core',
+        estMinutes: 4,
+        reasons: ['final_week', 'weekly_share'],
+      });
+
+      const brief = page.getByTestId('daily-brief-card');
+      await expect(page.getByTestId('recommended-next-step').or(brief).first()).toBeVisible({ timeout: 30000 });
+      if (await brief.isVisible().catch(() => false)) {
+        await brief.getByRole('button', { name: /not now/i }).first().click();
+        await expect(brief).toHaveCount(0);
+      }
+
+      const section = page.getByTestId('panel-section-right.learningProfile');
+      await expect(section).toBeVisible({ timeout: 30000 });
+      if (await section.getAttribute('data-open') === 'false') {
+        await section.getByRole('button').first().click();
+      }
+      const profile = page.getByTestId('learning-profile');
+      await expect(profile).toBeVisible({ timeout: 15000 });
+      await expect(profile).toContainText('65 or older, green card for 20+ years');
+
+      await startPracticeMode(page);
+      const input = page.getByTestId('centerpanel-input');
+      await expect(input).toBeEnabled({ timeout: 30000 });
+      for (let i = 1; i <= setPlan!.size; i += 1) {
+        await sendTextAnswer(page, `65/20 practice answer ${i}`);
+        if (i < setPlan!.size) await expect(input).toBeEnabled({ timeout: 20000 });
+      }
+      const summary = page.getByTestId('session-summary-card');
+      await expect(summary).toBeVisible({ timeout: 30000 });
+      await expect(page.getByTestId('summary-set-plan')).toContainText('Next set: 5 questions, about 4 min');
+    });
+  });
+
   test.describe('P09 budget met', () => {
     test.use({ persona: 'P09-budget-met' });
 

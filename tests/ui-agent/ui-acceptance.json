@@ -79,8 +79,8 @@
         "auth-location-state"
       ],
       "expect": "Fields present, required validation works",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/auth/auth.spec.ts"
     },
     {
       "id": "AUTH-04",
@@ -113,8 +113,8 @@
         "P04"
       ],
       "expect": "No stale cards, counts or chat from the first account",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/auth/auth.spec.ts"
     },
     {
       "id": "ONB-01",
@@ -223,8 +223,8 @@
         "notifications.unreadCount"
       ],
       "expect": "Panel opens; closes on outside click/Escape",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/header/header.spec.ts"
     },
     {
       "id": "HDR-04",
@@ -239,8 +239,8 @@
         "MobileMenuOverlay"
       ],
       "expect": "Overlay traps focus; every item reachable",
-      "status": "planned",
-      "spec": null
+      "status": "automated",
+      "spec": "specs/features/mobile/mobile.spec.ts"
     },
     {
       "id": "HDR-05",
@@ -339,8 +339,8 @@
         "report-glance"
       ],
       "expect": "Report text from daily_progress_reports; print button present",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/left/left.spec.ts"
     },
     {
       "id": "LFT-06",
@@ -354,8 +354,8 @@
         "left.knowledgeBank"
       ],
       "expect": "Items list; external link opens in new tab with rel noopener",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/left/left.spec.ts"
     },
     {
       "id": "LFT-07",
@@ -370,8 +370,8 @@
         "workspace_layout"
       ],
       "expect": "State persists after reload via user_settings.workspace_layout",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/left/left.spec.ts"
     },
     {
       "id": "LFT-08",
@@ -450,8 +450,8 @@
         "recommendation-preview"
       ],
       "expect": "Preview readable, no layout shift",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/right/right.spec.ts"
     },
     {
       "id": "RGT-05",
@@ -481,8 +481,8 @@
         "profile-name-label"
       ],
       "expect": "Name and level match user_settings",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/right/right.spec.ts"
     },
     {
       "id": "RGT-07",
@@ -497,8 +497,8 @@
         "FocusAreaCombobox"
       ],
       "expect": "Selection persists; invalid input rejected",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/right/right.spec.ts"
     },
     {
       "id": "RGT-08",
@@ -530,8 +530,8 @@
         "weekly_graded_answer_target"
       ],
       "expect": "New target persists; next set plan changes accordingly",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/right/right.spec.ts"
     },
     {
       "id": "RGT-10",
@@ -561,8 +561,8 @@
         "mobileWorkspace"
       ],
       "expect": "Centre tab becomes active after CTA",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/mobile/mobile.spec.ts"
     },
     {
       "id": "CTR-01",
@@ -622,8 +622,8 @@
         "MicConsentModal"
       ],
       "expect": "Message shown, text input still works",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CTR-05",
@@ -637,8 +637,8 @@
         "mockTranscriptError"
       ],
       "expect": "Error banner and retry; typed text kept",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CTR-06",
@@ -653,8 +653,8 @@
         "message-actions"
       ],
       "expect": "File downloaded, contains the visible messages",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CTR-07",
@@ -668,8 +668,8 @@
         "ConversationHub"
       ],
       "expect": "Cancel keeps; confirm clears; report generation still reachable",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CTR-08",
@@ -700,8 +700,8 @@
         "conversation-history-log"
       ],
       "expect": "Appears when away from bottom; click scrolls to end",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CTR-10",
@@ -715,8 +715,8 @@
         "FocusOnboardingCard"
       ],
       "expect": "Panels hidden/restored; composer remains usable",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/center/center.spec.ts"
     },
     {
       "id": "CTR-11",
@@ -814,8 +814,8 @@
         "cardPolicy"
       ],
       "expect": "No brief when suppression condition holds",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/cards/crd.spec.ts"
     },
     {
       "id": "CRD-05",
@@ -892,8 +892,8 @@
         "failFirstReportLoad"
       ],
       "expect": "Error state; retry loads",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/cards/crd.spec.ts"
     },
     {
       "id": "CRD-10",
@@ -941,8 +941,8 @@
         "summary-recommended"
       ],
       "expect": "Order and labels per owner decision",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/cards/crd.spec.ts"
     },
     {
       "id": "CRD-13",
@@ -972,8 +972,8 @@
         "ActivityInProgressBanner"
       ],
       "expect": "Banner shows; continue/take over works",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/cards/crd.spec.ts"
     },
     {
       "id": "CRD-15",
@@ -1095,8 +1095,8 @@
         "include_english_simulation"
       ],
       "expect": "English stage appears or not per setting",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/interview/interview.spec.ts"
     },
     {
       "id": "PRC-01",
@@ -1156,8 +1156,8 @@
         "age_residency_exception"
       ],
       "expect": "Set sizes and wording match exception rules",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/practice/practice.spec.ts"
     },
     {
       "id": "PRC-05",
@@ -1217,8 +1217,8 @@
         "AccountSettingsPage"
       ],
       "expect": "Each button opens expected dialog or action; no dead click",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/settings/settings.spec.ts"
     },
     {
       "id": "MOD-03",
@@ -1248,8 +1248,8 @@
         "HelpPopover"
       ],
       "expect": "Opens, links valid, closes",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/settings/settings.spec.ts"
     },
     {
       "id": "MOD-05",
@@ -1263,8 +1263,8 @@
         "SubscriptionModal"
       ],
       "expect": "Renders plans; no purchase request fired in test",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/settings/settings.spec.ts"
     },
     {
       "id": "MOD-06",
@@ -1278,8 +1278,8 @@
         "InviteFriendsModal"
       ],
       "expect": "Clipboard contains link",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/settings/settings.spec.ts"
     },
     {
       "id": "MOD-07",
@@ -1294,8 +1294,8 @@
         "PrivacyModal"
       ],
       "expect": "Open from auth page and footer",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/settings/settings.spec.ts"
     },
     {
       "id": "MOD-08",
@@ -1309,8 +1309,8 @@
         "MicConsentModal"
       ],
       "expect": "Accept stores consent; decline keeps text mode",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/settings/settings.spec.ts"
     },
     {
       "id": "MOD-09",
@@ -1539,8 +1539,8 @@
         "network-chaos"
       ],
       "expect": "Message queued or error; recovery on reconnect",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/resilience/resilience.spec.ts"
     },
     {
       "id": "RES-02",
@@ -1555,8 +1555,8 @@
         "500"
       ],
       "expect": "Fallback next step; no blank panel",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/resilience/resilience.spec.ts"
     },
     {
       "id": "RES-03",
@@ -1619,6 +1619,104 @@
       "expect": "Suite aborts before any request to hosted URL",
       "status": "passing",
       "spec": "tests/ui-agent/specs/smoke/safety.spec.ts"
+    },
+    {
+      "id": "HDR-06",
+      "category": "Header",
+      "title": "Notification read state: item tap, Mark all, Clear all, persistence",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "header.openNotifications",
+        "notifications.markAllRead",
+        "notifications.clearAll"
+      ],
+      "expect": "Badge follows read state; Escape returns focus to the bell; cleared mailbox is not re-seeded after reload",
+      "status": "passing",
+      "spec": "specs/features/header/notifications.spec.ts"
+    },
+    {
+      "id": "HDR-07",
+      "category": "Header",
+      "title": "Practice reminders: switch, time, once-per-day delivery",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "notifications.remindersTitle",
+        "notifications.reminderTime",
+        "notifications_enabled",
+        "reminder_time"
+      ],
+      "expect": "Settings persist; a past-due reminder arrives once per day; time field locks when off",
+      "status": "automated",
+      "spec": "specs/features/header/notifications.spec.ts"
+    },
+    {
+      "id": "HDR-08",
+      "category": "Header",
+      "title": "Browser notification permission states explained",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "notifications.browserDenied",
+        "notifications.browserGranted"
+      ],
+      "expect": "Denied shows blocked guidance; granted shows on state; no enable button in either",
+      "status": "passing",
+      "spec": "specs/features/header/notifications.spec.ts"
+    },
+    {
+      "id": "CTR-13",
+      "category": "Centre",
+      "title": "Composer: blank text, Enter vs Shift+Enter, double submit",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "centerpanel-input",
+        "centerpanel-send"
+      ],
+      "expect": "Blank cannot send; Shift+Enter keeps a line break; double Enter sends the trimmed text once",
+      "status": "passing",
+      "spec": "specs/features/center/composer.spec.ts"
+    },
+    {
+      "id": "CTR-14",
+      "category": "Centre",
+      "title": "Markup in an answer renders as text and never executes",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "conversation-history-log"
+      ],
+      "expect": "No img/script nodes; no handler runs",
+      "status": "passing",
+      "spec": "specs/features/center/composer.spec.ts"
+    },
+    {
+      "id": "CTR-15",
+      "category": "Centre",
+      "title": "Very long unbroken answer stays inside the chat",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "centerpanel-input",
+        "conversation-history-log"
+      ],
+      "expect": "Composer height bounded; no horizontal page overflow",
+      "status": "passing",
+      "spec": "specs/features/center/composer.spec.ts"
     }
   ]
 }

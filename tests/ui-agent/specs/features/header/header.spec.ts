@@ -4,6 +4,27 @@ import { startPracticeMode } from '../../../fixtures/uiActions';
 test.describe('feature: header', () => {
   test.use({ persona: 'P03-struggling' });
 
+
+  test('HDR-03 notifications panel opens from desktop header and closes on Escape and outside click', async ({ page }) => {
+    const bell = page.getByRole('button', { name: /open notifications/i });
+    await expect(bell).toBeVisible({ timeout: 30000 });
+    await bell.click();
+
+    const dialog = page.getByRole('dialog', { name: /notifications & reminders/i });
+    await expect(dialog).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText('Welcome to ImmiGO')).toBeVisible();
+    await expect(dialog.locator('#notifications-title + span')).toHaveText('1');
+    await expect(dialog.getByLabel('Unread notification').first()).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden({ timeout: 10000 });
+
+    await bell.click();
+    await expect(dialog).toBeVisible({ timeout: 10000 });
+    await page.mouse.click(10, 300);
+    await expect(dialog).toBeHidden({ timeout: 10000 });
+  });
+
   test('HDR-05 status island and composer follow each learning mode', async ({ page, uiSession }) => {
     const island = page.getByTestId('app-status-island');
     const input = page.getByTestId('centerpanel-input');

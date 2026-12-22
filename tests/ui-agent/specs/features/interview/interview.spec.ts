@@ -1,5 +1,5 @@
 import { test, expect } from '../../../fixtures/uiTest';
-import { sendTextAnswer, startStandardInterview } from '../../../fixtures/uiActions';
+import { openSubsection, sendTextAnswer, startStandardInterview } from '../../../fixtures/uiActions';
 import { getAdminClient } from '../../../seed/seedPersona';
 
 async function dismissDailyBrief(page: import('@playwright/test').Page): Promise<void> {
@@ -51,6 +51,94 @@ test.describe('feature: interview', () => {
         const row = data?.[0];
         return row ? { status: row.status, duration: row.duration_seconds, completed: Boolean(row.completed_at) } : null;
       }, { timeout: 15000 }).toEqual({ status: 'completed', duration: 180, completed: true });
+    });
+
+    test('INT-07 the English simulation toggle controls whether the reading stage appears', async ({ page, uiSession }) => {
+      test.setTimeout(240000);
+      const mocks = uiSession.mocks;
+      expect(mocks).toBeTruthy();
+      const db = getAdminClient();
+      const latestExam = async () => {
+        const { data } = await db
+          .from('mock_exams')
+          .select('status, include_english_simulation, english_stage')
+          .eq('user_id', uiSession.seeded.userId)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        const row = data?.[0];
+        return row ? {
+          status: row.status,
+          englishIncluded: row.include_english_simulation === true,
+          stage: row.english_stage ?? null,
+        } : null;
+      };
+
+      // Wait for the brief itself: checking visibility once races the fetch.
+      await dismissDailyBrief(page);
+      // The toggle lives in the Question Bank subsection, which starts collapsed.
+      await openSubsection(page, 'right.questionBank');
+      const checkbox = page.getByLabel(/include reading and writing practice/i);
+      await expect(checkbox).toBeVisible({ timeout: 30000 });
+      await expect(checkbox).not.toBeChecked();
+      mocks!.expectation.plan.examFormat.questionsAsked = 4;
+
+      // Toggle off: completing civics completes the exam with no English stage.
+      await startStandardInterview(page);
+      const input = page.getByTestId('centerpanel-input');
+      await expect(input).toBeEnabled({ timeout: 30000 });
+      for (let i = 1; i <= 4; i += 1) {
+        await sendTextAnswer(page, `No-English civics answer ${i}`);
+        if (i < 4) await expect(input).toBeEnabled({ timeout: 20000 });
+      }
+      await expect(page.getByRole('button', { name: /review this exam/i }).last()).toBeVisible({ timeout: 30000 });
+      await expect.poll(latestExam, { timeout: 15000 }).toEqual({
+        status: 'completed',
+        englishIncluded: false,
+        stage: 'none',
+      });
+      await expect(page.getByText(/start voice for reading/i)).toHaveCount(0);
+      await page.getByRole('button', { name: /review this exam/i }).last().click();
+      const report = page.getByTestId('interview-report-card');
+      await expect(report).toBeVisible({ timeout: 30000 });
+      await expect(report.getByText(/reading practice/i)).toHaveCount(0);
+      await report.getByRole('button', { name: /close/i }).first().click();
+      await expect(report).toHaveCount(0, { timeout: 10000 });
+
+      // Toggle on: after civics, the reading stage actions appear instead of completing.
+      await page.reload();
+      await expect(page.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 30000 });
+      // A completed exam today means the same-day Welcome back card shows
+      // instead of the Daily Brief (F-19). Wait for whichever card applies.
+      const afterReloadCard = page.getByTestId('welcome-back-card').or(page.getByTestId('daily-brief-card')).first();
+      await expect(afterReloadCard).toBeVisible({ timeout: 30000 });
+      await afterReloadCard.getByRole('button', { name: /not now/i }).first().click();
+      await expect(afterReloadCard).toHaveCount(0);
+      await openSubsection(page, 'right.questionBank');
+      await checkbox.check();
+      await expect(checkbox).toBeChecked();
+      await expect.poll(async () => {
+        const { data } = await db
+          .from('user_settings')
+          .select('include_english_simulation')
+          .eq('user_id', uiSession.seeded.userId)
+          .maybeSingle();
+        return data?.include_english_simulation ?? null;
+      }, { timeout: 15000 }).toBe(true);
+
+      await startStandardInterview(page);
+      await expect(input).toBeEnabled({ timeout: 30000 });
+      for (let i = 1; i <= 4; i += 1) {
+        await sendTextAnswer(page, `English-enabled civics answer ${i}`);
+        if (i < 4) await expect(input).toBeEnabled({ timeout: 20000 });
+      }
+      await expect(page.getByRole('button', { name: /start voice for reading/i })).toBeVisible({ timeout: 30000 });
+      await expect(page.getByRole('button', { name: /skip reading practice/i })).toBeVisible();
+      await expect(page.getByText(/next is english reading practice/i)).toBeVisible();
+      await expect.poll(latestExam, { timeout: 15000 }).toEqual({
+        status: 'in_progress',
+        englishIncluded: true,
+        stage: 'reading',
+      });
     });
   });
 

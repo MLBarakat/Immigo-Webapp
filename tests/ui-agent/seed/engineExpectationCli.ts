@@ -49,10 +49,22 @@ async function main(): Promise<void> {
     plan,
     snapshotId: `ui-smoke-${userId.slice(0, 8)}`,
     practiceSetPlan: view
-      ? { size: view.size, kind: view.kind, estMinutes: view.estMinutes, reasons: view.reasons }
+      ? {
+        size: view.size,
+        kind: view.kind,
+        estMinutes: view.estMinutes,
+        reasons: view.reasons,
+        finishFirst: setPlan.finishFirst === true,
+      }
       : null,
     studySetPlan: studyView
-      ? { size: studyView.size, kind: studyView.kind, estMinutes: studyView.estMinutes, reasons: studyView.reasons }
+      ? {
+        size: studyView.size,
+        kind: studyView.kind,
+        estMinutes: studyView.estMinutes,
+        reasons: studyView.reasons,
+        finishFirst: studyPlan.finishFirst === true,
+      }
       : null,
     practiceAnsweredToday: input.answeredToday,
     practiceDailyTarget: input.dailyTarget,

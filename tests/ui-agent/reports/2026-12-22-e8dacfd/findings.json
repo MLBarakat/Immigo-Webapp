@@ -1,0 +1,70 @@
+[
+  {
+    "id": "UIF-0001",
+    "severity": "P2",
+    "category": "a11y",
+    "scenarioId": "HDR-04",
+    "persona": "P02-day0",
+    "viewport": "mobile 390x844",
+    "title": "Mobile menu focus trap lets Tab escape to the Daily Brief behind it; Logout unreachable by keyboard (intermittent)",
+    "expected": "Tab cycles within the aria-modal menu (F-10: modals trap focus)",
+    "actual": "6th Tab moves focus to 'Not now' on the Daily Brief, skipping Logout; fails 3/8 executions, passes with the brief dismissed",
+    "steps": [
+      "Sign in as P02-day0 on 390x844",
+      "Leave the Daily Brief open",
+      "Open the menu, press Tab 6 times"
+    ],
+    "evidence": {
+      "screenshot": "tests/ui-agent/reports/2026-12-22-e8dacfd/evidence-notes.md"
+    },
+    "suspectedFiles": [
+      "src/hooks/useFocusTrap.ts",
+      "src/components/MobileMenuOverlay.tsx"
+    ],
+    "classification": "product-bug",
+    "status": "open"
+  },
+  {
+    "id": "UIF-0002",
+    "severity": "P2",
+    "category": "functional",
+    "scenarioId": "HDR-07",
+    "persona": "P03-struggling",
+    "viewport": "desktop 1280x720",
+    "title": "Reminder switch sometimes not persisted when the time is changed right after (intermittent, 1 of 5)",
+    "expected": "user_settings.notifications_enabled=true and reminder_time=00:01",
+    "actual": "notifications_enabled=false once",
+    "steps": [
+      "Open notifications",
+      "Turn Practice reminders on",
+      "Set time 00:01 immediately"
+    ],
+    "evidence": {
+      "screenshot": "tests/ui-agent/reports/2026-12-22-e8dacfd/evidence-notes.md"
+    },
+    "suspectedFiles": [
+      "src/App.tsx",
+      "src/context/AuthContext.tsx",
+      "src/services/userSettingsService.ts"
+    ],
+    "classification": "product-bug",
+    "status": "open"
+  },
+  {
+    "id": "UIF-0003",
+    "severity": "P3",
+    "category": "functional",
+    "scenarioId": "HDR-06",
+    "title": "'Practice session complete' notification could not be triggered in text, voice or voice+end flows",
+    "expected": "Owner to confirm when it should fire",
+    "actual": "never observed; fires only when the voice-session flag goes true->false with history",
+    "evidence": {
+      "screenshot": "tests/ui-agent/reports/2026-12-22-e8dacfd/evidence-notes.md"
+    },
+    "suspectedFiles": [
+      "src/App.tsx"
+    ],
+    "classification": "spec-ambiguity",
+    "status": "open"
+  }
+]

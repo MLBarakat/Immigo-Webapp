@@ -42,9 +42,14 @@ export async function startPracticeMode(page: Page): Promise<void> {
   if (await input.isEnabled().catch(() => false)) return;
   const radio = page.getByRole('radio', { name: /Practice Mode/i });
   await expect(radio).toBeEnabled({ timeout: 30000 });
-  const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
-  await option.waitFor({ state: 'visible', timeout: 20000 });
-  await option.click();
+  if (await radio.isChecked()) {
+    // Selecting an already-selected mode is a no-op; Begin starts it.
+    await page.getByTestId('begin-mode-practice').click();
+  } else {
+    const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
+    await option.waitFor({ state: 'visible', timeout: 20000 });
+    await option.click();
+  }
   await expect(input).toBeEnabled({ timeout: 30000 });
 }
 
@@ -92,8 +97,13 @@ export async function startStandardInterview(page: Page): Promise<void> {
   if (await input.isEnabled().catch(() => false)) return;
   const radio = page.getByRole('radio', { name: /Interview Simulation/i });
   await expect(radio).toBeEnabled({ timeout: 30000 });
-  const option = page.locator('label').filter({ hasText: /Interview Simulation/i }).first();
-  await option.waitFor({ state: 'visible', timeout: 20000 });
-  await option.click();
+  if (await radio.isChecked()) {
+    // Selecting an already-selected mode is a no-op; Begin starts it.
+    await page.getByTestId('begin-mode-standard').click();
+  } else {
+    const option = page.locator('label').filter({ hasText: /Interview Simulation/i }).first();
+    await option.waitFor({ state: 'visible', timeout: 20000 });
+    await option.click();
+  }
   await expect(input).toBeEnabled({ timeout: 30000 });
 }

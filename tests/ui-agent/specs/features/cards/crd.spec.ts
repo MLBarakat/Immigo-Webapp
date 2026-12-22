@@ -1,4 +1,5 @@
-import { test, expect } from '../../../fixtures/uiTest';
+import { test, expect, FROZEN_NOW, mockActiveUserSessions } from '../../../fixtures/uiTest';
+import { installEngineMocks } from '../../../fixtures/apiMocks';
 import { sendTextAnswer, startPracticeMode, startStandardInterview } from '../../../fixtures/uiActions';
 import { getAdminClient } from '../../../seed/seedPersona';
 
@@ -106,6 +107,140 @@ test.describe('feature: cards (CRD)', () => {
       const grid = summary.getByTestId('card-action-grid').first();
       await expect(grid.getByRole('button').first()).toHaveText(/bonus set/i);
       await expect(summary.getByRole('button', { name: /finish for today/i })).toBeVisible();
+    });
+
+    test('CRD-04 Daily Brief stays suppressed when dismissed and while practice is in progress', async ({ page }) => {
+      test.setTimeout(180000);
+      const brief = page.getByTestId('daily-brief-card');
+      await expect(brief).toBeVisible({ timeout: 30000 });
+      await brief.getByRole('button', { name: /not now/i }).first().click();
+      await expect(brief).toHaveCount(0);
+
+      // Dismissed per account-day: a reload does not bring it back.
+      await page.reload();
+      await expect(page.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 30000 });
+      await expect(brief).toHaveCount(0);
+
+      // An active practice session also keeps it suppressed.
+      await startPracticeMode(page);
+      await expect(page.getByTestId('centerpanel-input')).toBeEnabled({ timeout: 30000 });
+      await expect(brief).toHaveCount(0);
+
+      // Reload with an in-progress activity still shows no Daily Brief.
+      await page.reload();
+      await expect(page.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 30000 });
+      await expect(brief).toHaveCount(0);
+    });
+  });
+
+  test.describe('P08 completed exam', () => {
+    test.use({ persona: 'P08-interview-done' });
+
+    test('CRD-09 interview report load failure shows error and retry loads the report', async ({ page, uiSession }) => {
+      const brief = page.getByTestId('daily-brief-card');
+      const marker = page.getByTestId('mock-exam-review-card');
+      await expect(brief.or(marker).first()).toBeVisible({ timeout: 30000 });
+      if (await brief.isVisible().catch(() => false)) {
+        await brief.getByRole('button', { name: /not now/i }).first().click();
+        await expect(brief).toHaveCount(0);
+      }
+      await expect(marker).toBeVisible({ timeout: 30000 });
+
+      let failReview = true;
+      let failedRequests = 0;
+      await page.route('**/transcript', async (route) => {
+        let body: Record<string, unknown> = {};
+        try {
+          body = route.request().postDataJSON() as Record<string, unknown>;
+        } catch {
+          body = {};
+        }
+        if (failReview && body.examReview === true) {
+          failedRequests += 1;
+          await route.fulfill({ status: 500, json: { error: 'Forced report load failure' } });
+          return;
+        }
+        await route.fallback();
+      });
+
+      await marker.getByRole('button').first().click();
+      const report = page.getByTestId('interview-report-card');
+      await expect(report).toBeVisible({ timeout: 20000 });
+      const alert = report.getByRole('alert');
+      await expect(alert).toContainText(/we couldn’t load this report/i, { timeout: 30000 });
+      expect(failedRequests).toBeGreaterThan(0);
+      await expect(report.getByRole('button', { name: /try again/i })).toBeVisible();
+
+      failReview = false;
+      await report.getByRole('button', { name: /try again/i }).click();
+      await expect(report.getByRole('alert')).toHaveCount(0, { timeout: 20000 });
+      const review = uiSession.mocks?.examReview;
+      expect(review).toBeTruthy();
+      const civics = review!.scorecard.civics as { correct: number; total: number };
+      await expect(report).toContainText(new RegExp(`${civics.correct}\\s*(/|of|out of)\\s*${civics.total}`), { timeout: 20000 });
+    });
+  });
+
+  test.describe('P03 struggling learner active practice', () => {
+    test.use({ persona: 'P03-struggling' });
+
+    test('CRD-14 a second tab shows the in-progress banner and Continue resumes the activity', async ({ page, context, uiSession }) => {
+      test.setTimeout(180000);
+      await dismissDailyBrief(page);
+      await startPracticeMode(page);
+      const input = page.getByTestId('centerpanel-input');
+      await expect(input).toBeEnabled({ timeout: 30000 });
+      await sendTextAnswer(page, 'First tab started this practice.');
+
+      const second = await context.newPage();
+      await second.clock.setFixedTime(FROZEN_NOW);
+      await mockActiveUserSessions(second);
+      const secondMocks = await installEngineMocks(second, { userId: uiSession.seeded.userId });
+      expect(secondMocks.expectedSetPlan).toBeTruthy();
+      await second.goto('/');
+
+      const card = second.getByTestId('activity-in-progress-card');
+      await expect(card).toBeVisible({ timeout: 30000 });
+      await expect(card.getByRole('button', { name: /continue practice/i })).toBeVisible();
+      await expect(card.getByRole('button', { name: /end practice/i })).toBeVisible();
+
+      await card.getByRole('button', { name: /continue practice/i }).click();
+      await expect(card).toHaveCount(0, { timeout: 20000 });
+      const secondInput = second.getByTestId('centerpanel-input');
+      await expect(secondInput).toBeEnabled({ timeout: 30000 });
+      await second.close();
+    });
+  });
+
+  test.describe('P10 very active learner', () => {
+    test.use({ persona: 'P10-very-active' });
+
+    test('CRD-12 past soft guidance puts Finish for today first and keeps the bonus set available', async ({ page, uiSession }) => {
+      test.setTimeout(240000);
+      const setPlan = uiSession.mocks?.expectedSetPlan;
+      expect(setPlan).toBeTruthy();
+      expect(setPlan!.kind).toBe('bonus');
+      expect(setPlan!.finishFirst).toBe(true);
+      const size = setPlan!.size;
+      expect(size).toBeGreaterThan(0);
+
+      await dismissDailyBrief(page);
+      await startPracticeMode(page);
+      const input = page.getByTestId('centerpanel-input');
+      await expect(input).toBeEnabled({ timeout: 30000 });
+      for (let i = 1; i <= size; i += 1) {
+        await sendTextAnswer(page, `Soft guidance answer ${i}`);
+        if (i < size) await expect(input).toBeEnabled({ timeout: 20000 });
+      }
+
+      const summary = page.getByTestId('session-summary-card');
+      await expect(summary).toBeVisible({ timeout: 30000 });
+      await expect(page.getByTestId('summary-recommended')).toContainText(/finish for today/i);
+      const grid = summary.getByTestId('card-action-grid').first();
+      await expect(grid.getByRole('button')).toHaveCount(2);
+      await expect(grid.getByRole('button').first()).toHaveText(/finish for today/i);
+      await expect(grid.getByRole('button').nth(1)).toHaveText(/bonus set/i);
+      await expect(grid.getByRole('button').nth(1)).toBeEnabled();
     });
   });
 

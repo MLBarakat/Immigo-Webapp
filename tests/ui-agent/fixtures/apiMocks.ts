@@ -16,6 +16,7 @@ export interface SetPlanExpectation {
   kind: 'core' | 'bonus';
   estMinutes: number;
   reasons: string[];
+  finishFirst?: boolean;
 }
 
 export interface EngineExpectation {
@@ -66,6 +67,8 @@ interface InProgressExamRow {
   correct_count: number;
   incorrect_count: number;
   question_ids: unknown;
+  include_english_simulation?: boolean;
+  english_stage?: string;
 }
 
 function examQuestionTotal(exam: InProgressExamRow, fallback: number): number {
@@ -79,7 +82,7 @@ async function loadInProgressExam(userId: string): Promise<InProgressExamRow | n
   const db = getAdminClient();
   const { data, error } = await db
     .from('mock_exams')
-    .select('id,test_version,current_index,correct_count,incorrect_count,question_ids')
+    .select('id,test_version,current_index,correct_count,incorrect_count,question_ids,include_english_simulation,english_stage')
     .eq('user_id', userId)
     .eq('status', 'in_progress')
     .order('created_at', { ascending: false })
@@ -139,7 +142,14 @@ export interface EngineMockController {
   expectation: EngineExpectation;
   requests: { recommendations: Row[]; transcript: Row[] };
   practice: { answers: number; setSize: number; activityId: string | null; mode: 'practice' | 'study' };
-  interview: { examId: string | null; answers: number; total: number; startIndex: number };
+  interview: {
+    examId: string | null;
+    answers: number;
+    total: number;
+    startIndex: number;
+    includeEnglish: boolean;
+    englishStage: 'none' | 'reading' | 'writing' | 'complete';
+  };
   examReview: SeededExamReview | null;
   /** The frozen practice set the mock serves for this persona (from the engine). */
   expectedSetPlan: SetPlanExpectation | null;
@@ -158,8 +168,21 @@ export interface EngineMockController {
 function summaryOptions(plan: SetPlanExpectation | null): Row[] {
   if (!plan) return [];
   if (plan.kind === 'bonus') {
+    const bonus = {
+      id: 'bonus',
+      kind: 'bonus',
+      size: plan.size,
+      estMinutes: plan.estMinutes,
+      recommended: !plan.finishFirst,
+    };
+    if (plan.finishFirst) {
+      return [
+        { id: 'finish', kind: 'finish', recommended: true },
+        bonus,
+      ];
+    }
     return [
-      { id: 'bonus', kind: 'bonus', size: plan.size, estMinutes: plan.estMinutes, recommended: true },
+      bonus,
       { id: 'finish', kind: 'finish', recommended: false },
     ];
   }
@@ -227,7 +250,18 @@ export async function installEngineMocks(
       activityId: null,
       mode: expectation.plan.sessionPlan.mode === 'study' ? 'study' : 'practice',
     },
-    interview: { examId: inProgressExam?.id ?? examReview?.examId ?? null, answers: 0, total: initialInterviewTotal, startIndex: 0 },
+    interview: {
+      examId: inProgressExam?.id ?? examReview?.examId ?? null,
+      answers: 0,
+      total: initialInterviewTotal,
+      startIndex: 0,
+      includeEnglish: inProgressExam?.include_english_simulation === true,
+      englishStage: inProgressExam?.english_stage === 'reading'
+        || inProgressExam?.english_stage === 'writing'
+        || inProgressExam?.english_stage === 'complete'
+        ? inProgressExam.english_stage
+        : 'none',
+    },
     examReview,
     expectedSetPlan: setPlan,
     expectedStudySetPlan: studyPlan,
@@ -326,15 +360,23 @@ export async function installEngineMocks(
         examId = liveExam.id;
         controller.interview.startIndex = Number(liveExam.current_index ?? 0);
         controller.interview.total = examQuestionTotal(liveExam, planExamQuestions());
+        controller.interview.includeEnglish = liveExam.include_english_simulation === true;
+        controller.interview.englishStage = liveExam.english_stage === 'reading' || liveExam.english_stage === 'writing' || liveExam.english_stage === 'complete'
+          ? liveExam.english_stage
+          : 'none';
       } else {
         examId = await startExamRow(body);
         controller.interview.startIndex = 0;
         controller.interview.total = planExamQuestions();
+        controller.interview.includeEnglish = body.includeEnglishSimulation === true;
+        controller.interview.englishStage = 'none';
       }
     } else {
       examId = await startExamRow(body);
       controller.interview.startIndex = 0;
       controller.interview.total = planExamQuestions();
+      controller.interview.includeEnglish = body.includeEnglishSimulation === true;
+      controller.interview.englishStage = 'none';
     }
     controller.interview.answers = 0;
     controller.interview.examId = examId;
@@ -444,7 +486,11 @@ export async function installEngineMocks(
             passAt: 12,
             thresholdReached: liveCorrect >= 12,
           },
-          english: { included: false, readingPassed: null, writingPassed: null },
+          english: {
+            included: controller.interview.includeEnglish,
+            readingPassed: null,
+            writingPassed: null,
+          },
         },
         questionOutcomes: [],
       };
@@ -562,18 +608,28 @@ export async function installEngineMocks(
       if (mode === 'standard') {
         controller.interview.answers += 1;
         const answered = controller.interview.startIndex + controller.interview.answers;
-        const complete = answered >= controller.interview.total;
+        const civicsComplete = answered >= controller.interview.total;
         const examId = controller.interview.examId ?? fallbackExamId;
+        // English included: a civics pass (simulated as every civics answer
+        // correct) moves to reading practice instead of completing the exam.
+        const entersReading = civicsComplete
+          && controller.interview.includeEnglish
+          && controller.interview.englishStage === 'none';
+        const complete = civicsComplete && !entersReading;
+        if (entersReading) controller.interview.englishStage = 'reading';
+        else if (complete) controller.interview.englishStage = 'complete';
         if (examId && !examId.startsWith('11111111')) {
           const patch: Row = {
             current_index: answered,
             updated_at: nowIso(),
+            ...(entersReading ? { english_stage: 'reading' } : {}),
             ...(complete
               ? {
                 status: 'completed',
                 completed_at: nowIso(),
                 duration_seconds: 180,
                 report_markdown: 'Interview report summary.',
+                ...(controller.interview.includeEnglish ? { english_stage: 'complete' } : {}),
               }
               : {}),
           };
@@ -583,13 +639,15 @@ export async function installEngineMocks(
         await route.fulfill({
           status: 200,
           json: turnPayload({
-            responseText: complete ? 'Your interview is complete.' : 'Thank you. Next question.',
+            responseText: entersReading
+              ? 'You have finished the civics questions. Next is English reading practice.'
+              : complete ? 'Your interview is complete.' : 'Thank you. Next question.',
             verdict: 'correct',
             examRunId: complete ? null : examId,
-            nextItemId: complete ? null : `q-${String(answered + 1).padStart(3, '0')}`,
+            nextItemId: complete || entersReading ? null : `q-${String(answered + 1).padStart(3, '0')}`,
             examCompleted: complete,
             examReviewId: complete ? examId : null,
-            examStage: complete ? 'complete' : 'none',
+            examStage: entersReading ? 'reading' : complete ? 'complete' : 'none',
           }),
         });
         return;

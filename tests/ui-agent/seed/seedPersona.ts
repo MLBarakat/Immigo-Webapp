@@ -279,6 +279,7 @@ interface HistoryDay {
   incorrect: number;
   mode?: 'practice' | 'study';
   outcome?: 'completed' | 'exited';
+  gapSeconds?: number;
 }
 
 interface HistoryResult {
@@ -345,7 +346,7 @@ function buildHistory(userId: string, days: HistoryDay[]): HistoryResult {
         activity_id: activityId,
         item_id: itemId,
         verdict,
-        created_at: new Date(Date.parse(startedAt) + (index + 1) * 45_000).toISOString(),
+        created_at: new Date(Date.parse(startedAt) + (index + 1) * (day.gapSeconds ?? 45) * 1000).toISOString(),
         simulation_mode: mode,
         test_version: '2020',
         confidence: null,
@@ -685,13 +686,16 @@ export async function seedPersona(id: PersonaId, ctx: SeedContext = {}): Promise
     case 'P09-budget-met':
     case 'P10-very-active': {
       // P09: today's answers exceed the engine daily budget. P10: 30-day history plus
-      // a heavy today load, used for the calendar and mobile overflow checks.
+      // a heavy today load that is far past the soft-guidance threshold, used for
+      // the calendar, soft guidance and mobile overflow checks.
       const historyDays: HistoryDay[] = [];
       const pastDays = id === 'P10-very-active' ? 29 : 2;
       for (let day = pastDays; day >= 1; day -= 1) {
         historyDays.push({ daysAgo: day, correct: 2, incorrect: 2 });
       }
-      historyDays.push({ daysAgo: 0, correct: 12, incorrect: 12 });
+      historyDays.push(id === 'P10-very-active'
+        ? { daysAgo: 0, correct: 12, incorrect: 12, gapSeconds: 180 }
+        : { daysAgo: 0, correct: 12, incorrect: 12 });
       look = await seedCompletedLearner(userId, ON_TRACK_PROFILE, { ...ctx, locale: ctx.locale ?? 'en-US' }, historyDays, 1);
       break;
     }

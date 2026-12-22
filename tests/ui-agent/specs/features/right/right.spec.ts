@@ -1,8 +1,183 @@
 import { test, expect } from '../../../fixtures/uiTest';
-import { openSubsection } from '../../../fixtures/uiActions';
+import { dismissDailyBrief, openSubsection, startPracticeMode } from '../../../fixtures/uiActions';
 import { getAdminClient } from '../../../seed/seedPersona';
 
 test.describe('feature: right panel', () => {
+
+  test.describe('RGT-04 next-step preview remains visible', () => {
+    test.use({ persona: 'P03-struggling' });
+
+    test('RGT-04 preview is readable without hover and the panel does not shift on focus', async ({ page }) => {
+      const panel = page.getByTestId('recommended-next-step');
+      await expect(panel).toBeVisible({ timeout: 30000 });
+      const preview = panel.getByTestId('recommendation-preview');
+      await expect(preview).toBeVisible();
+      await expect(preview).toContainText(/Saved when you start/i);
+      await expect(preview).not.toHaveText(/^\s*$/);
+
+      const previewBox = await preview.boundingBox();
+      const panelBox = await panel.boundingBox();
+      expect(previewBox).not.toBeNull();
+      expect(panelBox).not.toBeNull();
+      const cta = panel.getByTestId('recommendation-primary-cta');
+      await cta.hover();
+      await expect(preview).toBeVisible();
+      await cta.focus();
+      await expect(preview).toBeVisible();
+      const previewAfter = await preview.boundingBox();
+      const panelAfter = await panel.boundingBox();
+      expect(previewAfter?.x).toBeCloseTo(previewBox!.x, 0);
+      expect(previewAfter?.y).toBeCloseTo(previewBox!.y, 0);
+      expect(previewAfter?.width).toBeCloseTo(previewBox!.width, 0);
+      expect(previewAfter?.height).toBeCloseTo(previewBox!.height, 0);
+      expect(panelAfter?.width).toBeCloseTo(panelBox!.width, 0);
+      expect(panelAfter?.height).toBeCloseTo(panelBox!.height, 0);
+    });
+  });
+
+  test.describe('RGT-06 learning profile summary', () => {
+    test.use({ persona: 'P02-day0' });
+
+    test('RGT-06 profile rows and account name match user_settings and profile rows', async ({ page, uiSession }) => {
+      const db = getAdminClient();
+      const { data: settings } = await db
+        .from('user_settings')
+        .select('learning_motivation, interview_timeframe, self_rated_civics, spoken_english_level')
+        .eq('user_id', uiSession.seeded.userId)
+        .maybeSingle();
+      expect(settings).toBeTruthy();
+
+      const section = page.getByTestId('panel-section-right.learningProfile');
+      await expect(section).toBeVisible({ timeout: 30000 });
+      if (await section.getAttribute('data-open') === 'false') {
+        await section.getByRole('button').first().click();
+      }
+      const profile = page.getByTestId('learning-profile');
+      await expect(profile).toBeVisible({ timeout: 15000 });
+      await expect(profile).toContainText('Pass my upcoming interview');
+      await expect(profile).toContainText('In 1–3 months');
+      await expect(profile).toContainText('Some of them');
+      await expect(profile).toContainText('I can hold a conversation');
+      await expect(profile.getByRole('button', { name: 'Edit' })).toHaveCount(6);
+
+      const { data: profileRow } = await db
+        .from('profiles')
+        .select('full_name')
+        .eq('id', uiSession.seeded.userId)
+        .maybeSingle();
+      expect(profileRow?.full_name).toBeTruthy();
+      await page.getByRole('button', { name: /open account settings/i }).click();
+      const dialog = page.getByRole('dialog').filter({ hasText: /account settings/i }).first();
+      await expect(dialog).toBeVisible({ timeout: 10000 });
+      await expect(dialog.getByLabel('Full Name')).toHaveValue(String(profileRow!.full_name));
+      await dialog.getByRole('button', { name: /close/i }).first().click();
+      await expect(dialog).toBeHidden({ timeout: 10000 });
+    });
+  });
+
+  test.describe('RGT-07 focus areas combobox', () => {
+    test.use({ persona: 'P03-struggling' });
+
+    test('RGT-07 adds, limits and removes focus areas and rejects unknown text', async ({ page, uiSession }) => {
+      const db = getAdminClient();
+      await dismissDailyBrief(page);
+      await startPracticeMode(page);
+      const goalsSection = page.getByTestId('panel-section-right.learningGoals');
+      await expect(goalsSection).toBeVisible({ timeout: 30000 });
+      if (await goalsSection.getAttribute('data-open') === 'false') {
+        await goalsSection.getByRole('button').first().click();
+      }
+      await openSubsection(page, 'right.focusAreas');
+      const wrapper = page.getByTestId('focus-area-input');
+      const input = wrapper.getByRole('combobox');
+      await expect(input).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText('All focus areas', { exact: true })).toBeVisible();
+
+      await input.fill('zzzz');
+      const listbox = page.getByRole('listbox');
+      await expect(listbox).toBeVisible();
+      await expect(listbox).toContainText('No focus areas found');
+      await expect(wrapper.locator('button')).toHaveCount(0);
+      const { data: unchanged } = await db
+        .from('user_settings')
+        .select('learning_goal')
+        .eq('user_id', uiSession.seeded.userId)
+        .maybeSingle();
+      expect(unchanged?.learning_goal).toBe('All focus areas');
+
+      const choose = async (query: string, label: string) => {
+        await input.fill(query);
+        await listbox.getByRole('button', { name: label, exact: true }).click();
+      };
+      await choose('Rights', 'Rights and Responsibilities');
+      await expect(wrapper.getByRole('button', { name: /remove rights and responsibilities/i })).toBeVisible();
+      await expect.poll(async () => {
+        const { data } = await db.from('user_settings').select('learning_goal').eq('user_id', uiSession.seeded.userId).maybeSingle();
+        return data?.learning_goal ?? null;
+      }, { timeout: 15000 }).toBe('Rights and Responsibilities');
+
+      await choose('System', 'System of Government');
+      await choose('1800', '1800s');
+      await expect(wrapper.getByRole('button')).toHaveCount(3);
+      await expect(page.getByText('3 of 3 selected')).toBeVisible();
+
+      await input.fill('Holidays');
+      const holidays = listbox.locator('li button').filter({ hasText: 'Holidays' });
+      await expect(holidays).toBeDisabled();
+      await expect.poll(async () => {
+        const { data } = await db.from('user_settings').select('learning_goal').eq('user_id', uiSession.seeded.userId).maybeSingle();
+        return data?.learning_goal ?? null;
+      }, { timeout: 15000 }).toBe('Rights and Responsibilities; System of Government; 1800s');
+
+      await wrapper.getByRole('button', { name: /remove rights and responsibilities/i }).click();
+      await expect(wrapper.getByRole('button')).toHaveCount(2);
+      await expect.poll(async () => {
+        const { data } = await db.from('user_settings').select('learning_goal').eq('user_id', uiSession.seeded.userId).maybeSingle();
+        return data?.learning_goal ?? null;
+      }, { timeout: 15000 }).toBe('System of Government; 1800s');
+    });
+  });
+
+  test.describe('RGT-09 weekly goal change', () => {
+    test.use({ persona: 'P04-final-week' });
+
+    test('RGT-09 changing the weekly target persists and changes the next set plan', async ({ page, uiSession }) => {
+      const db = getAdminClient();
+      const mocks = uiSession.mocks;
+      expect(mocks).toBeTruthy();
+      const oldPlan = mocks!.expectedSetPlan;
+      expect(oldPlan).toBeTruthy();
+
+      await dismissDailyBrief(page);
+      await startPracticeMode(page);
+      const goalsSection = page.getByTestId('panel-section-right.learningGoals');
+      await expect(goalsSection).toBeVisible({ timeout: 30000 });
+      if (await goalsSection.getAttribute('data-open') === 'false') {
+        await goalsSection.getByRole('button').first().click();
+      }
+      await openSubsection(page, 'right.weeklyGoal');
+      const target = page.getByRole('spinbutton', { name: /questions per week/i });
+      await expect(target).toBeVisible({ timeout: 15000 });
+      await expect(target).toHaveValue('20');
+      await target.fill('70');
+      await target.blur();
+      await expect.poll(async () => {
+        const { data } = await db.from('user_settings').select('weekly_graded_answer_target').eq('user_id', uiSession.seeded.userId).maybeSingle();
+        return data?.weekly_graded_answer_target ?? null;
+      }, { timeout: 15000 }).toBe(70);
+
+      const nextExpectation = mocks!.refreshExpectation();
+      const newPlan = nextExpectation.practiceSetPlan;
+      expect(newPlan).toBeTruthy();
+      expect(newPlan!.size).not.toBe(oldPlan!.size);
+
+      await page.reload();
+      const preview = page.getByTestId('recommendation-preview');
+      await expect(preview).toBeVisible({ timeout: 30000 });
+      await expect(preview).toContainText(`${newPlan!.size} questions`);
+    });
+  });
+
   test.describe('RGT-03 secondary options', () => {
     test.use({ persona: 'P03-struggling' });
 
