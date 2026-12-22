@@ -2,7 +2,23 @@ import { chromium, FullConfig } from '@playwright/test';
 import path from 'path';
 import fs from 'fs';
 
+type FullConfigWithFilteredProjects = FullConfig & {
+  filteredProjects?: ReadonlyArray<{ name?: string }>;
+};
+
 async function globalSetup(config: FullConfig) {
+  // UI-agent projects sign in their own seeded personas and do not use the
+  // legacy shared E2E user. Playwright exposes the selected projects on the
+  // non-public `filteredProjects` before global setup runs (`config.projects`
+  // is unfiltered). Keep running the hook for mixed runs and for direct calls
+  // with no project filter (SAFE-01).
+  const filteredProjects = (config as FullConfigWithFilteredProjects).filteredProjects;
+  const isUiOnlyRun =
+    Array.isArray(filteredProjects) &&
+    filteredProjects.length > 0 &&
+    filteredProjects.every(project => typeof project.name === 'string' && project.name.startsWith('ui-'));
+  if (isUiOnlyRun) return;
+
   const storagePath = path.join(process.cwd(), 'test-results', 'e2e-auth-state.json');
   fs.mkdirSync(path.dirname(storagePath), { recursive: true });
 

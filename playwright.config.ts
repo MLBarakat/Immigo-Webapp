@@ -85,6 +85,36 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      // UI-agent specs sign in their own seeded persona. They must not inherit
+      // the legacy E2E auth-state file; project `use` merging ignores
+      // `undefined`, so an explicit empty storage state is required.
+      name: 'ui-desktop',
+      testDir: './tests/ui-agent/specs',
+      testIgnore: [
+        '**/smoke/mobile.spec.ts',
+        '**/features/mobile/**',
+        '**/workflows/wf-11-mobile-learner.spec.ts',
+      ],
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: { cookies: [], origins: [] },
+      },
+    },
+    {
+      name: 'ui-mobile',
+      testDir: './tests/ui-agent/specs',
+      testMatch: [
+        '**/smoke/mobile.spec.ts',
+        '**/features/mobile/**',
+        '**/workflows/wf-11-mobile-learner.spec.ts',
+      ],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
+        storageState: { cookies: [], origins: [] },
+      },
+    },
   ],
   webServer: useExternalServer ? undefined : {
     // `--mode e2e` makes Vite load `.env.e2e`, which holds the local Supabase
