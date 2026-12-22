@@ -66,6 +66,20 @@ export async function sendTextAnswer(page: Page, text: string): Promise<void> {
   await expect(page.getByTestId('conversation-history-log')).toContainText(text);
 }
 
+export async function dismissDailyBrief(page: Page): Promise<void> {
+  const brief = page.getByTestId('daily-brief-card');
+  await expect(brief).toBeVisible({ timeout: 30000 });
+  await brief.getByRole('button', { name: /not now/i }).first().click();
+  await expect(brief).toHaveCount(0);
+}
+
+/** Answers a full set through the real composer and waits for each turn. */
+export async function completeCurrentSet(page: Page, size: number, prefix = 'answer'): Promise<void> {
+  for (let index = 0; index < size; index += 1) {
+    await sendTextAnswer(page, `${prefix} ${index + 1}`);
+  }
+}
+
 export async function startStandardInterview(page: Page): Promise<void> {
   const input = page.getByTestId('centerpanel-input');
   if (await input.isEnabled().catch(() => false)) return;

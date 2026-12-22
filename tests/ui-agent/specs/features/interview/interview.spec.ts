@@ -36,6 +36,10 @@ test.describe('feature: interview', () => {
         }
       }
 
+      await expect(page.getByTestId('interview-report-card')).toHaveCount(0);
+      const reviewLink = page.getByRole('button', { name: /review this exam/i }).last();
+      await expect(reviewLink).toBeVisible({ timeout: 30000 });
+      await reviewLink.click();
       await expect(page.getByTestId('interview-report-card')).toBeVisible({ timeout: 30000 });
       await expect.poll(async () => {
         const { data } = await db

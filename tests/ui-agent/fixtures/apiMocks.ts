@@ -65,13 +65,21 @@ interface InProgressExamRow {
   current_index: number;
   correct_count: number;
   incorrect_count: number;
+  question_ids: unknown;
+}
+
+function examQuestionTotal(exam: InProgressExamRow, fallback: number): number {
+  if (Array.isArray(exam.question_ids) && exam.question_ids.length > 0) {
+    return exam.question_ids.length;
+  }
+  return fallback;
 }
 
 async function loadInProgressExam(userId: string): Promise<InProgressExamRow | null> {
   const db = getAdminClient();
   const { data, error } = await db
     .from('mock_exams')
-    .select('id,test_version,current_index,correct_count,incorrect_count')
+    .select('id,test_version,current_index,correct_count,incorrect_count,question_ids')
     .eq('user_id', userId)
     .eq('status', 'in_progress')
     .order('created_at', { ascending: false })
@@ -143,6 +151,8 @@ export interface EngineMockController {
   forceDegraded: boolean;
   /** Serve `modeGoalPending` on the next Practice/Study transition (CTR-02). */
   focusGate: boolean;
+  /** Re-run the real engine over the current rows (e.g. after a settings change). */
+  refreshExpectation: () => EngineExpectation;
 }
 
 function summaryOptions(plan: SetPlanExpectation | null): Row[] {
@@ -190,7 +200,24 @@ export async function installEngineMocks(
   const inProgressExam = await loadInProgressExam(userId);
   const setPlan = expectation.practiceSetPlan;
   const studyPlan = expectation.studySetPlan ?? setPlan;
-  const interviewTotal = expectation.plan.examFormat.questionsAsked;
+  const planExamQuestions = (): number => {
+    const raw = controller.expectation.plan.examFormat.questionsAsked;
+    return typeof raw === 'number' && raw > 0 ? raw : 20;
+  };
+  const initialInterviewTotal = inProgressExam
+    ? examQuestionTotal(inProgressExam, expectation.plan.examFormat.questionsAsked)
+    : expectation.plan.examFormat.questionsAsked;
+  const refreshExpectation = (): EngineExpectation => {
+    const next = computeEngineExpectation(userId);
+    controller.expectation = next;
+    controller.expectedSetPlan = next.practiceSetPlan;
+    controller.expectedStudySetPlan = next.studySetPlan ?? next.practiceSetPlan;
+    const activePlan = controller.practice.mode === 'study'
+      ? controller.expectedStudySetPlan
+      : controller.expectedSetPlan;
+    if (activePlan) controller.practice.setSize = activePlan.size;
+    return next;
+  };
   const controller: EngineMockController = {
     expectation,
     requests: { recommendations: [], transcript: [] },
@@ -200,21 +227,39 @@ export async function installEngineMocks(
       activityId: null,
       mode: expectation.plan.sessionPlan.mode === 'study' ? 'study' : 'practice',
     },
-    interview: { examId: inProgressExam?.id ?? examReview?.examId ?? null, answers: 0, total: interviewTotal, startIndex: 0 },
+    interview: { examId: inProgressExam?.id ?? examReview?.examId ?? null, answers: 0, total: initialInterviewTotal, startIndex: 0 },
     examReview,
     expectedSetPlan: setPlan,
     expectedStudySetPlan: studyPlan,
     transcriptDelayMs: 0,
     forceDegraded: false,
     focusGate: false,
+    refreshExpectation,
   };
-  const practiceMode: 'practice' | 'study' = expectation.plan.sessionPlan.mode === 'study' ? 'study' : 'practice';
-  const interviewExamId = inProgressExam?.id ?? examReview?.examId ?? '11111111-1111-4111-8111-111111111111';
+  const preferredPracticeMode = (): 'practice' | 'study' => (
+    controller.expectation.plan.sessionPlan.mode === 'study' ? 'study' : 'practice'
+  );
+  const fallbackExamId = '11111111-1111-4111-8111-111111111111';
   const db = getAdminClient();
   const nowIso = () => new Date().toISOString();
+  // Mirrors sessions.current_goal after a successful focus submission. The
+  // real server persists it; the mock keeps the same gate per browser context.
+  let storedFocus = false;
+  const hasStoredFocus = async (): Promise<boolean> => {
+    if (storedFocus) return true;
+    const { data, error } = await db
+      .from('user_settings')
+      .select('learning_goal')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw new Error(`loadStoredFocus: ${error.message}`);
+    const goal = data && typeof data === 'object' ? (data as Row).learning_goal : null;
+    return typeof goal === 'string' && goal.trim().length > 0;
+  };
 
   const startExamRow = async (body: Row): Promise<string> => {
     const examId = crypto.randomUUID();
+    const total = planExamQuestions();
     const abandon = await db
       .from('mock_exams')
       .update({ status: 'abandoned', completed_at: null, updated_at: nowIso() } as never)
@@ -228,7 +273,7 @@ export async function installEngineMocks(
       test_version: body.testVersion === '2008' ? '2008' : '2020',
       include_english_simulation: body.includeEnglishSimulation === true,
       status: 'in_progress',
-      question_ids: Array.from({ length: interviewTotal }, (_, index) => `ui-q-${String(index + 1).padStart(3, '0')}`),
+      question_ids: Array.from({ length: total }, (_, index) => `ui-q-${String(index + 1).padStart(3, '0')}`),
       current_index: 0,
       correct_count: 0,
       incorrect_count: 0,
@@ -253,13 +298,13 @@ export async function installEngineMocks(
     if (rawMode === 'study') {
       if (controller.practice.mode !== 'study') controller.practice.answers = 0;
       controller.practice.mode = 'study';
-      controller.practice.setSize = studyPlan?.size ?? controller.practice.setSize;
+      controller.practice.setSize = controller.expectedStudySetPlan?.size ?? controller.practice.setSize;
       return 'study';
     }
     if (rawMode === 'standard') return 'standard';
     if (controller.practice.mode !== 'practice') controller.practice.answers = 0;
     controller.practice.mode = 'practice';
-    controller.practice.setSize = setPlan?.size ?? controller.practice.setSize;
+    controller.practice.setSize = controller.expectedSetPlan?.size ?? controller.practice.setSize;
     return 'practice';
   };
 
@@ -271,6 +316,29 @@ export async function installEngineMocks(
       controller.practice.answers = 0;
       controller.practice.activityId = nextId;
     }
+  };
+
+  const startStandardExam = async (body: Row, action: string): Promise<string> => {
+    let examId: string;
+    if (action === 'resume') {
+      const liveExam = await loadInProgressExam(userId);
+      if (liveExam) {
+        examId = liveExam.id;
+        controller.interview.startIndex = Number(liveExam.current_index ?? 0);
+        controller.interview.total = examQuestionTotal(liveExam, planExamQuestions());
+      } else {
+        examId = await startExamRow(body);
+        controller.interview.startIndex = 0;
+        controller.interview.total = planExamQuestions();
+      }
+    } else {
+      examId = await startExamRow(body);
+      controller.interview.startIndex = 0;
+      controller.interview.total = planExamQuestions();
+    }
+    controller.interview.answers = 0;
+    controller.interview.examId = examId;
+    return examId;
   };
 
   let bonusActive = false;
@@ -290,14 +358,16 @@ export async function installEngineMocks(
       status: 200,
       json: {
         engineMode: 'on',
-        snapshotId: expectation.snapshotId,
-        plan: controller.forceDegraded ? { ...expectation.plan, degraded: true } : expectation.plan,
-        ...(setPlan ? { nextSet: setPlan } : {}),
+        snapshotId: controller.expectation.snapshotId,
+        plan: controller.forceDegraded
+          ? { ...controller.expectation.plan, degraded: true }
+          : controller.expectation.plan,
+        ...(controller.expectedSetPlan ? { nextSet: controller.expectedSetPlan } : {}),
         todayProgress: {
-          answeredToday: expectation.practiceAnsweredToday,
-          budget: expectation.practiceDailyTarget,
+          answeredToday: controller.expectation.practiceAnsweredToday,
+          budget: controller.expectation.practiceDailyTarget,
         },
-        ...(expectation.comeBack ? { comeBack: expectation.comeBack } : {}),
+        ...(controller.expectation.comeBack ? { comeBack: controller.expectation.comeBack } : {}),
       },
     });
   });
@@ -317,7 +387,7 @@ export async function installEngineMocks(
     if (body.activitySummary === true) {
       const activityId = typeof body.activityId === 'string' ? body.activityId : 'ui-activity';
       const mode = controller.practice.mode;
-      const activePlan = mode === 'study' ? studyPlan : setPlan;
+      const activePlan = mode === 'study' ? controller.expectedStudySetPlan : controller.expectedSetPlan;
       const answered = controller.practice.activityId === activityId ? controller.practice.answers : 0;
       const correct = answered;
       const summaryPlan = bonusActive || activePlan?.kind === 'bonus'
@@ -347,10 +417,10 @@ export async function installEngineMocks(
             : null,
           options: summaryOptions(summaryPlan),
           todayProgress: {
-            answeredToday: expectation.practiceAnsweredToday + answered,
-            budget: expectation.practiceDailyTarget,
+            answeredToday: controller.expectation.practiceAnsweredToday + answered,
+            budget: controller.expectation.practiceDailyTarget,
           },
-          comeBack: expectation.comeBack,
+          comeBack: controller.expectation.comeBack,
           tomorrow: { due: 3, newItems: 2 },
         },
       });
@@ -358,10 +428,11 @@ export async function installEngineMocks(
     }
 
     if (body.examReview === true) {
-      const liveExamId = controller.interview.examId ?? interviewExamId;
+      const liveExamId = controller.interview.examId ?? fallbackExamId;
       const liveTotal = controller.interview.total;
       const liveCorrect = Math.min(liveTotal, controller.interview.startIndex + controller.interview.answers);
-      const review = examReview ?? {
+      const recommendedMode = preferredPracticeMode();
+      const review = controller.examReview ?? {
         examId: liveExamId,
         scorecard: {
           testVersion: '2020',
@@ -385,9 +456,9 @@ export async function installEngineMocks(
             summary: 'A concise interview summary.',
             strengths: ['Strong recall'],
             suggestions: ['Review the Bill of Rights'],
-            recommendedMode: practiceMode,
+            recommendedMode,
             recommendationReason: 'Practice will reinforce the weaker areas.',
-            recommendedChoice: practiceMode,
+            recommendedChoice: recommendedMode,
           },
           scorecard: review.scorecard,
           questionOutcomes: review.questionOutcomes,
@@ -402,17 +473,7 @@ export async function installEngineMocks(
       beginActivity(mode, body.activityId);
       if (mode === 'standard') {
         const action = typeof body.examAction === 'string' ? body.examAction : '';
-        let examId = interviewExamId;
-        if (action === 'resume' && inProgressExam) {
-          examId = inProgressExam.id;
-          controller.interview.startIndex = Number(inProgressExam.current_index ?? 0);
-        } else {
-          examId = await startExamRow(body);
-          controller.interview.startIndex = 0;
-        }
-        controller.interview.answers = 0;
-        controller.interview.total = interviewTotal;
-        controller.interview.examId = examId;
+        const examId = await startStandardExam(body, action);
         await route.fulfill({
           status: 200,
           json: turnPayload({
@@ -425,11 +486,13 @@ export async function installEngineMocks(
       }
       controller.practice.answers = 0;
       if (typeof body.activityId === 'string') controller.practice.activityId = body.activityId;
+      const modeGoalPending = !(await hasStoredFocus());
       await route.fulfill({
         status: 200,
         json: turnPayload({
           responseText: 'Your session is ready.',
-          nextItemId: 'q-001',
+          nextItemId: modeGoalPending ? null : 'q-001',
+          modeGoalPending,
           activityProgress: {
             answered: 0,
             setSize: controller.practice.setSize,
@@ -446,17 +509,7 @@ export async function installEngineMocks(
       const modeGoalPending = mode !== 'standard' && controller.focusGate;
       if (mode === 'standard') {
         const action = typeof body.examAction === 'string' ? body.examAction : '';
-        let examId = interviewExamId;
-        if (action === 'resume' && inProgressExam) {
-          examId = inProgressExam.id;
-          controller.interview.startIndex = Number(inProgressExam.current_index ?? 0);
-        } else {
-          examId = await startExamRow(body);
-          controller.interview.startIndex = 0;
-        }
-        controller.interview.answers = 0;
-        controller.interview.total = interviewTotal;
-        controller.interview.examId = examId;
+        const examId = await startStandardExam(body, action);
         await route.fulfill({
           status: 200,
           json: turnPayload({
@@ -488,6 +541,10 @@ export async function installEngineMocks(
     if (body.modeGoalResponse === true) {
       const mode = applyMode(typeof body.simulationMode === 'string' ? body.simulationMode : controller.practice.mode);
       controller.focusGate = false;
+      const hasSelection = body.allFocusAreas === true
+        || body.confirmFocus === true
+        || (Array.isArray(body.focusAreaIds) && body.focusAreaIds.length > 0);
+      if (hasSelection) storedFocus = true;
       if (mode !== 'standard') beginActivity(mode, body.activityId);
       await route.fulfill({
         status: 200,
@@ -506,7 +563,7 @@ export async function installEngineMocks(
         controller.interview.answers += 1;
         const answered = controller.interview.startIndex + controller.interview.answers;
         const complete = answered >= controller.interview.total;
-        const examId = controller.interview.examId ?? interviewExamId;
+        const examId = controller.interview.examId ?? fallbackExamId;
         if (examId && !examId.startsWith('11111111')) {
           const patch: Row = {
             current_index: answered,
