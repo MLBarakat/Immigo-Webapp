@@ -67,7 +67,7 @@ import { useNotifications } from './hooks/useNotifications';
 import { useVoicePreview } from './hooks/useVoicePreview';
 import { useCardCoordinator } from './hooks/useCardCoordinator';
 import { useLearningActivity } from './hooks/useLearningActivity';
-import { LearningActivityService, isOnAccountDate } from './services/learningActivityService';
+import { LearningActivityService, accountDateOf, accountDaysBetween, isOnAccountDate } from './services/learningActivityService';
 import { MockExamService } from './services/mockExamService';
 import { examLimitsFor } from './constants/examLimits';
 import { ActivityExitDialog } from './components/activity/ActivityExitDialog';
@@ -79,6 +79,7 @@ import type {
   WelcomeBackPayload,
 } from './utils/cards/cardTypes';
 import { useDailyBrief } from './hooks/useDailyBrief';
+import { isWelcomeBackDismissed, markWelcomeBackDismissed } from './utils/cards/welcomeBackState';
 import { fetchProgressReports, type ProgressReport } from './services/liveProgressService';
 import { useInterviewReport } from './hooks/useInterviewReport';
 import { useDirection } from './hooks/useDirection';
@@ -449,32 +450,44 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       && !resumePayload
       && dailyBrief.payload
       && dailyBrief.record
-      && dailyBrief.record.status !== 'acted',
+      && dailyBrief.record.status !== 'acted'
+      && !isWelcomeBackDismissed(ownerId, accountDate),
     );
     if (!eligible) {
       void Promise.resolve().then(() => setWelcomeBack(null));
       return undefined;
     }
     let mounted = true;
-    void LearningActivityService.getEndedBetween(ownerId, {
-      from: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
-      to: new Date().toISOString(),
-      limit: 10,
-    }).then(async rows => {
+    void LearningActivityService.getRecentEndedNonInterrupted(ownerId).then(async rows => {
       if (!mounted) return;
-      const ended = rows.filter(row => isOnAccountDate(row.ended_at, accountDate, userSettings.account_timezone || 'UTC')
-        && row.outcome !== 'interrupted' && row.summary_shown_at === null);
-      const latest = ended[ended.length - 1];
-      if (!latest) return;
+      const timezone = userSettings.account_timezone || 'UTC';
+      const tz = timezone;
+      const sameDay = rows.filter(
+        row => isOnAccountDate(row.ended_at, accountDate, tz) && row.summary_shown_at === null,
+      );
+      const latest = sameDay[sameDay.length - 1];
+      let gapDays: number | null = null;
+      let targetRow = latest;
+      if (!targetRow) {
+        const lastEnded = rows[0];
+        if (!lastEnded) return;
+        const lastDate = accountDateOf(lastEnded.ended_at!, tz);
+        if (!lastDate) return;
+        gapDays = accountDaysBetween(lastDate, accountDate);
+        if (gapDays === null || gapDays < 2) return;
+        targetRow = lastEnded;
+      } else {
+        gapDays = null;
+      }
       const reporting = manager.recommendationPanel?.reporting;
-      const endedSummary = latest.mode === 'standard' || !apiClientInstance
+      const endedSummary = targetRow.mode === 'standard' || !apiClientInstance
         ? null
-        : await apiClientInstance.getActivitySummary(latest.id).catch(() => null);
+        : await apiClientInstance.getActivitySummary(targetRow.id).catch(() => null);
       if (!mounted) return;
-      const today = latest.mode === 'standard' && reporting?.simulations
+      const today = gapDays === null && targetRow.mode === 'standard' && reporting?.simulations
         ? (() => {
           const recent = reporting.simulations.recent[reporting.simulations.recent.length - 1];
-          return recent && isOnAccountDate(recent.completedAt, accountDate, userSettings.account_timezone || 'UTC')
+          return recent && isOnAccountDate(recent.completedAt, accountDate, tz)
             ? {
               kind: 'interview' as const,
               passed: recent.passed,
@@ -483,11 +496,11 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
             }
             : null;
         })()
-        : latest.mode === 'practice' && endedSummary
+        : gapDays === null && targetRow.mode === 'practice' && endedSummary
           ? { kind: 'practice' as const, answered: endedSummary.answered, correct: endedSummary.correct }
           : null;
-      const decision = latest.mode === 'standard' && latest.exam_id
-        ? await MockExamService.getReviewDecision(ownerId, latest.exam_id).catch(() => null)
+      const decision = gapDays === null && targetRow.mode === 'standard' && targetRow.exam_id
+        ? await MockExamService.getReviewDecision(ownerId, targetRow.exam_id).catch(() => null)
         : null;
       if (!mounted) return;
       const planActions = manager.dailyPlanResponse?.plan
@@ -519,7 +532,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         recommendation: manager.recommendationPanel?.primaryAction ?? null,
         dueCount: dailyBrief.payload?.dueCount ?? reporting?.review.dueNow ?? null,
         strongDelta: null,
-        comeBack: endedSummary?.comeBack ?? null,
+        comeBack: gapDays === null ? endedSummary?.comeBack ?? null : null,
+        gapDays,
       });
     });
     return () => { mounted = false; };
@@ -1134,6 +1148,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     if (card === 'welcome_back') {
       setWelcomeBack(null);
       if (user?.id) {
+        markWelcomeBackDismissed(user.id, accountDate);
         void LearningActivityService.getEndedBetween(user.id, {
           from: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
           to: new Date().toISOString(),

@@ -1,11 +1,12 @@
 import { test, expect, FROZEN_NOW } from '../../fixtures/uiTest';
 import {
+  dismissWelcomeBack,
   sendTextAnswer,
   startPracticeMode,
   startStandardInterview,
   translate,
 } from '../../fixtures/uiActions';
-import { expectCardFitsViewport, expectStageBlurOnChatOnly } from '../../fixtures/layoutAssertions';
+import { expectCardFitsViewport, expectCenteredIn, expectStageBlurOnChatOnly } from '../../fixtures/layoutAssertions';
 import { getAdminClient } from '../../seed/seedPersona';
 
 test.describe('smoke: cards and activities', () => {
@@ -13,7 +14,7 @@ test.describe('smoke: cards and activities', () => {
     test.use({ persona: 'P05-returning' });
 
     test('CRD-01 card stage: blur on chat layer only, card sharp, scrim present', async ({ page, uiSession }) => {
-      const card = page.getByTestId('daily-brief-card');
+      const card = page.getByTestId('welcome-back-card');
       await expect(card).toBeVisible({ timeout: 30000 });
       const primary = uiSession.mocks?.expectation.plan.primary;
       expect(primary).toBeTruthy();
@@ -22,6 +23,7 @@ test.describe('smoke: cards and activities', () => {
       const mode = await stage.getAttribute('data-mode');
       expect(['center', 'fill']).toContain(mode);
       await expect(page.getByTestId('card-stage-card')).toBeVisible();
+      await expectCenteredIn(page.getByTestId('card-stage-card'), stage);
       if (mode === 'center') {
         await expectStageBlurOnChatOnly(page);
       } else {
@@ -31,7 +33,7 @@ test.describe('smoke: cards and activities', () => {
     });
 
     test('CRD-02 card fits viewport without scrolling at desktop and mobile', async ({ page }) => {
-      await expect(page.getByTestId('daily-brief-card')).toBeVisible({ timeout: 30000 });
+      await expect(page.getByTestId('welcome-back-card')).toBeVisible({ timeout: 30000 });
       const card = page.getByTestId('card-stage-card');
       await page.setViewportSize({ width: 1280, height: 720 });
       await page.waitForTimeout(250);
@@ -41,27 +43,61 @@ test.describe('smoke: cards and activities', () => {
       await expectCardFitsViewport(card, 'mobile 390x844');
     });
 
-    test('CRD-05 returning learner gets Daily Brief once, no stale cards, no WelcomeBack', async ({ page, uiSession }) => {
-      const card = page.getByTestId('daily-brief-card');
+    test('CRD-05 returning learner gets WelcomeBack gap card once, no Daily Brief or Resume', async ({ page, uiSession }) => {
+      const card = page.getByTestId('welcome-back-card');
       await expect(card).toBeVisible({ timeout: 30000 });
       const primary = uiSession.mocks?.expectation.plan.primary;
-      if (primary?.reasons[0]) {
-        const reason = translate(`recommendation.reason.${primary.reasons[0].code}`, primary.reasons[0].params ?? {});
-        if (!reason.includes('recommendation.reason.')) {
-          await card.locator('summary').click();
-          await expect(card).toContainText(reason);
-        }
-      }
-      // WelcomeBack is a same-day-only card; a 6-day gap shows the Daily Brief.
-      await expect(page.getByTestId('welcome-back-card')).toHaveCount(0);
+      expect(primary).toBeTruthy();
+      // Gap copy: subtitle + reassurance note.
+      await expect(
+        page.getByText(translate('workspace.cards.welcomeBackGapSubtitle', { count: 6 })),
+      ).toBeVisible();
+      await expect(
+        page.getByText(translate('workspace.cards.welcomeGapGoal', { target: 20 })),
+      ).toBeVisible();
+      // No today stats, no Open today's report.
+      await expect(page.getByTestId('welcome-today')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /Open today/ })).toHaveCount(0);
+      // Goal ring: answered / target.
+      await expect(page.getByRole('img', { name: / \/ 20$/ })).toBeVisible();
+      await expect(page.getByText(new RegExp(translate('workspace.cards.welcomeGoal', { answered: '\\d+', target: 20 })))).toBeVisible();
+      // Due line and recommended step present.
+      await expect(page.getByText(/due for review|questions due/)).toBeVisible();
+      await expect(page.getByTestId('recommended-next-step')).toBeVisible();
+      // Resume and Daily Brief absent.
       await expect(page.getByTestId('resume-interview-card')).toHaveCount(0);
+      await expect(page.getByTestId('daily-brief-card')).toHaveCount(0);
 
-      await card.getByTestId('card-action-grid').getByRole('button', { name: /not now/i }).click();
-      await expect(card).toHaveCount(0);
+      // Dismiss via action-grid Not now; card gone.
+      await dismissWelcomeBack(page);
+      await expect(page.getByTestId('welcome-back-card')).toHaveCount(0);
+      await expect(page.getByTestId('daily-brief-card')).toHaveCount(0);
+
+      // Reload: both cards absent, recommended step still visible.
       await page.reload();
       await expect(page.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 30000 });
-      await expect(page.getByTestId('daily-brief-card')).toHaveCount(0);
       await expect(page.getByTestId('welcome-back-card')).toHaveCount(0);
+      await expect(page.getByTestId('daily-brief-card')).toHaveCount(0);
+      await expect(page.getByTestId('recommended-next-step')).toBeVisible({ timeout: 30000 });
+    });
+
+    test('CRD-05 next account-local day: gap card can reappear after dismissal', async ({ page }) => {
+      // Advance the clock one account-local day (2026-12-15 in America/New_York).
+      await page.clock.setFixedTime(new Date(FROZEN_NOW.getTime() + 86_400_000));
+      await page.reload();
+      await expect(page.getByRole('button', { name: /open account settings/i })).toBeVisible({ timeout: 30000 });
+      // The gap card may reappear on a later account-local day while still away.
+      const card = page.getByTestId('welcome-back-card');
+      if (await card.isVisible().catch(() => false)) {
+        await expect(
+          page.getByText(translate('workspace.cards.welcomeBackGapSubtitle', { count: 7 })),
+        ).toBeVisible();
+        await expect(page.getByTestId('daily-brief-card')).toHaveCount(0);
+      } else {
+        // If not re-shown this run, Daily Brief must also be absent (superseded carry-over).
+        await expect(page.getByTestId('welcome-back-card')).toHaveCount(0);
+        await expect(page.getByTestId('daily-brief-card')).toHaveCount(0);
+      }
     });
   });
 

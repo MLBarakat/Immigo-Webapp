@@ -160,6 +160,8 @@ export interface WelcomeBackPayload {
   recommendation: RecommendationMessageAction | null;
   dueCount: number | null;
   strongDelta: number | null;
+  /** Account-local days since the last non-interrupted ended activity; null for same-day returns. */
+  gapDays: number | null;
 }
 
 export interface InterviewNotStartedPayload {

@@ -65,6 +65,8 @@ function accountDateOf(iso: string, timezone: string): string | null {
   }
 }
 
+export { accountDateOf };
+
 /** True when the timestamp falls on the given account-local date. */
 export function isOnAccountDate(
   iso: string | null | undefined,
@@ -73,6 +75,34 @@ export function isOnAccountDate(
 ): boolean {
   if (!iso) return false;
   return accountDateOf(iso, timezone) === accountDate;
+}
+
+/**
+ * Days between two account-local dates (YYYY-MM-DD). Validates the shape and
+ * real-calendar validity of each date (e.g. rejects 2026-02-31). Returns null
+ * when either input is malformed or not a real calendar date.
+ */
+export function accountDaysBetween(
+  fromAccountDate: string,
+  toAccountDate: string,
+): number | null {
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!datePattern.test(fromAccountDate) || !datePattern.test(toAccountDate)) return null;
+  const from = Date.UTC(
+    Number(fromAccountDate.slice(0, 4)),
+    Number(fromAccountDate.slice(5, 7)) - 1,
+    Number(fromAccountDate.slice(8, 10)),
+  );
+  const to = Date.UTC(
+    Number(toAccountDate.slice(0, 4)),
+    Number(toAccountDate.slice(5, 7)) - 1,
+    Number(toAccountDate.slice(8, 10)),
+  );
+  // Round-trip check rejects impossible dates such as 2026-02-31.
+  const fromCheck = new Date(from).toISOString().slice(0, 10);
+  const toCheck = new Date(to).toISOString().slice(0, 10);
+  if (fromCheck !== fromAccountDate || toCheck !== toAccountDate) return null;
+  return Math.round((to - from) / 86400000);
 }
 
 export class LearningActivityService {
@@ -262,6 +292,38 @@ export class LearningActivityService {
       return (data ?? []) as LearningActivityRow[];
     } catch (error) {
       logger.error('Could not read ended learning activities.', undefined, { error: String(error) });
+      return [];
+    }
+  }
+
+  /**
+   * Recent ended non-interrupted activities, newest first. Client-side
+   * filtering is required because the legacy mock returns `endedRows` unfiltered
+   * and unordered for `ended_at=not.is.null`. Used by Welcome back gap detection.
+   */
+  static async getRecentEndedNonInterrupted(
+    userId: string,
+    limit = 10,
+  ): Promise<LearningActivityRow[]> {
+    if (!userId) return [];
+    try {
+      const { data, error } = await getSupabaseClient()
+        .from('learning_activities')
+        .select(ACTIVITY_COLUMNS)
+        .eq('user_id', userId)
+        .not('ended_at', 'is', null)
+        .neq('outcome', 'interrupted')
+        .order('ended_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      const rows = (data ?? []) as LearningActivityRow[];
+      return rows
+        .filter(row => row.outcome !== 'interrupted')
+        .sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? ''));
+    } catch (error) {
+      logger.error('Could not read recent ended non-interrupted activities.', undefined, {
+        error: String(error),
+      });
       return [];
     }
   }

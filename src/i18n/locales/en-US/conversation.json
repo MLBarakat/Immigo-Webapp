@@ -558,6 +558,8 @@
       "upNextEyebrow": "Up next",
       "welcomeBackTitle": "Welcome back",
       "welcomeBackSubtitle": "Today so far · {{date}}",
+      "welcomeBackGapSubtitle": "It's been {{count}} days",
+      "welcomeGapGoal": "Your weekly goal stays at {{target}} — no catch-up needed.",
       "welcomeSavedStep": "Your saved next step",
       "welcomeRecommended": "Recommended",
       "welcomeOpenReport": "Open today's report",

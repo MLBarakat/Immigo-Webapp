@@ -59,6 +59,7 @@ const welcomeBack: WelcomeBackPayload = {
   recommendation: null,
   dueCount: null,
   strongDelta: null,
+  gapDays: null,
 };
 
 function options(overrides: Partial<Parameters<typeof useCardCoordinator>[0]> = {}) {
@@ -234,6 +235,28 @@ describe('F-08 Daily Brief suppression', () => {
     act(() => rerender(options({ userId: 'user-welcome', welcomeBack: null })));
 
     expect(result.current.cards.banner).toBeNull();
+  });
+
+  it('F-08 gap return: keeps the Daily Brief superseded when a gap Welcome back renders', () => {
+    writeDailyBriefRecord('user-welcome-gap', ChatPersistenceService.getSessionDate('UTC'), {
+      v: 1,
+      status: 'presented',
+      snapshotId: 'snapshot-1',
+      actions: [],
+    });
+    const { result } = renderHook(
+      (props: Parameters<typeof useCardCoordinator>[0]) => useCardCoordinator(props),
+      {
+        initialProps: options({
+          userId: 'user-welcome-gap',
+          welcomeBack: { ...welcomeBack, gapDays: 6 },
+        }),
+      },
+    );
+    expect(result.current.cards.banner?.type).toBe('welcome_back');
+    expect(
+      readDailyBriefRecord('user-welcome-gap', ChatPersistenceService.getSessionDate('UTC'))?.status,
+    ).toBe('superseded');
   });
 
   it('still shows the Daily Brief when only the Resume card was dismissed', () => {

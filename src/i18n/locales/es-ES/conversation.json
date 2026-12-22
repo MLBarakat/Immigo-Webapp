@@ -558,6 +558,8 @@
       "upNextEyebrow": "A continuación",
       "welcomeBackTitle": "Bienvenido de nuevo",
       "welcomeBackSubtitle": "Hoy hasta ahora · {{date}}",
+      "welcomeBackGapSubtitle": "Han pasado {{count}} días",
+      "welcomeGapGoal": "Tu meta semanal sigue en {{target}} — no hace falta ponerte al día.",
       "welcomeSavedStep": "Tu siguiente paso guardado",
       "welcomeRecommended": "Recomendado",
       "welcomeOpenReport": "Abrir el informe de hoy",

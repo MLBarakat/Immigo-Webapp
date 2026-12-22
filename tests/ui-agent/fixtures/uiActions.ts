@@ -73,6 +73,13 @@ export async function dismissDailyBrief(page: Page): Promise<void> {
   await expect(brief).toHaveCount(0);
 }
 
+export async function dismissWelcomeBack(page: Page): Promise<void> {
+  const card = page.getByTestId('welcome-back-card');
+  await expect(card).toBeVisible({ timeout: 30000 });
+  await card.getByTestId('card-action-grid').getByRole('button', { name: /not now/i }).first().click();
+  await expect(card).toHaveCount(0);
+}
+
 /** Answers a full set through the real composer and waits for each turn. */
 export async function completeCurrentSet(page: Page, size: number, prefix = 'answer'): Promise<void> {
   for (let index = 0; index < size; index += 1) {

@@ -6,7 +6,7 @@ test.describe('feature: mobile', () => {
     test.use({ persona: 'P05-returning' });
 
     test('MOB-04 card stage fits 360x640 and its actions are reachable', async ({ page }) => {
-      const card = page.getByTestId('daily-brief-card');
+      const card = page.getByTestId('welcome-back-card');
       await expect(card).toBeVisible({ timeout: 30000 });
       await page.setViewportSize({ width: 360, height: 640 });
 

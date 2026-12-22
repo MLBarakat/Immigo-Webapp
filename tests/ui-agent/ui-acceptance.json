@@ -826,7 +826,8 @@
       "tier": "smoke",
       "phase": 1,
       "anchors": [
-        "welcome-come-back"
+        "welcome-back-card",
+        "welcome-gap-note"
       ],
       "expect": "Shown once per return; copy mentions gap",
       "status": "passing",

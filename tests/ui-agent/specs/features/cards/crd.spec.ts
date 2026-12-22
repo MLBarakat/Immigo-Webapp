@@ -114,7 +114,7 @@ test.describe('feature: cards (CRD)', () => {
 
     test('CRD-13 action buttons have equal width and at least 44px touch targets on mobile', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      const brief = page.getByTestId('daily-brief-card');
+      const brief = page.getByTestId('welcome-back-card');
       await expect(brief).toBeVisible({ timeout: 30000 });
       const grid = brief.getByTestId('card-action-grid').first();
       const buttons = grid.getByRole('button');

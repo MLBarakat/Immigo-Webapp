@@ -198,6 +198,7 @@ describe('card policy', () => {
       recommendation: null,
       dueCount: 2,
       strongDelta: null,
+      gapDays: null,
     };
     const notStarted = {
       simulationsThisWeek: 0,

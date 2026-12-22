@@ -558,6 +558,8 @@
       "upNextEyebrow": "التالي",
       "welcomeBackTitle": "مرحبًا بعودتك",
       "welcomeBackSubtitle": "اليوم حتى الآن · {{date}}",
+      "welcomeBackGapSubtitle": "لقد مرّت {{count}} أيام",
+      "welcomeGapGoal": "هدفك الأسبوعي يبقى {{target}} — لا حاجة للتعويض.",
       "welcomeSavedStep": "خطوتك التالية المحفوظة",
       "welcomeRecommended": "موصى به",
       "welcomeOpenReport": "افتح تقرير اليوم",

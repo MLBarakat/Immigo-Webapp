@@ -71,7 +71,7 @@
   {
     "id": "WF-06",
     "title": "Returning after a gap",
-    "steps": "Welcome back, brief, recommended step, practice",
+    "steps": "Welcome back gap card, recommended step, practice",
     "persona": "P05-returning",
     "scenarios": [
       "CRD-05",

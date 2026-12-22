@@ -80,6 +80,7 @@ export function WelcomeBackCard({
   };
 
   const today = payload.today;
+  const isGap = payload.gapDays !== null && payload.gapDays >= 2;
   const actions = [];
   if (primary) {
     actions.push({
@@ -109,12 +110,14 @@ export function WelcomeBackCard({
     onClick: () => setChoosing(current => !current),
     variant: 'tertiary' as const,
   });
-  actions.push({
-    id: 'report',
-    label: t('workspace.cards.welcomeOpenReport'),
-    onClick: onOpenTodayReport,
-    variant: 'tertiary' as const,
-  });
+  if (!isGap) {
+    actions.push({
+      id: 'report',
+      label: t('workspace.cards.welcomeOpenReport'),
+      onClick: onOpenTodayReport,
+      variant: 'tertiary' as const,
+    });
+  }
   if (!saved) {
     actions.push({
       id: 'not-now',
@@ -128,7 +131,9 @@ export function WelcomeBackCard({
     <CardFrame
       id="welcome-back-card"
       title={t('workspace.cards.welcomeBackTitle')}
-      subtitle={t('workspace.cards.welcomeBackSubtitle', { date: dateLabel })}
+      subtitle={isGap
+        ? t('workspace.cards.welcomeBackGapSubtitle', { count: payload.gapDays })
+        : t('workspace.cards.welcomeBackSubtitle', { date: dateLabel })}
       dir={direction}
       tone="brief"
       icon={Clock}
@@ -186,8 +191,8 @@ export function WelcomeBackCard({
               : t('workspace.cards.weeklyGoal')}
           </p>
         </div>
-        {today && (
-          <div className="min-w-0 border-s border-white/15 ps-3">
+        {!isGap && today && (
+          <div data-testid="welcome-today" className="min-w-0 border-s border-white/15 ps-3">
             <p className="text-lg font-bold leading-tight">
               {today.kind === 'interview'
                 ? t(today.passed ? 'workspace.cards.welcomeInterviewPassed' : 'workspace.cards.welcomeInterviewNotPassed')
@@ -201,6 +206,12 @@ export function WelcomeBackCard({
           </div>
         )}
       </div>
+
+      {isGap && payload.weeklyTarget !== null && (
+        <p data-p="3" data-testid="welcome-gap-note" className="text-[12.5px] leading-snug text-immigo-gray-700 dark:text-gray-300">
+          {t('workspace.cards.welcomeGapGoal', { target: payload.weeklyTarget })}
+        </p>
+      )}
 
       {saved && primary && (
         <>
