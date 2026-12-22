@@ -2594,7 +2594,15 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (!conversationState.isSessionActive) dispatch({ type: 'START_SESSION' });
       openingResponseRef.current = !currentItemIdRef.current;
     }
-    return startListeningWithMicGate();
+    const started = await startListeningWithMicGate();
+    if (!started && voiceSessionRef.current) {
+      // A denied or failed microphone must not leave the learner parked in
+      // voice mode with the text composer disabled.
+      voiceSessionRef.current = false;
+      setIsVoiceSessionActive(false);
+      dispatch({ type: 'END_SESSION' });
+    }
+    return started;
   }, [conversationState.isSessionActive, dispatch, startListeningWithMicGate]);
 
   /**

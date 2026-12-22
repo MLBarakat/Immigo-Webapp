@@ -84,6 +84,7 @@ import { fetchProgressReports, type ProgressReport } from './services/liveProgre
 import { useInterviewReport } from './hooks/useInterviewReport';
 import { useDirection } from './hooks/useDirection';
 import { ProgressReportViewer } from './components/reports/ProgressReportViewer';
+import { printReport } from './components/reports/printReport';
 import { setPreferredInputDeviceId, setPreferredOutputDeviceId } from './utils/audioUtils';
 import { resolveIncludeEnglishSimulation } from './types/settings';
 import { analytics } from './analytics';
@@ -106,7 +107,7 @@ interface ConversationWorkspaceProps {
 
 function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps): JSX.Element {
   const { user, profile, logout, loading: authLoading, userSettings, updateUserSettings, updateUserLanguage } = useAuth();
-  const { t: tConversation } = useTranslation('conversation');
+  const { t: tConversation, i18n } = useTranslation('conversation');
   const { t: tCommon } = useTranslation('common');
   const direction = useDirection();
   const isArabic = direction === 'rtl';
@@ -1896,7 +1897,11 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           />
         )}
         {showAccountSettings && (
-          <AccountSettingsPage onNavigateBack={() => setShowAccountSettings(false)} isDesktop={false} />
+          <AccountSettingsPage
+          onNavigateBack={() => setShowAccountSettings(false)}
+          isDesktop={false}
+          onOpenSubscription={() => { setShowAccountSettings(false); setShowSubscription(true); }}
+        />
         )}
         {showSubscription && <SubscriptionModal isOpen={showSubscription} onClose={() => setShowSubscription(false)} />}
         {showHelpSupport && <HelpSupportModal isOpen={showHelpSupport} onClose={() => setShowHelpSupport(false)} />}
@@ -1937,6 +1942,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onLanguageChange={(code) => { void updateUserLanguage(code); }}
           notificationCount={unreadCount}
           onOpenNotifications={() => setShowNotifications(true)}
+          onOpenHelpSupport={() => setShowHelpSupport(true)}
+          onOpenInviteFriends={() => setShowInviteFriends(true)}
         />
         <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
           {mobileWorkspace === 'resources' && (
@@ -2121,7 +2128,11 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       )}
 
       {showAccountSettings && (
-        <AccountSettingsPage onNavigateBack={() => setShowAccountSettings(false)} isDesktop={isDesktop} />
+        <AccountSettingsPage
+          onNavigateBack={() => setShowAccountSettings(false)}
+          isDesktop={isDesktop}
+          onOpenSubscription={() => { setShowAccountSettings(false); setShowSubscription(true); }}
+        />
       )}
 
       {showSubscription && <SubscriptionModal isOpen={showSubscription} onClose={() => setShowSubscription(false)} />}
@@ -2146,7 +2157,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         <ProgressReportViewer
           report={selectedDailyReport}
           onClose={() => setSelectedDailyReport(null)}
-          onPrint={() => {}}
+          onPrint={(report) => void printReport(report, i18n.language, direction)}
           isMobile={!isDesktop}
         />
       )}
@@ -2178,6 +2189,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
         onLanguageChange={(code) => { void updateUserLanguage(code); }}
         notificationCount={unreadCount}
         onOpenNotifications={() => setShowNotifications(true)}
+        onOpenHelpSupport={() => setShowHelpSupport(true)}
+        onOpenInviteFriends={() => setShowInviteFriends(true)}
       />
 
       {/* Three-column workspace */}

@@ -1,5 +1,5 @@
 import ImmigoLogo from '../assets/immigo_logo.svg';
-import { Settings, LogOut, Menu, Bell } from 'lucide-react';
+import { Settings, LogOut, Menu, Bell, LifeBuoy, Gift } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DisplayUser } from '../types/user';
 import { LanguageSelector } from './LanguageSelector';
@@ -19,6 +19,8 @@ interface HeaderProps {
   onLanguageChange: (newLanguageCode: string) => void;
   notificationCount?: number;
   onOpenNotifications?: () => void;
+  onOpenHelpSupport?: () => void;
+  onOpenInviteFriends?: () => void;
 }
 
 export function Header({
@@ -33,6 +35,8 @@ export function Header({
   onLanguageChange,
   notificationCount = 0,
   onOpenNotifications,
+  onOpenHelpSupport,
+  onOpenInviteFriends,
 }: HeaderProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -52,6 +56,43 @@ export function Header({
           currentFontSize={userSettings.font_size || 'default'}
           onFontSizeChange={(size) => onSettingChange('font_size', size)}
         />
+        {onOpenNotifications && (
+          <button
+            onClick={onOpenNotifications}
+            aria-label={t('header.openNotifications')}
+            className="relative p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+          >
+            <Bell className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+            {notificationCount > 0 && (
+              <span
+                className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-art-red-600 px-1 text-[10px] font-bold leading-none text-white"
+                aria-label={t('notifications.unreadCount', { count: notificationCount })}
+              >
+                {notificationCount > 9 ? '9+' : notificationCount}
+              </span>
+            )}
+          </button>
+        )}
+        {onOpenHelpSupport && (
+          <button
+            onClick={onOpenHelpSupport}
+            aria-label={t('help.title')}
+            title={t('help.title')}
+            className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+          >
+            <LifeBuoy className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+          </button>
+        )}
+        {onOpenInviteFriends && (
+          <button
+            onClick={onOpenInviteFriends}
+            aria-label={t('invite.title')}
+            title={t('invite.title')}
+            className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+          >
+            <Gift className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+          </button>
+        )}
         <button onClick={onOpenAppSettings} aria-label={t('header.openSettings')} className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
           <Settings className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
         </button>

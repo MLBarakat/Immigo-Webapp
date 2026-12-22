@@ -12,11 +12,12 @@ import { getDefaultTimeZoneForState, getTimeZoneLabel, US_STATES, US_TIME_ZONES 
 interface AccountSettingsPageProps {
   onNavigateBack: () => void;
   isDesktop: boolean;
+  onOpenSubscription?: () => void;
 }
 
 type SettingsView = 'profile' | 'security' | 'connections' | 'delete';
 
-export const AccountSettingsPage = ({ onNavigateBack, isDesktop }: AccountSettingsPageProps): JSX.Element => {
+export const AccountSettingsPage = ({ onNavigateBack, isDesktop, onOpenSubscription }: AccountSettingsPageProps): JSX.Element => {
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language === 'ar-SA';
   const [activeView, setActiveView] = useState<SettingsView>('profile');
@@ -185,6 +186,17 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop }: AccountSettin
                 {profileSaving ? t('account.profile.saving') : t('account.profile.save')}
               </button>
             </form>
+            {onOpenSubscription && (
+              <div className="border-t border-immigo-gray-200 pt-4">
+                <button
+                  type="button"
+                  onClick={onOpenSubscription}
+                  className="px-4 py-2 bg-immigo-gray-100 text-deep-navy rounded-md font-semibold hover:bg-immigo-gray-200"
+                >
+                  {t('menu.manageSubscription')}
+                </button>
+              </div>
+            )}
           </div>
         );
       case 'security':

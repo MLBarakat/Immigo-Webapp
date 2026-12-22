@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountSettingsPage } from '../AccountSettingsPage';
 import { AuthContext } from '../../context/authContextTypes';
@@ -35,20 +35,33 @@ const baseAuth: AuthContextType = {
   updateUserLanguage: vi.fn().mockResolvedValue(undefined),
 };
 
-function renderPage(overrides: Partial<AuthContextType> = {}) {
+function renderPage(overrides: Partial<AuthContextType> = {}, onOpenSubscription?: () => void) {
   const value = { ...baseAuth, ...overrides };
   return render(
     <AuthContext.Provider value={value}>
-      <AccountSettingsPage onNavigateBack={vi.fn()} isDesktop />
+      <AccountSettingsPage onNavigateBack={vi.fn()} isDesktop onOpenSubscription={onOpenSubscription} />
     </AuthContext.Provider>
   );
 }
 
 afterEach(() => {
+  cleanup();
   vi.clearAllMocks();
 });
 
 describe('AccountSettingsPage', () => {
+  it('offers Manage Subscription from the profile view and calls the host handler', () => {
+    const onOpenSubscription = vi.fn();
+    renderPage({}, onOpenSubscription);
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Subscription' }));
+    expect(onOpenSubscription).toHaveBeenCalledOnce();
+  });
+
+  it('hides Manage Subscription when the host provides no handler', () => {
+    renderPage();
+    expect(screen.queryByRole('button', { name: 'Manage Subscription' })).toBeNull();
+  });
+
   it('persists a changed profile name', async () => {
     const updateProfile = vi.fn().mockResolvedValue(undefined);
     const updateUserSettings = vi.fn().mockResolvedValue(undefined);

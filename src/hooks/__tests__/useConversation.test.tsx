@@ -348,6 +348,33 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(mockDispatch).toHaveBeenCalledWith({ type: 'SET_STATUS', payload: 'error' });
   });
 
+  it('leaves voice mode and ends the voice session when the microphone cannot be acquired', async () => {
+    // A denied or failed mic must not park the learner in voice mode with the
+    // text composer disabled.
+    mockStartRecording.mockResolvedValueOnce(false);
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId: 'user-1',
+      simulationMode: 'practice',
+      activityGate: { isActive: true, activityId: 'activity-1' },
+    }), { wrapper });
+
+    let started: boolean | undefined;
+    await act(async () => {
+      started = await result.current.startVoiceMode();
+    });
+
+    expect(started).toBe(false);
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'START_SESSION' });
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'END_SESSION' });
+    expect(result.current.isVoiceSessionActive).toBe(false);
+  });
+
   it('keeps a recognized user bubble visible across empty interim-transcript pauses', async () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ConversationContext.Provider value={mockContextValue}>
