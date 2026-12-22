@@ -476,6 +476,36 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     expect(mockApiClient.completeSession).not.toHaveBeenCalled();
   });
 
+  it('closes a text-only session when the server marks the set complete', async () => {
+    const onSetComplete = vi.fn();
+    mockApiClient.postTranscript.mockResolvedValue(transcriptResponse({
+      responseText: 'That is the end of this set.',
+      verdict: 'correct',
+      nextItemId: null,
+      nextQuestion: null,
+      activityProgress: { answered: 5, setSize: 5, complete: true, endReason: 'set_complete' },
+    }));
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ConversationContext.Provider value={mockContextValue}>
+        {children}
+      </ConversationContext.Provider>
+    );
+    const { result } = renderHook(() => useConversation({
+      apiClient: mockApiClient,
+      userId: 'user-1',
+      simulationMode: 'practice',
+      onSetComplete,
+      activityGate: { isActive: true, activityId: 'activity-1' },
+    }), { wrapper });
+
+    await act(async () => {
+      await result.current.sendTextMessage('Final answer');
+    });
+
+    expect(onSetComplete).toHaveBeenCalledWith('set_complete');
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'END_SESSION' });
+  });
+
   it('never refreshes a Standard Interview report mid-simulation or on completion; the activity end writes it', async () => {
     mockContextValue.state.sessionId = 'report-session';
     vi.mocked(MockExamService.getLatestInProgress).mockResolvedValue({

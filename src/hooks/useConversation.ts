@@ -1776,6 +1776,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
           endedSetIdRef.current = activityId;
           onSetCompleteRef.current?.(activityProgress.endReason ?? 'set_complete');
         }
+        // A text-only set has no live voice session to stop; close the active
+        // text session so the Session Summary card can take the stage.
+        if (!voiceSessionRef.current) {
+          dispatch({ type: 'END_SESSION' });
+        }
       }
       onTurnAcceptedRef.current?.();
 
