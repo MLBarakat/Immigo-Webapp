@@ -221,6 +221,7 @@ function makeManager() {
     postExamId: null,
     recommendationEngineMode: 'off',
     recommendationPanel: null,
+    isRecommendationLoading: false,
     refreshRecommendationPlan: vi.fn(),
     refreshStandardInterviewLookup: vi.fn(),
     releasePreparedVoiceCapture: vi.fn(),
