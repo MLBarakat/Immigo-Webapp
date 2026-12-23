@@ -42,7 +42,7 @@ jobs:
       - name: Start local Supabase
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.0
 
       - name: Start Supabase and apply migrations
         run: |

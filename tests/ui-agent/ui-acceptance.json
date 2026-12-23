@@ -1639,6 +1639,39 @@
       "spec": "specs/features/fullstack/recommendation-fullstack.spec.ts"
     },
     {
+      "id": "PRV-01",
+      "category": "Privacy",
+      "title": "Account deletion removes all learner data (real handler, real database)",
+      "persona": "P03-struggling",
+      "viewports": "none",
+      "tier": "full",
+      "phase": 6,
+      "anchors": [
+        "amplify/functions/deleteAccount/handler.ts",
+        "information_schema user_id tables"
+      ],
+      "expect": "Real deleteAccount handler returns 200; every public table with user_id has zero rows for the learner; the auth user is gone and cannot sign in; an invalid token deletes nothing",
+      "status": "passing",
+      "spec": "specs/features/privacy/account-deletion-real.spec.ts"
+    },
+    {
+      "id": "LGL-01",
+      "category": "Legal",
+      "title": "Disclaimer is visible in every language on the main screens; sign-up requires opt-in consent",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 6,
+      "anchors": [
+        "footer",
+        "common:footer.disclaimer",
+        "AuthPage consent checkbox"
+      ],
+      "expect": "Footer disclaimer text from the catalog is visible and inside the viewport on the workspace, mode picker and practice in en-US, es-ES, fr-FR and ar-SA; sign-up shows unchecked consent plus Terms and Privacy links",
+      "status": "passing",
+      "spec": "specs/features/legal/disclaimer.spec.ts"
+    },
+    {
       "id": "SAFE-01",
       "category": "Safety",
       "title": "Run refuses a non-local Supabase URL (negative test)",

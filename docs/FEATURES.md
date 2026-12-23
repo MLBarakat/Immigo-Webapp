@@ -207,7 +207,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - HYBRID PARAPHRASE GRADING: after the deterministic bank match, a non-numeric static answer that failed deterministic verification may receive a second LLM semantic-review pass. The model proposes an equivalent verdict plus a canonical bank answer; code accepts only when the canonical answer is in the bank, non-numeric, and confidence >= 4. Accepted paraphrases are committed as `correct` with `matchedBy: 'llm_semantic'`, the canonical bank answer as `matchedAnswer`, and the model confidence as `matchConfidence`. The canonical bank answer is restated in the reply. Deterministic bank and raw-transcript matches keep `matchedBy: 'bank'` / `'raw_transcript'`; numbers and dates never use semantic acceptance.
 - Question-bank IDs and test-version routing remain stable.
 
-**Tests:** `amplify/functions/transcript/turn/__tests__/turn-policy.test.ts`, `turn-policy.flow.test.ts`, `turn-policy.confirmation.test.ts`, `turn-interpreter.test.ts`, `turn-interpreter.transcript-fixes.test.ts`, `turn-interpreter.prompts.test.ts`, `matching.test.ts`, `bank.test.ts`, `dynamic-answers.test.ts`, `feedback-copy.test.ts`, `paraphrase-grader.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `amplify/functions/transcript/__tests__/bank-conformance.test.ts`, `welcomeBanner.test.ts`, `amplify/functions/transcript/__tests__/ssml.test.ts`, `amplify/functions/transcript/turn/__tests__/server-copy.test.ts`, `eval/civics/__tests__/civics-eval.test.ts`, `eval/feedback/__tests__/feedback-eval.test.ts`
+**Tests:** `amplify/functions/transcript/turn/__tests__/turn-policy.test.ts`, `turn-policy.flow.test.ts`, `turn-policy.confirmation.test.ts`, `turn-interpreter.test.ts`, `turn-interpreter.transcript-fixes.test.ts`, `turn-interpreter.prompts.test.ts`, `matching.test.ts`, `bank.test.ts`, `dynamic-answers.test.ts`, `feedback-copy.test.ts`, `paraphrase-grader.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `amplify/functions/transcript/__tests__/bank-conformance.test.ts`, `welcomeBanner.test.ts`, `amplify/functions/transcript/__tests__/ssml.test.ts`, `amplify/functions/transcript/turn/__tests__/server-copy.test.ts`, `eval/civics/__tests__/civics-eval.test.ts`, `eval/feedback/__tests__/feedback-eval.test.ts`, `amplify/functions/transcript/__tests__/civics-dynamic-answers-freshness.test.ts`
 
 ---
 
@@ -356,7 +356,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - Deletion failures return a safe error and do not claim success.
 - Cascade deletion removes user-owned data.
 
-**Tests:** `src/components/__tests__/AccountSettingsPage.test.tsx`, `amplify/functions/deleteAccount/__tests__/handler.test.ts`, `tests/e2e/settings-persistence.spec.ts`
+**Tests:** `src/components/__tests__/AccountSettingsPage.test.tsx`, `amplify/functions/deleteAccount/__tests__/handler.test.ts`, `tests/e2e/settings-persistence.spec.ts`, `tests/ui-agent/specs/features/privacy/account-deletion-real.spec.ts`
 
 ---
 
@@ -424,7 +424,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - Learning activities are writable by clients only through the lifecycle columns; identity changes, reopening, foreign links, service-role set sizing and early completion before the frozen set size are rejected by the guard trigger (M-2, M-4, M-5).
 - The live round-trip test remains available behind `RUN_DB_ROUNDTRIP=1`.
 
-**Tests:** `tests/integration/migrations.test.ts`, `tests/integration/learningActivityLifecycle.test.ts`, `tests/integration/gradedAnswers.roundtrip.test.ts`, `tests/integration/mockExamReviewDecision.test.ts`
+**Tests:** `tests/integration/migrations.test.ts`, `tests/integration/learningActivityLifecycle.test.ts`, `tests/integration/gradedAnswers.roundtrip.test.ts`, `tests/integration/mockExamReviewDecision.test.ts`, `tests/integration/rls.crossUser.test.ts`
 
 ---
 
@@ -443,7 +443,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - External input is validated at the boundary.
 - Error responses do not leak stack traces or secrets.
 
-**Tests:** `src/services/__tests__/apiClient.test.ts`, `src/__tests__/logger.test.ts`, `src/context/__tests__/AuthContext.test.tsx`, `amplify/functions/deleteAccount/__tests__/handler.test.ts`, `tests/integration/migrations.test.ts`
+**Tests:** `src/services/__tests__/apiClient.test.ts`, `src/__tests__/logger.test.ts`, `src/context/__tests__/AuthContext.test.tsx`, `amplify/functions/deleteAccount/__tests__/handler.test.ts`, `tests/integration/migrations.test.ts`, `tests/integration/rls.crossUser.test.ts`, `tests/ui-agent/specs/features/privacy/account-deletion-real.spec.ts`, `tests/ui-agent/specs/features/legal/disclaimer.spec.ts`
 
 ---
 

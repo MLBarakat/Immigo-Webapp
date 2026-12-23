@@ -30,5 +30,60 @@
     "classification": "product-bug",
     "status": "fixed",
     "fix": "index.css: @media (prefers-reduced-motion: reduce) { .animate-pulse { animation: none } }. A11Y-04 passes (2 of 2)."
+  },
+  {
+    "id": "UIF-0017",
+    "severity": "P3",
+    "category": "functional",
+    "scenarioId": "LGL-01",
+    "title": "The 'not affiliated with USCIS, not legal advice' disclaimer is not shown on the sign-in page",
+    "expected": "Disclaimer visible wherever the product is offered, or an owner/legal decision that sign-in does not need it",
+    "actual": "The disclaimer lives only in Footer, rendered inside the signed-in workspace. The sign-in page shows no disclaimer; sign-up shows an opt-in consent checkbox with Terms and Privacy links.",
+    "evidence": {
+      "screenshot": "tests/ui-agent/specs/features/legal/disclaimer.spec.ts (LGL-01)"
+    },
+    "suspectedFiles": [
+      "src/components/AuthPage.tsx",
+      "src/components/Footer.tsx"
+    ],
+    "classification": "spec-ambiguity",
+    "status": "open",
+    "fix": "Not fixed: wording and placement are a legal and product decision. LGL-01 pins the current behaviour (workspace footer in four locales, sign-up consent)."
+  },
+  {
+    "id": "UIF-0018",
+    "severity": "P3",
+    "category": "i18n",
+    "scenarioId": "LGL-01",
+    "title": "English disclaimer text has a grammar error: 'does not provide a legal advice'",
+    "expected": "ImmiGO is not affiliated with USCIS and does not provide legal advice.",
+    "actual": "ImmiGO is not affiliated with USCIS and does not provide a legal advice.",
+    "evidence": {
+      "screenshot": "src/i18n/locales/en-US/common.json (footer.disclaimer)"
+    },
+    "suspectedFiles": [
+      "src/i18n/locales/en-US/common.json"
+    ],
+    "classification": "product-bug",
+    "status": "open",
+    "fix": "Not changed: legal wording belongs to the owner. LGL-01 reads the text from the catalog, so a copy fix needs no test change."
+  },
+  {
+    "id": "UIF-0019",
+    "severity": "P2",
+    "category": "functional",
+    "scenarioId": "FST-01",
+    "title": "Officeholder answers will be out of date after the January 2027 transition",
+    "expected": "President, VP, Speaker, senators, representatives and governors match the people in office on the interview date",
+    "actual": "civics-dynamic-answers.json is asOf 2026-11-28 and marked 'initial-draft'. The 2026 midterm elections change Congress and many governors in January 2027. A new unit test fails once asOf is more than 90 days old (2027-02-26); a release gate (RELEASE_CHECK=1) fails while the data is an initial draft.",
+    "evidence": {
+      "screenshot": "amplify/functions/transcript/__tests__/civics-dynamic-answers-freshness.test.ts"
+    },
+    "suspectedFiles": [
+      "amplify/functions/transcript/civics-dynamic-answers.json"
+    ],
+    "classification": "product-bug",
+    "status": "open",
+    "fix": "A human must verify and update the data from the listed sources, then set verificationStatus to 'verified' and refresh asOf. Name an owner and a cadence."
   }
 ]

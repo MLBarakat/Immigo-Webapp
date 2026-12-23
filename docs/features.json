@@ -286,7 +286,8 @@
         "eval/civics/__tests__/civics-eval.test.ts",
         "amplify/functions/transcript/turn/__tests__/feedback-copy.test.ts",
         "eval/feedback/__tests__/feedback-eval.test.ts",
-        "amplify/functions/transcript/__tests__/bank-conformance.test.ts"
+        "amplify/functions/transcript/__tests__/bank-conformance.test.ts",
+        "amplify/functions/transcript/__tests__/civics-dynamic-answers-freshness.test.ts"
       ],
       "invariants": [
         "Civics answers are graded server-side.",
@@ -585,7 +586,8 @@
       "tests": [
         "src/components/__tests__/AccountSettingsPage.test.tsx",
         "amplify/functions/deleteAccount/__tests__/handler.test.ts",
-        "tests/e2e/settings-persistence.spec.ts"
+        "tests/e2e/settings-persistence.spec.ts",
+        "tests/ui-agent/specs/features/privacy/account-deletion-real.spec.ts"
       ],
       "invariants": [
         "Profile and password updates are authenticated and user-scoped.",
@@ -669,7 +671,8 @@
         "tests/integration/migrations.test.ts",
         "tests/integration/learningActivityLifecycle.test.ts",
         "tests/integration/gradedAnswers.roundtrip.test.ts",
-        "tests/integration/mockExamReviewDecision.test.ts"
+        "tests/integration/mockExamReviewDecision.test.ts",
+        "tests/integration/rls.crossUser.test.ts"
       ],
       "invariants": [
         "Migrations are the only schema source of truth. The baseline records the existing hosted schema; later migrations advance it.",
@@ -703,7 +706,10 @@
         "src/__tests__/logger.test.ts",
         "src/context/__tests__/AuthContext.test.tsx",
         "amplify/functions/deleteAccount/__tests__/handler.test.ts",
-        "tests/integration/migrations.test.ts"
+        "tests/integration/migrations.test.ts",
+        "tests/integration/rls.crossUser.test.ts",
+        "tests/ui-agent/specs/features/privacy/account-deletion-real.spec.ts",
+        "tests/ui-agent/specs/features/legal/disclaimer.spec.ts"
       ],
       "invariants": [
         "Secrets never enter VITE_* variables, client code, logs, tests, or commits.",
@@ -839,9 +845,9 @@
         "The consolidation guard fails on retired recommendation identifiers outside the engine folder; frozen fixtures replay legacy Standard, Practice and Study sequences and the SC-6 baseline after the selectors were deleted.",
         "The neutral bank-order fallback preserves the strict lifetime Practice/Study pass and announces a completed pass only on the pick that starts the next pass.",
         "Practice and Study set sizes are computed by computeSetPlan (engine reco-2.0.0) and frozen once on the activity by the service role; clients cannot write set_size or set_reason, the size never grows mid-set, and a natural end requires the frozen distinct-question count while a fatigue end is the only server-marked early completion (M-4, M-5).",
-    "Fatigue recovery serves one highest-recall recovery question after three consecutive misses and ends the set on it whether it is right or wrong; accuracy and pace signals end the set on the next correct answer.",
-    "The activity summary derives next-set options, today's budget, the come-back hook and the tomorrow teaser from the engine: at most four options with Finish always present, two bonus dismissals suppress bonus offers for the day, and the client localises numbers and codes but never chooses an option.",
-    "Recommendations are deterministic: the same profile, evidence, injected now and engine version produce the same plan.",
+        "Fatigue recovery serves one highest-recall recovery question after three consecutive misses and ends the set on it whether it is right or wrong; accuracy and pace signals end the set on the next correct answer.",
+        "The activity summary derives next-set options, today's budget, the come-back hook and the tomorrow teaser from the engine: at most four options with Finish always present, two bonus dismissals suppress bonus offers for the day, and the client localises numbers and codes but never chooses an option.",
+        "Recommendations are deterministic: the same profile, evidence, injected now and engine version produce the same plan.",
         "The engine reads graded answers but never produces a verdict; civics grading stays with F-05.",
         "Every plan field is plain data and every user-facing string is an i18n key plus params.",
         "Learner data is read through the owner-scoped user client, never the service role; protected routes validate the bearer token first.",
@@ -957,7 +963,7 @@
         "Cards use the shared banner or sheet slot and do not add chat messages, request microphone access, or initiate recommendation-plan generation.",
         "The coordinator suppresses banners when a sheet, active session, onboarding/handoff, focus gate, or unfinished-interview lookup is pending; a ready or failed Resume card takes precedence over the Daily Brief.",
         "Daily Brief state is keyed by authenticated user and account-local date. Reload re-presents an unacted card; acted, dismissed, or superseded state suppresses it for that day. An idle open app checks for account-local day rollover, and logout clears that account's card state.",
-    "Showing a Session Summary or Welcome back on the account-local day marks the Daily Brief superseded on the device, persists the same status, and keeps the Daily Brief away for the rest of that day (iteration 41 F-08).",
+        "Showing a Session Summary or Welcome back on the account-local day marks the Daily Brief superseded on the device, persists the same status, and keeps the Daily Brief away for the rest of that day (iteration 41 F-08).",
         "Welcome back has two shapes decided by account-local days since the last non-interrupted ended activity: same-day returns keep today's stats and Open today's report; gap returns (>= 2 account-local days) show the gap subtitle \"It's been {{count}} days\", the weekly-goal reassurance line when a target exists, and omit today's stats and Open today's report. A gap card is dismissed once per user and account-local day (persisted in localStorage, hidden on reload and back that day) and may appear again on a later account-local day while the learner is still away. Rendering either Welcome back shape still supersedes the Daily Brief for that account-local day (Phase 3 F-19).",
         "The Daily Brief writes `recommendation-shown:{snapshotId}` only after the `shown` recommendation event resolves; on rejection the flag is left unset for retry.",
         "Recommended action `accepted` is recorded only after the start call resolves successfully; on failure nothing is recorded and the caller surfaces the error.",

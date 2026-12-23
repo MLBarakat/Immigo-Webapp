@@ -87,3 +87,20 @@ Phase 0–2 scenarios are passing. Phase 3 adds the remaining modals, settings, 
 - **PERF-01:** a signed-in reload must reach an interactive workspace within `UI_PERF_INTERACTIVE_BUDGET_MS` (default 8000 ms; first measurements 1.5–2.6 s). The measured time is attached to the test.
 - **`npm run test:perf`** keeps its 50 ms `computePlan` p95 budget. It can fail on a heavily loaded machine; rerun it on a quiet one before treating it as a regression.
 - **Local Node adapter (FST-01):** `tests/ui-agent/seed/recommendationAdapterServer.ts` serves the production recommendation handler over `node:http` (run through tsx) against local Supabase; it refuses any non-local `SUPABASE_URL`. `fixtures/localRecommendationAdapter.ts` starts it and forwards the browser's `/recommendations` to it (`useRealRecommendationHandler(page, adapter)`). Only this Lambda runs locally: `deleteAccount` has no AWS client but needs no adapter yet, while `transcript` and `aggregateSession` use Bedrock/Polly and stay mocked.
+
+## Which suite owns what (legacy `tests/e2e` vs the UI tier)
+
+Both run on pull requests. To avoid arguing over two answers, one suite is authoritative per area. Nothing is deleted here: retiring an overlapping legacy spec needs an owner decision and a receipt (AGENTS.md: never delete a feature test).
+
+| Area | Authoritative | Legacy spec(s) that overlap | Note |
+|---|---|---|---|
+| Sign-in, sign-up, sign-out, account switch | UI tier (AUTH-*) | `auth.spec.ts` | |
+| Workspace cards and card layout | UI tier (CRD-*, CTR-*, WF-*) | `workspace-cards.spec.ts` (44 tests), `workspace-layout*.spec.ts` | Largest overlap; the UI tier uses seeded real data and the real engine. |
+| Settings persistence | UI tier (MOD-*, HDR-*) | `settings-persistence.spec.ts` | |
+| Text conversation round trip | UI tier (PRC-*, WF-*) | `text-roundtrip.spec.ts`, `edge-cases.spec.ts` | |
+| Harness safety (non-local Supabase refused) | UI tier (SAFE-01) | `safety.spec.ts` | Legacy checks the same guard in its own config. |
+| Visual regression | UI tier (`ui-visual`, Docker baselines) | `visual-regression.spec.ts` (Percy) | Two systems; the owner should pick one. |
+| **Voice pipeline** (mic, VAD, Whisper, transcription flow, voice errors, permission denied, voice round trip) | **Legacy only** | | Not covered by the UI tier; uses Chromium fake media. |
+| **Soak, chaos, network chaos, multi-tab lifecycle, infinite scroll, heap growth** | **Legacy only** | | Not covered by the UI tier. |
+
+Server behaviour (grading, `used_hint`, idle cap, recommendation engine) is owned by the unit, flow and eval suites. The full-stack scenarios (FST-01, PRV-01) and the integration test `tests/integration/rls.crossUser.test.ts` own the real handler, the real database and row-level security.
