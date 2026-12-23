@@ -67,6 +67,9 @@ export async function signInThroughUi(page: Page, email: string, password: strin
   await expect(
     page.getByRole('button', { name: /open account settings/i })
       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      // Locale-neutral: non-English personas have no English control names.
+      .or(page.locator('header'))
+      .or(page.locator('[data-onboarding-step]'))
       .first(),
   ).toBeVisible({ timeout: 30000 });
 }

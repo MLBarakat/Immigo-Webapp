@@ -95,6 +95,7 @@ export default defineConfig({
         '**/smoke/mobile.spec.ts',
         '**/features/mobile/**',
         '**/workflows/wf-11-mobile-learner.spec.ts',
+        '**/visual/**',
       ],
       use: {
         ...devices['Desktop Chrome'],
@@ -113,6 +114,26 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         viewport: { width: 390, height: 844 },
         storageState: { cookies: [], origins: [] },
+      },
+    },
+    {
+      // Screenshot baselines (VIS-01). Pixels depend on the browser build and
+      // its fonts, so baselines are rendered by the pinned Playwright Docker
+      // image and compared in it: set PW_VISUAL_WS to the container's
+      // `playwright run-server` endpoint (see tests/ui-agent/README.md). The
+      // snapshot path has no platform suffix because only that one renderer
+      // is allowed to write baselines.
+      name: 'ui-visual',
+      testDir: './tests/ui-agent/specs/visual',
+      snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}-{projectName}{ext}',
+      expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, timeout: 20000 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        storageState: { cookies: [], origins: [] },
+        ...(process.env.PW_VISUAL_WS
+          ? { connectOptions: { wsEndpoint: process.env.PW_VISUAL_WS, exposeNetwork: '<loopback>' } }
+          : {}),
       },
     },
   ],

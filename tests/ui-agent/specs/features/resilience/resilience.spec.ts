@@ -77,3 +77,30 @@ test.describe('feature: resilience', () => {
     });
   });
 });
+
+test.describe('feature: slow recommendations (RES-03)', () => {
+  test.use({ persona: 'P03-struggling' });
+
+  test('RES-03 a 4 s recommendations call does not break the workspace or shift the layout', async ({ page }) => {
+    // The shell must render while the recommendation is loading, and the card
+    // arriving late must not push content around (cumulative layout shift).
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cls: number };
+      w.__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean }>) {
+          if (!entry.hadRecentInput) w.__cls += entry.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.route('**/recommendations', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      await route.fallback();
+    });
+    await page.reload();
+    await expect(page.getByRole('radio', { name: /Practice Mode/i }).first()).toBeAttached({ timeout: 30000 });
+    await expect(page.getByTestId('daily-brief-card')).toBeVisible({ timeout: 30000 });
+    const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+    expect(cls, 'cumulative layout shift').toBeLessThanOrEqual(0.1);
+  });
+});

@@ -168,16 +168,16 @@
       "id": "ONB-04",
       "category": "Onboarding",
       "title": "Onboarding in ar-SA is RTL and options readable",
-      "persona": "P11-arabic",
+      "persona": "P01-new",
       "viewports": "desktop",
       "tier": "full",
       "phase": 4,
       "anchors": [
         "dir=rtl"
       ],
-      "expect": "No overflow; icons mirrored where expected",
-      "status": "planned",
-      "spec": null
+      "expect": "html lang=ar-SA, onboarding dialog dir=rtl; no overflow, no clipped or outside options",
+      "status": "passing",
+      "spec": "specs/features/locale/rtl-dark.spec.ts"
     },
     {
       "id": "HDR-01",
@@ -684,8 +684,8 @@
         "table"
       ],
       "expect": "Submit success state; empty submit blocked",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/center/feedback.spec.ts"
     },
     {
       "id": "CTR-09",
@@ -988,8 +988,8 @@
         "theme=dark"
       ],
       "expect": "No clipped text, logical alignment",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/locale/rtl-dark.spec.ts"
     },
     {
       "id": "INT-01",
@@ -1369,8 +1369,8 @@
         "visualViewport"
       ],
       "expect": "Composer visible while input focused",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/mobile/keyboard.spec.ts"
     },
     {
       "id": "MOB-04",
@@ -1400,8 +1400,8 @@
         "order"
       ],
       "expect": "Every control reachable, visible focus, no trap",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/a11y/a11y.spec.ts"
     },
     {
       "id": "A11Y-02",
@@ -1415,13 +1415,13 @@
         "toMatchAriaSnapshot"
       ],
       "expect": "Snapshots stable and meaningful names",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/a11y/a11y.spec.ts"
     },
     {
       "id": "A11Y-03",
       "category": "Accessibility",
-      "title": "Axe scan per screen (needs approval for dependency)",
+      "title": "Axe scan per screen",
       "persona": "P03-struggling",
       "viewports": "desktop",
       "tier": "full",
@@ -1430,8 +1430,8 @@
         "@axe-core/playwright"
       ],
       "expect": "No serious or critical violations",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/a11y/a11y.spec.ts"
     },
     {
       "id": "A11Y-04",
@@ -1445,8 +1445,8 @@
         "prefers-reduced-motion"
       ],
       "expect": "No clipped content; animations off",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/a11y/a11y.spec.ts"
     },
     {
       "id": "I18N-01",
@@ -1463,8 +1463,8 @@
         "en-US"
       ],
       "expect": "No text matching key pattern; lang/dir attributes right",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/locale/locale.spec.ts"
     },
     {
       "id": "I18N-02",
@@ -1477,9 +1477,9 @@
       "anchors": [
         "dir=rtl"
       ],
-      "expect": "html lang=ar-SA; mirrored layout",
-      "status": "planned",
-      "spec": null
+      "expect": "html lang=ar-SA (never ar-AR); app settings and account settings render dir=rtl; root dir stays ltr by product design (src/i18n/index.ts)",
+      "status": "passing",
+      "spec": "specs/features/locale/locale.spec.ts"
     },
     {
       "id": "I18N-03",
@@ -1494,8 +1494,8 @@
         "overflow"
       ],
       "expect": "No ellipsis on buttons; no overflow",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/locale/locale.spec.ts"
     },
     {
       "id": "THM-01",
@@ -1508,9 +1508,9 @@
       "anchors": [
         "theme"
       ],
-      "expect": "Contrast at least 4.5:1 on body text samples",
-      "status": "planned",
-      "spec": null
+      "expect": "axe color-contrast clean on the brief, mode picker, notifications, settings and account in light and dark",
+      "status": "passing",
+      "spec": "specs/features/theme/theme.spec.ts"
     },
     {
       "id": "VIS-01",
@@ -1523,9 +1523,9 @@
       "anchors": [
         "toHaveScreenshot"
       ],
-      "expect": "Pixel diff within threshold",
-      "status": "planned",
-      "spec": null
+      "expect": "10 baselines rendered in the pinned Playwright Docker image match within 1% of pixels",
+      "status": "passing",
+      "spec": "specs/visual/visual.spec.ts"
     },
     {
       "id": "RES-01",
@@ -1561,17 +1561,18 @@
     {
       "id": "RES-03",
       "category": "Resilience",
-      "title": "Slow endpoints show skeletons, no layout jump",
+      "title": "Slow recommendations do not break or shift the layout",
       "persona": "P03-struggling",
       "viewports": "desktop",
       "tier": "core",
       "phase": 4,
       "anchors": [
-        "CardSkeleton"
+        "recommendations",
+        "layout-shift"
       ],
-      "expect": "Skeleton shown; no CLS over 0.1",
-      "status": "planned",
-      "spec": null
+      "expect": "Workspace renders while the call is pending; CLS at most 0.1 (CardSkeleton is not used anywhere in src)",
+      "status": "passing",
+      "spec": "specs/features/resilience/resilience.spec.ts"
     },
     {
       "id": "RES-04",

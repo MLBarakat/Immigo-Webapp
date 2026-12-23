@@ -1,0 +1,461 @@
+
+Running 14 tests using 1 worker
+
+[1/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale en-US › I18N-01 en-US loads with the right lang attribute and no raw keys on any header surface
+  1) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale en-US › I18N-01 en-US loads with the right lang attribute and no raw keys on any header surface 
+
+    Error: en-US workspace: untranslated keys or unfilled placeholders on screen
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 6
+
+    - Array []
+    + Array [
+    +   "These topics are new: {{categoryIds}}.",
+    +   "These topics are new: {{categoryIds}}.",
+    +   "These topics are new: {{categoryIds}}.",
+    +   "These topics are new: {{categoryIds}}.",
+    + ]
+
+      16 | async function expectNoLeaks(page: Page, label: string): Promise<void> {
+      17 |   const leaks = findLeaks(await visibleStrings(page), roots);
+    > 18 |   expect(leaks, `${label}: untranslated keys or unfilled placeholders on screen`).toEqual([]);
+         |                                                                                   ^
+      19 | }
+      20 |
+      21 | /** Wide controls whose text is clipped by the control's own box (ellipsis or hidden overflow). */
+        at expectNoLeaks (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\locale\locale.spec.ts:18:83)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\locale\locale.spec.ts:53:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-12d8a--keys-on-any-header-surface-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-12d8a--keys-on-any-header-surface-ui-desktop\error-context.md
+
+
+[2/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale en-US › I18N-03 en-US desktop: no horizontal overflow and no clipped button text
+[3/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale en-US on a phone › I18N-01/03 en-US phone: no raw keys, no overflow, no clipped button text
+  2) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale en-US on a phone › I18N-01/03 en-US phone: no raw keys, no overflow, no clipped button text 
+
+    Error: en-US phone workspace: untranslated keys or unfilled placeholders on screen
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "These topics are new: {{categoryIds}}.",
+    +   "These topics are new: {{categoryIds}}.",
+    + ]
+
+      16 | async function expectNoLeaks(page: Page, label: string): Promise<void> {
+      17 |   const leaks = findLeaks(await visibleStrings(page), roots);
+    > 18 |   expect(leaks, `${label}: untranslated keys or unfilled placeholders on screen`).toEqual([]);
+         |                                                                                   ^
+      19 | }
+      20 |
+      21 | /** Wide controls whose text is clipped by the control's own box (ellipsis or hidden overflow). */
+        at expectNoLeaks (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\locale\locale.spec.ts:18:83)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\locale\locale.spec.ts:96:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-3929e-flow-no-clipped-button-text-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-3929e-flow-no-clipped-button-text-ui-desktop\error-context.md
+
+
+[4/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale es-ES › I18N-01 es-ES loads with the right lang attribute and no raw keys on any header surface
+  3) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale es-ES › I18N-01 es-ES loads with the right lang attribute and no raw keys on any header surface 
+
+    Error: es-ES workspace: untranslated keys or unfilled placeholders on screen
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 6
+
+    - Array []
+    + Array [
+    +   "Estos temas son nuevos: {{categoryIds}}.",
+    +   "Estos temas son nuevos: {{categoryIds}}.",
+    +   "Estos temas son nuevos: {{categoryIds}}.",
+    +   "Estos temas son nuevos: {{categoryIds}}.",
+    + ]
+
+      16 | async function expectNoLeaks(page: Page, label: string): Promise<void> {
+      17 |   const leaks = findLeaks(await visibleStrings(page), roots);
+    > 18 |   expect(leaks, `${label}: untranslated keys or unfilled placeholders on screen`).toEqual([]);
+         |                                                                                   ^
+      19 | }
+      20 |
+      21 | /** Wide controls whose text is clipped by the control's own box (ellipsis or hidden overflow). */
+        at expectNoLeaks (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\locale\locale.spec.ts:18:83)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\locale\locale.spec.ts:53:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-f79c4--keys-on-any-header-surface-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-f79c4--keys-on-any-header-surface-ui-desktop\error-context.md
+
+
+[5/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale es-ES › I18N-03 es-ES desktop: no horizontal overflow and no clipped button text
+  4) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale es-ES › I18N-03 es-ES desktop: no horizontal overflow and no clipped button text 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-a383f--and-no-clipped-button-text-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-a383f--and-no-clipped-button-text-ui-desktop\error-context.md
+
+
+[6/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale es-ES on a phone › I18N-01/03 es-ES phone: no raw keys, no overflow, no clipped button text
+  5) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale es-ES on a phone › I18N-01/03 es-ES phone: no raw keys, no overflow, no clipped button text 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-d0de9-flow-no-clipped-button-text-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-d0de9-flow-no-clipped-button-text-ui-desktop\error-context.md
+
+
+[7/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale fr-FR › I18N-01 fr-FR loads with the right lang attribute and no raw keys on any header surface
+  6) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale fr-FR › I18N-01 fr-FR loads with the right lang attribute and no raw keys on any header surface 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-243c1--keys-on-any-header-surface-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-243c1--keys-on-any-header-surface-ui-desktop\error-context.md
+
+
+[8/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale fr-FR › I18N-03 fr-FR desktop: no horizontal overflow and no clipped button text
+  7) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale fr-FR › I18N-03 fr-FR desktop: no horizontal overflow and no clipped button text 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-71fa4--and-no-clipped-button-text-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-71fa4--and-no-clipped-button-text-ui-desktop\error-context.md
+
+
+[9/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale fr-FR on a phone › I18N-01/03 fr-FR phone: no raw keys, no overflow, no clipped button text
+  8) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale fr-FR on a phone › I18N-01/03 fr-FR phone: no raw keys, no overflow, no clipped button text 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-59b00-flow-no-clipped-button-text-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-59b00-flow-no-clipped-button-text-ui-desktop\error-context.md
+
+
+[10/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale ar-SA › I18N-01 ar-SA loads with the right lang attribute and no raw keys on any header surface
+  9) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale ar-SA › I18N-01 ar-SA loads with the right lang attribute and no raw keys on any header surface 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-3f5b1--keys-on-any-header-surface-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-3f5b1--keys-on-any-header-surface-ui-desktop\error-context.md
+
+
+[11/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale ar-SA › I18N-03 ar-SA desktop: no horizontal overflow and no clipped button text
+  10) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale ar-SA › I18N-03 ar-SA desktop: no horizontal overflow and no clipped button text 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-ff282--and-no-clipped-button-text-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-ff282--and-no-clipped-button-text-ui-desktop\error-context.md
+
+
+[12/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale ar-SA on a phone › I18N-01/03 ar-SA phone: no raw keys, no overflow, no clipped button text
+  11) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale ar-SA on a phone › I18N-01/03 ar-SA phone: no raw keys, no overflow, no clipped button text 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-90ee0-flow-no-clipped-button-text-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-90ee0-flow-no-clipped-button-text-ui-desktop\error-context.md
+
+
+[13/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:106:3 › feature: Arabic direction › I18N-02 Arabic is ar-SA (never ar-AR) and direction-sensitive surfaces render RTL
+  12) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:106:3 › feature: Arabic direction › I18N-02 Arabic is ar-SA (never ar-AR) and direction-sensitive surfaces render RTL 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog')
+    Expected: visible
+    Error: strict mode violation: getByRole('dialog') resolved to 2 elements:
+        1) <div dir="rtl" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="application-settings-title" class="bg-star-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[85vh] overflow-hidden outline-none">…</div> aka getByRole('dialog', { name: 'إعدادات التطبيق' })
+        2) <section dir="rtl" role="dialog" aria-modal="false" data-card-tier="0" data-card-view="main" data-testid="daily-brief-card" aria-labelledby="daily-brief-card-title" class="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border bg-star-white shadow-xl dark:bg-gray-800 border-art-blue-100 dark:border-gray-700">…</section> aka getByTestId('daily-brief-card')
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog') with timeout 10000ms
+      - waiting for getByRole('dialog')
+
+
+      113 |     await page.getByRole('button', { name: common('ar-SA', 'header.openSettings') }).click();
+      114 |     const dialog = page.getByRole('dialog');
+    > 115 |     await expect(dialog).toBeVisible({ timeout: 10000 });
+          |                          ^
+      116 |     await expect(dialog).toHaveAttribute('dir', 'rtl');
+      117 |     await page.keyboard.press('Escape');
+      118 |     await expect(page.getByRole('dialog')).toHaveCount(0);
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\locale\locale.spec.ts:115:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-77bca-nsitive-surfaces-render-RTL-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-77bca-nsitive-surfaces-render-RTL-ui-desktop\error-context.md
+
+
+[14/14] [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:125:3 › feature: Arabic direction › I18N-02 the root document direction in Arabic is the documented product choice
+  13) [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:125:3 › feature: Arabic direction › I18N-02 the root document direction in Arabic is the documented product choice 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first() with timeout 30000ms
+      - waiting for getByRole('button', { name: /open account settings/i }).or(getByRole('navigation', { name: /workspace navigation/i })).first()
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:71
+
+      69 |       .or(page.getByRole('navigation', { name: /workspace navigation/i }))
+      70 |       .first(),
+    > 71 |   ).toBeVisible({ timeout: 30000 });
+         |     ^
+      72 | }
+      73 |
+      74 | /**
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:71:5)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:118:5)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-locale-locale-fea-7fb24-e-documented-product-choice-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-locale-locale-fea-7fb24-e-documented-product-choice-ui-desktop\error-context.md
+
+
+E2E global teardown complete (cleanup done)
+  13 failed
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale en-US › I18N-01 en-US loads with the right lang attribute and no raw keys on any header surface 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale en-US on a phone › I18N-01/03 en-US phone: no raw keys, no overflow, no clipped button text 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale es-ES › I18N-01 es-ES loads with the right lang attribute and no raw keys on any header surface 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale es-ES › I18N-03 es-ES desktop: no horizontal overflow and no clipped button text 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale es-ES on a phone › I18N-01/03 es-ES phone: no raw keys, no overflow, no clipped button text 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale fr-FR › I18N-01 fr-FR loads with the right lang attribute and no raw keys on any header surface 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale fr-FR › I18N-03 fr-FR desktop: no horizontal overflow and no clipped button text 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale fr-FR on a phone › I18N-01/03 fr-FR phone: no raw keys, no overflow, no clipped button text 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:49:5 › feature: locale ar-SA › I18N-01 ar-SA loads with the right lang attribute and no raw keys on any header surface 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:84:5 › feature: locale ar-SA › I18N-03 ar-SA desktop: no horizontal overflow and no clipped button text 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:94:5 › feature: locale ar-SA on a phone › I18N-01/03 ar-SA phone: no raw keys, no overflow, no clipped button text 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:106:3 › feature: Arabic direction › I18N-02 Arabic is ar-SA (never ar-AR) and direction-sensitive surfaces render RTL 
+    [ui-desktop] › tests\ui-agent\specs\features\locale\locale.spec.ts:125:3 › feature: Arabic direction › I18N-02 the root document direction in Arabic is the documented product choice 
+  1 passed (10.7m)

@@ -1,0 +1,128 @@
+
+Running 5 tests using 1 worker
+
+[1/5] [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:33:3 › feature: accessibility › A11Y-01 keyboard only: header controls and the composer are reachable in order, every stop shows focus, focus never gets stuck
+[2/5] [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:66:3 › feature: accessibility › A11Y-02 header and navigation expose meaningful accessible names
+  1) [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:66:3 › feature: accessibility › A11Y-02 header and navigation expose meaningful accessible names 
+
+    Error: expect(locator).toMatchAriaSnapshot(expected) failed
+
+    Locator: locator('header').first()
+    Timeout: 20000ms
+    - Expected  -  8
+    + Received  + 20
+
+      - banner:
+    -   - img "ImmiGO logo"
+    +   - img "ImmiGo Logo"
+    -   - navigation:
+    -     - button /Open notifications/
+    +   - text: Immı GO
+    +   - navigation:
+    +     - button "Select Language":
+    +       - img "English (US)"
+    +       - text: EN
+    +     - button "Decrease font size": A-
+    +     - button "Increase font size": A+
+    +     - button "Open notifications":
+    +       - img
+    +       - text: "1"
+    -     - button "Help & Support"
+    +     - button "Help & Support":
+    +       - img
+    -     - button "Invite a Friend"
+    +     - button "Invite a Friend":
+    +       - img
+    -     - button "Open application settings"
+    +     - button "Open application settings":
+    +       - img
+    -     - button "Open account settings"
+    +     - button "Open account settings": UP
+    -     - button "Sign out"
+    +     - button "Sign out":
+    +       - img
+
+    Call log:
+      - Expect "toMatchAriaSnapshot" locator('header').first() with timeout 20000ms
+      - waiting for locator('header').first()
+        40 × locator resolved to <header class="flex items-center justify-between p-4 bg-star-white dark:bg-gray-800 shadow-sm border-b-2 border-immigo-gray-300 dark:border-gray-700">…</header>
+           - unexpected value "- banner:
+      - img "ImmiGo Logo"
+      - text: Immı GO
+      - navigation:
+        - button "Select Language":
+          - img "English (US)"
+          - text: EN
+        - button "Decrease font size": A-
+        - button "Increase font size": A+
+        - button "Open notifications":
+          - img
+          - text: "1"
+        - button "Help & Support":
+          - img
+        - button "Invite a Friend":
+          - img
+        - button "Open application settings":
+          - img
+        - button "Open account settings": UP
+        - button "Sign out":
+          - img"
+
+
+      66 |   test('A11Y-02 header and navigation expose meaningful accessible names', async ({ page }) => {
+      67 |     await expect(page.getByRole('button', { name: en('header.openAccount') })).toBeVisible({ timeout: 30000 });
+    > 68 |     await expect(page.locator('header').first()).toMatchAriaSnapshot(`
+         |                                                  ^
+      69 |       - banner:
+      70 |         - img "ImmiGO logo"
+      71 |         - navigation:
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\a11y\a11y.spec.ts:68:50
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-a11y-a11y-feature-6d2a5-meaningful-accessible-names-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-a11y-a11y-feature-6d2a5-meaningful-accessible-names-ui-desktop\error-context.md
+
+
+[3/5] [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:91:3 › feature: accessibility › A11Y-03 axe finds no serious or critical violations on the main screens
+  2) [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:91:3 › feature: accessibility › A11Y-03 axe finds no serious or critical violations on the main screens 
+
+    Error: serious or critical axe violations
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 6
+
+    - Array []
+    + Array [
+    +   "workspace, mode picker: color-contrast (serious) x1: .max-w-xs",
+    +   "notifications: color-contrast (serious) x2: .text-\\[11px\\].mt-1.dark\\:text-gray-400",
+    +   "application settings: color-contrast (serious) x1: .max-w-xs",
+    +   "account settings: color-contrast (serious) x1: .max-w-xs",
+    + ]
+
+      119 |     await scan('account settings');
+      120 |
+    > 121 |     expect(blocking, 'serious or critical axe violations').toEqual([]);
+          |                                                            ^
+      122 |   });
+      123 |
+      124 |   test('A11Y-04 reduced motion stops CSS animations during practice', async ({ page }) => {
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\a11y\a11y.spec.ts:121:60
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-a11y-a11y-feature-262bc-lations-on-the-main-screens-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-a11y-a11y-feature-262bc-lations-on-the-main-screens-ui-desktop\error-context.md
+
+
+[4/5] [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:124:3 › feature: accessibility › A11Y-04 reduced motion stops CSS animations during practice
+[5/5] [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:134:3 › feature: accessibility › A11Y-04 at 200 percent zoom (640 px wide) the workspace does not overflow and the header stays reachable
+E2E global teardown complete (cleanup done)
+  2 failed
+    [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:66:3 › feature: accessibility › A11Y-02 header and navigation expose meaningful accessible names 
+    [ui-desktop] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:91:3 › feature: accessibility › A11Y-03 axe finds no serious or critical violations on the main screens 
+  3 passed (3.1m)

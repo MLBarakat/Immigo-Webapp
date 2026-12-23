@@ -1,0 +1,100 @@
+
+Running 9 tests using 1 worker
+
+[1/9] [ui-desktop] › tests\ui-agent\specs\features\center\feedback.spec.ts:24:3 › feature: send feedback (Help & Support) › CTR-08 Send is blocked until the message is long enough, a bad email is rejected, and nothing is saved
+  1) [ui-desktop] › tests\ui-agent\specs\features\center\feedback.spec.ts:24:3 › feature: send feedback (Help & Support) › CTR-08 Send is blocked until the message is long enough, a bad email is rejected, and nothing is saved 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('[role="dialog"][aria-modal="true"]').getByRole('alert')
+    Expected: "Enter a valid email address."
+    Timeout: 20000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('[role="dialog"][aria-modal="true"]').getByRole('alert') with timeout 20000ms
+      - waiting for locator('[role="dialog"][aria-modal="true"]').getByRole('alert')
+
+
+      34 |     await dialog.getByLabel(help('emailLabel')).fill('not-an-email');
+      35 |     await send.click();
+    > 36 |     await expect(dialog.getByRole('alert')).toHaveText(help('emailInvalid'));
+         |                                             ^
+      37 |     expect(await rows(uiSession.seeded.userId)).toHaveLength(0);
+      38 |   });
+      39 |
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\center\feedback.spec.ts:36:45
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-center-feedback-f-4df9c-jected-and-nothing-is-saved-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-center-feedback-f-4df9c-jected-and-nothing-is-saved-ui-desktop\error-context.md
+
+
+[2/9] [ui-desktop] › tests\ui-agent\specs\features\center\feedback.spec.ts:40:3 › feature: send feedback (Help & Support) › CTR-08 a valid message is saved with its category, shows a reference, and can be followed by another
+[3/9] [ui-desktop] › tests\ui-agent\specs\features\center\feedback.spec.ts:63:3 › feature: send feedback (Help & Support) › CTR-08 diagnostics on stores the browser string; a failed save keeps the message and shows an error
+[4/9] [ui-desktop] › tests\ui-agent\specs\features\locale\rtl-dark.spec.ts:7:3 › feature: onboarding in Arabic › ONB-04 onboarding in ar-SA is RTL, readable and stays inside the screen
+[5/9] [ui-desktop] › tests\ui-agent\specs\features\locale\rtl-dark.spec.ts:40:3 › feature: cards in Arabic and dark theme › CRD-15 the daily brief in ar-SA and dark is RTL, themed, and not clipped
+[6/9] [ui-desktop] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:84:3 › feature: slow recommendations (RES-03) › RES-03 a 4 s recommendations call does not break the workspace or shift the layout
+[7/9] [ui-desktop] › tests\ui-agent\specs\features\theme\theme.spec.ts:20:5 › feature: light theme › THM-01 light: the theme applies and text on the key screens meets 4.5:1
+[8/9] [ui-desktop] › tests\ui-agent\specs\features\theme\theme.spec.ts:20:5 › feature: dark theme › THM-01 dark: the theme applies and text on the key screens meets 4.5:1
+  2) [ui-desktop] › tests\ui-agent\specs\features\theme\theme.spec.ts:20:5 › feature: dark theme › THM-01 dark: the theme applies and text on the key screens meets 4.5:1 
+
+    Error: dark contrast problems
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 26
+
+    - Array []
+    + Array [
+    +   "dark daily brief: .text-3xl > .text-blue-900 - Element has insufficient color contrast of 1.41 (foreground color: #1e3a8a, background color: #1f2937, font size: 22.5pt (30px), font weight: bold). Expected contrast ratio of 3:1",
+    +   "dark daily brief: button[aria-label=\"Decrease font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark daily brief: button[aria-label=\"Increase font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark daily brief: .min-w-0:nth-child(1) > .text-star-white\\/80.text-\\[10\\.5px\\].leading-tight - Element has insufficient color contrast of 1.2 (foreground color: #1b2434, background color: #0a1128, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark daily brief: .min-w-0:nth-child(2) > .text-star-white\\/80.text-\\[10\\.5px\\].leading-tight - Element has insufficient color contrast of 1.2 (foreground color: #1b2434, background color: #0a1128, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark daily brief: .col-span-2 > .text-star-white\\/80.text-\\[10\\.5px\\].leading-tight - Element has insufficient color contrast of 1.2 (foreground color: #1b2434, background color: #0a1128, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark daily brief: .inline-block - Element has insufficient color contrast of 2.47 (foreground color: #4b5563, background color: #0a1128, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark mode picker: .text-3xl > .text-blue-900 - Element has insufficient color contrast of 1.41 (foreground color: #1e3a8a, background color: #1f2937, font size: 22.5pt (30px), font weight: bold). Expected contrast ratio of 3:1",
+    +   "dark mode picker: button[aria-label=\"Decrease font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark mode picker: button[aria-label=\"Increase font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark mode picker: .inline-block - Element has insufficient color contrast of 2.47 (foreground color: #4b5563, background color: #0a1128, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark notifications: .text-3xl > .text-blue-900 - Element has insufficient color contrast of 1.41 (foreground color: #1e3a8a, background color: #1f2937, font size: 22.5pt (30px), font weight: bold). Expected contrast ratio of 3:1",
+    +   "dark notifications: button[aria-label=\"Decrease font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark notifications: button[aria-label=\"Increase font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark notifications: .inline-block - Element has insufficient color contrast of 2.47 (foreground color: #4b5563, background color: #0a1128, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark application settings: .text-3xl > .text-blue-900 - Element has insufficient color contrast of 1.41 (foreground color: #1e3a8a, background color: #1f2937, font size: 22.5pt (30px), font weight: bold). Expected contrast ratio of 3:1",
+    +   "dark application settings: button[aria-label=\"Decrease font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark application settings: button[aria-label=\"Increase font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark application settings: .inline-block - Element has insufficient color contrast of 2.47 (foreground color: #4b5563, background color: #0a1128, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark account settings: .text-art-red-700 - Element has insufficient color contrast of 2.9 (foreground color: #d91c30, background color: #1f2937, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark account settings: .text-3xl > .text-blue-900 - Element has insufficient color contrast of 1.41 (foreground color: #1e3a8a, background color: #1f2937, font size: 22.5pt (30px), font weight: bold). Expected contrast ratio of 3:1",
+    +   "dark account settings: button[aria-label=\"Decrease font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark account settings: button[aria-label=\"Increase font size\"] - Element has insufficient color contrast of 1.36 (foreground color: #4b5563, background color: #374151, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +   "dark account settings: .inline-block - Element has insufficient color contrast of 2.47 (foreground color: #4b5563, background color: #0a1128, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+    + ]
+
+      42 |       problems.push(...await contrastViolations(page, `${theme} account settings`));
+      43 |
+    > 44 |       expect(problems, `${theme} contrast problems`).toEqual([]);
+         |                                                      ^
+      45 |     });
+      46 |   });
+      47 | }
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\theme\theme.spec.ts:44:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-theme-theme-featu-060b6-the-key-screens-meets-4-5-1-ui-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-theme-theme-featu-060b6-the-key-screens-meets-4-5-1-ui-desktop\error-context.md
+
+
+[9/9] [ui-mobile] › tests\ui-agent\specs\features\mobile\keyboard.spec.ts:6:3 › feature: mobile keyboard › MOB-03 with the on-screen keyboard open (short viewport) the focused composer and Send stay on screen
+E2E global teardown complete (cleanup done)
+  2 failed
+    [ui-desktop] › tests\ui-agent\specs\features\center\feedback.spec.ts:24:3 › feature: send feedback (Help & Support) › CTR-08 Send is blocked until the message is long enough, a bad email is rejected, and nothing is saved 
+    [ui-desktop] › tests\ui-agent\specs\features\theme\theme.spec.ts:20:5 › feature: dark theme › THM-01 dark: the theme applies and text on the key screens meets 4.5:1 
+  7 passed (3.3m)

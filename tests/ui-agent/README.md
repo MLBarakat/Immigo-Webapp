@@ -9,7 +9,8 @@ Persona-seeded UI test platform for AI agents and humans. Start with `runbooks/A
 | `ui-acceptance.json` | Scenario registry: id, category, tier, phase, persona, anchors, expected outcome, `status`, `spec`. Source of truth for coverage. |
 | `specs/smoke/` | The 21 smoke scenarios (every PR). |
 | `specs/workflows/` | Business workflows WF-01…WF-07, WF-11 (`workflows/workflows.json` lists the steps). |
-| `specs/features/<category>/` | Per-feature scenarios (auth, onboarding, header, left, right, center, cards, interview, practice, settings, mobile, resilience). |
+| `specs/features/<category>/` | Per-feature scenarios (auth, onboarding, header, left, right, center, cards, interview, practice, settings, mobile, resilience, locale, a11y, theme). |
+| `specs/visual/` | Screenshot baselines (VIS-01). Docker only, see below. |
 | `fixtures/` | `uiTest` (persona seed, frozen clock, engine-driven API mocks, sign-in), `uiActions` (shared flows), `layoutAssertions` (geometry), `apiMocks`. |
 | `seed/` | `seedPersona` (local Supabase only; refuses a non-local URL) and the engine-expectation CLI. |
 | `scripts/` | `check-ui-traceability.mjs`, `summarize-run.mjs` (plain Node, no dependencies). |
@@ -18,7 +19,7 @@ Persona-seeded UI test platform for AI agents and humans. Start with `runbooks/A
 
 ## Running
 
-Local Supabase only (API 127.0.0.1:55321). Playwright projects: `ui-desktop`, `ui-mobile` (see `playwright.config.ts`).
+Local Supabase only (API 127.0.0.1:55321). Playwright projects: `ui-desktop`, `ui-mobile`, and `ui-visual` (Docker only, below) (see `playwright.config.ts`).
 
 ```
 npm run test:ui:desktop        # ui-desktop, 1 worker
@@ -40,6 +41,28 @@ Specs run serially: every test seeds and then cleans up its own persona user in 
 - **Notification mailbox.** It is device-local (`immigo_notifications_<userId>` in localStorage). The app writes its own welcome item shortly after sign-in; wait for the bell badge before overwriting storage, or the app overwrites your seed.
 - **Mark all as read** is disabled, not removed, when nothing is unread.
 - Title every test with its scenario ID, and add the ID to `ui-acceptance.json` before the first run. The traceability script fails on IDs that are unknown, but it cannot tell when an ID that already exists is reused for a different behaviour (that happened once with `CTR-11`), so search `ui-acceptance.json` for the next free number before choosing one.
+
+## Visual baselines (VIS-01)
+
+Pixels depend on the browser build and its fonts, so the baselines in `specs/visual/__screenshots__/` are rendered only by the pinned image `mcr.microsoft.com/playwright:v1.65.2-jammy`. The image version must match the `@playwright/test` version in `package.json`; change both together and regenerate. The `ui-visual` project refuses to run without `PW_VISUAL_WS`.
+
+The browser runs in the container, the tests and the dev server on your machine; `exposeNetwork: '<loopback>'` lets the container browser reach `localhost:3000` and the local Supabase.
+
+```
+docker run -d --rm --name pw-visual -p 3100:3100 --ipc=host mcr.microsoft.com/playwright:v1.65.2-jammy npx -y playwright@1.65.2 run-server --port 3100 --host 0.0.0.0
+PW_VISUAL_WS=ws://127.0.0.1:3100/ npx playwright test --project=ui-visual --workers=1                    # compare
+PW_VISUAL_WS=ws://127.0.0.1:3100/ npx playwright test --project=ui-visual --workers=1 --update-snapshots  # re-render; review the images in the diff
+docker stop pw-visual
+```
+
+Update baselines only for an intended visual change, and review every changed image before committing.
+
+## Accessibility and locale specs
+
+- `a11y.spec.ts` uses `@axe-core/playwright` (dev dependency) with the `wcag2a` and `wcag2aa` tags and fails on serious or critical violations. Axe's `color-contrast` rule is also what THM-01 runs in light and dark.
+- `locale.spec.ts` takes control names from the shipped catalogs through `fixtures/i18nAssertions.ts`, and scans every visible string for raw keys, `{{placeholders}}`, `undefined`, `NaN` and `[object Object]`.
+- Arabic keeps the document `dir="ltr"` on purpose (`src/i18n/index.ts`); individual surfaces opt into RTL. I18N-02 pins both facts.
+- Dialog queries: the Daily Brief card also has `role="dialog"` (non-modal), so use `[role="dialog"][aria-modal="true"]` to find modal dialogs.
 
 ## Status
 

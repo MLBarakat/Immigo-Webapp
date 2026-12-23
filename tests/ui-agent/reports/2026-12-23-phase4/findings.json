@@ -1,0 +1,148 @@
+[
+  {
+    "id": "UIF-0004",
+    "severity": "P2",
+    "category": "i18n",
+    "scenarioId": "I18N-01",
+    "title": "Unfilled {{categoryIds}} shown in the recommendation reason (all locales)",
+    "expected": "Reason text lists the topic names",
+    "actual": "'These topics are new: {{categoryIds}}.' (also Spanish) on the Controls panel, daily brief and onboarding mode step",
+    "evidence": {
+      "screenshot": "tests/ui-agent/results/phase4/loc.log"
+    },
+    "suspectedFiles": [
+      "src/utils/reasonParams.ts",
+      "src/components/onboarding/LearningModeStep.tsx"
+    ],
+    "classification": "product-bug",
+    "status": "fixed",
+    "fix": "safeReasonParams joins a list of category ids into their names; LearningModeStep now uses it. Unit test red then green (src/utils/__tests__/reasonParams.test.ts); I18N-01 green in 4 locales."
+  },
+  {
+    "id": "UIF-0005",
+    "severity": "P2",
+    "category": "a11y",
+    "scenarioId": "A11Y-03",
+    "title": "Low-contrast text in light theme (axe color-contrast, serious)",
+    "expected": "4.5:1",
+    "actual": "10-11px labels and the empty-state text used text-immigo-gray-500 (rgb 173,181,189, about 2:1 on white) in RightPanel, NotificationsPanel and CenterPanel",
+    "evidence": {
+      "screenshot": "tests/ui-agent/results/phase4/a11y.log"
+    },
+    "suspectedFiles": [
+      "src/components/RightPanel.tsx",
+      "src/components/NotificationsPanel.tsx",
+      "src/components/CenterPanel.tsx"
+    ],
+    "classification": "product-bug",
+    "status": "fixed",
+    "fix": "Those 5 elements use text-immigo-gray-600. The token itself is still used as text colour in about 70 other places that axe did not reach on the scanned screens; see open question."
+  },
+  {
+    "id": "UIF-0006",
+    "severity": "P2",
+    "category": "a11y",
+    "scenarioId": "A11Y-04",
+    "title": "Liquid wave animation ignores prefers-reduced-motion",
+    "expected": "No running CSS animation under reduced motion",
+    "actual": "fill-wave keyframes kept running (AnimatedStatusButton)",
+    "evidence": {
+      "screenshot": "tests/ui-agent/results/phase4/a11y.log"
+    },
+    "suspectedFiles": [
+      "src/index.css"
+    ],
+    "classification": "product-bug",
+    "status": "fixed",
+    "fix": ".liquid-wave gets motion-reduce:animate-none"
+  },
+  {
+    "id": "UIF-0007",
+    "severity": "P2",
+    "category": "a11y",
+    "scenarioId": "THM-01",
+    "title": "Dark theme: logo, font-size buttons, Daily Brief stat labels, footer disclaimer and Delete account tab fail 4.5:1",
+    "expected": "4.5:1 (3:1 for the large logo text)",
+    "actual": "1.2:1 to 2.9:1: dark-blue logo text on the dark header, dark grey A-/A+ and footer text (the dark palette inverts --immigo-gray-300), invisible text-star-white/80 labels, red-700 tab text",
+    "evidence": {
+      "screenshot": "tests/ui-agent/results/phase4/p4a.log"
+    },
+    "suspectedFiles": [
+      "src/components/ImmiGOLabel.tsx",
+      "src/components/FontSizeSelector.tsx",
+      "src/index.css",
+      "src/components/AccountSettingsPage.tsx"
+    ],
+    "classification": "product-bug",
+    "status": "fixed",
+    "fix": "dark: variants for the logo, A-/A+ and Delete tab; CSS overrides for text-star-white/80 and the footer disclaimer (the Footer test pins the class name, so the class stays). THM-01 light and dark green."
+  },
+  {
+    "id": "UIF-0008",
+    "severity": "P3",
+    "category": "functional",
+    "scenarioId": "RES-03",
+    "title": "CardSkeleton exists but is used nowhere",
+    "expected": "A skeleton while recommendations load (plan wording)",
+    "actual": "No component renders CardSkeleton; the workspace simply renders without the card until the call returns (CLS stays at or under 0.1)",
+    "evidence": {
+      "screenshot": "none"
+    },
+    "suspectedFiles": [
+      "src/components/cards/CardSkeleton.tsx"
+    ],
+    "classification": "spec-ambiguity",
+    "status": "open"
+  },
+  {
+    "id": "UIF-0009",
+    "severity": "P3",
+    "category": "i18n",
+    "scenarioId": "I18N-02",
+    "title": "Arabic keeps the document dir=ltr; the plan expected dir=rtl on html",
+    "expected": "Plan: html dir=rtl, mirrored layout. Constitution and F-09: Arabic renders RTL",
+    "actual": "src/i18n/index.ts forces dir=ltr on purpose for the three-panel shell; settings, cards, onboarding and analytics set dir=rtl per component",
+    "evidence": {
+      "screenshot": "tests/ui-agent/reports/2026-12-23-phase4/report.md"
+    },
+    "suspectedFiles": [
+      "src/i18n/index.ts"
+    ],
+    "classification": "spec-ambiguity",
+    "status": "open"
+  },
+  {
+    "id": "UIF-0010",
+    "severity": "P3",
+    "category": "i18n",
+    "scenarioId": "CRD-15",
+    "title": "Category names and some card text stay English in the Arabic UI",
+    "expected": "Localised names",
+    "actual": "Focus category names (1800s, Colonial Period and Independence) and 'A short daily note.' appear in English inside Arabic cards (src/constants/focusCategories.ts holds English titles)",
+    "evidence": {
+      "screenshot": "tests/ui-agent/specs/visual/__screenshots__/visual.spec.ts/desktop-arabic-dark-daily-brief-ui-visual.png"
+    },
+    "suspectedFiles": [
+      "src/constants/focusCategories.ts"
+    ],
+    "classification": "product-bug",
+    "status": "open"
+  },
+  {
+    "id": "UIF-0011",
+    "severity": "P3",
+    "category": "functional",
+    "scenarioId": "CTR-08",
+    "title": "emailInvalid message is unreachable: the browser blocks the form first",
+    "expected": "Enter a valid email address. shown by the app",
+    "actual": "type=email native validation stops submit before handleSubmit; the custom alert and its translations never appear",
+    "evidence": {
+      "screenshot": "none"
+    },
+    "suspectedFiles": [
+      "src/components/HelpSupportModal.tsx"
+    ],
+    "classification": "product-bug",
+    "status": "open"
+  }
+]
