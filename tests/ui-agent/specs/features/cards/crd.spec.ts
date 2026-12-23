@@ -241,6 +241,9 @@ test.describe('feature: cards (CRD)', () => {
       await expect(grid.getByRole('button').first()).toHaveText(/finish for today/i);
       await expect(grid.getByRole('button').nth(1)).toHaveText(/bonus set/i);
       await expect(grid.getByRole('button').nth(1)).toBeEnabled();
+      // Today's total includes this set on top of the seeded answers.
+      const answeredToday = uiSession.mocks!.expectation.practiceAnsweredToday + size;
+      await expect(summary.getByTestId('summary-today-progress')).toContainText(String(answeredToday));
     });
   });
 

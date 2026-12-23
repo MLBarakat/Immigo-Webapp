@@ -99,7 +99,7 @@ One suite is authoritative per area. Retired legacy specs are removed from the t
 | Text conversation round trip | UI tier (PRC-*, WF-*) | `text-roundtrip.spec.ts` retired |
 | Harness safety (non-local Supabase refused) | UI tier (SAFE-01) | `safety.spec.ts` retired |
 | Workspace screenshots (first visit, Library, Arabic) | UI tier (VIS-01 baselines, I18N-02) | `workspace-layout-screens.spec.ts` retired |
-| Workspace cards (44 tests, protected F-19) | Both, for now | **Kept.** Several legacy cases (report decisions E12, continuation retry E14, double-tap E23, two-tab E-E1, ...) have no UI-tier twin yet. Port them, then retire. |
+| Workspace cards (F-19) | UI tier (INT-10..19, CRD-16..35, CTR-16) | 40 of 44 legacy cases retired. **Kept:** E-B1, E-A1, E-A2, E-A3 (computed-style layout and analytics matrix; see the port receipt). |
 | Workspace layout E-1.x (viewport buckets, collapse per device class, popover in viewport) | Legacy | **Kept**, no UI-tier equivalent. |
 | Edge cases (empty transcript, rapid clicks) | Legacy | **Kept**: only long input and back/forward have UI-tier twins. |
 | Visual regression (auth page, workspace) | UI tier (`ui-visual`, 12 baselines incl. sign-in and sign-up) | `visual-regression.spec.ts` (Percy) retired. The `@percy/playwright` dependency is now unused; removing it needs approval. |

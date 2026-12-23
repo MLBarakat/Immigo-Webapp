@@ -31,7 +31,7 @@ F-19 is `protected`. Its E2E gate passed on 2026-12-03 (20 scenarios), per D-6 i
 | Policy and daily state | `src/utils/cards/__tests__/cardPolicy.test.ts`, `src/utils/cards/__tests__/dailyBriefState.test.ts` |
 | Hooks and conversation wiring | `src/hooks/__tests__/useCardCoordinator.test.tsx`, `src/hooks/__tests__/useDailyBrief.test.tsx`, `src/hooks/__tests__/useInterviewReport.test.tsx`, `src/hooks/__tests__/useConversation.test.tsx` |
 | Card frame/host, report, center panel, history marker, viewport, and App wiring | `src/components/cards/__tests__/CardFrame.test.tsx`, `src/components/cards/__tests__/CardHost.test.tsx`, `src/components/cards/__tests__/InterviewReportCard.test.tsx`, `src/components/__tests__/CenterPanel.test.tsx`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/components/__tests__/ViewportAndInput.test.tsx`, `src/__tests__/App.cardCharacterization.test.tsx` |
-| Browser flows | `tests/e2e/workspace-cards.spec.ts` (E-A1, E-A2, E-A3, E1-E17) |
+| Browser flows | `tests/e2e/workspace-cards.spec.ts` (E-B1, E-A1, E-A2, E-A3: computed-style layout checks; every other case moved to the UI tier, see docs/receipts/2026-12-23-Workspace-cards-port-receipt.md) |
 
 F-19 is protected: changes to card policy, slot precedence, copy, or report decisions must keep this map green.
 

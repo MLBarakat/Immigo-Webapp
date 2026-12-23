@@ -41,6 +41,11 @@ test.describe('feature: interview', () => {
       await expect(reviewLink).toBeVisible({ timeout: 30000 });
       await reviewLink.click();
       await expect(page.getByTestId('interview-report-card')).toBeVisible({ timeout: 30000 });
+      // The link lives on the feedback bubble: no standalone marker message is stored.
+      const stored = await db.from('messages').select('content, actions').eq('user_id', uiSession.seeded.userId);
+      expect(stored.error).toBeNull();
+      expect((stored.data ?? []).some((row) => String(row.content).includes('[[MOCK_EXAM_REVIEW:'))).toBe(false);
+      expect((stored.data ?? []).some((row) => JSON.stringify(row.actions ?? []).includes('mock_exam') || JSON.stringify(row.actions ?? []).toLowerCase().includes('review'))).toBe(true);
       await expect.poll(async () => {
         const { data } = await db
           .from('mock_exams')

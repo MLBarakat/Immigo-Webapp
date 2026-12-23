@@ -143,10 +143,14 @@ test.describe('feature: interview report decisions', () => {
 
   test('INT-14 after a reload the report does not reopen by itself and the saved choice is shown when reopened', async ({ page, uiSession }) => {
     test.setTimeout(180000);
+    const starts = () => uiSession.mocks!.requests.transcript.filter((request) => request.sessionStart === true).length;
     const { report, next } = await openReport(page);
+    const startsBefore = starts();
     await saveChoice(next, /finish for now/i);
     await expect(report).toBeHidden({ timeout: 20000 });
     await expect.poll(async () => (await latestExam(uiSession.seeded.userId))?.review_decision, { timeout: 15000 }).toBe('finish_for_now');
+    // Finishing for now closes without another prompt or a new session start.
+    expect(starts()).toBe(startsBefore);
 
     await page.reload();
     await expect(page.getByTestId('interview-report-card')).toBeHidden();

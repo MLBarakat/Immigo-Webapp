@@ -480,9 +480,9 @@ async function seedCompletedLearner(
   return { locale, theme };
 }
 
-async function seedInterview(userId: string, kind: 'paused' | 'done'): Promise<{ locale: string; theme: string }> {
-  const locale = 'en-US';
-  const theme = 'light';
+async function seedInterview(userId: string, kind: 'paused' | 'done', ctx: SeedContext = {}): Promise<{ locale: string; theme: string }> {
+  const locale = ctx.locale ?? 'en-US';
+  const theme = ctx.theme ?? 'light';
   await insertProfile(userId, 'UI Persona', locale);
   await insertSettings(settingsRow(userId, {
     learning_motivation: ON_TRACK_PROFILE.learningMotivation,
@@ -492,6 +492,8 @@ async function seedInterview(userId: string, kind: 'paused' | 'done'): Promise<{
     n400_filing_window: ON_TRACK_PROFILE.n400FilingWindow,
     age_residency_exception: ON_TRACK_PROFILE.ageResidencyException,
     include_english_simulation: kind === 'done',
+    language: locale,
+    theme,
   }));
 
   const examId = crypto.randomUUID();
@@ -678,10 +680,10 @@ export async function seedPersona(id: PersonaId, ctx: SeedContext = {}): Promise
       break;
     }
     case 'P07-interview-paused':
-      look = await seedInterview(userId, 'paused');
+      look = await seedInterview(userId, 'paused', ctx);
       break;
     case 'P08-interview-done':
-      look = await seedInterview(userId, 'done');
+      look = await seedInterview(userId, 'done', ctx);
       break;
     case 'P09-budget-met':
     case 'P10-very-active': {

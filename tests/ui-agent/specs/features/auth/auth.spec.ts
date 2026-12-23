@@ -91,8 +91,11 @@ test.describe('feature: auth account switch', () => {
     // The previous account's chat marker is gone from the workspace.
     await expect(page.locator('body')).not.toContainText(marker);
     await expect(page.getByTestId('conversation-history-log')).toHaveCount(0);
+    await expect(page.getByTestId('resume-interview-card')).toHaveCount(0);
+    await expect(page.getByTestId('session-summary-card')).toHaveCount(0);
     const brief = page.getByTestId('daily-brief-card');
     if (await brief.isVisible().catch(() => false)) {
+      await expect(brief).not.toContainText(marker);
       await brief.getByRole('button', { name: /not now/i }).first().click();
       await expect(brief).toHaveCount(0);
     }
