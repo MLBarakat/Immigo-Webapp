@@ -2057,6 +2057,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
               onUpdateLearningGoals={updates => updateUserSettings(updates)}
               engineMode={manager.recommendationEngineMode}
               recommendationPanel={manager.recommendationPanel}
+              recommendationLoading={manager.isRecommendationLoading}
               userId={user?.id ?? null}
               onAcceptRecommendedAction={handleAcceptRecommendedAction}
               onInitializeWeeklyGoal={handleInitializeWeeklyGoal}
@@ -2306,6 +2307,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
           onUpdateLearningGoals={updates => updateUserSettings(updates)}
           engineMode={manager.recommendationEngineMode}
           recommendationPanel={manager.recommendationPanel}
+          recommendationLoading={manager.isRecommendationLoading}
           userId={user?.id ?? null}
               onAcceptRecommendedAction={handleAcceptRecommendedAction}
               onInitializeWeeklyGoal={handleInitializeWeeklyGoal}

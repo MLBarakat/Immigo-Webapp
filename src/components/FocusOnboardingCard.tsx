@@ -1,8 +1,8 @@
+import { getLocalizedFocusCategories } from '../utils/focusCategoryLabels';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Target } from 'lucide-react';
 import {
-  getFocusCategories,
   MAX_FOCUS_CATEGORIES,
   parseLearningGoal,
   type FocusTestVersion,
@@ -50,7 +50,7 @@ export function FocusOnboardingCard({
   };
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelection.selectedIds);
   const [allFocusAreas, setAllFocusAreas] = useState(initialSelection.allFocusAreas);
-  const categories = getFocusCategories(testVersion);
+  const categories = getLocalizedFocusCategories(testVersion);
   const description = mode === 'practice'
     ? t('workspace.center.focusOnboarding.practiceDescription')
     : t('workspace.center.focusOnboarding.studyDescription');

@@ -1,3 +1,4 @@
+import { getLocalizedFocusCategories } from '../utils/focusCategoryLabels';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, ChevronLeft, Trash2, Download, AlertTriangle } from 'lucide-react';
@@ -23,7 +24,6 @@ import type {
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useDirection } from '../hooks/useDirection';
 import {
-  getFocusCategories,
   MAX_FOCUS_CATEGORIES,
   parseLearningGoal,
   serializeLearningGoal,
@@ -37,6 +37,7 @@ import {
   type LearningGoalAnswers,
   type OnboardingOption,
 } from './onboarding/optionConfig';
+import { CardSkeleton } from './cards/CardSkeleton';
 import { ReasonChips } from './cards/ReasonChips';
 import { safeReasonParams } from '../utils/reasonParams';
 import { buildRecommendationSettingsPatch } from '../utils/recommendationApply';
@@ -113,6 +114,8 @@ interface RightPanelProps {
   /** F-17 PR-Ib: the server-provided mode gate; legacy UI stays untouched otherwise. */
   engineMode?: RecommendationEngineMode;
   recommendationPanel?: RecommendationPanelState | null;
+  /** True while the first plan request is in flight, so the next-step area keeps its place. */
+  recommendationLoading?: boolean;
   learnerProfile?: LearnerProfileUpdates | null;
   onUpdateLearnerProfile?: (updates: LearnerProfileUpdates) => Promise<void> | void;
   isMobile?: boolean;
@@ -154,6 +157,7 @@ export function RightPanel({
   onAcceptRecommendedAction,
   engineMode = 'off',
   recommendationPanel = null,
+  recommendationLoading = false,
   learnerProfile = null,
   onUpdateLearnerProfile,
   isMobile = false,
@@ -190,7 +194,7 @@ export function RightPanel({
   const [lastSavedGoalsKey, setLastSavedGoalsKey] = useState<string | null>(null);
   const goalsMounted = useRef(false);
   const [goalsSaveError, setGoalsSaveError] = useState(false);
-  const focusCategories = getFocusCategories(testVersion);
+  const focusCategories = getLocalizedFocusCategories(testVersion);
   const proposedWeeklyTarget = recommendationPanel?.pacing?.proposedWeeklyTarget ?? null;
 
   // ── Learning profile (W-8) ──
@@ -580,6 +584,9 @@ export function RightPanel({
         <PanelStack>
         {/* ── W-5: Recommended next step (engine on only). D-02 forbids any
             readiness label, probability, band or projection here. ── */}
+        {recommendationLoading && !recommendationPanel && (
+          <CardSkeleton testId="recommendation-skeleton" minHeight="h-44" label={tCommon('onboarding.mode.loading')} />
+        )}
         {engineMode === 'on' && recommendationPanel && primaryAction && (
           <PanelSection layoutKey="right.recommendedNextStep" title={t('workspace.right.recommendedNextStep')} iconKey="right.recommendedNextStep" help={helpRecommendedNextStep}>
             <div data-testid="recommended-next-step" className="flex flex-col gap-2">

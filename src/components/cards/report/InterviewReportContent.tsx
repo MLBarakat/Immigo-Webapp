@@ -1,8 +1,8 @@
+import { getLocalizedFocusCategories } from '../../../utils/focusCategoryLabels';
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
-  getFocusCategories,
   MAX_FOCUS_CATEGORIES,
   serializeLearningGoal,
 } from '../../../constants/focusCategories';
@@ -77,7 +77,7 @@ export function InterviewReportContent({
   // from the question bank that the interview used.
   const focusTitles = review
     ? Object.fromEntries(
-      getFocusCategories(review.scorecard.testVersion).map(category => [category.id, category.label]),
+      getLocalizedFocusCategories(review.scorecard.testVersion).map(category => [category.id, category.label]),
     )
     : {};
 

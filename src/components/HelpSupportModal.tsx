@@ -255,7 +255,7 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
                 </div>
               </div>
             ) : (
-              <form onSubmit={(event) => { void handleSubmit(event); }} className="mt-4 space-y-4">
+              <form noValidate onSubmit={(event) => { void handleSubmit(event); }} className="mt-4 space-y-4">
                 <div>
                   <span className="mb-2 block text-sm font-semibold text-deep-navy dark:text-gray-100">{t('help.categoryLabel')}</span>
                   <div role="radiogroup" aria-label={t('help.categoryLabel')} className="flex flex-wrap gap-2">

@@ -7,6 +7,7 @@ import { CardActionGrid } from './CardActionGrid';
 import { CardFrame } from './CardFrame';
 import { ReasonChips } from './ReasonChips';
 import { useDirection } from '../../hooks/useDirection';
+import { localizeFocusCategory } from '../../utils/focusCategoryLabels';
 
 /** Parse YYYY-MM-DD as a local date (avoid timezone shifts from new Date(iso)). */
 function parseLocalDate(iso: string): Date {
@@ -174,7 +175,7 @@ export function DailyBriefCard({
             <li key={category.categoryId} className="flex min-h-11 items-center gap-2 text-xs text-immigo-gray-700 dark:text-gray-200">
               <span aria-hidden="true">▸</span>
               <span className="min-w-0">
-                <span className="font-semibold">{category.title}</span>
+                <span className="font-semibold">{localizeFocusCategory(category.categoryId, category.title)}</span>
                 {' — '}
                 {strong} {t('workspace.cards.strong')} · {category.seen} {t('workspace.cards.seen')}{' '}
                 {t('workspace.cards.of')} {category.poolSize}

@@ -173,6 +173,7 @@
         "amplify/functions/transcript/__tests__/engine-selection-routing.test.ts",
         "amplify/functions/transcript/turn/__tests__/engine-selection.test.ts",
         "amplify/functions/shared/recommendation/__tests__/scheduler.test.ts",
+        "amplify/functions/shared/recommendation/__tests__/time.test.ts",
         "src/hooks/__tests__/useLearningActivity.test.tsx",
         "tests/e2e/text-roundtrip.spec.ts",
         "tests/e2e/edge-cases.spec.ts",
@@ -515,6 +516,7 @@
       "tests": [
         "src/i18n/__tests__/i18n.test.tsx",
         "src/components/__tests__/RtlOverlays.test.tsx",
+        "src/utils/__tests__/focusCategoryLabels.test.ts",
         "src/components/__tests__/PanelHeaders.test.tsx",
         "src/components/__tests__/FocusAreaCombobox.test.tsx",
         "src/components/__tests__/FocusOnboardingCard.test.tsx",
@@ -604,7 +606,8 @@
         "src/services/feedbackService.ts"
       ],
       "tests": [
-        "src/hooks/__tests__/useNotifications.test.tsx"
+        "src/hooks/__tests__/useNotifications.test.tsx",
+        "src/components/__tests__/HelpSupportModal.test.tsx"
       ],
       "invariants": [
         "Notifications are user-scoped and respect notification preferences.",

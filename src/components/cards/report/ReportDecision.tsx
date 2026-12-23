@@ -1,7 +1,7 @@
+import { getLocalizedFocusCategories } from '../../../utils/focusCategoryLabels';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
-  getFocusCategories,
   MAX_FOCUS_CATEGORIES,
 } from '../../../constants/focusCategories';
 import { FocusAreaCombobox } from '../../FocusAreaCombobox';
@@ -87,7 +87,7 @@ export function ReportDecision({
   const { t } = useTranslation('conversation');
   if (!showNextStep) return null;
 
-  const focusCategories = getFocusCategories(review.scorecard.testVersion);
+  const focusCategories = getLocalizedFocusCategories(review.scorecard.testVersion);
   const focusReady = allFocusAreas || selectedFocusIds.length > 0;
 
   return (

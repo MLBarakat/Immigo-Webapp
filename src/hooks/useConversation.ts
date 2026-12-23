@@ -244,6 +244,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const [recommendationEngineMode, setRecommendationEngineMode] = useState<RecommendationEngineMode>('off');
   const [recommendationPanel, setRecommendationPanel] = useState<RecommendationPanelState | null>(null);
   const [dailyPlanResponse, setDailyPlanResponse] = useState<RecommendationPlanResponse | null>(null);
+  const [isRecommendationLoading, setIsRecommendationLoading] = useState(false);
   // False from mount until the saved conversation for this account has been
   // restored. The Ready gate lives in that history, so the UI must not decide
   // whether the learner can answer yet (the Exit control flashed on refresh).
@@ -2894,6 +2895,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     onboardingHandoffPendingRef.current = false;
     setIsOnboardingHandoffPending(false);
     setDailyPlanResponse(null);
+    setIsRecommendationLoading(false);
     setRecommendationEngineMode('off');
     setRecommendationPanel(null);
   }, [userId]);
@@ -2944,6 +2946,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     if (!apiClient || !userId || hasFetchedDailyPlanRef.current) return;
     hasFetchedDailyPlanRef.current = true;
     const requestUserId = userId;
+    setIsRecommendationLoading(true);
     void apiClient.postRecommendationPlan({
       trigger: 'daily_first_open',
       testVersion: testVersionRef.current,
@@ -2951,6 +2954,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (recommendationOwnerUserIdRef.current !== requestUserId) return;
       setDailyPlanResponse(response);
       applyRecommendationResponse(response);
+      setIsRecommendationLoading(false);
     }).catch((error: unknown) => {
       if (recommendationOwnerUserIdRef.current !== requestUserId) return;
       logger.warn('Recommendation plan fetch failed (non-fatal).', {
@@ -2958,6 +2962,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       });
       setDailyPlanResponse(null);
       applyRecommendationResponse(null);
+      setIsRecommendationLoading(false);
     });
   }, [apiClient, userId, applyRecommendationResponse]);
 
@@ -3596,6 +3601,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     dismissRecommendedAction,
     recommendationEngineMode,
     recommendationPanel,
+    isRecommendationLoading,
     dailyPlanResponse,
     refreshRecommendationPlan,
     recordRecommendationEvent,

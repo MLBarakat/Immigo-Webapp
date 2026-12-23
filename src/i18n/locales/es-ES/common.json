@@ -489,5 +489,17 @@
     "continueAnyway": "Continuar de todos modos",
     "saving": "Guardando tu elección…",
     "choiceSaveError": "No pudimos guardar tu elección ahora."
+  },
+  "focusCategories": {
+    "principles-of-american-government": "Principios del gobierno estadounidense",
+    "principles-of-american-democracy": "Principios de la democracia estadounidense",
+    "system-of-government": "Sistema de gobierno",
+    "rights-and-responsibilities": "Derechos y responsabilidades",
+    "colonial-period-and-independence": "Período colonial e independencia",
+    "1800s": "Los años 1800",
+    "recent-history": "Historia estadounidense reciente",
+    "geography": "Geografía",
+    "symbols": "Símbolos",
+    "holidays": "Días festivos"
   }
 }

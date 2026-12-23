@@ -66,7 +66,15 @@ export function localDate(iso: string, timeZone: string): string {
       });
       DATE_FORMATTERS.set(timeZone, formatter);
     }
-    const parts = formatter.formatToParts(new Date(toMillis(iso)));
+    const date = new Date(toMillis(iso));
+    // `format` is about three times faster than `formatToParts`, which matters
+    // because report and plan builders call this once per graded answer. The
+    // en-US 2-digit pattern is MM/DD/YYYY; anything else takes the slow path.
+    const text = formatter.format(date);
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(text)) {
+      return `${text.slice(6, 10)}-${text.slice(0, 2)}-${text.slice(3, 5)}`;
+    }
+    const parts = formatter.formatToParts(date);
     const part = (type: string): string => parts.find((entry) => entry.type === type)?.value ?? '';
     return `${part('year')}-${part('month')}-${part('day')}`;
   } catch {

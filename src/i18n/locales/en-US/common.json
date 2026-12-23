@@ -489,5 +489,17 @@
     "continueAnyway": "Continue anyway",
     "saving": "Saving your choice…",
     "choiceSaveError": "We couldn't save your choice right now."
+  },
+  "focusCategories": {
+    "principles-of-american-government": "Principles of American Government",
+    "principles-of-american-democracy": "Principles of American Democracy",
+    "system-of-government": "System of Government",
+    "rights-and-responsibilities": "Rights and Responsibilities",
+    "colonial-period-and-independence": "Colonial Period and Independence",
+    "1800s": "1800s",
+    "recent-history": "Recent American History",
+    "geography": "Geography",
+    "symbols": "Symbols",
+    "holidays": "Holidays"
   }
 }

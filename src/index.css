@@ -11,7 +11,7 @@
   --immigo-gray-100: 241 243 245;
   --immigo-gray-200: 229 231 235;
   --immigo-gray-300: 222 226 230;
-  --immigo-gray-500: 173 181 189;
+  --immigo-gray-500: 100 107 120;
   --immigo-gray-600: 75 85 99;
   --immigo-gray-700: 73 80 87;
   /* §4.2 status palette (light). CVD-validated; see docs/adr/0009 addendum. */

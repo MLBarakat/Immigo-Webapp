@@ -1,4 +1,4 @@
-import { getFocusCategoryLabel } from '../constants/focusCategories';
+import { localizeFocusCategory } from './focusCategoryLabels';
 
 /**
  * Copy of reason params that i18next can interpolate without tripping over
@@ -13,7 +13,7 @@ export function safeReasonParams(
     if (Array.isArray(value)) {
       const names = value
         .filter((item): item is string => typeof item === 'string')
-        .map(getFocusCategoryLabel);
+        .map((id) => localizeFocusCategory(id));
       if (names.length > 0) safeParams[key] = names.join(', ');
       return;
     }

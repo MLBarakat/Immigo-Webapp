@@ -1,3 +1,4 @@
+import { localizeFocusCategory } from '../../utils/focusCategoryLabels';
 import type { RecommendationItemStatus } from '../../services/apiClient';
 import { useDirection } from '../../hooks/useDirection';
 import { SegmentBar, type SegmentDatum } from '../charts/SegmentBar';
@@ -169,7 +170,7 @@ export function CategoryMastery({
               <li key={row.categoryId} data-testid={`mastery-category-${row.categoryId}`} className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <span className="text-xs font-semibold leading-snug text-immigo-gray-700 dark:text-gray-200">
-                    {row.title}
+                    {localizeFocusCategory(row.categoryId, row.title)}
                   </span>
                   {isWeakest && (
                     <span data-testid="mastery-weakest-marker" className="inline-flex items-center gap-1 text-[10px] font-semibold text-art-red-600 dark:text-art-red-400">
@@ -189,8 +190,8 @@ export function CategoryMastery({
                 <SegmentBar
                   testId={`coverage-bar-${row.categoryId}`}
                   className="mt-1"
-                  ariaLabel={`${row.title} — ${labels.sectionTitle}`}
-                  summary={`${row.title}: ${ladderLine(counts, labels)}`}
+                  ariaLabel={`${localizeFocusCategory(row.categoryId, row.title)} — ${labels.sectionTitle}`}
+                  summary={`${localizeFocusCategory(row.categoryId, row.title)}: ${ladderLine(counts, labels)}`}
                   segments={ladderSegments(counts, labels)}
                   legend={false}
                 />

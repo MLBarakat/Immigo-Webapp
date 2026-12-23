@@ -489,5 +489,17 @@
     "continueAnyway": "المتابعة على أي حال",
     "saving": "جاري حفظ اختيارك…",
     "choiceSaveError": "لم نتمكن من حفظ اختيارك الآن."
+  },
+  "focusCategories": {
+    "principles-of-american-government": "مبادئ الحكومة الأمريكية",
+    "principles-of-american-democracy": "مبادئ الديمقراطية الأمريكية",
+    "system-of-government": "نظام الحكم",
+    "rights-and-responsibilities": "الحقوق والمسؤوليات",
+    "colonial-period-and-independence": "الفترة الاستعمارية والاستقلال",
+    "1800s": "القرن التاسع عشر",
+    "recent-history": "التاريخ الأمريكي الحديث",
+    "geography": "الجغرافيا",
+    "symbols": "الرموز",
+    "holidays": "الأعياد"
   }
 }

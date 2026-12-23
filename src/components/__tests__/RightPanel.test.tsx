@@ -73,8 +73,8 @@ function renderPanel(overrides: Partial<Parameters<typeof RightPanel>[0]> = {}) 
     onUpdateLearningGoals,
     ...overrides,
   };
-  render(<RightPanel {...props} />);
-  return { onUpdateLearningGoals };
+  const view = render(<RightPanel {...props} />);
+  return { onUpdateLearningGoals, rerender: view.rerender, props };
 }
 
 function chooseFocus(name: string) {
@@ -619,6 +619,24 @@ describe('RightPanel recommended next step (R-3, R-4, R-5, R-6)', () => {
   it('hides the section when the engine is off', () => {
     renderPanel({ engineMode: 'off', recommendationPanel: makePanel() });
     expect(screen.queryByTestId('recommended-next-step')).toBeNull();
+  });
+
+  it('keeps the next-step area with a labelled skeleton while the first plan loads, then swaps in the card', () => {
+    const { rerender, props } = renderPanel({ engineMode: 'off', recommendationPanel: null, recommendationLoading: true });
+    const skeleton = screen.getByTestId('recommendation-skeleton');
+    expect(skeleton.getAttribute('role')).toBe('status');
+    expect(skeleton.getAttribute('aria-busy')).toBe('true');
+    expect(skeleton.getAttribute('aria-label')).toMatch(/loading/i);
+    expect(screen.queryByTestId('recommended-next-step')).toBeNull();
+
+    rerender(<RightPanel {...props} engineMode="on" recommendationPanel={makePanel()} recommendationLoading={false} />);
+    expect(screen.queryByTestId('recommendation-skeleton')).toBeNull();
+    expect(screen.getByTestId('recommended-next-step')).toBeTruthy();
+  });
+
+  it('shows no skeleton once loading has finished without a plan', () => {
+    renderPanel({ engineMode: 'off', recommendationPanel: null, recommendationLoading: false });
+    expect(screen.queryByTestId('recommendation-skeleton')).toBeNull();
   });
 });
 
