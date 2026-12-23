@@ -23,3 +23,5 @@ Green evidence (local Supabase only):
 
 Open: UIF-0015 (WebKit tier not green: Chromium-only test setup and load timeouts; Linux CI will tell). Waived: INT-04, PRC-05, UIF-0013.
 Not run: workflows on GitHub, Firefox, visual compare after the last CSS rule, exploratory session per workflow, 7-day nightly record.
+
+Addendum (owner decisions applied): `playwright.config.ts` `ui-webkit` has `grepInvert: /CTR-03|CTR-04|CTR-08|MOD-04|MOD-06/` (Chromium-only setup, still run on Chromium). New full-stack scenario FST-01: `tests/ui-agent/seed/recommendationAdapterServer.ts` (production recommendation handler over `node:http`, local Supabase only, refuses non-local URLs), `fixtures/localRecommendationAdapter.ts`, `specs/features/fullstack/recommendation-fullstack.spec.ts`. No product code, dependency, schema, auth or API contract change. Green: FST-01 2 of 2; traceability, typecheck:test and governance pass. Not rerun: full Chromium tier, full verify, WebKit tier.

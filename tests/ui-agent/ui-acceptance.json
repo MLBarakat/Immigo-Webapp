@@ -1623,6 +1623,22 @@
       "spec": "specs/features/performance/performance.spec.ts"
     },
     {
+      "id": "FST-01",
+      "category": "Full stack",
+      "title": "Recommendation plan comes from the real Lambda handler on local Supabase",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "full",
+      "phase": 6,
+      "anchors": [
+        "localRecommendationAdapter",
+        "learner_progress_snapshots"
+      ],
+      "expect": "Real handler returns 200 with a plan, writes a snapshot under the learner's own token, rejects an invalid token with 401, and the UI renders the Daily Brief",
+      "status": "passing",
+      "spec": "specs/features/fullstack/recommendation-fullstack.spec.ts"
+    },
+    {
       "id": "SAFE-01",
       "category": "Safety",
       "title": "Run refuses a non-local Supabase URL (negative test)",

@@ -29,3 +29,8 @@ First full run on Windows, 128 tests, 3.1 h: 94 passed, 1 flaky, **33 failed** (
 
 ## Not run
 Docker visual compare after the last CSS change, Firefox, English-stage Skip/Start, the new workflows on GitHub.
+
+## Addendum: owner decisions applied (same day)
+- **WebKit scope:** `ui-webkit` now skips CTR-03, CTR-04, CTR-08, MOD-04 and MOD-06 through `grepInvert` in `playwright.config.ts` (123 of 128 tests listed). They still run on Chromium. UIF-0015 stays open for the remaining WebKit timeouts; the nightly job stays a visible red job until the first Linux run says which are environmental.
+- **Local Node adapter built (FST-01, passing):** `tests/ui-agent/seed/recommendationAdapterServer.ts` serves the production recommendation handler over `node:http` (via tsx) against local Supabase and refuses a non-local `SUPABASE_URL`; `fixtures/localRecommendationAdapter.ts` forwards the browser's `/recommendations` to it. FST-01 checks: the real handler returns 200 with a plan and snapshot id, writes a `learner_progress_snapshots` row under the learner's own token (RLS), rejects an invalid token with 401, and the UI shows the Daily Brief. 2 of 2 passed. In-process import was tried first and failed (Playwright's loader cannot import the handler's JSON banks), so the adapter runs as a child process.
+- Checks run after this change: FST-01 2 of 2, `check-ui-traceability --phase 6` OK, `typecheck:test` clean, `verify:governance` OK. The full Chromium tier, the full `verify` and the WebKit tier were not rerun after it.
