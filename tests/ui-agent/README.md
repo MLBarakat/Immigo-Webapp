@@ -64,6 +64,14 @@ Update baselines only for an intended visual change, and review every changed im
 - Arabic keeps the document `dir="ltr"` on purpose (`src/i18n/index.ts`); individual surfaces opt into RTL. I18N-02 pins both facts.
 - Dialog queries: the Daily Brief card also has `role="dialog"` (non-modal), so use `[role="dialog"][aria-modal="true"]` to find modal dialogs.
 
+## Playwright Test Agents (Phase 5)
+
+`npx playwright init-agents --loop=claude --project=ui-desktop` created `.claude/agents/playwright-test-{planner,generator,healer}.md`, `.mcp.json` (the `playwright-test` MCP server, started with `npx playwright run-test-mcp-server`), `specs/` (plans) and `tests/ui-agent/specs/seed.spec.ts` (signs the P03 persona in with the frozen clock and engine mocks).
+
+- **Planner** explores a local build and writes a plan into `specs/`. **Generator** turns a plan into a spec that follows this README. **Healer** may only repair locators.
+- The generated agent files were edited: the healer's default of marking failures `test.fixme()` and "make the test pass" was removed, and every agent now carries the project rules (local only, no invented commands, scenario IDs in `ui-acceptance.json`). Re-running `init-agents` overwrites those edits; review the diff first.
+- Findings from an exploratory session become a deterministic spec in the normal tiers (RES-05 came from the first one). An agent never changes an assertion, a baseline or the registry on its own.
+
 ## Status
 
 Phase 0–2 scenarios are passing. Phase 3 adds the remaining modals, settings, notifications, resilience and composer edge cases; see the latest `reports/` entry and `docs/receipts/` for the current verdict and open findings.

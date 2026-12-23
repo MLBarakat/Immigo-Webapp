@@ -1079,9 +1079,9 @@
         "unique",
         "index"
       ],
-      "expect": "Second start blocked or resumes; no duplicate row",
-      "status": "planned",
-      "spec": null
+      "expect": "DB rejects a second in_progress row (23505); Start new abandons the old row and leaves exactly one in progress",
+      "status": "passing",
+      "spec": "specs/features/interview/single-in-progress.spec.ts"
     },
     {
       "id": "INT-07",
@@ -1595,9 +1595,9 @@
         "token",
         "expiry"
       ],
-      "expect": "Re-auth path; no data loss",
-      "status": "planned",
-      "spec": null
+      "expect": "Expired token on send: typed text kept, retry error shown, retry works after recovery; no re-auth prompt (finding UIF-0012)",
+      "status": "passing",
+      "spec": "specs/features/resilience/resilience.spec.ts"
     },
     {
       "id": "PERF-01",
@@ -1793,6 +1793,23 @@
       "expect": "Notice shows answered count; Resume continues; Dismiss hides; exam stays in_progress with the same index",
       "status": "passing",
       "spec": "specs/features/interview/interview.spec.ts"
+    },
+    {
+      "id": "RES-05",
+      "category": "Resilience",
+      "title": "Main journey raises no page errors, console errors or failed requests",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 5,
+      "anchors": [
+        "pageerror",
+        "console",
+        "requestfailed"
+      ],
+      "expect": "Zero page errors, console errors and 4xx/5xx or failed requests over brief, dialogs, practice set, summary, account",
+      "status": "passing",
+      "spec": "specs/features/resilience/journey-health.spec.ts"
     }
   ]
 }

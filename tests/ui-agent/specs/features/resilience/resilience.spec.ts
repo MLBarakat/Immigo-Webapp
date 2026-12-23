@@ -1,5 +1,5 @@
 import { test, expect } from '../../../fixtures/uiTest';
-import { dismissDailyBrief, startPracticeMode } from '../../../fixtures/uiActions';
+import { dismissDailyBrief, sendTextAnswer, startPracticeMode } from '../../../fixtures/uiActions';
 
 test.describe('feature: resilience', () => {
   test.describe('P03 struggling learner', () => {
@@ -106,5 +106,53 @@ test.describe('feature: slow recommendations (RES-03)', () => {
     await expect(page.getByTestId('recommended-next-step')).toBeVisible();
     const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
     expect(cls, 'cumulative layout shift').toBeLessThanOrEqual(0.1);
+  });
+});
+
+test.describe('feature: session expiry (RES-04)', () => {
+  test.use({ persona: 'P03-struggling' });
+
+  test('RES-04 an expired token mid-practice keeps the typed answer, shows a retry error, and the retry works once the session is valid again', async ({ page }) => {
+    test.setTimeout(180000);
+    await dismissDailyBrief(page);
+    await startPracticeMode(page);
+    await sendTextAnswer(page, 'First answer before the session expires.');
+
+    let expired = true;
+    let rejected = 0;
+    await page.route('**/auth/v1/token*', async (route) => {
+      if (!expired) { await route.fallback(); return; }
+      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'invalid_grant', error_description: 'Invalid Refresh Token: Refresh Token Not Found' }) });
+    });
+    await page.route('**/transcript', async (route) => {
+      let body: Record<string, unknown> = {};
+      try { body = route.request().postDataJSON() as Record<string, unknown>; } catch { body = {}; }
+      if (expired && typeof body.transcript === 'string' && body.transcript.length > 0) {
+        rejected += 1;
+        await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Invalid JWT' }) });
+        return;
+      }
+      await route.fallback();
+    });
+
+    const unique = 'Second answer typed after the session expired.';
+    const input = page.getByTestId('centerpanel-input');
+    await input.fill(unique);
+    await page.getByTestId('centerpanel-send').click();
+
+    await expect(page.getByRole('alert').filter({ hasText: /couldn't send\. try again/i })).toBeVisible({ timeout: 30000 });
+    expect(rejected).toBeGreaterThan(0);
+    // No data loss: the text is still in the composer and was not added to the history.
+    await expect(input).toHaveValue(unique);
+    await expect(page.getByTestId('conversation-history-log')).not.toContainText(unique);
+    // The first answer is still there.
+    await expect(page.getByTestId('conversation-history-log')).toContainText('First answer before the session expires.');
+
+    expired = false;
+    const sent = page.waitForResponse((res) => res.url().includes('/transcript') && res.request().method() === 'POST', { timeout: 30000 });
+    await page.getByTestId('centerpanel-send').click();
+    expect((await sent).status()).toBe(200);
+    await expect(input).toHaveValue('');
+    await expect(page.getByTestId('conversation-history-log')).toContainText(unique);
   });
 });

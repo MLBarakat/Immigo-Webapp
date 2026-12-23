@@ -1,0 +1,34 @@
+[
+  {
+    "id": "UIF-0012",
+    "severity": "P2",
+    "category": "functional",
+    "scenarioId": "RES-04",
+    "title": "Expired session on send: raw 'Invalid JWT' alert and no re-authentication path",
+    "expected": "A clear 'session expired, sign in again' path; typed answer preserved",
+    "actual": "On a 401 from /transcript the app shows the raw text 'Invalid JWT' plus 'Couldn't send. Try again.', keeps the typed text, never prompts sign-in, and stays on the interview screen. The retry works once the token is valid again.",
+    "evidence": {
+      "screenshot": "tests/ui-agent/specs/features/resilience/resilience.spec.ts (RES-04)"
+    },
+    "suspectedFiles": ["src/hooks/useConversation.ts"],
+    "classification": "product-bug",
+    "status": "open",
+    "fix": "Not fixed. Any re-auth flow touches auth behaviour, so it needs owner approval. RES-04 pins the current safe behaviour (no data loss, retry works)."
+  },
+  {
+    "id": "UIF-0013",
+    "severity": "P3",
+    "category": "performance",
+    "scenarioId": "RES-05",
+    "title": "test:perf computePlan p95 budget (50 ms) flakes on a loaded laptop",
+    "expected": "p95 <= 50 ms",
+    "actual": "Measured 145 ms and 89 ms under load, then passed twice; best-case cost is about 23-35 ms after the localDate speed-up.",
+    "evidence": {
+      "screenshot": "tests/ui-agent/results/phase5/verify-8.log"
+    },
+    "suspectedFiles": ["amplify/functions/shared/recommendation/time.ts"],
+    "classification": "env-flake",
+    "status": "open",
+    "fix": "Budget kept at 50 ms as the owner asked. localDate was made about 3x faster in ed645ac. Remaining cost: evidence about 4-9 ms, item model about 4-7 ms."
+  }
+]

@@ -36,7 +36,7 @@
     ],
     "classification": "product-bug",
     "status": "fixed",
-    "fix": "Those 5 elements use text-immigo-gray-600. The token itself is still used as text colour in about 70 other places that axe did not reach on the scanned screens; see open question."
+    "fix": "Light --immigo-gray-500 darkened to 100 107 120 (4.8:1 on white); the five earlier text-gray-600 edits stay. Fixes all ~70 text uses at once."
   },
   {
     "id": "UIF-0006",
@@ -92,7 +92,8 @@
       "src/components/cards/CardSkeleton.tsx"
     ],
     "classification": "spec-ambiguity",
-    "status": "open"
+    "status": "fixed",
+    "fix": "RightPanel shows CardSkeleton (role=status, aria-busy, labelled) while the first plan request is in flight; unit test red then green; RES-03 asserts it."
   },
   {
     "id": "UIF-0009",
@@ -109,7 +110,8 @@
       "src/i18n/index.ts"
     ],
     "classification": "spec-ambiguity",
-    "status": "open"
+    "status": "fixed",
+    "fix": "Owner decision 2026-12-23: the product is correct. Plan and registry updated; I18N-02 pins html dir=ltr and per-surface rtl."
   },
   {
     "id": "UIF-0010",
@@ -126,7 +128,8 @@
       "src/constants/focusCategories.ts"
     ],
     "classification": "product-bug",
-    "status": "open"
+    "status": "fixed",
+    "fix": "Category names are localized (common:focusCategories.*, es/fr/ar) in the picker, brief, reasons, mastery list and report; unit test; Arabic baseline updated."
   },
   {
     "id": "UIF-0011",
@@ -143,6 +146,7 @@
       "src/components/HelpSupportModal.tsx"
     ],
     "classification": "product-bug",
-    "status": "open"
+    "status": "fixed",
+    "fix": "HelpSupportModal form is noValidate so the app's own message shows; unit test red then green; CTR-08 asserts the message."
   }
 ]
