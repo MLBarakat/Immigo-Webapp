@@ -1,4 +1,4 @@
-// MOD-09: covered by the existing E2E spec tests/e2e/settings-persistence.spec.ts.
+// MOD-09: covered by the reload step of MOD-01 in specs/features/settings/settings.spec.ts.
 import { test, expect } from '../../fixtures/uiTest';
 
 test.describe('smoke: header', () => {

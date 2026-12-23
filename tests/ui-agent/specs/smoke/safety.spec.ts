@@ -16,7 +16,7 @@ test.describe('Safety guards', () => {
     try {
       await execFileAsync(
         process.execPath,
-        ['node_modules/@playwright/test/cli.js', 'test', '--list', 'tests/e2e/auth.spec.ts'],
+        ['node_modules/@playwright/test/cli.js', 'test', '--list', 'tests/e2e/lifecycle.spec.ts'],
         {
           cwd: process.cwd(),
           env: {

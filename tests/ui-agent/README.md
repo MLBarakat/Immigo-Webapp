@@ -90,17 +90,20 @@ Phase 0–2 scenarios are passing. Phase 3 adds the remaining modals, settings, 
 
 ## Which suite owns what (legacy `tests/e2e` vs the UI tier)
 
-Both run on pull requests. To avoid arguing over two answers, one suite is authoritative per area. Nothing is deleted here: retiring an overlapping legacy spec needs an owner decision and a receipt (AGENTS.md: never delete a feature test).
+One suite is authoritative per area. Retired legacy specs are removed from the tree (git history keeps them); the mapping is in `docs/receipts/2026-12-23-Legacy-e2e-retirement-receipt.md`.
 
-| Area | Authoritative | Legacy spec(s) that overlap | Note |
-|---|---|---|---|
-| Sign-in, sign-up, sign-out, account switch | UI tier (AUTH-*) | `auth.spec.ts` | |
-| Workspace cards and card layout | UI tier (CRD-*, CTR-*, WF-*) | `workspace-cards.spec.ts` (44 tests), `workspace-layout*.spec.ts` | Largest overlap; the UI tier uses seeded real data and the real engine. |
-| Settings persistence | UI tier (MOD-*, HDR-*) | `settings-persistence.spec.ts` | |
-| Text conversation round trip | UI tier (PRC-*, WF-*) | `text-roundtrip.spec.ts`, `edge-cases.spec.ts` | |
-| Harness safety (non-local Supabase refused) | UI tier (SAFE-01) | `safety.spec.ts` | Legacy checks the same guard in its own config. |
-| Visual regression | UI tier (`ui-visual`, Docker baselines) | `visual-regression.spec.ts` (Percy) | Two systems; the owner should pick one. |
-| **Voice pipeline** (mic, VAD, Whisper, transcription flow, voice errors, permission denied, voice round trip) | **Legacy only** | | Not covered by the UI tier; uses Chromium fake media. |
-| **Soak, chaos, network chaos, multi-tab lifecycle, infinite scroll, heap growth** | **Legacy only** | | Not covered by the UI tier. |
+| Area | Authoritative | Legacy status |
+|---|---|---|
+| Sign-in, sign-up, sign-out, account switch | UI tier (AUTH-*) | `auth.spec.ts` retired |
+| Settings persistence across reload | UI tier (MOD-01, MOD-09) | `settings-persistence.spec.ts` retired |
+| Text conversation round trip | UI tier (PRC-*, WF-*) | `text-roundtrip.spec.ts` retired |
+| Harness safety (non-local Supabase refused) | UI tier (SAFE-01) | `safety.spec.ts` retired |
+| Workspace screenshots (first visit, Library, Arabic) | UI tier (VIS-01 baselines, I18N-02) | `workspace-layout-screens.spec.ts` retired |
+| Workspace cards (44 tests, protected F-19) | Both, for now | **Kept.** Several legacy cases (report decisions E12, continuation retry E14, double-tap E23, two-tab E-E1, ...) have no UI-tier twin yet. Port them, then retire. |
+| Workspace layout E-1.x (viewport buckets, collapse per device class, popover in viewport) | Legacy | **Kept**, no UI-tier equivalent. |
+| Edge cases (empty transcript, rapid clicks) | Legacy | **Kept**: only long input and back/forward have UI-tier twins. |
+| Visual regression (Percy: auth page, workspace) | UI tier (`ui-visual`) for the workspace | **Kept**: the auth page has no baseline in `ui-visual` yet. |
+| **Voice pipeline** (mic, VAD, Whisper, transcription flow, voice errors, permission denied, voice round trip) | Legacy only | Kept; not covered by the UI tier (Chromium fake media). |
+| **Soak, chaos, network chaos, multi-tab lifecycle, infinite scroll, heap growth** | Legacy only | Kept; not covered by the UI tier. |
 
 Server behaviour (grading, `used_hint`, idle cap, recommendation engine) is owned by the unit, flow and eval suites. The full-stack scenarios (FST-01, PRV-01) and the integration test `tests/integration/rls.crossUser.test.ts` own the real handler, the real database and row-level security.

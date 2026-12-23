@@ -33,7 +33,8 @@
       "tests": [
         "src/context/__tests__/AuthContext.test.tsx",
         "src/components/__tests__/AuthPage.test.tsx",
-        "tests/e2e/auth.spec.ts",
+        "tests/ui-agent/specs/smoke/auth-onboarding.spec.ts",
+        "tests/ui-agent/specs/features/auth/auth.spec.ts",
         "tests/e2e/lifecycle.spec.ts"
       ],
       "invariants": [
@@ -175,7 +176,7 @@
         "amplify/functions/shared/recommendation/__tests__/scheduler.test.ts",
         "amplify/functions/shared/recommendation/__tests__/time.test.ts",
         "src/hooks/__tests__/useLearningActivity.test.tsx",
-        "tests/e2e/text-roundtrip.spec.ts",
+        "tests/ui-agent/specs/features/practice/practice.spec.ts",
         "tests/e2e/edge-cases.spec.ts",
         "src/components/__tests__/RightPanel.test.tsx",
         "src/utils/__tests__/reasonParams.test.ts"
@@ -404,7 +405,7 @@
         "src/components/__tests__/ChatMessageContent.test.tsx",
         "src/utils/__tests__/revealTokens.test.ts",
         "tests/e2e/infinite-scroll.spec.ts",
-        "tests/e2e/text-roundtrip.spec.ts"
+        "tests/ui-agent/specs/features/practice/practice.spec.ts"
       ],
       "invariants": [
         "Messages remain ordered and are never dropped or duplicated by pagination or refresh.",
@@ -463,7 +464,7 @@
         "src/constants/__tests__/voicePreview.test.ts",
         "src/hooks/__tests__/useVoicePreview.test.tsx",
         "src/utils/__tests__/fontSize.test.ts",
-        "tests/e2e/settings-persistence.spec.ts",
+        "tests/ui-agent/specs/features/settings/settings.spec.ts",
         "amplify/functions/aggregateSession/__tests__/reportCopy.test.ts",
         "src/types/__tests__/reportFacts.test.ts",
         "tests/integration/migrations.test.ts",
@@ -586,7 +587,7 @@
       "tests": [
         "src/components/__tests__/AccountSettingsPage.test.tsx",
         "amplify/functions/deleteAccount/__tests__/handler.test.ts",
-        "tests/e2e/settings-persistence.spec.ts",
+        "tests/ui-agent/specs/features/settings/settings.spec.ts",
         "tests/ui-agent/specs/features/privacy/account-deletion-real.spec.ts"
       ],
       "invariants": [

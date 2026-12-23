@@ -1332,17 +1332,17 @@
     {
       "id": "MOD-09",
       "category": "Settings",
-      "title": "Settings persistence after reload (existing spec)",
+      "title": "Settings persistence after reload",
       "persona": "P02-day0",
       "viewports": "desktop",
       "tier": "core",
       "phase": 1,
       "anchors": [
-        "settings-persistence"
+        "MOD-01 reload step"
       ],
-      "expect": "Existing spec stays green",
+      "expect": "Theme, language and font size survive a reload (the reload step of MOD-01); the legacy spec was retired",
       "status": "passing",
-      "spec": "tests/e2e/settings-persistence.spec.ts"
+      "spec": "specs/features/settings/settings.spec.ts"
     },
     {
       "id": "MOB-01",

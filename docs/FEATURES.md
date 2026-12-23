@@ -63,7 +63,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - Single-active-device replacement is intentional and must not be bypassed.
 - Auth state changes must not unmount a live transcription session without cleanup.
 
-**Tests:** `src/context/__tests__/AuthContext.test.tsx`, `src/components/__tests__/AuthPage.test.tsx`, `tests/e2e/auth.spec.ts`, `tests/e2e/lifecycle.spec.ts`
+**Tests:** `src/context/__tests__/AuthContext.test.tsx`, `src/components/__tests__/AuthPage.test.tsx`, `tests/ui-agent/specs/smoke/auth-onboarding.spec.ts`, `tests/ui-agent/specs/features/auth/auth.spec.ts`, `tests/e2e/lifecycle.spec.ts`
 
 ---
 
@@ -176,7 +176,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - The decision form replaces Cancel with Back, which returns to the choice cards and discards unsaved edits, and Save my choice with Save. The focus combobox appears in the report only for Practice and Study decisions and offers only official USCIS categories.
 - Server-owned mode selection replaces the retired 60% accuracy rule; when the engine is off or its plan is unavailable the transcript Lambda uses neutral fallback selection and never recommends a mode. Mode labels remain localized via modeLabel, with French practice canonicalized as Mode entraînement.
 
-**Tests:** `src/hooks/__tests__/useConversation.test.tsx`, `src/hooks/__tests__/useCardCoordinator.test.tsx`, `src/hooks/__tests__/useDailyBrief.test.tsx`, `src/hooks/__tests__/useInterviewReport.test.tsx`, `src/components/cards/__tests__/CardHost.test.tsx`, `src/components/cards/__tests__/InterviewReportCard.test.tsx`, `src/__tests__/App.cardCharacterization.test.tsx`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/services/__tests__/apiClient.test.ts`, `src/services/__tests__/chatPersistenceService.test.ts`, `src/services/__tests__/mockExamService.test.ts`, `src/components/__tests__/ConversationHub.test.tsx`, `src/components/__tests__/CenterPanel.test.tsx`, `src/components/__tests__/FocusOnboardingCard.test.tsx`, `src/components/__tests__/FocusAreaCombobox.test.tsx`, `src/constants/__tests__/focusCategories.test.ts`, `amplify/functions/transcript/__tests__/english-exercises.test.ts`, `amplify/functions/transcript/__tests__/focus.test.ts`, `amplify/functions/transcript/__tests__/mode-onboarding.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `amplify/functions/transcript/__tests__/engine-selection-routing.test.ts`, `amplify/functions/transcript/turn/__tests__/engine-selection.test.ts`, `amplify/functions/shared/recommendation/__tests__/scheduler.test.ts`, `amplify/functions/shared/recommendation/__tests__/time.test.ts`, `tests/e2e/text-roundtrip.spec.ts`, `tests/e2e/edge-cases.spec.ts`
+**Tests:** `src/hooks/__tests__/useConversation.test.tsx`, `src/hooks/__tests__/useCardCoordinator.test.tsx`, `src/hooks/__tests__/useDailyBrief.test.tsx`, `src/hooks/__tests__/useInterviewReport.test.tsx`, `src/components/cards/__tests__/CardHost.test.tsx`, `src/components/cards/__tests__/InterviewReportCard.test.tsx`, `src/__tests__/App.cardCharacterization.test.tsx`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/services/__tests__/apiClient.test.ts`, `src/services/__tests__/chatPersistenceService.test.ts`, `src/services/__tests__/mockExamService.test.ts`, `src/components/__tests__/ConversationHub.test.tsx`, `src/components/__tests__/CenterPanel.test.tsx`, `src/components/__tests__/FocusOnboardingCard.test.tsx`, `src/components/__tests__/FocusAreaCombobox.test.tsx`, `src/constants/__tests__/focusCategories.test.ts`, `amplify/functions/transcript/__tests__/english-exercises.test.ts`, `amplify/functions/transcript/__tests__/focus.test.ts`, `amplify/functions/transcript/__tests__/mode-onboarding.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `amplify/functions/transcript/__tests__/engine-selection-routing.test.ts`, `amplify/functions/transcript/turn/__tests__/engine-selection.test.ts`, `amplify/functions/shared/recommendation/__tests__/scheduler.test.ts`, `amplify/functions/shared/recommendation/__tests__/time.test.ts`, `tests/ui-agent/specs/features/practice/practice.spec.ts`, `tests/e2e/edge-cases.spec.ts`
 
 ---
 
@@ -265,7 +265,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - Assistant feedback renders the verdict only in the reply text (a leading "Correct." for correct answers); no verdict badge or stamp appears on chat bubbles.
 - The assistant reveal keeps paragraph breaks and list indentation so Markdown structure survives the typewriter and reconstructs the stored message exactly.
 
-**Tests:** `src/services/__tests__/chatPersistenceService.test.ts`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/components/__tests__/ChatMessageContent.test.tsx`, `src/utils/__tests__/revealTokens.test.ts`, `tests/e2e/infinite-scroll.spec.ts`, `tests/e2e/text-roundtrip.spec.ts`
+**Tests:** `src/services/__tests__/chatPersistenceService.test.ts`, `src/components/__tests__/ConversationHistory.test.tsx`, `src/components/__tests__/ChatMessageContent.test.tsx`, `src/utils/__tests__/revealTokens.test.ts`, `tests/e2e/infinite-scroll.spec.ts`, `tests/ui-agent/specs/features/practice/practice.spec.ts`
 
 ---
 
@@ -296,7 +296,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - The English reading and writing preference defaults on when nothing has ever been saved; an existing saved value, including off, is always respected once loaded, so the client never flashes false first.
 - When `RECOMMENDATION_ENGINE_MODE=on`, a `practice_english` recommendation enables English through the existing account setting and save path, and location, test-version, weekly-target and interview-date recommendations open only the existing settings UI. No new profile flow or setting is introduced.
 
-**Tests:** `src/components/__tests__/ApplicationSettingsModal.test.tsx`, `src/components/__tests__/RightPanel.test.tsx`, `src/components/__tests__/FocusAreaCombobox.test.tsx`, `src/constants/__tests__/focusCategories.test.ts`, `src/services/__tests__/userSettingsService.test.ts`, `src/components/__tests__/PanelHeaders.test.tsx`, `src/components/__tests__/FontSizeSelector.test.tsx`, `src/constants/__tests__/voices.test.ts`, `src/constants/__tests__/voicePreview.test.ts`, `src/hooks/__tests__/useVoicePreview.test.tsx`, `src/utils/__tests__/fontSize.test.ts`, `tests/e2e/settings-persistence.spec.ts`
+**Tests:** `src/components/__tests__/ApplicationSettingsModal.test.tsx`, `src/components/__tests__/RightPanel.test.tsx`, `src/components/__tests__/FocusAreaCombobox.test.tsx`, `src/constants/__tests__/focusCategories.test.ts`, `src/services/__tests__/userSettingsService.test.ts`, `src/components/__tests__/PanelHeaders.test.tsx`, `src/components/__tests__/FontSizeSelector.test.tsx`, `src/constants/__tests__/voices.test.ts`, `src/constants/__tests__/voicePreview.test.ts`, `src/hooks/__tests__/useVoicePreview.test.tsx`, `src/utils/__tests__/fontSize.test.ts`, `tests/ui-agent/specs/features/settings/settings.spec.ts`
 
 ---
 
@@ -356,7 +356,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - Deletion failures return a safe error and do not claim success.
 - Cascade deletion removes user-owned data.
 
-**Tests:** `src/components/__tests__/AccountSettingsPage.test.tsx`, `amplify/functions/deleteAccount/__tests__/handler.test.ts`, `tests/e2e/settings-persistence.spec.ts`, `tests/ui-agent/specs/features/privacy/account-deletion-real.spec.ts`
+**Tests:** `src/components/__tests__/AccountSettingsPage.test.tsx`, `amplify/functions/deleteAccount/__tests__/handler.test.ts`, `tests/ui-agent/specs/features/settings/settings.spec.ts`, `tests/ui-agent/specs/features/privacy/account-deletion-real.spec.ts`
 
 ---
 
