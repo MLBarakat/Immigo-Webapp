@@ -75,3 +75,14 @@ Update baselines only for an intended visual change, and review every changed im
 ## Status
 
 Phase 0–2 scenarios are passing. Phase 3 adds the remaining modals, settings, notifications, resilience and composer edge cases; see the latest `reports/` entry and `docs/receipts/` for the current verdict and open findings.
+
+## CI, WebKit and performance (Phase 6)
+
+- **Per-PR gate:** `.github/workflows/ui-agent.yml` runs when a PR touches `src/`, `amplify/`, `supabase/`, `tests/ui-agent/` or the Playwright setup. It starts local Supabase, runs the **smoke tier** on `ui-desktop` and `ui-mobile` (`tests/ui-agent/specs/smoke`, one retry), runs `check-ui-traceability`, and uploads the report. It is a separate job from `Verify` and `E2E Tests`.
+- **Nightly:** `.github/workflows/ui-agent-nightly.yml` runs the full `ui-desktop` + `ui-mobile` tier and the `ui-webkit` project (desktop Safari engine) as two jobs, each with `--retries=1` and a `summarize-run` report artifact (30 days).
+- **WebKit locally:** `npx playwright install webkit`, then `npx playwright test --project=ui-webkit --workers=1`.
+- **Visual baselines** are not in CI: they are Chromium-only and rendered in the pinned Docker image (see the visual section).
+- **Legacy E2E workflows** now pass `--project=chromium`, because a bare `playwright test` also selects the UI projects, which have their own workflows.
+- **PERF-01:** a signed-in reload must reach an interactive workspace within `UI_PERF_INTERACTIVE_BUDGET_MS` (default 8000 ms; first measurements 1.5–2.6 s). The measured time is attached to the test.
+- **`npm run test:perf`** keeps its 50 ms `computePlan` p95 budget. It can fail on a heavily loaded machine; rerun it on a quiet one before treating it as a regression.
+- **Local Node adapter** for the recommendation handler is not built. `amplify/functions/recommendation` and `deleteAccount` import no AWS client; `transcript` and `aggregateSession` do (Bedrock, Polly), so only a partial full-stack tier is possible.

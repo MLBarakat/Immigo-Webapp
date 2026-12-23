@@ -22,6 +22,9 @@ If a skill conflicts with `AGENTS.md`, `docs/CONSTITUTION.md`, or the code, stop
 |---|---|
 | [`feature-contracts`](feature-contracts/SKILL.md) | Adding a feature or changing protected behavior |
 | [`regression-testing`](regression-testing/SKILL.md) | Fixing a bug or protecting legacy behavior |
+| [`ui-test-planning`](ui-test-planning/SKILL.md) | Exploring the local app or planning UI scenarios |
+| [`ui-test-generation`](ui-test-generation/SKILL.md) | Writing or extending a Playwright UI spec |
+| [`ui-test-healing`](ui-test-healing/SKILL.md) | Diagnosing a failing UI test (locator repairs only) |
 | [`refactoring`](refactoring/SKILL.md) | Restructuring code without a behavior change |
 | [`release-verification`](release-verification/SKILL.md) | Preparing a merge, release, or handoff |
 | [`code-review`](code-review/SKILL.md) | Reviewing a diff, PR, or another model's patch |

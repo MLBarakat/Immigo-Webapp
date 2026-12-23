@@ -293,7 +293,7 @@ Tier and phase are in each row. Anchors (test ids, aria-labels, components) are 
 | INT-01 | Start standard interview, timer visible and counting | P02-day0 | desktop | smoke | 1 | Timer increments (page.clock); mode locked |
 | INT-02 | Answer all questions to completion; report appears | P02-day0 | desktop | core | 2 | Status completed; duration stored; report card shown |
 | INT-03 | Pause by exit; Resume card next visit | P07-interview-paused | desktop | core | 2 | Status paused; resume index kept |
-| INT-04 | Idle over 300 s caps duration | P07-interview-paused | desktop | full | 5 | duration_seconds excludes idle beyond cap |
+| INT-04 | Idle over 300 s caps duration | P07-interview-paused | desktop | full | 5 | **Waived** (owner, 2026-12-23): server-only logic, covered by unit test "A-10 caps a single idle gap at 300 seconds" |
 | INT-05 | Cross-version resume (E-P4) | P07-interview-paused | desktop | core | 2 | Resumes without version error |
 | INT-06 | Only one in-progress exam allowed | P07-interview-paused | desktop | full | 5 | Second start blocked or resumes; no duplicate row |
 | INT-07 | English simulation toggle respected | P02-day0 | desktop | core | 3 | English stage appears or not per setting |

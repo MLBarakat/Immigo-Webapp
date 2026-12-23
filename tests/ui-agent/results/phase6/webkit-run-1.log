@@ -1,0 +1,2385 @@
+
+Running 128 tests using 1 worker
+
+[1/128] [ui-webkit] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:33:3 › feature: accessibility › A11Y-01 keyboard only: header controls and the composer are reachable in order, every stop shows focus, focus never gets stuck
+[2/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:33:3 › feature: accessibility › A11Y-01 keyboard only: header controls and the composer are reachable in order, every stop shows focus, focus never gets stuck (retry #1)
+  1) [ui-webkit] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:33:3 › feature: accessibility › A11Y-01 keyboard only: header controls and the composer are reachable in order, every stop shows focus, focus never gets stuck 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\a11y\a11y.spec.ts:34:5
+
+    Error Context: test-results\features-a11y-a11y-feature-1db7f-ocus-focus-never-gets-stuck-ui-webkit\error-context.md
+
+
+[3/128] [ui-webkit] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:66:3 › feature: accessibility › A11Y-02 header and navigation expose meaningful accessible names
+[4/128] [ui-webkit] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:94:3 › feature: accessibility › A11Y-03 axe finds no serious or critical violations on the main screens
+[5/128] [ui-webkit] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:127:3 › feature: accessibility › A11Y-04 reduced motion stops CSS animations during practice
+[6/128] [ui-webkit] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:137:3 › feature: accessibility › A11Y-04 at 200 percent zoom (640 px wide) the workspace does not overflow and the header stays reachable
+[7/128] [ui-webkit] › tests\ui-agent\specs\features\auth\auth.spec.ts:9:3 › feature: auth › AUTH-02 wrong password shows error, stays on form
+[8/128] [ui-webkit] › tests\ui-agent\specs\features\auth\auth.spec.ts:34:3 › feature: auth › AUTH-03 sign-up shows full name and state fields with working required validation
+[9/128] [ui-webkit] › tests\ui-agent\specs\features\auth\auth.spec.ts:74:3 › feature: auth account switch › AUTH-05 switching accounts clears the previous account cards, counts and chat
+[10/128] [ui-webkit] › tests\ui-agent\specs\features\cards\crd.spec.ts:17:5 › feature: cards (CRD) › P03 struggling learner › CRD-03 Daily Brief shows yesterday strip, priorities, metrics, come-back
+[11/128] [ui-webkit] › tests\ui-agent\specs\features\cards\crd.spec.ts:53:5 › feature: cards (CRD) › P02 day 0 › CRD-07 Interview Not Started card starts an interview row
+[12/128] [ui-webkit] › tests\ui-agent\specs\features\cards\crd.spec.ts:89:5 › feature: cards (CRD) › P09 budget met › CRD-11 Session summary recommends the bonus set first and keeps Finish for today
+[13/128] [ui-webkit] › tests\ui-agent\specs\features\cards\crd.spec.ts:112:5 › feature: cards (CRD) › P09 budget met › CRD-04 Daily Brief stays suppressed when dismissed and while practice is in progress
+[14/128] [ui-webkit] › tests\ui-agent\specs\features\cards\crd.spec.ts:139:5 › feature: cards (CRD) › P08 completed exam › CRD-09 interview report load failure shows error and retry loads the report
+[15/128] [ui-webkit] › tests\ui-agent\specs\features\cards\crd.spec.ts:187:5 › feature: cards (CRD) › P03 struggling learner active practice › CRD-14 a second tab shows the in-progress banner and Continue resumes the activity
+[16/128] [ui-webkit] › tests\ui-agent\specs\features\cards\crd.spec.ts:218:5 › feature: cards (CRD) › P10 very active learner › CRD-12 past soft guidance puts Finish for today first and keeps the bonus set available
+[17/128] [ui-webkit] › tests\ui-agent\specs\features\cards\crd.spec.ts:250:5 › feature: cards (CRD) › P05 returning learner › CRD-13 action buttons have equal width and at least 44px touch targets on mobile
+[18/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:10:5 › feature: center panel › P05 returning learner › CTR-02 composer is disabled and announced while the focus choice is pending
+[19/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:43:5 › feature: center panel › P03 struggling learner › CTR-03 mic button starts a voice session with the fake stream and stops again
+[20/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:43:5 › feature: center panel › P03 struggling learner › CTR-03 mic button starts a voice session with the fake stream and stops again (retry #1)
+  2) [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:43:5 › feature: center panel › P03 struggling learner › CTR-03 mic button starts a voice session with the fake stream and stops again 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('voicehub-mic-button')
+    Expected: "Pause"
+    Received: "Start Voice Mode"
+    Timeout:  90000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('voicehub-mic-button') with timeout 90000ms
+      - waiting for getByTestId('voicehub-mic-button')
+        108 × locator resolved to <button aria-busy="false" aria-live="polite" title="Start Voice Mode" aria-label="Start Voice Mode" data-testid="voicehub-mic-button" class="relative w-11 h-11 flex items-center justify-center rounded-full transition-transform active:scale-95 duration-200 cursor-pointer ">…</button>
+            - unexpected value "Start Voice Mode"
+
+
+      56 |       }
+      57 |
+    > 58 |       await expect(micButton).toHaveAttribute('aria-label', 'Pause', { timeout: 90000 });
+         |                               ^
+      59 |       await expect(page.getByTestId('app-status-island')).toContainText(/Listening|Ready/, { timeout: 30000 });
+      60 |
+      61 |       await micButton.click();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\center\center.spec.ts:58:31
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-center-center-fea-b7458-fake-stream-and-stops-again-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-center-center-fea-b7458-fake-stream-and-stops-again-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('voicehub-mic-button')
+    Expected: "Pause"
+    Received: "Start Voice Mode"
+    Timeout:  90000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('voicehub-mic-button') with timeout 90000ms
+      - waiting for getByTestId('voicehub-mic-button')
+        153 × locator resolved to <button aria-busy="false" aria-live="polite" title="Start Voice Mode" aria-label="Start Voice Mode" data-testid="voicehub-mic-button" class="relative w-11 h-11 flex items-center justify-center rounded-full transition-transform active:scale-95 duration-200 cursor-pointer ">…</button>
+            - unexpected value "Start Voice Mode"
+
+
+      56 |       }
+      57 |
+    > 58 |       await expect(micButton).toHaveAttribute('aria-label', 'Pause', { timeout: 90000 });
+         |                               ^
+      59 |       await expect(page.getByTestId('app-status-island')).toContainText(/Listening|Ready/, { timeout: 30000 });
+      60 |
+      61 |       await micButton.click();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\center\center.spec.ts:58:31
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-center-center-fea-b7458-fake-stream-and-stops-again-ui-webkit-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-center-center-fea-b7458-fake-stream-and-stops-again-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-center-center-fea-b7458-fake-stream-and-stops-again-ui-webkit-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-center-center-fea-b7458-fake-stream-and-stops-again-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-center-center-fea-b7458-fake-stream-and-stops-again-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[21/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:65:5 › feature: center panel › P03 struggling learner › CTR-04 denied microphone permission shows guidance and keeps text mode usable
+[22/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:65:5 › feature: center panel › P03 struggling learner › CTR-04 denied microphone permission shows guidance and keeps text mode usable (retry #1)
+  3) [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:65:5 › feature: center panel › P03 struggling learner › CTR-04 denied microphone permission shows guidance and keeps text mode usable 
+
+    Error: page.evaluate: TypeError: undefined is not an object (evaluating 'navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError'))')
+
+      66 |       test.setTimeout(180000);
+      67 |       await startPracticeMode(page);
+    > 68 |       await page.evaluate(() => {
+         |                  ^
+      69 |         navigator.mediaDevices.getUserMedia = () => Promise.reject(
+      70 |           new DOMException('Permission denied', 'NotAllowedError'),
+      71 |         );
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\center\center.spec.ts:68:18
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-center-center-fea-cd242--and-keeps-text-mode-usable-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-center-center-fea-cd242--and-keeps-text-mode-usable-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: page.evaluate: TypeError: undefined is not an object (evaluating 'navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError'))')
+
+      66 |       test.setTimeout(180000);
+      67 |       await startPracticeMode(page);
+    > 68 |       await page.evaluate(() => {
+         |                  ^
+      69 |         navigator.mediaDevices.getUserMedia = () => Promise.reject(
+      70 |           new DOMException('Permission denied', 'NotAllowedError'),
+      71 |         );
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\center\center.spec.ts:68:18
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-center-center-fea-cd242--and-keeps-text-mode-usable-ui-webkit-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-center-center-fea-cd242--and-keeps-text-mode-usable-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-center-center-fea-cd242--and-keeps-text-mode-usable-ui-webkit-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-center-center-fea-cd242--and-keeps-text-mode-usable-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-center-center-fea-cd242--and-keeps-text-mode-usable-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[23/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:90:5 › feature: center panel › P03 struggling learner › CTR-05 transcript error keeps typed text and retry sends it without a ghost bubble
+[24/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:130:5 › feature: center panel › P03 struggling learner › CTR-06 downloads the visible transcript file from Session Utilities
+[25/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:152:5 › feature: center panel › P03 struggling learner › CTR-07 clear conversation uses confirm: cancel keeps, confirm clears, reports stay reachable
+[26/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:192:5 › feature: center panel › P03 struggling learner › CTR-10 focus mode collapses both side panels and restores them while the composer works
+[27/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:218:5 › feature: center panel › P03 struggling learner › CTR-12 ending practice replaces the composer with the locked ended line
+[28/128] [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:248:5 › feature: center panel › P10 very active learner › CTR-09 jump-to-latest appears when scrolled up and returns to the end
+[29/128] [ui-webkit] › tests\ui-agent\specs\features\center\composer.spec.ts:13:3 › feature: composer edge cases › CTR-13 blank text cannot be sent; Enter sends once; Shift+Enter keeps a line break
+[30/128] [ui-webkit] › tests\ui-agent\specs\features\center\composer.spec.ts:61:3 › feature: composer edge cases › CTR-14 markup in an answer is shown as text and never executes
+[31/128] [ui-webkit] › tests\ui-agent\specs\features\center\composer.spec.ts:83:3 › feature: composer edge cases › CTR-15 a very long unbroken answer wraps inside the chat and does not widen the page
+[32/128] [ui-webkit] › tests\ui-agent\specs\features\center\feedback.spec.ts:24:3 › feature: send feedback (Help & Support) › CTR-08 Send is blocked until the message is long enough, a bad email is rejected, and nothing is saved
+[33/128] [ui-webkit] › tests\ui-agent\specs\features\center\feedback.spec.ts:41:3 › feature: send feedback (Help & Support) › CTR-08 a valid message is saved with its category, shows a reference, and can be followed by another
+[34/128] [ui-webkit] › tests\ui-agent\specs\features\center\feedback.spec.ts:64:3 › feature: send feedback (Help & Support) › CTR-08 diagnostics on stores the browser string; a failed save keeps the message and shows an error
+[35/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\center\feedback.spec.ts:64:3 › feature: send feedback (Help & Support) › CTR-08 diagnostics on stores the browser string; a failed save keeps the message and shows an error (retry #1)
+  4) [ui-webkit] › tests\ui-agent\specs\features\center\feedback.spec.ts:64:3 › feature: send feedback (Help & Support) › CTR-08 diagnostics on stores the browser string; a failed save keeps the message and shows an error 
+
+    Error: expect(received).toMatch(expected)
+
+    Expected pattern: /Chrome/
+    Received string:  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+
+      88 |     expect(saved).toHaveLength(1);
+      89 |     expect(saved[0].include_diagnostics).toBe(true);
+    > 90 |     expect(String(saved[0].user_agent)).toMatch(/Chrome/);
+         |                                         ^
+      91 |     expect(saved[0].category).toBe('feature');
+      92 |   });
+      93 | });
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\center\feedback.spec.ts:90:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-center-feedback-f-79b22--message-and-shows-an-error-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-center-feedback-f-79b22--message-and-shows-an-error-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(received).toMatch(expected)
+
+    Expected pattern: /Chrome/
+    Received string:  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+
+      88 |     expect(saved).toHaveLength(1);
+      89 |     expect(saved[0].include_diagnostics).toBe(true);
+    > 90 |     expect(String(saved[0].user_agent)).toMatch(/Chrome/);
+         |                                         ^
+      91 |     expect(saved[0].category).toBe('feature');
+      92 |   });
+      93 | });
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\center\feedback.spec.ts:90:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-center-feedback-f-79b22--message-and-shows-an-error-ui-webkit-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-center-feedback-f-79b22--message-and-shows-an-error-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-center-feedback-f-79b22--message-and-shows-an-error-ui-webkit-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-center-feedback-f-79b22--message-and-shows-an-error-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-center-feedback-f-79b22--message-and-shows-an-error-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[36/128] [ui-webkit] › tests\ui-agent\specs\features\header\header.spec.ts:8:3 › feature: header › HDR-03 notifications panel opens from desktop header and closes on Escape and outside click
+[37/128] [ui-webkit] › tests\ui-agent\specs\features\header\header.spec.ts:28:3 › feature: header › HDR-05 status island and composer follow each learning mode
+[38/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\header\header.spec.ts:28:3 › feature: header › HDR-05 status island and composer follow each learning mode (retry #1)
+  5) [ui-webkit] › tests\ui-agent\specs\features\header\header.spec.ts:28:3 › feature: header › HDR-05 status island and composer follow each learning mode 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('label').filter({ hasText: /Study Mode/i }).first()
+        - locator resolved to <label class="relative flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50">…</label>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+          - waiting 100ms
+        6 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+          - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      51 |
+      52 |     // Study Mode: an active activity is exited through the switch dialog.
+    > 53 |     await page.locator('label').filter({ hasText: /Study Mode/i }).first().click();
+         |                                                                            ^
+      54 |     const dialog = page.getByTestId('activity-exit-dialog');
+      55 |     await expect(dialog).toBeVisible({ timeout: 10000 });
+      56 |     await expect(dialog).toContainText(/end this practice and start study/i);
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\header\header.spec.ts:53:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-header-header-fea-93242-r-follow-each-learning-mode-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-header-header-fea-93242-r-follow-each-learning-mode-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 120000ms exceeded.
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('label').filter({ hasText: /Practice Mode/i }).first()
+        - locator resolved to <label class="relative flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50">…</label>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:51
+
+      49 |     const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
+      50 |     await option.waitFor({ state: 'visible', timeout: 20000 });
+    > 51 |     await option.click();
+         |                  ^
+      52 |   }
+      53 |   await expect(input).toBeEnabled({ timeout: 30000 });
+      54 | }
+        at startPracticeMode (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:51:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\header\header.spec.ts:38:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-header-header-fea-93242-r-follow-each-learning-mode-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-header-header-fea-93242-r-follow-each-learning-mode-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-header-header-fea-93242-r-follow-each-learning-mode-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-header-header-fea-93242-r-follow-each-learning-mode-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[39/128] [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:53:3 › feature: notification centre › HDR-06 read state: tapping an item and Mark all as read keep the bell badge in step; Clear all empties it for good
+[40/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:53:3 › feature: notification centre › HDR-06 read state: tapping an item and Mark all as read keep the bell badge in step; Clear all empties it for good (retry #1)
+  6) [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:53:3 › feature: notification centre › HDR-06 read state: tapping an item and Mark all as read keep the bell badge in step; Clear all empties it for good 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('button', { name: /open notifications/i }).locator('span')
+    Expected: "2"
+    Received: "1"
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('button', { name: /open notifications/i }).locator('span') with timeout 20000ms
+      - waiting for getByRole('button', { name: /open notifications/i }).locator('span')
+        10 × locator resolved to <span aria-label="1 unread notifications" class="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-art-red-600 px-1 text-[10px] font-bold leading-none text-white">1</span>
+           - unexpected value "1"
+
+
+      58 |       item('n3', 'Charlie', true),
+      59 |     ]);
+    > 60 |     await expect(badge(page)).toHaveText('2');
+         |                               ^
+      61 |
+      62 |     await bell(page).click();
+      63 |     const dialog = panel(page);
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\header\notifications.spec.ts:60:31
+
+    Error Context: test-results\features-header-notificati-b2bbf-ear-all-empties-it-for-good-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 120000ms exceeded.
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: /open notifications/i })
+    Expected: focused
+    Received: inactive
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: /open notifications/i }) with timeout 20000ms
+      - waiting for getByRole('button', { name: /open notifications/i })
+        17 × locator resolved to <button aria-label="Open notifications" class="relative p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">…</button>
+           - unexpected value "inactive"
+      - Test timeout of 120000ms exceeded.
+
+
+      83 |     await page.keyboard.press('Escape');
+      84 |     await expect(dialog).toBeHidden({ timeout: 10000 });
+    > 85 |     await expect(bell(page)).toBeFocused();
+         |                              ^
+      86 |     await expect(badge(page)).toHaveCount(0);
+      87 |
+      88 |     // Read state survives a reload.
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\header\notifications.spec.ts:85:30
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-header-notificati-b2bbf-ear-all-empties-it-for-good-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-header-notificati-b2bbf-ear-all-empties-it-for-good-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-header-notificati-b2bbf-ear-all-empties-it-for-good-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-header-notificati-b2bbf-ear-all-empties-it-for-good-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[41/128] [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:107:3 › feature: notification centre › HDR-07 reminders: the switch and time persist, a past-due reminder arrives once per day, and the time field locks when off
+[42/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:107:3 › feature: notification centre › HDR-07 reminders: the switch and time persist, a past-due reminder arrives once per day, and the time field locks when off (retry #1)
+  7) [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:107:3 › feature: notification centre › HDR-07 reminders: the switch and time persist, a past-due reminder arrives once per day, and the time field locks when off 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('dialog', { name: /notifications & reminders/i }).getByLabel('Unread notification')
+    Expected: 1
+    Received: 2
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('dialog', { name: /notifications & reminders/i }).getByLabel('Unread notification') with timeout 20000ms
+      - waiting for getByRole('dialog', { name: /notifications & reminders/i }).getByLabel('Unread notification')
+        38 × locator resolved to 2 elements
+           - unexpected value "2"
+
+
+      133 |
+      134 |     await expect(dialog.getByText('Time to practice')).toHaveCount(1, { timeout: 15000 });
+    > 135 |     await expect(dialog.getByLabel('Unread notification')).toHaveCount(1);
+          |                                                            ^
+      136 |
+      137 |     // One reminder per local day: a reload must not add a second.
+      138 |     await page.keyboard.press('Escape');
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\header\notifications.spec.ts:135:60
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-header-notificati-f2df7-e-time-field-locks-when-off-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-header-notificati-f2df7-e-time-field-locks-when-off-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: /open notifications/i })
+        - locator resolved to <button aria-label="Open notifications" class="relative p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+
+
+      110 |     await seedMailbox(page, userId, [item('w1', 'Seeded welcome', true)]);
+      111 |
+    > 112 |     await bell(page).click();
+          |                      ^
+      113 |     const dialog = panel(page);
+      114 |     await expect(dialog).toBeVisible({ timeout: 10000 });
+      115 |     const toggle = dialog.getByRole('switch', { name: /practice reminders/i });
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\header\notifications.spec.ts:112:22
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-header-notificati-f2df7-e-time-field-locks-when-off-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-header-notificati-f2df7-e-time-field-locks-when-off-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-header-notificati-f2df7-e-time-field-locks-when-off-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-header-notificati-f2df7-e-time-field-locks-when-off-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[43/128] [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:154:3 › feature: notification centre › HDR-08 browser notification permission states are explained in the panel
+[44/128] [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:180:3 › feature: notification centre › HDR-10 every ended learning activity adds exactly one Session complete notification
+[45/128] [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:16:5 › feature: interview › P02 day 0 › INT-02 answering all questions completes the exam and shows the report
+[46/128] [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:56:5 › feature: interview › P02 day 0 › INT-07 the English simulation toggle controls whether the reading stage appears
+[47/128] [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:148:5 › feature: interview › P07 paused interview › INT-03 exiting mid-interview keeps the resume index for the next visit
+[48/128] [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:190:5 › feature: interview › P07 paused interview › INT-09 Pause and switch leaves a paused notice with the answered count; Resume continues and Dismiss hides it
+[49/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:190:5 › feature: interview › P07 paused interview › INT-09 Pause and switch leaves a paused notice with the answered count; Resume continues and Dismiss hides it (retry #1)
+  8) [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:190:5 › feature: interview › P07 paused interview › INT-09 Pause and switch leaves a paused notice with the answered count; Resume continues and Dismiss hides it 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('centerpanel-send')
+        - locator resolved to <button aria-label="Send message" data-testid="centerpanel-send" class="w-11 h-11 flex items-center justify-center rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shrink-0 shadow-sm hover:shadow-md active:scale-95">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+      - element was detached from the DOM, retrying
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:65
+
+      63 |     res.url().includes('/transcript') && res.request().method() === 'POST'
+      64 |   ), { timeout: 30000 });
+    > 65 |   await page.getByTestId('centerpanel-send').click();
+         |                                              ^
+      66 |   await response;
+      67 |   await expect.poll(async () => {
+      68 |     if ((await input.count()) === 0) return '';
+        at sendTextAnswer (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:65:46)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\interview\interview.spec.ts:198:7
+
+    Error: page.waitForResponse: Test ended.
+
+       at ..\ui-agent\fixtures\uiActions.ts:62
+
+      60 |   // Wait for this turn's response before the caller can send the next answer,
+      61 |   // so rapid sends cannot interleave with a completing set.
+    > 62 |   const response = page.waitForResponse((res) => (
+         |                         ^
+      63 |     res.url().includes('/transcript') && res.request().method() === 'POST'
+      64 |   ), { timeout: 30000 });
+      65 |   await page.getByTestId('centerpanel-send').click();
+        at sendTextAnswer (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:62:25)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\interview\interview.spec.ts:198:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-interview-intervi-b6ac2-tinues-and-Dismiss-hides-it-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-interview-intervi-b6ac2-tinues-and-Dismiss-hides-it-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+
+    Locator: getByTestId('activity-exit-button')
+    Expected pattern: /exit practice/i
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAccessibleName" getByTestId('activity-exit-button') with timeout 15000ms
+      - waiting for getByTestId('activity-exit-button')
+
+
+      225 |       // The chosen mode (Practice) is now the running activity; the interview is
+      226 |       // only paused, and Resume on the notice is the way back into it.
+    > 227 |       await expect(page.getByTestId('activity-exit-button')).toHaveAccessibleName(/exit practice/i, { timeout: 15000 });
+          |                                                              ^
+      228 |       await notice.getByRole('button', { name: /^resume$/i }).click();
+      229 |       await expect(page.getByTestId('activity-exit-button')).toHaveAccessibleName(/exit interview/i, { timeout: 30000 });
+      230 |       await expect(input).toBeEnabled({ timeout: 30000 });
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\interview\interview.spec.ts:227:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-interview-intervi-b6ac2-tinues-and-Dismiss-hides-it-ui-webkit-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-interview-intervi-b6ac2-tinues-and-Dismiss-hides-it-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-interview-intervi-b6ac2-tinues-and-Dismiss-hides-it-ui-webkit-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-interview-intervi-b6ac2-tinues-and-Dismiss-hides-it-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-interview-intervi-b6ac2-tinues-and-Dismiss-hides-it-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[50/128] [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:242:5 › feature: interview › P07 paused interview › INT-05 cross-version resume switches the bank and resumes without a version error
+[51/128] [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:298:5 › feature: interview › P08 completed exam › INT-08 report decision: Back saves nothing, Save is final, and the saved choice replaces the buttons
+[52/128] [ui-webkit] › tests\ui-agent\specs\features\interview\single-in-progress.spec.ts:23:3 › feature: one in-progress interview › INT-06 the database refuses a second in-progress interview for the same user
+[53/128] [ui-webkit] › tests\ui-agent\specs\features\interview\single-in-progress.spec.ts:48:3 › feature: one in-progress interview › INT-06 "Start new" replaces the unfinished interview: the old row is abandoned, exactly one is in progress
+[54/128] [ui-webkit] › tests\ui-agent\specs\features\left\left.spec.ts:10:7 › feature: left panel › LFT-02 activity calendar › P10 very active › LFT-02 marks seeded active days and shows the streak
+[55/128] [ui-webkit] › tests\ui-agent\specs\features\left\left.spec.ts:46:7 › feature: left panel › LFT-02 activity calendar › P01 new learner › LFT-02 shows the empty calendar state with no history
+[56/128] [ui-webkit] › tests\ui-agent\specs\features\left\left.spec.ts:61:5 › feature: left panel › LFT-03 question mastery › LFT-03 shows totals, due, weakest and the degraded and empty states
+[57/128] [ui-webkit] › tests\ui-agent\specs\features\left\left.spec.ts:105:5 › feature: left panel › LFT-04 coverage details toggle › LFT-04 toggles with mouse and keyboard and keeps seeded counts
+[58/128] [ui-webkit] › tests\ui-agent\specs\features\left\left.spec.ts:137:5 › feature: left panel › LFT-05 daily reports archive › LFT-05 opens the latest archive report and prints from the archive and daily brief viewers
+[59/128] [ui-webkit] › tests\ui-agent\specs\features\left\left.spec.ts:195:5 › feature: left panel › LFT-06 study bank and official media › LFT-06 lists study materials and opens links in a noopener tab
+[60/128] [ui-webkit] › tests\ui-agent\specs\features\left\left.spec.ts:237:5 › feature: left panel › LFT-07 panel layout persistence › LFT-07 collapsed section stays collapsed after reload via workspace_layout
+[61/128] [ui-webkit] › tests\ui-agent\specs\features\left\left.spec.ts:274:5 › feature: left panel › LFT-08 removed saved-focus copy › LFT-08 left panel has no saved-focus block
+[62/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:45:5 › feature: locale en-US › I18N-01 en-US loads with the right lang attribute and no raw keys on any header surface
+[63/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:80:5 › feature: locale en-US › I18N-03 en-US desktop: no horizontal overflow and no clipped button text
+[64/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:90:5 › feature: locale en-US on a phone › I18N-01/03 en-US phone: no raw keys, no overflow, no clipped button text
+[65/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:45:5 › feature: locale es-ES › I18N-01 es-ES loads with the right lang attribute and no raw keys on any header surface
+[66/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:80:5 › feature: locale es-ES › I18N-03 es-ES desktop: no horizontal overflow and no clipped button text
+[67/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:90:5 › feature: locale es-ES on a phone › I18N-01/03 es-ES phone: no raw keys, no overflow, no clipped button text
+[68/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:45:5 › feature: locale fr-FR › I18N-01 fr-FR loads with the right lang attribute and no raw keys on any header surface
+[69/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:80:5 › feature: locale fr-FR › I18N-03 fr-FR desktop: no horizontal overflow and no clipped button text
+[70/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:90:5 › feature: locale fr-FR on a phone › I18N-01/03 fr-FR phone: no raw keys, no overflow, no clipped button text
+[71/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:45:5 › feature: locale ar-SA › I18N-01 ar-SA loads with the right lang attribute and no raw keys on any header surface
+[72/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:80:5 › feature: locale ar-SA › I18N-03 ar-SA desktop: no horizontal overflow and no clipped button text
+[73/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:90:5 › feature: locale ar-SA on a phone › I18N-01/03 ar-SA phone: no raw keys, no overflow, no clipped button text
+[74/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:102:3 › feature: Arabic direction › I18N-02 Arabic is ar-SA (never ar-AR) and direction-sensitive surfaces render RTL
+[75/128] [ui-webkit] › tests\ui-agent\specs\features\locale\locale.spec.ts:121:3 › feature: Arabic direction › I18N-02 the root document direction in Arabic is the documented product choice
+[76/128] [ui-webkit] › tests\ui-agent\specs\features\locale\rtl-dark.spec.ts:7:3 › feature: onboarding in Arabic › ONB-04 onboarding in ar-SA is RTL, readable and stays inside the screen
+[77/128] [ui-webkit] › tests\ui-agent\specs\features\locale\rtl-dark.spec.ts:40:3 › feature: cards in Arabic and dark theme › CRD-15 the daily brief in ar-SA and dark is RTL, themed, and not clipped
+[78/128] [ui-webkit] › tests\ui-agent\specs\features\onboarding\onboarding.spec.ts:7:3 › feature: onboarding › ONB-02 onboarding steps: goal, mode, profile questions, can go back
+[79/128] [ui-webkit] › tests\ui-agent\specs\features\onboarding\onboarding.spec.ts:47:3 › feature: onboarding › ONB-03 onboarding completion persists to user_settings
+[80/128] [ui-webkit] › tests\ui-agent\specs\features\performance\performance.spec.ts:16:3 › feature: performance budget (PERF-01) › PERF-01 a signed-in reload reaches an interactive workspace within the budget
+[ui-webkit] › tests\ui-agent\specs\features\performance\performance.spec.ts:16:3 › feature: performance budget (PERF-01) › PERF-01 a signed-in reload reaches an interactive workspace within the budget
+PERF-01 interactiveMs=3815
+
+[81/128] [ui-webkit] › tests\ui-agent\specs\features\practice\practice.spec.ts:16:5 › feature: practice and study › P03 struggling learner › PRC-02 study set ends naturally and offers the engine next-step options
+[82/128] [ui-webkit] › tests\ui-agent\specs\features\practice\practice.spec.ts:43:5 › feature: practice and study › P03 struggling learner › PRC-06 exit works from practice, study and interview modes
+[83/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\practice\practice.spec.ts:43:5 › feature: practice and study › P03 struggling learner › PRC-06 exit works from practice, study and interview modes (retry #1)
+  9) [ui-webkit] › tests\ui-agent\specs\features\practice\practice.spec.ts:43:5 › feature: practice and study › P03 struggling learner › PRC-06 exit works from practice, study and interview modes 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       6 |   const brief = page.getByTestId('daily-brief-card');
+       7 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    >  8 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+       9 |   await expect(brief).toHaveCount(0);
+      10 | }
+      11 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\practice\practice.spec.ts:8:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\practice\practice.spec.ts:56:7
+
+    Error Context: test-results\features-practice-practice-20aa7-e-study-and-interview-modes-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       6 |   const brief = page.getByTestId('daily-brief-card');
+       7 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    >  8 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+       9 |   await expect(brief).toHaveCount(0);
+      10 | }
+      11 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\practice\practice.spec.ts:8:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\practice\practice.spec.ts:56:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-practice-practice-20aa7-e-study-and-interview-modes-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-practice-practice-20aa7-e-study-and-interview-modes-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-practice-practice-20aa7-e-study-and-interview-modes-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-practice-practice-20aa7-e-study-and-interview-modes-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[84/128] [ui-webkit] › tests\ui-agent\specs\features\practice\practice.spec.ts:119:5 › feature: practice and study › P06 special 65/20 learner › PRC-04 reduced exam and set plan match the 65/20 exception rules and wording
+[85/128] [ui-webkit] › tests\ui-agent\specs\features\practice\practice.spec.ts:181:5 › feature: practice and study › P09 budget met › PRC-03 bonus set starts with its own size after the budget is met
+[86/128] [ui-webkit] › tests\ui-agent\specs\features\resilience\journey-health.spec.ts:42:3 › feature: journey health › RES-05 the main journey raises no page errors, console errors or failed requests
+[87/128] [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:8:5 › feature: resilience › P03 struggling learner › RES-01 a disconnected answer keeps the typed text and retry sends it after reconnect
+[88/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:8:5 › feature: resilience › P03 struggling learner › RES-01 a disconnected answer keeps the typed text and retry sends it after reconnect (retry #1)
+  10) [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:8:5 › feature: resilience › P03 struggling learner › RES-01 a disconnected answer keeps the typed text and retry sends it after reconnect 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('label').filter({ hasText: /Practice Mode/i }).first()
+        - locator resolved to <label class="relative flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50">…</label>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:51
+
+      49 |     const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
+      50 |     await option.waitFor({ state: 'visible', timeout: 20000 });
+    > 51 |     await option.click();
+         |                  ^
+      52 |   }
+      53 |   await expect(input).toBeEnabled({ timeout: 30000 });
+      54 | }
+        at startPracticeMode (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:51:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\resilience\resilience.spec.ts:11:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-resilience-resili-d4f40-ry-sends-it-after-reconnect-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-resilience-resili-d4f40-ry-sends-it-after-reconnect-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\resilience\resilience.spec.ts:10:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-resilience-resili-d4f40-ry-sends-it-after-reconnect-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-resilience-resili-d4f40-ry-sends-it-after-reconnect-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-resilience-resili-d4f40-ry-sends-it-after-reconnect-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-resilience-resili-d4f40-ry-sends-it-after-reconnect-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[89/128] [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:52:5 › feature: resilience › P03 struggling learner › RES-02 recommendations 500 keeps the panel usable and Practice starts without recommendation data
+[90/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:52:5 › feature: resilience › P03 struggling learner › RES-02 recommendations 500 keeps the panel usable and Practice starts without recommendation data (retry #1)
+  11) [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:52:5 › feature: resilience › P03 struggling learner › RES-02 recommendations 500 keeps the panel usable and Practice starts without recommendation data 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('label').filter({ hasText: /Practice Mode/i }).first()
+        - locator resolved to <label class="relative flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50">…</label>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:51
+
+      49 |     const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
+      50 |     await option.waitFor({ state: 'visible', timeout: 20000 });
+    > 51 |     await option.click();
+         |                  ^
+      52 |   }
+      53 |   await expect(input).toBeEnabled({ timeout: 30000 });
+      54 | }
+        at startPracticeMode (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:51:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\resilience\resilience.spec.ts:67:7
+
+    Error Context: test-results\features-resilience-resili-b751c-without-recommendation-data-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('label').filter({ hasText: /Practice Mode/i }).first()
+        - locator resolved to <label class="relative flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50">…</label>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:51
+
+      49 |     const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
+      50 |     await option.waitFor({ state: 'visible', timeout: 20000 });
+    > 51 |     await option.click();
+         |                  ^
+      52 |   }
+      53 |   await expect(input).toBeEnabled({ timeout: 30000 });
+      54 | }
+        at startPracticeMode (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:51:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\resilience\resilience.spec.ts:67:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-resilience-resili-b751c-without-recommendation-data-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-resilience-resili-b751c-without-recommendation-data-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-resilience-resili-b751c-without-recommendation-data-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-resilience-resili-b751c-without-recommendation-data-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[91/128] [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:84:3 › feature: slow recommendations (RES-03) › RES-03 a 4 s recommendations call does not break the workspace or shift the layout
+[92/128] [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:115:3 › feature: session expiry (RES-04) › RES-04 an expired token mid-practice keeps the typed answer, shows a retry error, and the retry works once the session is valid again
+[93/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:115:3 › feature: session expiry (RES-04) › RES-04 an expired token mid-practice keeps the typed answer, shows a retry error, and the retry works once the session is valid again (retry #1)
+  12) [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:115:3 › feature: session expiry (RES-04) › RES-04 an expired token mid-practice keeps the typed answer, shows a retry error, and the retry works once the session is valid again 
+
+    Error: expect(locator).toBeEnabled() failed
+
+    Locator:  getByTestId('centerpanel-input')
+    Expected: enabled
+    Received: disabled
+    Timeout:  30000ms
+
+    Call log:
+      - Expect "toBeEnabled" getByTestId('centerpanel-input') with timeout 30000ms
+      - waiting for getByTestId('centerpanel-input')
+        8 × locator resolved to <textarea rows="2" disabled dir="ltr" placeholder="Type your answer…" aria-label="Type your response" data-testid="centerpanel-input" class="block w-full min-h-[64px] py-3 pe-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-base text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400 sm:text-sm ps-4"></textarea>
+          - unexpected value "disabled"
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:53
+
+      51 |     await option.click();
+      52 |   }
+    > 53 |   await expect(input).toBeEnabled({ timeout: 30000 });
+         |                       ^
+      54 | }
+      55 |
+      56 | export async function sendTextAnswer(page: Page, text: string): Promise<void> {
+        at startPracticeMode (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:53:23)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\resilience\resilience.spec.ts:118:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-resilience-resili-a01ae--the-session-is-valid-again-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-resilience-resili-a01ae--the-session-is-valid-again-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('auth-submit')
+        - locator resolved to <button type="submit" data-testid="auth-submit" class="w-full py-3 bg-art-blue-600 text-star-white font-bold rounded-lg shadow-md hover:bg-art-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-art-blue-500">Login</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:65
+
+      63 |   await page.getByTestId('auth-email').fill(email);
+      64 |   await page.getByTestId('auth-password').fill(password);
+    > 65 |   await page.getByTestId('auth-submit').click();
+         |                                         ^
+      66 |   await page.getByTestId('auth-email').waitFor({ state: 'hidden', timeout: 45000 });
+      67 |   await expect(
+      68 |     page.getByRole('button', { name: /open account settings/i })
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:65:41)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:121:5)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-resilience-resili-a01ae--the-session-is-valid-again-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-resilience-resili-a01ae--the-session-is-valid-again-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-resilience-resili-a01ae--the-session-is-valid-again-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-resilience-resili-a01ae--the-session-is-valid-again-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[94/128] [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:10:5 › feature: right panel › RGT-04 next-step preview remains visible › RGT-04 preview is readable without hover and the panel does not shift on focus
+[95/128] [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:41:5 › feature: right panel › RGT-06 learning profile summary › RGT-06 profile rows and account name match user_settings and profile rows
+[96/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:41:5 › feature: right panel › RGT-06 learning profile summary › RGT-06 profile rows and account name match user_settings and profile rows (retry #1)
+  13) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:41:5 › feature: right panel › RGT-06 learning profile summary › RGT-06 profile rows and account name match user_settings and profile rows 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('panel-section-right.learningProfile').getByRole('button').first()
+        - locator resolved to <button type="button" aria-expanded="false" class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-start hover:bg-immigo-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 flex-row">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is not stable
+      - retrying click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+      51 |       await expect(section).toBeVisible({ timeout: 30000 });
+      52 |       if (await section.getAttribute('data-open') === 'false') {
+    > 53 |         await section.getByRole('button').first().click();
+         |                                                   ^
+      54 |       }
+      55 |       const profile = page.getByTestId('learning-profile');
+      56 |       await expect(profile).toBeVisible({ timeout: 15000 });
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\right\right.spec.ts:53:51
+
+    Error Context: test-results\features-right-right-featu-27109-r-settings-and-profile-rows-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3000/", waiting until "load"
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:120
+
+      118 |
+      119 |     const mocks = await installEngineMocks(page, { userId: seeded.userId });
+    > 120 |     await page.goto('/');
+          |                ^
+      121 |     await signInThroughUi(page, definition.email, PERSONA_PASSWORD);
+      122 |     await use({ seeded, mocks });
+      123 |   }, { auto: true }],
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:120:16)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-27109-r-settings-and-profile-rows-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-right-right-featu-27109-r-settings-and-profile-rows-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-27109-r-settings-and-profile-rows-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-right-right-featu-27109-r-settings-and-profile-rows-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[97/128] [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:81:5 › feature: right panel › RGT-07 focus areas combobox › RGT-07 adds, limits and removes focus areas and rejects unknown text
+[98/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:81:5 › feature: right panel › RGT-07 focus areas combobox › RGT-07 adds, limits and removes focus areas and rejects unknown text (retry #1)
+  14) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:81:5 › feature: right panel › RGT-07 focus areas combobox › RGT-07 adds, limits and removes focus areas and rejects unknown text 
+
+    Test timeout of 120000ms exceeded.
+
+    Error: locator.click: Test timeout of 120000ms exceeded.
+    Call log:
+      - waiting for locator('label').filter({ hasText: /Practice Mode/i }).first()
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:51
+
+      49 |     const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
+      50 |     await option.waitFor({ state: 'visible', timeout: 20000 });
+    > 51 |     await option.click();
+         |                  ^
+      52 |   }
+      53 |   await expect(input).toBeEnabled({ timeout: 30000 });
+      54 | }
+        at startPracticeMode (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:51:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\right\right.spec.ts:84:7
+
+    Error Context: test-results\features-right-right-featu-0f8f1-as-and-rejects-unknown-text-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 120000ms exceeded.
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\right\right.spec.ts:83:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-0f8f1-as-and-rejects-unknown-text-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-right-right-featu-0f8f1-as-and-rejects-unknown-text-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-0f8f1-as-and-rejects-unknown-text-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-right-right-featu-0f8f1-as-and-rejects-unknown-text-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[99/128] [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:144:5 › feature: right panel › RGT-09 weekly goal change › RGT-09 changing the weekly target persists and changes the next set plan
+[100/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:144:5 › feature: right panel › RGT-09 weekly goal change › RGT-09 changing the weekly target persists and changes the next set plan (retry #1)
+  15) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:144:5 › feature: right panel › RGT-09 weekly goal change › RGT-09 changing the weekly target persists and changes the next set plan 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is not stable
+      - retrying click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\right\right.spec.ts:151:7
+
+    Error Context: test-results\features-right-right-featu-bb488-d-changes-the-next-set-plan-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\right\right.spec.ts:151:7
+
+    Tearing down "context" exceeded the test timeout of 120000ms.
+
+    Error: browserContext.close: Test ended.
+    Browser logs:
+
+    <launching> C:\Users\Mohamed Barakat\AppData\Local\ms-playwright\webkit-2388\Playwright.exe --inspector-pipe --disable-accelerated-compositing --headless --no-startup-window --use-fake-ui-for-media-stream --use-fake-device-for-media-stream --autoplay-policy=no-user-gesture-required --use-fake-device-for-media-stream=default
+    <launched> pid=56680
+    [pid=56680] <gracefully close start>
+
+    Error Context: test-results\features-right-right-featu-bb488-d-changes-the-next-set-plan-ui-webkit-retry1\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-bb488-d-changes-the-next-set-plan-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-right-right-featu-bb488-d-changes-the-next-set-plan-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[101/128] [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:184:5 › feature: right panel › RGT-03 secondary options › RGT-03 renders engine secondary options and opens their target UI
+[102/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:184:5 › feature: right panel › RGT-03 secondary options › RGT-03 renders engine secondary options and opens their target UI (retry #1)
+  16) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:184:5 › feature: right panel › RGT-03 secondary options › RGT-03 renders engine secondary options and opens their target UI 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('auth-submit')
+        - locator resolved to <button type="submit" data-testid="auth-submit" class="w-full py-3 bg-art-blue-600 text-star-white font-bold rounded-lg shadow-md hover:bg-art-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-art-blue-500">Login</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:65
+
+      63 |   await page.getByTestId('auth-email').fill(email);
+      64 |   await page.getByTestId('auth-password').fill(password);
+    > 65 |   await page.getByTestId('auth-submit').click();
+         |                                         ^
+      66 |   await page.getByTestId('auth-email').waitFor({ state: 'hidden', timeout: 45000 });
+      67 |   await expect(
+      68 |     page.getByRole('button', { name: /open account settings/i })
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:65:41)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:121:5)
+
+    Error Context: test-results\features-right-right-featu-a7d3c-s-and-opens-their-target-UI-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('auth-submit')
+        - locator resolved to <button type="submit" data-testid="auth-submit" class="w-full py-3 bg-art-blue-600 text-star-white font-bold rounded-lg shadow-md hover:bg-art-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-art-blue-500">Login</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:65
+
+      63 |   await page.getByTestId('auth-email').fill(email);
+      64 |   await page.getByTestId('auth-password').fill(password);
+    > 65 |   await page.getByTestId('auth-submit').click();
+         |                                         ^
+      66 |   await page.getByTestId('auth-email').waitFor({ state: 'hidden', timeout: 45000 });
+      67 |   await expect(
+      68 |     page.getByRole('button', { name: /open account settings/i })
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:65:41)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:121:5)
+
+    Tearing down "context" exceeded the test timeout of 120000ms.
+
+    Error: browserContext.close: Test ended.
+    Browser logs:
+
+    <launching> C:\Users\Mohamed Barakat\AppData\Local\ms-playwright\webkit-2388\Playwright.exe --inspector-pipe --disable-accelerated-compositing --headless --no-startup-window --use-fake-ui-for-media-stream --use-fake-device-for-media-stream --autoplay-policy=no-user-gesture-required --use-fake-device-for-media-stream=default
+    <launched> pid=45064
+    [pid=45064] <gracefully close start>
+    [pid=45064] <kill>
+    [pid=45064] <will force kill>
+    [pid=45064] <process did exit: exitCode=0, signal=null>
+    [pid=45064] starting temporary directories cleanup
+
+    Error Context: test-results\features-right-right-featu-a7d3c-s-and-opens-their-target-UI-ui-webkit-retry1\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-a7d3c-s-and-opens-their-target-UI-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-right-right-featu-a7d3c-s-and-opens-their-target-UI-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[103/128] [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:204:5 › feature: right panel › RGT-05 learning modes and question bank › RGT-05 selecting a mode starts that activity and the question bank selection persists
+[104/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:204:5 › feature: right panel › RGT-05 learning modes and question bank › RGT-05 selecting a mode starts that activity and the question bank selection persists (retry #1)
+  17) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:204:5 › feature: right panel › RGT-05 learning modes and question bank › RGT-05 selecting a mode starts that activity and the question bank selection persists 
+
+    Error: listUsers: Processing this request timed out, please retry after a moment.
+
+       at ..\ui-agent\seed\seedPersona.ts:117
+
+      115 |   const admin = getAdminClient();
+      116 |   const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    > 117 |   if (error) throw new Error(`listUsers: ${error.message}`);
+          |                    ^
+      118 |   const existing = data.users.find((user) => user.email?.toLowerCase() === email.toLowerCase());
+      119 |   if (existing) {
+      120 |     check(
+        at ensureAuthUser (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\seed\seedPersona.ts:117:20)
+        at seedPersona (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\seed\seedPersona.ts:612:18)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:107:20)
+
+    Error Context: test-results\features-right-right-featu-822e2-ion-bank-selection-persists-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 120000ms exceeded while setting up "uiSession".
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3000/", waiting until "load"
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:120
+
+      118 |
+      119 |     const mocks = await installEngineMocks(page, { userId: seeded.userId });
+    > 120 |     await page.goto('/');
+          |                ^
+      121 |     await signInThroughUi(page, definition.email, PERSONA_PASSWORD);
+      122 |     await use({ seeded, mocks });
+      123 |   }, { auto: true }],
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:120:16)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-822e2-ion-bank-selection-persists-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-right-right-featu-822e2-ion-bank-selection-persists-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-822e2-ion-bank-selection-persists-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-right-right-featu-822e2-ion-bank-selection-persists-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[105/128] [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:243:5 › feature: right panel › RGT-08 weekly goal education › RGT-08 shows why, how and today figures from the engine
+[106/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:243:5 › feature: right panel › RGT-08 weekly goal education › RGT-08 shows why, how and today figures from the engine (retry #1)
+  18) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:243:5 › feature: right panel › RGT-08 weekly goal education › RGT-08 shows why, how and today figures from the engine 
+
+    Test timeout of 120000ms exceeded while setting up "uiSession".
+
+    Error: locator.waitFor: Test timeout of 120000ms exceeded.
+    Call log:
+      - waiting for getByTestId('auth-email') to be visible
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:62
+
+      60 | /** Fill the real auth form and wait for the workspace shell. */
+      61 | export async function signInThroughUi(page: Page, email: string, password: string): Promise<void> {
+    > 62 |   await page.getByTestId('auth-email').waitFor({ state: 'visible', timeout: 30000 });
+         |                                        ^
+      63 |   await page.getByTestId('auth-email').fill(email);
+      64 |   await page.getByTestId('auth-password').fill(password);
+      65 |   await page.getByTestId('auth-submit').click();
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:62:40)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:121:11)
+
+    Error Context: test-results\features-right-right-featu-fe107-day-figures-from-the-engine-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3000/", waiting until "load"
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:120
+
+      118 |
+      119 |     const mocks = await installEngineMocks(page, { userId: seeded.userId });
+    > 120 |     await page.goto('/');
+          |                ^
+      121 |     await signInThroughUi(page, definition.email, PERSONA_PASSWORD);
+      122 |     await use({ seeded, mocks });
+      123 |   }, { auto: true }],
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:120:16)
+
+    Tearing down "context" exceeded the test timeout of 120000ms.
+
+    Error Context: test-results\features-right-right-featu-fe107-day-figures-from-the-engine-ui-webkit-retry1\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-fe107-day-figures-from-the-engine-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-right-right-featu-fe107-day-figures-from-the-engine-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[107/128] [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:273:5 › feature: right panel › RGT-10 controls › RGT-10 theme, font size and language apply immediately and persist
+[108/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:273:5 › feature: right panel › RGT-10 controls › RGT-10 theme, font size and language apply immediately and persist (retry #1)
+  19) [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:273:5 › feature: right panel › RGT-10 controls › RGT-10 theme, font size and language apply immediately and persist 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: /open application settings/i })
+        - locator resolved to <button aria-label="Open application settings" class="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+
+
+      277 |
+      278 |       // Theme via Application Settings.
+    > 279 |       await page.getByRole('button', { name: /open application settings/i }).click();
+          |                                                                              ^
+      280 |       const dialog = page.getByRole('dialog').filter({ hasText: /application settings/i }).first();
+      281 |       await expect(dialog).toBeVisible({ timeout: 10000 });
+      282 |       await dialog.getByRole('radio', { name: /^dark$/i }).click();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\right\right.spec.ts:279:78
+
+    Error Context: test-results\features-right-right-featu-d9638-ply-immediately-and-persist-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3000/", waiting until "load"
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:120
+
+      118 |
+      119 |     const mocks = await installEngineMocks(page, { userId: seeded.userId });
+    > 120 |     await page.goto('/');
+          |                ^
+      121 |     await signInThroughUi(page, definition.email, PERSONA_PASSWORD);
+      122 |     await use({ seeded, mocks });
+      123 |   }, { auto: true }],
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:120:16)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-d9638-ply-immediately-and-persist-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-right-right-featu-d9638-ply-immediately-and-persist-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-right-right-featu-d9638-ply-immediately-and-persist-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-right-right-featu-d9638-ply-immediately-and-persist-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[109/128] [ui-webkit] › tests\ui-agent\specs\features\settings\account-deletion.spec.ts:15:3 › feature: account deletion › MOD-03 a failed deletion stays signed in and retryable; a successful one shows the goodbye page and removes the account
+[110/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\settings\account-deletion.spec.ts:15:3 › feature: account deletion › MOD-03 a failed deletion stays signed in and retryable; a successful one shows the goodbye page and removes the account (retry #1)
+  20) [ui-webkit] › tests\ui-agent\specs\features\settings\account-deletion.spec.ts:15:3 › feature: account deletion › MOD-03 a failed deletion stays signed in and retryable; a successful one shows the goodbye page and removes the account 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('daily-brief-card')
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('daily-brief-card') with timeout 30000ms
+      - waiting for getByTestId('daily-brief-card')
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:76
+
+      74 | export async function dismissDailyBrief(page: Page): Promise<void> {
+      75 |   const brief = page.getByTestId('daily-brief-card');
+    > 76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+         |                       ^
+      77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:76:23)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\account-deletion.spec.ts:19:11
+
+    Error Context: test-results\features-settings-account--458e9-age-and-removes-the-account-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 120000ms exceeded while setting up "uiSession".
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3000/", waiting until "load"
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:120
+
+      118 |
+      119 |     const mocks = await installEngineMocks(page, { userId: seeded.userId });
+    > 120 |     await page.goto('/');
+          |                ^
+      121 |     await signInThroughUi(page, definition.email, PERSONA_PASSWORD);
+      122 |     await use({ seeded, mocks });
+      123 |   }, { auto: true }],
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:120:16)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-settings-account--458e9-age-and-removes-the-account-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-account--458e9-age-and-removes-the-account-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-settings-account--458e9-age-and-removes-the-account-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-settings-account--458e9-age-and-removes-the-account-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[111/128] [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:10:5 › feature: settings › P02 day 0 › MOD-01 theme, language, font and audio devices persist and reopen saved
+[112/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:10:5 › feature: settings › P02 day 0 › MOD-01 theme, language, font and audio devices persist and reopen saved (retry #1)
+  21) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:10:5 › feature: settings › P02 day 0 › MOD-01 theme, language, font and audio devices persist and reopen saved 
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3000/", waiting until "load"
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:120
+
+      118 |
+      119 |     const mocks = await installEngineMocks(page, { userId: seeded.userId });
+    > 120 |     await page.goto('/');
+          |                ^
+      121 |     await signInThroughUi(page, definition.email, PERSONA_PASSWORD);
+      122 |     await use({ seeded, mocks });
+      123 |   }, { auto: true }],
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:120:16)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-settings-settings-e62b3-es-persist-and-reopen-saved-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-e62b3-es-persist-and-reopen-saved-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('auth-submit')
+        - locator resolved to <button type="submit" data-testid="auth-submit" class="w-full py-3 bg-art-blue-600 text-star-white font-bold rounded-lg shadow-md hover:bg-art-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-art-blue-500">Login</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:65
+
+      63 |   await page.getByTestId('auth-email').fill(email);
+      64 |   await page.getByTestId('auth-password').fill(password);
+    > 65 |   await page.getByTestId('auth-submit').click();
+         |                                         ^
+      66 |   await page.getByTestId('auth-email').waitFor({ state: 'hidden', timeout: 45000 });
+      67 |   await expect(
+      68 |     page.getByRole('button', { name: /open account settings/i })
+        at signInThroughUi (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:65:41)
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:121:5)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-settings-settings-e62b3-es-persist-and-reopen-saved-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-e62b3-es-persist-and-reopen-saved-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-settings-settings-e62b3-es-persist-and-reopen-saved-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-settings-settings-e62b3-es-persist-and-reopen-saved-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[113/128] [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:106:5 › feature: settings › P02 day 0 › MOD-02 every Account Settings button works and delete stays gated until DELETE then cancelled
+[114/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:106:5 › feature: settings › P02 day 0 › MOD-02 every Account Settings button works and delete stays gated until DELETE then cancelled (retry #1)
+  22) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:106:5 › feature: settings › P02 day 0 › MOD-02 every Account Settings button works and delete stays gated until DELETE then cancelled 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is not stable
+      - retrying click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:109:7
+
+    Error Context: test-results\features-settings-settings-3f098-until-DELETE-then-cancelled-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3000/", waiting until "load"
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:120
+
+      118 |
+      119 |     const mocks = await installEngineMocks(page, { userId: seeded.userId });
+    > 120 |     await page.goto('/');
+          |                ^
+      121 |     await signInThroughUi(page, definition.email, PERSONA_PASSWORD);
+      122 |     await use({ seeded, mocks });
+      123 |   }, { auto: true }],
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:120:16)
+
+    Tearing down "context" exceeded the test timeout of 120000ms.
+
+    Error Context: test-results\features-settings-settings-3f098-until-DELETE-then-cancelled-ui-webkit-retry1\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-settings-settings-3f098-until-DELETE-then-cancelled-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-settings-settings-3f098-until-DELETE-then-cancelled-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[115/128] [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:194:5 › feature: settings › P02 day 0 › MOD-04 Help & Support modal opens, has a valid mailto link, copies the email and closes
+[116/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:194:5 › feature: settings › P02 day 0 › MOD-04 Help & Support modal opens, has a valid mailto link, copies the email and closes (retry #1)
+  23) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:194:5 › feature: settings › P02 day 0 › MOD-04 Help & Support modal opens, has a valid mailto link, copies the email and closes 
+
+    Error: browserContext.grantPermissions: Unknown permission: clipboard-write
+
+      194 |     test('MOD-04 Help & Support modal opens, has a valid mailto link, copies the email and closes', async ({ page, context }) => {
+      195 |       test.setTimeout(120000);
+    > 196 |       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+          |                     ^
+      197 |       const openHelp = page.getByRole('button', { name: /^help & support$/i });
+      198 |       await expect(openHelp).toBeVisible({ timeout: 30000 });
+      199 |       await openHelp.click();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:196:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-settings-settings-affdd-copies-the-email-and-closes-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-affdd-copies-the-email-and-closes-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: browserContext.grantPermissions: Unknown permission: clipboard-write
+
+      194 |     test('MOD-04 Help & Support modal opens, has a valid mailto link, copies the email and closes', async ({ page, context }) => {
+      195 |       test.setTimeout(120000);
+    > 196 |       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+          |                     ^
+      197 |       const openHelp = page.getByRole('button', { name: /^help & support$/i });
+      198 |       await expect(openHelp).toBeVisible({ timeout: 30000 });
+      199 |       await openHelp.click();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:196:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-settings-settings-affdd-copies-the-email-and-closes-ui-webkit-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-settings-settings-affdd-copies-the-email-and-closes-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-affdd-copies-the-email-and-closes-ui-webkit-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-settings-settings-affdd-copies-the-email-and-closes-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-settings-settings-affdd-copies-the-email-and-closes-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[117/128] [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:229:5 › feature: settings › P02 day 0 › MOD-05 Subscription modal shows the current unavailable state with no purchase request
+[118/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:229:5 › feature: settings › P02 day 0 › MOD-05 Subscription modal shows the current unavailable state with no purchase request (retry #1)
+  24) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:229:5 › feature: settings › P02 day 0 › MOD-05 Subscription modal shows the current unavailable state with no purchase request 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - <div data-testid="brief-metrics" class="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-deep-navy p-3 text-star-white sm:grid-cols-3">…</div> from <div data-testid="daily-brief-card-body" class="min-h-0 flex-1 space-y-2.5 overflow-hidden px-4 py-2 text-sm text-immigo-gray-700 dark:text-gray-200">…</div> subtree intercepts pointer events
+      - retrying click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:231:7
+
+    Error Context: test-results\features-settings-settings-5555a-te-with-no-purchase-request-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:231:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-settings-settings-5555a-te-with-no-purchase-request-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-5555a-te-with-no-purchase-request-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-settings-settings-5555a-te-with-no-purchase-request-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-settings-settings-5555a-te-with-no-purchase-request-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[119/128] [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:251:5 › feature: settings › P02 day 0 › MOD-06 Invite a Friend modal copies the referral link to the clipboard
+[120/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:251:5 › feature: settings › P02 day 0 › MOD-06 Invite a Friend modal copies the referral link to the clipboard (retry #1)
+  25) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:251:5 › feature: settings › P02 day 0 › MOD-06 Invite a Friend modal copies the referral link to the clipboard 
+
+    Error: browserContext.grantPermissions: Unknown permission: clipboard-write
+
+      251 |     test('MOD-06 Invite a Friend modal copies the referral link to the clipboard', async ({ page, context }) => {
+      252 |       test.setTimeout(120000);
+    > 253 |       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+          |                     ^
+      254 |       const openInvite = page.getByRole('button', { name: /^invite a friend$/i });
+      255 |       await expect(openInvite).toBeVisible({ timeout: 30000 });
+      256 |       await openInvite.click();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:253:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-settings-settings-02e18-erral-link-to-the-clipboard-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-02e18-erral-link-to-the-clipboard-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: browserContext.grantPermissions: Unknown permission: clipboard-write
+
+      251 |     test('MOD-06 Invite a Friend modal copies the referral link to the clipboard', async ({ page, context }) => {
+      252 |       test.setTimeout(120000);
+    > 253 |       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+          |                     ^
+      254 |       const openInvite = page.getByRole('button', { name: /^invite a friend$/i });
+      255 |       await expect(openInvite).toBeVisible({ timeout: 30000 });
+      256 |       await openInvite.click();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:253:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-settings-settings-02e18-erral-link-to-the-clipboard-ui-webkit-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-settings-settings-02e18-erral-link-to-the-clipboard-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-02e18-erral-link-to-the-clipboard-ui-webkit-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-settings-settings-02e18-erral-link-to-the-clipboard-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-settings-settings-02e18-erral-link-to-the-clipboard-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[121/128] [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:273:5 › feature: settings › P02 day 0 › MOD-08 microphone consent: decline keeps text mode, accept stores consent
+[122/128] (retries) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:273:5 › feature: settings › P02 day 0 › MOD-08 microphone consent: decline keeps text mode, accept stores consent (retry #1)
+  26) [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:273:5 › feature: settings › P02 day 0 › MOD-08 microphone consent: decline keeps text mode, accept stores consent 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is not stable
+      - retrying click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:276:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-settings-settings-25dc1--mode-accept-stores-consent-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-25dc1--mode-accept-stores-consent-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\features\settings\settings.spec.ts:276:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\features-settings-settings-25dc1--mode-accept-stores-consent-ui-webkit-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\features-settings-settings-25dc1--mode-accept-stores-consent-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\features-settings-settings-25dc1--mode-accept-stores-consent-ui-webkit-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\features-settings-settings-25dc1--mode-accept-stores-consent-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\features-settings-settings-25dc1--mode-accept-stores-consent-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[123/128] [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:318:5 › feature: legal modals › P00 anon › MOD-07 auth sign-up Terms of Service and Privacy Policy open and close
+[124/128] [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:340:5 › feature: legal modals › P02 day 0 › MOD-07 authenticated footer Terms and Privacy open and close
+[125/128] [ui-webkit] › tests\ui-agent\specs\features\theme\theme.spec.ts:20:5 › feature: light theme › THM-01 light: the theme applies and text on the key screens meets 4.5:1
+[126/128] [ui-webkit] › tests\ui-agent\specs\features\theme\theme.spec.ts:20:5 › feature: dark theme › THM-01 dark: the theme applies and text on the key screens meets 4.5:1
+[127/128] [ui-webkit] › tests\ui-agent\specs\seed.spec.ts:12:3 › agent seed › seed: a signed-in learner reaches the workspace
+[128/128] [ui-webkit] › tests\ui-agent\specs\smoke\auth-onboarding.spec.ts:13:3 › smoke: auth and onboarding › P00 anon › AUTH-01 sign-in with valid credentials opens workspace and keeps session across reload
+[129/128] [ui-webkit] › tests\ui-agent\specs\smoke\auth-onboarding.spec.ts:31:5 › smoke: auth and onboarding › P03 signed in › AUTH-04 sign-out clears session, back button and reload stay signed out
+[130/128] [ui-webkit] › tests\ui-agent\specs\smoke\auth-onboarding.spec.ts:49:5 › smoke: auth and onboarding › P01 new user › ONB-01 onboarding welcome skip hides it and it does not return on reload
+[131/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:16:5 › smoke: cards and activities › P05 returning after 6-day gap › CRD-01 card stage: blur on chat layer only, card sharp, scrim present
+[132/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:35:5 › smoke: cards and activities › P05 returning after 6-day gap › CRD-02 card fits viewport without scrolling at desktop and mobile
+[133/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:46:5 › smoke: cards and activities › P05 returning after 6-day gap › CRD-05 returning learner gets WelcomeBack gap card once, no Daily Brief or Resume
+[134/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:84:5 › smoke: cards and activities › P05 returning after 6-day gap › CRD-05 next account-local day: gap card can reappear after dismissal
+[135/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:107:5 › smoke: cards and activities › P07 paused interview › CRD-06 resume interview card resumes at saved index
+[136/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:130:5 › smoke: cards and activities › P08 completed exam › CRD-08 mock exam review marker opens interview report card
+[137/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:157:5 › smoke: cards and activities › P02 day 0 › INT-01 standard interview starts with timer visible and ticking
+[138/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:182:3 › smoke: practice session and summary › PRC-01 practice set ends at engine set size and shows session summary
+[139/128] [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:198:3 › smoke: practice session and summary › CRD-10 session summary shows engine set plan, today progress, come back and tomorrow
+[140/128] (retries) [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:198:3 › smoke: practice session and summary › CRD-10 session summary shows engine set plan, today progress, come back and tomorrow (retry #1)
+  27) [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:198:3 › smoke: practice session and summary › CRD-10 session summary shows engine set plan, today progress, come back and tomorrow 
+
+    Test timeout of 120000ms exceeded.
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('centerpanel-send')
+        - locator resolved to <button disabled aria-label="Send message" data-testid="centerpanel-send" class="w-11 h-11 flex items-center justify-center rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shrink-0 shadow-sm hover:shadow-md active:scale-95">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:65
+
+      63 |     res.url().includes('/transcript') && res.request().method() === 'POST'
+      64 |   ), { timeout: 30000 });
+    > 65 |   await page.getByTestId('centerpanel-send').click();
+         |                                              ^
+      66 |   await response;
+      67 |   await expect.poll(async () => {
+      68 |     if ((await input.count()) === 0) return '';
+        at sendTextAnswer (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:65:46)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\cards.spec.ts:204:7
+
+    Error: page.waitForResponse: Test timeout of 120000ms exceeded.
+
+       at ..\ui-agent\fixtures\uiActions.ts:62
+
+      60 |   // Wait for this turn's response before the caller can send the next answer,
+      61 |   // so rapid sends cannot interleave with a completing set.
+    > 62 |   const response = page.waitForResponse((res) => (
+         |                         ^
+      63 |     res.url().includes('/transcript') && res.request().method() === 'POST'
+      64 |   ), { timeout: 30000 });
+      65 |   await page.getByTestId('centerpanel-send').click();
+        at sendTextAnswer (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:62:25)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\cards.spec.ts:204:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\smoke-cards-smoke-practice-73255-ress-come-back-and-tomorrow-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\smoke-cards-smoke-practice-73255-ress-come-back-and-tomorrow-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('label').filter({ hasText: /Practice Mode/i }).first()
+        - locator resolved to <label class="relative flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50">…</label>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:51
+
+      49 |     const option = page.locator('label').filter({ hasText: /Practice Mode/i }).first();
+      50 |     await option.waitFor({ state: 'visible', timeout: 20000 });
+    > 51 |     await option.click();
+         |                  ^
+      52 |   }
+      53 |   await expect(input).toBeEnabled({ timeout: 30000 });
+      54 | }
+        at startPracticeMode (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:51:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\cards.spec.ts:202:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\smoke-cards-smoke-practice-73255-ress-come-back-and-tomorrow-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\smoke-cards-smoke-practice-73255-ress-come-back-and-tomorrow-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\smoke-cards-smoke-practice-73255-ress-come-back-and-tomorrow-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\smoke-cards-smoke-practice-73255-ress-come-back-and-tomorrow-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[141/128] [ui-webkit] › tests\ui-agent\specs\smoke\center.spec.ts:6:3 › smoke: center panel › CTR-01 typing an answer shows learner line and next tutor reply; input clears
+[142/128] [ui-webkit] › tests\ui-agent\specs\smoke\center.spec.ts:16:3 › smoke: center panel › CTR-11 practice exit: ring opens dialog; cancel keeps session; confirm ends it
+[143/128] [ui-webkit] › tests\ui-agent\specs\smoke\header.spec.ts:7:3 › smoke: header › HDR-01 application settings: dialog traps focus, Escape closes, focus returns to trigger
+[144/128] [ui-webkit] › tests\ui-agent\specs\smoke\header.spec.ts:25:3 › smoke: header › HDR-02 account settings: dialog opens from header; persists changes and closes
+[145/128] (retries) [ui-webkit] › tests\ui-agent\specs\smoke\header.spec.ts:25:3 › smoke: header › HDR-02 account settings: dialog opens from header; persists changes and closes (retry #1)
+  28) [ui-webkit] › tests\ui-agent\specs\smoke\header.spec.ts:25:3 › smoke: header › HDR-02 account settings: dialog opens from header; persists changes and closes 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: /account settings/i }).getByRole('button', { name: /close settings/i })
+        - locator resolved to <button aria-label="Close settings" class="p-2 rounded-full hover:bg-immigo-gray-100">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+      32 |     await expect(page.getByRole('heading', { name: /account settings/i })).toBeVisible();
+      33 |
+    > 34 |     await dialog.getByRole('button', { name: /close settings/i }).click();
+         |                                                                   ^
+      35 |     await expect(dialog).toBeHidden({ timeout: 10000 });
+      36 |     await expect(trigger).toBeVisible();
+      37 |     await expect(page.getByRole('heading', { name: /account settings/i })).toHaveCount(0);
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\header.spec.ts:34:67
+
+    Error Context: test-results\smoke-header-smoke-header--73d3a-persists-changes-and-closes-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: /open account settings/i })
+        - locator resolved to <button aria-label="Open account settings" class="w-9 h-9 bg-art-blue-600 text-star-white rounded-full flex items-center justify-center font-bold">UP</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+      26 |     const trigger = page.getByRole('button', { name: /open account settings/i });
+      27 |     await expect(trigger).toBeVisible({ timeout: 30000 });
+    > 28 |     await trigger.click();
+         |                   ^
+      29 |
+      30 |     const dialog = page.getByRole('dialog', { name: /account settings/i });
+      31 |     await expect(dialog).toBeVisible({ timeout: 10000 });
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\header.spec.ts:28:19
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\smoke-header-smoke-header--73d3a-persists-changes-and-closes-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\smoke-header-smoke-header--73d3a-persists-changes-and-closes-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\smoke-header-smoke-header--73d3a-persists-changes-and-closes-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\smoke-header-smoke-header--73d3a-persists-changes-and-closes-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[146/128] [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:6:3 › smoke: left and right panels › LFT-01 left panel analytics values match seeded graded answers
+[147/128] (retries) [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:6:3 › smoke: left and right panels › LFT-01 left panel analytics values match seeded graded answers (retry #1)
+  29) [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:6:3 › smoke: left and right panels › LFT-01 left panel analytics values match seeded graded answers 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('panel-subsection-left.progress').getByRole('button').first()
+        - locator resolved to <button type="button" aria-expanded="false" class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-start hover:bg-immigo-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 flex-row">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:36
+
+      34 |   await expect(toggle).toBeVisible({ timeout: 20000 });
+      35 |   if (await toggle.getAttribute('aria-expanded') === 'false') {
+    > 36 |     await toggle.click();
+         |                  ^
+      37 |   }
+      38 | }
+      39 |
+        at openSubsection (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:36:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\panels.spec.ts:21:5
+
+    Error Context: test-results\smoke-panels-smoke-left-an-e5099-match-seeded-graded-answers-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('panel-subsection-left.sessionAnalytics').getByRole('button').first()
+        - locator resolved to <button type="button" aria-expanded="false" class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-start hover:bg-immigo-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 flex-row">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:36
+
+      34 |   await expect(toggle).toBeVisible({ timeout: 20000 });
+      35 |   if (await toggle.getAttribute('aria-expanded') === 'false') {
+    > 36 |     await toggle.click();
+         |                  ^
+      37 |   }
+      38 | }
+      39 |
+        at openSubsection (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:36:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\panels.spec.ts:7:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\smoke-panels-smoke-left-an-e5099-match-seeded-graded-answers-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\smoke-panels-smoke-left-an-e5099-match-seeded-graded-answers-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\smoke-panels-smoke-left-an-e5099-match-seeded-graded-answers-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\smoke-panels-smoke-left-an-e5099-match-seeded-graded-answers-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[148/128] [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:28:3 › smoke: left and right panels › RGT-01 recommended next step renders engine plan (title, mode, reason, time, CTA)
+[149/128] [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:52:3 › smoke: left and right panels › RGT-02 primary CTA starts recommended activity and writes an open activity row
+[150/128] (retries) [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:52:3 › smoke: left and right panels › RGT-02 primary CTA starts recommended activity and writes an open activity row (retry #1)
+  30) [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:52:3 › smoke: left and right panels › RGT-02 primary CTA starts recommended activity and writes an open activity row 
+
+    Error: expect(locator).toBeEnabled() failed
+
+    Locator:  getByTestId('centerpanel-input')
+    Expected: enabled
+    Received: disabled
+    Timeout:  30000ms
+
+    Call log:
+      - Expect "toBeEnabled" getByTestId('centerpanel-input') with timeout 30000ms
+      - waiting for getByTestId('centerpanel-input')
+        - locator resolved to <textarea rows="2" disabled dir="ltr" aria-label="Type your response" data-testid="centerpanel-input" placeholder="Type your answer to the officer…" class="block w-full min-h-[64px] py-3 pe-[112px] border-0 rounded-xl bg-transparent resize-none focus:outline-none focus:ring-0 disabled:bg-immigo-gray-50 disabled:dark:bg-gray-700 disabled:cursor-not-allowed text-base text-deep-navy dark:text-gray-100 placeholder-immigo-gray-400 sm:text-sm ps-4"></textarea>
+        - unexpected value "disabled"
+
+
+      55 |     await expect(cta).toBeEnabled({ timeout: 20000 });
+      56 |     await cta.click();
+    > 57 |     await expect(page.getByTestId('centerpanel-input')).toBeEnabled({ timeout: 30000 });
+         |                                                         ^
+      58 |
+      59 |     const db = getAdminClient();
+      60 |     await expect.poll(async () => {
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\panels.spec.ts:57:57
+
+    Error Context: test-results\smoke-panels-smoke-left-an-52cd5-writes-an-open-activity-row-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('recommendation-primary-cta')
+        - locator resolved to <button type="button" data-testid="recommendation-primary-cta" class="mt-1 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-art-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-art-blue-700 disabled:opacity-60">Start practice</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+      54 |     await expect(cta).toBeVisible({ timeout: 30000 });
+      55 |     await expect(cta).toBeEnabled({ timeout: 20000 });
+    > 56 |     await cta.click();
+         |               ^
+      57 |     await expect(page.getByTestId('centerpanel-input')).toBeEnabled({ timeout: 30000 });
+      58 |
+      59 |     const db = getAdminClient();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\smoke\panels.spec.ts:56:15
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\smoke-panels-smoke-left-an-52cd5-writes-an-open-activity-row-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\smoke-panels-smoke-left-an-52cd5-writes-an-open-activity-row-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\smoke-panels-smoke-left-an-52cd5-writes-an-open-activity-row-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\smoke-panels-smoke-left-an-52cd5-writes-an-open-activity-row-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[151/128] [ui-webkit] › tests\ui-agent\specs\smoke\safety.spec.ts:12:3 › Safety guards › SAFE-01 run refuses a non-local Supabase URL before any hosted request
+[152/128] [ui-webkit] › tests\ui-agent\specs\workflows\wf-01-first-time-learner.spec.ts:8:3 › workflow: WF-01 first-time learner › WF-01 sign up, onboarding, first practice set and summary
+[153/128] [ui-webkit] › tests\ui-agent\specs\workflows\wf-02-daily-routine-bonus.spec.ts:8:3 › workflow: WF-02 daily routine to bonus › WF-02 daily brief, recommended practice, summary, bonus and finish for today
+[154/128] [ui-webkit] › tests\ui-agent\specs\workflows\wf-03-struggling-remediation.spec.ts:8:3 › workflow: WF-03 struggling learner remediation › WF-03 mastery due, focus area, study then practice, analytics
+[155/128] [ui-webkit] › tests\ui-agent\specs\workflows\wf-04-full-mock-interview.spec.ts:8:3 › workflow: WF-04 full mock interview › WF-04 start, timer ticks, answer all questions, complete and show report
+[156/128] (retries) [ui-webkit] › tests\ui-agent\specs\workflows\wf-04-full-mock-interview.spec.ts:8:3 › workflow: WF-04 full mock interview › WF-04 start, timer ticks, answer all questions, complete and show report (retry #1)
+  31) [ui-webkit] › tests\ui-agent\specs\workflows\wf-04-full-mock-interview.spec.ts:8:3 › workflow: WF-04 full mock interview › WF-04 start, timer ticks, answer all questions, complete and show report 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('label').filter({ hasText: /Interview Simulation/i }).first()
+        - locator resolved to <label class="relative flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-xl border-2 p-2 transition-all duration-150 border-immigo-gray-200 hover:border-art-blue-300 hover:bg-immigo-gray-50">…</label>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:106
+
+      104 |     const option = page.locator('label').filter({ hasText: /Interview Simulation/i }).first();
+      105 |     await option.waitFor({ state: 'visible', timeout: 20000 });
+    > 106 |     await option.click();
+          |                  ^
+      107 |   }
+      108 |   await expect(input).toBeEnabled({ timeout: 30000 });
+      109 | }
+        at startStandardInterview (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:106:18)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\workflows\wf-04-full-mock-interview.spec.ts:11:5
+
+    Error Context: test-results\workflows-wf-04-full-mock--4f082-ns-complete-and-show-report-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\workflows\wf-04-full-mock-interview.spec.ts:10:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\workflows-wf-04-full-mock--4f082-ns-complete-and-show-report-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\workflows-wf-04-full-mock--4f082-ns-complete-and-show-report-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\workflows-wf-04-full-mock--4f082-ns-complete-and-show-report-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\workflows-wf-04-full-mock--4f082-ns-complete-and-show-report-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[157/128] [ui-webkit] › tests\ui-agent\specs\workflows\wf-05-interrupted-interview.spec.ts:8:3 › workflow: WF-05 interrupted interview and resume › WF-05 exit mid-interview, resume next visit, finish and show report
+[158/128] (retries) [ui-webkit] › tests\ui-agent\specs\workflows\wf-05-interrupted-interview.spec.ts:8:3 › workflow: WF-05 interrupted interview and resume › WF-05 exit mid-interview, resume next visit, finish and show report (retry #1)
+  32) [ui-webkit] › tests\ui-agent\specs\workflows\wf-05-interrupted-interview.spec.ts:8:3 › workflow: WF-05 interrupted interview and resume › WF-05 exit mid-interview, resume next visit, finish and show report 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('centerpanel-send')
+        - locator resolved to <button aria-label="Send message" data-testid="centerpanel-send" class="w-11 h-11 flex items-center justify-center rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shrink-0 shadow-sm hover:shadow-md active:scale-95">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+      - element was detached from the DOM, retrying
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:65
+
+      63 |     res.url().includes('/transcript') && res.request().method() === 'POST'
+      64 |   ), { timeout: 30000 });
+    > 65 |   await page.getByTestId('centerpanel-send').click();
+         |                                              ^
+      66 |   await response;
+      67 |   await expect.poll(async () => {
+      68 |     if ((await input.count()) === 0) return '';
+        at sendTextAnswer (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:65:46)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\workflows\wf-05-interrupted-interview.spec.ts:29:5
+
+    Error: page.waitForResponse: Test ended.
+
+       at ..\ui-agent\fixtures\uiActions.ts:62
+
+      60 |   // Wait for this turn's response before the caller can send the next answer,
+      61 |   // so rapid sends cannot interleave with a completing set.
+    > 62 |   const response = page.waitForResponse((res) => (
+         |                         ^
+      63 |     res.url().includes('/transcript') && res.request().method() === 'POST'
+      64 |   ), { timeout: 30000 });
+      65 |   await page.getByTestId('centerpanel-send').click();
+        at sendTextAnswer (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:62:25)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\workflows\wf-05-interrupted-interview.spec.ts:29:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\workflows-wf-05-interrupte-fff0b-isit-finish-and-show-report-ui-webkit\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\workflows-wf-05-interrupte-fff0b-isit-finish-and-show-report-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('resume-interview-card').getByRole('button', { name: /^resume$/i })
+        - locator resolved to <button type="button" class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-center text-[13px] font-bold leading-tight whitespace-normal break-words focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 disabled:cursor-not-allowed disabled:opacity-60 bg-art-blue-600 text-star-white hover:bg-art-blue-700 border-transparent">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+
+
+      14 |
+      15 |     // Resume the paused attempt and answer one more question.
+    > 16 |     await card.getByRole('button', { name: /^resume$/i }).click();
+         |                                                           ^
+      17 |     const input = page.getByTestId('centerpanel-input');
+      18 |     await expect(input).toBeEnabled({ timeout: 30000 });
+      19 |     const { data: before } = await db
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\workflows\wf-05-interrupted-interview.spec.ts:16:59
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\workflows-wf-05-interrupte-fff0b-isit-finish-and-show-report-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\workflows-wf-05-interrupte-fff0b-isit-finish-and-show-report-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\workflows-wf-05-interrupte-fff0b-isit-finish-and-show-report-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\workflows-wf-05-interrupte-fff0b-isit-finish-and-show-report-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[159/128] [ui-webkit] › tests\ui-agent\specs\workflows\wf-06-returning-gap.spec.ts:7:3 › workflow: WF-06 returning after a gap › WF-06 gap return, recommended step and practice
+[160/128] (retries) [ui-webkit] › tests\ui-agent\specs\workflows\wf-06-returning-gap.spec.ts:7:3 › workflow: WF-06 returning after a gap › WF-06 gap return, recommended step and practice (retry #1)
+  33) [ui-webkit] › tests\ui-agent\specs\workflows\wf-06-returning-gap.spec.ts:7:3 › workflow: WF-06 returning after a gap › WF-06 gap return, recommended step and practice 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('welcome-back-card').getByTestId('card-action-grid').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-center text-[13px] font-bold leading-tight whitespace-normal break-words focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 disabled:cursor-not-allowed disabled:opacity-60 bg-immigo-gray-100 text-immigo-gray-700 border-immigo-gray-200 hover:bg-immigo-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600 dark:hover:bg-gray-600">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:84
+
+      82 |   const card = page.getByTestId('welcome-back-card');
+      83 |   await expect(card).toBeVisible({ timeout: 30000 });
+    > 84 |   await card.getByTestId('card-action-grid').getByRole('button', { name: /not now/i }).first().click();
+         |                                                                                                ^
+      85 |   await expect(card).toHaveCount(0);
+      86 | }
+      87 |
+        at dismissWelcomeBack (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:84:96)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\workflows\wf-06-returning-gap.spec.ts:20:5
+
+    Error Context: test-results\workflows-wf-06-returning--4099d-commended-step-and-practice-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('welcome-back-card')
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('welcome-back-card') with timeout 30000ms
+      - waiting for getByTestId('welcome-back-card')
+
+
+       8 |     test.setTimeout(240000);
+       9 |     const card = page.getByTestId('welcome-back-card');
+    > 10 |     await expect(card).toBeVisible({ timeout: 30000 });
+         |                        ^
+      11 |     await expect(
+      12 |       page.getByText(translate('workspace.cards.welcomeBackGapSubtitle', { count: 6 })),
+      13 |     ).toBeVisible();
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\workflows\wf-06-returning-gap.spec.ts:10:24
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\workflows-wf-06-returning--4099d-commended-step-and-practice-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\workflows-wf-06-returning--4099d-commended-step-and-practice-ui-webkit-retry1\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\workflows-wf-06-returning--4099d-commended-step-and-practice-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\workflows-wf-06-returning--4099d-commended-step-and-practice-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[161/128] [ui-webkit] › tests\ui-agent\specs\workflows\wf-07-weekly-goal.spec.ts:8:3 › workflow: WF-07 weekly goal management › WF-07 read weekly goal education, change target and run a sized practice set
+[162/128] (retries) [ui-webkit] › tests\ui-agent\specs\workflows\wf-07-weekly-goal.spec.ts:8:3 › workflow: WF-07 weekly goal management › WF-07 read weekly goal education, change target and run a sized practice set (retry #1)
+  34) [ui-webkit] › tests\ui-agent\specs\workflows\wf-07-weekly-goal.spec.ts:8:3 › workflow: WF-07 weekly goal management › WF-07 read weekly goal education, change target and run a sized practice set 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('daily-brief-card').getByRole('button', { name: /not now/i }).first()
+        - locator resolved to <button type="button" title="Not now" aria-label="Not now" class="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at ..\ui-agent\fixtures\uiActions.ts:77
+
+      75 |   const brief = page.getByTestId('daily-brief-card');
+      76 |   await expect(brief).toBeVisible({ timeout: 30000 });
+    > 77 |   await brief.getByRole('button', { name: /not now/i }).first().click();
+         |                                                                 ^
+      78 |   await expect(brief).toHaveCount(0);
+      79 | }
+      80 |
+        at dismissDailyBrief (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiActions.ts:77:65)
+        at C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\specs\workflows\wf-07-weekly-goal.spec.ts:10:5
+
+    Error Context: test-results\workflows-wf-07-weekly-goa-2b684-nd-run-a-sized-practice-set-ui-webkit\error-context.md
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3000/", waiting until "load"
+
+
+       at ..\ui-agent\fixtures\uiTest.ts:120
+
+      118 |
+      119 |     const mocks = await installEngineMocks(page, { userId: seeded.userId });
+    > 120 |     await page.goto('/');
+          |                ^
+      121 |     await signInThroughUi(page, definition.email, PERSONA_PASSWORD);
+      122 |     await use({ seeded, mocks });
+      123 |   }, { auto: true }],
+        at Object.base.extend.uiSession.auto (C:\Users\Mohamed Barakat\OneDrive - Veeva Systems, Inc\Immigo Project\Immigo-Webapp\tests\ui-agent\fixtures\uiTest.ts:120:16)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\workflows-wf-07-weekly-goa-2b684-nd-run-a-sized-practice-set-ui-webkit-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\workflows-wf-07-weekly-goa-2b684-nd-run-a-sized-practice-set-ui-webkit-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\workflows-wf-07-weekly-goa-2b684-nd-run-a-sized-practice-set-ui-webkit-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\workflows-wf-07-weekly-goa-2b684-nd-run-a-sized-practice-set-ui-webkit-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\workflows-wf-07-weekly-goa-2b684-nd-run-a-sized-practice-set-ui-webkit-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+E2E global teardown complete (cleanup done)
+  33 failed
+    [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:43:5 › feature: center panel › P03 struggling learner › CTR-03 mic button starts a voice session with the fake stream and stops again 
+    [ui-webkit] › tests\ui-agent\specs\features\center\center.spec.ts:65:5 › feature: center panel › P03 struggling learner › CTR-04 denied microphone permission shows guidance and keeps text mode usable 
+    [ui-webkit] › tests\ui-agent\specs\features\center\feedback.spec.ts:64:3 › feature: send feedback (Help & Support) › CTR-08 diagnostics on stores the browser string; a failed save keeps the message and shows an error 
+    [ui-webkit] › tests\ui-agent\specs\features\header\header.spec.ts:28:3 › feature: header › HDR-05 status island and composer follow each learning mode 
+    [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:53:3 › feature: notification centre › HDR-06 read state: tapping an item and Mark all as read keep the bell badge in step; Clear all empties it for good 
+    [ui-webkit] › tests\ui-agent\specs\features\header\notifications.spec.ts:107:3 › feature: notification centre › HDR-07 reminders: the switch and time persist, a past-due reminder arrives once per day, and the time field locks when off 
+    [ui-webkit] › tests\ui-agent\specs\features\interview\interview.spec.ts:190:5 › feature: interview › P07 paused interview › INT-09 Pause and switch leaves a paused notice with the answered count; Resume continues and Dismiss hides it 
+    [ui-webkit] › tests\ui-agent\specs\features\practice\practice.spec.ts:43:5 › feature: practice and study › P03 struggling learner › PRC-06 exit works from practice, study and interview modes 
+    [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:8:5 › feature: resilience › P03 struggling learner › RES-01 a disconnected answer keeps the typed text and retry sends it after reconnect 
+    [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:52:5 › feature: resilience › P03 struggling learner › RES-02 recommendations 500 keeps the panel usable and Practice starts without recommendation data 
+    [ui-webkit] › tests\ui-agent\specs\features\resilience\resilience.spec.ts:115:3 › feature: session expiry (RES-04) › RES-04 an expired token mid-practice keeps the typed answer, shows a retry error, and the retry works once the session is valid again 
+    [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:41:5 › feature: right panel › RGT-06 learning profile summary › RGT-06 profile rows and account name match user_settings and profile rows 
+    [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:81:5 › feature: right panel › RGT-07 focus areas combobox › RGT-07 adds, limits and removes focus areas and rejects unknown text 
+    [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:144:5 › feature: right panel › RGT-09 weekly goal change › RGT-09 changing the weekly target persists and changes the next set plan 
+    [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:184:5 › feature: right panel › RGT-03 secondary options › RGT-03 renders engine secondary options and opens their target UI 
+    [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:204:5 › feature: right panel › RGT-05 learning modes and question bank › RGT-05 selecting a mode starts that activity and the question bank selection persists 
+    [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:243:5 › feature: right panel › RGT-08 weekly goal education › RGT-08 shows why, how and today figures from the engine 
+    [ui-webkit] › tests\ui-agent\specs\features\right\right.spec.ts:273:5 › feature: right panel › RGT-10 controls › RGT-10 theme, font size and language apply immediately and persist 
+    [ui-webkit] › tests\ui-agent\specs\features\settings\account-deletion.spec.ts:15:3 › feature: account deletion › MOD-03 a failed deletion stays signed in and retryable; a successful one shows the goodbye page and removes the account 
+    [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:10:5 › feature: settings › P02 day 0 › MOD-01 theme, language, font and audio devices persist and reopen saved 
+    [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:106:5 › feature: settings › P02 day 0 › MOD-02 every Account Settings button works and delete stays gated until DELETE then cancelled 
+    [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:194:5 › feature: settings › P02 day 0 › MOD-04 Help & Support modal opens, has a valid mailto link, copies the email and closes 
+    [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:229:5 › feature: settings › P02 day 0 › MOD-05 Subscription modal shows the current unavailable state with no purchase request 
+    [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:251:5 › feature: settings › P02 day 0 › MOD-06 Invite a Friend modal copies the referral link to the clipboard 
+    [ui-webkit] › tests\ui-agent\specs\features\settings\settings.spec.ts:273:5 › feature: settings › P02 day 0 › MOD-08 microphone consent: decline keeps text mode, accept stores consent 
+    [ui-webkit] › tests\ui-agent\specs\smoke\cards.spec.ts:198:3 › smoke: practice session and summary › CRD-10 session summary shows engine set plan, today progress, come back and tomorrow 
+    [ui-webkit] › tests\ui-agent\specs\smoke\header.spec.ts:25:3 › smoke: header › HDR-02 account settings: dialog opens from header; persists changes and closes 
+    [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:6:3 › smoke: left and right panels › LFT-01 left panel analytics values match seeded graded answers 
+    [ui-webkit] › tests\ui-agent\specs\smoke\panels.spec.ts:52:3 › smoke: left and right panels › RGT-02 primary CTA starts recommended activity and writes an open activity row 
+    [ui-webkit] › tests\ui-agent\specs\workflows\wf-04-full-mock-interview.spec.ts:8:3 › workflow: WF-04 full mock interview › WF-04 start, timer ticks, answer all questions, complete and show report 
+    [ui-webkit] › tests\ui-agent\specs\workflows\wf-05-interrupted-interview.spec.ts:8:3 › workflow: WF-05 interrupted interview and resume › WF-05 exit mid-interview, resume next visit, finish and show report 
+    [ui-webkit] › tests\ui-agent\specs\workflows\wf-06-returning-gap.spec.ts:7:3 › workflow: WF-06 returning after a gap › WF-06 gap return, recommended step and practice 
+    [ui-webkit] › tests\ui-agent\specs\workflows\wf-07-weekly-goal.spec.ts:8:3 › workflow: WF-07 weekly goal management › WF-07 read weekly goal education, change target and run a sized practice set 
+  1 flaky
+    [ui-webkit] › tests\ui-agent\specs\features\a11y\a11y.spec.ts:33:3 › feature: accessibility › A11Y-01 keyboard only: header controls and the composer are reachable in order, every stop shows focus, focus never gets stuck 
+  94 passed (3.1h)

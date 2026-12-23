@@ -117,6 +117,22 @@ export default defineConfig({
       },
     },
     {
+      // Nightly cross-browser pass (plan Phase 6): the whole desktop UI suite on
+      // WebKit. Not part of the per-PR gate. Visual baselines stay Chromium-only.
+      name: 'ui-webkit',
+      testDir: './tests/ui-agent/specs',
+      testIgnore: [
+        '**/smoke/mobile.spec.ts',
+        '**/features/mobile/**',
+        '**/workflows/wf-11-mobile-learner.spec.ts',
+        '**/visual/**',
+      ],
+      use: {
+        ...devices['Desktop Safari'],
+        storageState: { cookies: [], origins: [] },
+      },
+    },
+    {
       // Screenshot baselines (VIS-01). Pixels depend on the browser build and
       // its fonts, so baselines are rendered by the pinned Playwright Docker
       // image and compared in it: set PW_VISUAL_WS to the container's

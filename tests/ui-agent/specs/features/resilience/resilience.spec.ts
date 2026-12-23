@@ -142,6 +142,9 @@ test.describe('feature: session expiry (RES-04)', () => {
 
     await expect(page.getByRole('alert').filter({ hasText: /couldn't send\. try again/i })).toBeVisible({ timeout: 30000 });
     expect(rejected).toBeGreaterThan(0);
+    // The app says what happened instead of showing the server's raw text (UIF-0012).
+    await expect(page.getByRole('alert').filter({ hasText: /session expired.*sign in again/i })).toBeVisible();
+    await expect(page.getByText('Invalid JWT')).toHaveCount(0);
     // No data loss: the text is still in the composer and was not added to the history.
     await expect(input).toHaveValue(unique);
     await expect(page.getByTestId('conversation-history-log')).not.toContainText(unique);

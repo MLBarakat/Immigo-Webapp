@@ -1,0 +1,102 @@
+name: UI Agent Gate
+
+# Per-PR gate for the UI acceptance suite (docs/plans/ImmiGO_AI_Agent_UI_Testing_Plan_v1.md,
+# Phase 6). Runs the smoke tier on Chromium (desktop and phone) against a local
+# Supabase and the e2e dev server, then the scenario traceability check. The full
+# tier, WebKit and the visual baselines run nightly (ui-agent-nightly.yml).
+
+on:
+  pull_request:
+    branches: [main, dev, staging]
+    paths:
+      - 'src/**'
+      - 'amplify/**'
+      - 'supabase/**'
+      - 'tests/ui-agent/**'
+      - 'tests/e2e/global-setup.ts'
+      - 'playwright.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ui-agent.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-agent-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-smoke:
+    name: Smoke tier (Chromium desktop and phone) and traceability
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      CI: true
+      VITE_E2E: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Scenario traceability
+        run: node tests/ui-agent/scripts/check-ui-traceability.mjs --phase 6
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+
+      - name: Start local Supabase and apply migrations
+        run: |
+          supabase start
+          supabase db reset
+          eval "$(supabase status -o env | sed 's/^/export /')"
+          {
+            echo "VITE_SUPABASE_URL=$API_URL"
+            echo "VITE_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+
+      - name: Run smoke tier
+        run: >
+          npx playwright test tests/ui-agent/specs/smoke
+          --project=ui-desktop --project=ui-mobile
+          --workers=1 --retries=1 --reporter=json,line,html
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: tests/ui-agent/results/playwright.json
+
+      - name: Summarize run
+        if: always()
+        run: |
+          if [ -f tests/ui-agent/results/playwright.json ]; then
+            node tests/ui-agent/scripts/summarize-run.mjs tests/ui-agent/results/playwright.json tests/ui-agent/results/ci-smoke --tier smoke
+          fi
+
+      - name: Upload UI agent report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-agent-smoke
+          path: |
+            tests/ui-agent/results/
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore

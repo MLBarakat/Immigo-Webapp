@@ -1,0 +1,34 @@
+[
+  {
+    "id": "UIF-0001",
+    "severity": "P2",
+    "category": "functional",
+    "scenarioId": "A11Y-04",
+    "title": "A11Y-04 reduced motion stops CSS animations during practice",
+    "actual": "Error: CSS animations still running with prefers-reduced-motion: reduce\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 6\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"pulse\",\u001b[39m\n\u001b[31m+   \"pulse\",\u001b[39m\n\u001b[31m+   \"pulse\",\u001b[39m\n\u001b[31m+   \"pulse\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+    "evidence": {
+      "screenshot": "C:\\Users\\Mohamed Barakat\\OneDrive - Veeva Systems, Inc\\Immigo Project\\Immigo-Webapp\\test-results\\features-a11y-a11y-feature-72e49--animations-during-practice-ui-desktop-retry1\\test-failed-1.png",
+      "trace": "C:\\Users\\Mohamed Barakat\\OneDrive - Veeva Systems, Inc\\Immigo Project\\Immigo-Webapp\\test-results\\features-a11y-a11y-feature-72e49--animations-during-practice-ui-desktop-retry1\\trace.zip"
+    },
+    "classification": "product-bug",
+    "status": "open"
+  },
+  {
+    "id": "UIF-0016",
+    "severity": "P2",
+    "category": "a11y",
+    "scenarioId": "A11Y-04",
+    "title": "Tailwind animate-pulse kept running under prefers-reduced-motion",
+    "expected": "No running CSS animation when the user prefers reduced motion",
+    "actual": "4 'pulse' animations (status dots, skeletons, mic button) kept running during practice; A11Y-04 failed twice in the Phase 6 full run (it had passed in Phase 5, when the pulsing element was not on screen at the moment of the check).",
+    "evidence": {
+      "screenshot": "tests/ui-agent/results/phase6/full-run-7.log"
+    },
+    "suspectedFiles": [
+      "src/index.css"
+    ],
+    "classification": "product-bug",
+    "status": "fixed",
+    "fix": "index.css: @media (prefers-reduced-motion: reduce) { .animate-pulse { animation: none } }. A11Y-04 passes (2 of 2)."
+  }
+]

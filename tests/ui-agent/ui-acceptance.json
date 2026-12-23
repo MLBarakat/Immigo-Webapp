@@ -1049,8 +1049,16 @@
         "idle"
       ],
       "expect": "duration_seconds excludes idle beyond cap",
-      "status": "planned",
-      "spec": null
+      "status": "waived",
+      "spec": null,
+      "waiver": {
+        "by": "owner",
+        "date": "2026-12-23",
+        "reason": "The 300 s idle cap is computed only in the transcript Lambda (nextMockExamDuration); the UI mock does not run it, so a UI test would test the mock or the client timer.",
+        "coveredBy": [
+          "amplify/functions/transcript/__tests__/mock-exam-routing.test.ts"
+        ]
+      }
     },
     {
       "id": "INT-05",
@@ -1595,7 +1603,7 @@
         "token",
         "expiry"
       ],
-      "expect": "Expired token on send: typed text kept, retry error shown, retry works after recovery; no re-auth prompt (finding UIF-0012)",
+      "expect": "Expired token on send: typed text kept, retry error and a 'session expired, sign in again' message shown (no raw server text), retry works after recovery",
       "status": "passing",
       "spec": "specs/features/resilience/resilience.spec.ts"
     },
@@ -1610,9 +1618,9 @@
       "anchors": [
         "performance.spec"
       ],
-      "expect": "Meets existing budget",
-      "status": "planned",
-      "spec": null
+      "expect": "Signed-in reload reaches an interactive workspace within 8 s (UI_PERF_INTERACTIVE_BUDGET_MS); measured 1.5-2.6 s",
+      "status": "passing",
+      "spec": "specs/features/performance/performance.spec.ts"
     },
     {
       "id": "SAFE-01",

@@ -1,0 +1,127 @@
+name: UI Agent Nightly
+
+# Full UI acceptance tier (docs/plans/ImmiGO_AI_Agent_UI_Testing_Plan_v1.md,
+# Phase 6): Chromium desktop and phone, plus WebKit, against a local Supabase.
+# Visual baselines are not run here: they are rendered only in the pinned
+# Playwright Docker image (see tests/ui-agent/README.md).
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-agent-nightly-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  chromium:
+    name: Full tier (Chromium desktop and phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CI: true
+      VITE_E2E: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+      - name: Start local Supabase and apply migrations
+        run: |
+          supabase start
+          supabase db reset
+          eval "$(supabase status -o env | sed 's/^/export /')"
+          {
+            echo "VITE_SUPABASE_URL=$API_URL"
+            echo "VITE_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Run full tier
+        run: >
+          npx playwright test --project=ui-desktop --project=ui-mobile
+          --workers=1 --retries=1 --reporter=json,line,html
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: tests/ui-agent/results/playwright.json
+      - name: Summarize run
+        if: always()
+        run: |
+          if [ -f tests/ui-agent/results/playwright.json ]; then
+            node tests/ui-agent/scripts/summarize-run.mjs tests/ui-agent/results/playwright.json tests/ui-agent/results/ci-full --tier full
+          fi
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-agent-full-chromium
+          path: |
+            tests/ui-agent/results/
+            playwright-report/
+            test-results/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  webkit:
+    name: Full desktop tier (WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      CI: true
+      VITE_E2E: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+      - name: Start local Supabase and apply migrations
+        run: |
+          supabase start
+          supabase db reset
+          eval "$(supabase status -o env | sed 's/^/export /')"
+          {
+            echo "VITE_SUPABASE_URL=$API_URL"
+            echo "VITE_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Run WebKit tier
+        run: >
+          npx playwright test --project=ui-webkit
+          --workers=1 --retries=1 --reporter=json,line,html
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: tests/ui-agent/results/playwright-webkit.json
+      - name: Summarize run
+        if: always()
+        run: |
+          if [ -f tests/ui-agent/results/playwright-webkit.json ]; then
+            node tests/ui-agent/scripts/summarize-run.mjs tests/ui-agent/results/playwright-webkit.json tests/ui-agent/results/ci-webkit --tier full
+          fi
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-agent-full-webkit
+          path: |
+            tests/ui-agent/results/
+            playwright-report/
+            test-results/
+          retention-days: 30
+          if-no-files-found: ignore

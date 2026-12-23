@@ -61,7 +61,7 @@ jobs:
         run: npm run seed:e2e
 
       - name: Run Playwright tests
-        run: npx playwright test --reporter=html,line
+        run: npx playwright test --project=chromium --reporter=html,line
 
       - name: Upload Playwright report
         if: always()

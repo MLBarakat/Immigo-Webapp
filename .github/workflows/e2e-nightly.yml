@@ -45,7 +45,7 @@ jobs:
           fi
 
       - name: Run Playwright against staging
-        run: npx playwright test --reporter=html,line
+        run: npx playwright test --project=chromium --reporter=html,line
 
       - name: Upload artifacts
         if: always()
