@@ -89,6 +89,12 @@ export function isAllFocusAreas(value: string | null | undefined): boolean {
   return normalize(value ?? '') === normalize(ALL_FOCUS_AREAS);
 }
 
+/** Display name for a category id in either edition; an unknown id is returned as is. */
+export function getFocusCategoryLabel(id: string): string {
+  const titles = CATEGORY_TITLES[id];
+  return titles?.['2020'] ?? titles?.['2008'] ?? id;
+}
+
 export function getFocusCategories(version: FocusTestVersion): FocusCategory[] {
   return FOCUS_CATEGORY_IDS[version].map(id => ({
     id,

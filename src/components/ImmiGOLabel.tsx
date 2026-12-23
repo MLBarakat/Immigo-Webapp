@@ -7,7 +7,7 @@ export function ImmiGOLabel({ className }: ImmiGOLabelProps): JSX.Element {
   return (
     <div className={className || defaultClasses}>
       {/* "Immi" part of the logo */}
-      <span className="text-blue-900">
+      <span className="text-blue-900 dark:text-blue-200">
         {/* We render "Imm" first */}
         Imm
         {/* The second "i" is a relative container to position the star */}
@@ -18,7 +18,7 @@ export function ImmiGOLabel({ className }: ImmiGOLabelProps): JSX.Element {
             viewBox="0 0 24 24"
             fill="currentColor"
             aria-hidden="true"
-            className="w-[0.2em] h-[0.2em] text-blue-900 absolute left-1/2 -translate-x-1/2 top-[0.1em]"
+            className="w-[0.2em] h-[0.2em] text-blue-900 dark:text-blue-200 absolute left-1/2 -translate-x-1/2 top-[0.1em]"
           >
             <path
               fillRule="evenodd"

@@ -53,6 +53,18 @@ html.dark .text-star-white {
   color: rgb(255 255 255 / var(--tw-text-opacity, 1));
 }
 
+/* `--star-white` flips to the dark surface colour, so the opacity variant used
+   for secondary text on always-dark panels (deep-navy) needs the same override. */
+html.dark .text-star-white\/80 {
+  color: rgb(255 255 255 / 0.8);
+}
+
+/* The footer is deep-navy in both themes, but the dark palette inverts
+   --immigo-gray-300 to a dark grey, which is unreadable on that navy. */
+html.dark footer .text-immigo-gray-300 {
+  color: rgb(209 213 219);
+}
+
 body {
   @apply bg-immigo-gray-50 text-deep-navy font-sans antialiased;
 }
@@ -89,7 +101,7 @@ html[data-font-size="extra-large"] {
 }
 
 /* Base animation classes */
-.liquid-wave { @apply animate-fill-wave; }
+.liquid-wave { @apply animate-fill-wave motion-reduce:animate-none; }
 .waveform-bar { @apply origin-bottom animate-waveform-bar; }
 .gravity-particle { @apply origin-center animate-gravity-particle; }
 .intro-hourglass { @apply animate-hourglass-intro; }

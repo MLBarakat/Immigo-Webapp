@@ -35,7 +35,7 @@ export const FontSizeSelector: React.FC<FontSizeSelectorProps> = ({ currentFontS
         type="button"
         onClick={decreaseFontSize}
         disabled={activeIndex === 0}
-        className="p-1.5 rounded-md hover:bg-immigo-gray-200 dark:hover:bg-gray-600 text-immigo-gray-600 dark:text-immigo-gray-300 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold transition-colors"
+        className="p-1.5 rounded-md hover:bg-immigo-gray-200 dark:hover:bg-gray-600 text-immigo-gray-600 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold transition-colors"
         aria-label={t('fontSize.decrease')}
         title={t('fontSize.decrease')}
       >
@@ -45,7 +45,7 @@ export const FontSizeSelector: React.FC<FontSizeSelectorProps> = ({ currentFontS
         type="button"
         onClick={increaseFontSize}
         disabled={activeIndex === FONT_SIZES.length - 1}
-        className="p-1.5 rounded-md hover:bg-immigo-gray-200 dark:hover:bg-gray-600 text-immigo-gray-600 dark:text-immigo-gray-300 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold transition-colors"
+        className="p-1.5 rounded-md hover:bg-immigo-gray-200 dark:hover:bg-gray-600 text-immigo-gray-600 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold transition-colors"
         aria-label={t('fontSize.increase')}
         title={t('fontSize.increase')}
       >

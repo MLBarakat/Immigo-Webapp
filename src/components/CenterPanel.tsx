@@ -441,7 +441,7 @@ export function CenterPanel({
                     <span className="text-2xl">🏛</span>
                   </div>
                   <h2 className="text-base font-bold text-deep-navy mb-2">{t('workspace.center.readyToPractice')}</h2>
-                  <p className="text-sm text-immigo-gray-500 max-w-xs leading-relaxed">
+                  <p className="text-sm text-immigo-gray-600 max-w-xs leading-relaxed">
                     {t('workspace.center.readyDescription')}
                   </p>
                 </div>

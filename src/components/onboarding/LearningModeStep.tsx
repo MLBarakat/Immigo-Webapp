@@ -7,6 +7,7 @@ import { recommendedModeFromPlan } from '../../utils/recommendationActions';
 import { OnboardingIcon } from './icons';
 import { OptionGlyph } from './OptionGlyph';
 import { handleRadioGroupKeys } from './radioGroupKeys';
+import { safeReasonParams } from '../../utils/reasonParams';
 import {
   MODE_OPTIONS,
   OPTIONAL_QUESTIONS,
@@ -81,7 +82,7 @@ export function LearningModeStep({
           <div className="flex items-start gap-2.5">
             <OnboardingIcon icon="bulb" className="mt-0.5 h-[1.3rem] w-[1.3rem] shrink-0 text-[#B7791F]" />
             <p className="text-[0.9rem] font-semibold leading-snug text-[#1F2A5C]">
-              {tConversation(`recommendation.reason.${reason.code}`, reason.params as Record<string, string | number>)}
+              {tConversation(`recommendation.reason.${reason.code}`, safeReasonParams(reason.params))}
             </p>
           </div>
           {chips.length > 0 && (

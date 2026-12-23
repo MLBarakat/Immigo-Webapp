@@ -176,7 +176,8 @@
         "src/hooks/__tests__/useLearningActivity.test.tsx",
         "tests/e2e/text-roundtrip.spec.ts",
         "tests/e2e/edge-cases.spec.ts",
-        "src/components/__tests__/RightPanel.test.tsx"
+        "src/components/__tests__/RightPanel.test.tsx",
+        "src/utils/__tests__/reasonParams.test.ts"
       ],
       "invariants": [
         "First-run onboarding is exactly three steps: Welcome, Learning Goal and Learning Mode. Learning Goal asks four required questions (main goal, interview timing, civics knowledge, spoken English) and two optional ones (N-400 filing window, age and residency); answers save as the learner types, saved answers are restored if onboarding is interrupted, and the step can be skipped.",

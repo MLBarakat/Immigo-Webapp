@@ -621,7 +621,7 @@ export function RightPanel({
                 data-preview-keys={previewPatchKeys}
                 className="rounded-lg border border-immigo-gray-200 bg-immigo-gray-50/60 p-2.5 dark:border-gray-700 dark:bg-gray-900/40"
               >
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-immigo-gray-500 dark:text-gray-400">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-immigo-gray-600 dark:text-gray-400">
                   {t('workspace.right.nextStep.savedWhenStart')}
                 </p>
                 {previewRows.length > 0 ? (
@@ -676,7 +676,7 @@ export function RightPanel({
               )}
               {secondaryActions.length > 0 && (
                 <div className="mt-1">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-immigo-gray-500 dark:text-gray-400">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-immigo-gray-600 dark:text-gray-400">
                     {t('workspace.right.nextStep.or')}
                   </p>
                   <ul className="mt-1 flex flex-col gap-1">

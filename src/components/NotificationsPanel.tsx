@@ -180,7 +180,7 @@ export function NotificationsPanel({
                             {!notification.read && <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-art-blue-600" aria-label={t('notifications.unread')} />}
                           </span>
                           <span className="mt-0.5 block text-xs leading-relaxed text-immigo-gray-700 dark:text-gray-300">{notification.body}</span>
-                          <span className="mt-1 flex items-center gap-1 text-[11px] text-immigo-gray-500 dark:text-gray-400">
+                          <span className="mt-1 flex items-center gap-1 text-[11px] text-immigo-gray-600 dark:text-gray-400">
                             <Clock3 className="h-3 w-3" />
                             {new Date(notification.createdAt).toLocaleString(i18n.language, {
                               year: 'numeric',
@@ -254,7 +254,7 @@ export function NotificationsPanel({
               {permission === 'denied' && (
                 <p className="mt-2 text-xs font-medium text-art-red-700 dark:text-art-red-300">{t('notifications.browserDenied')}</p>
               )}
-              <p className="mt-2 text-[11px] text-immigo-gray-500 dark:text-gray-400">{t('notifications.browserWhileOpen')}</p>
+              <p className="mt-2 text-[11px] text-immigo-gray-600 dark:text-gray-400">{t('notifications.browserWhileOpen')}</p>
             </div>
           </section>
         </div>
