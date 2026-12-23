@@ -6,6 +6,26 @@ type FullConfigWithFilteredProjects = FullConfig & {
   filteredProjects?: ReadonlyArray<{ name?: string }>;
 };
 
+/**
+ * A cold Vite dev server answers `/` at once but transforms and optimizes the
+ * app lazily, so the first test's `page.goto` could exceed its 30 s timeout.
+ * Load the app once in a throwaway browser until the sign-in form renders, so
+ * every test starts against a warm server. Failures here are not fatal: the
+ * tests themselves report any real problem.
+ */
+async function warmUpDevServer(baseURL: string) {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.goto(baseURL, { timeout: 120000 });
+    await page.getByTestId('auth-email').waitFor({ state: 'visible', timeout: 120000 });
+  } catch {
+    // Warm-up is best effort.
+  } finally {
+    await browser.close();
+  }
+}
+
 async function globalSetup(config: FullConfig) {
   // UI-agent projects sign in their own seeded personas and do not use the
   // legacy shared E2E user. Playwright exposes the selected projects on the
@@ -17,7 +37,10 @@ async function globalSetup(config: FullConfig) {
     Array.isArray(filteredProjects) &&
     filteredProjects.length > 0 &&
     filteredProjects.every(project => typeof project.name === 'string' && project.name.startsWith('ui-'));
-  if (isUiOnlyRun) return;
+  if (isUiOnlyRun) {
+    await warmUpDevServer(config.projects[0].use.baseURL || 'http://localhost:3000');
+    return;
+  }
 
   const storagePath = path.join(process.cwd(), 'test-results', 'e2e-auth-state.json');
   fs.mkdirSync(path.dirname(storagePath), { recursive: true });

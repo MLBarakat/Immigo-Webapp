@@ -536,7 +536,7 @@ export async function installEngineMocks(
       await route.fulfill({
         status: 200,
         json: turnPayload({
-          responseText: 'Your session is ready.',
+          responseText: 'Starting your session.',
           nextItemId: modeGoalPending ? null : 'q-001',
           modeGoalPending,
           activityProgress: {
@@ -571,7 +571,7 @@ export async function installEngineMocks(
       await route.fulfill({
         status: 200,
         json: turnPayload({
-          responseText: 'Your session is ready.',
+          responseText: 'Switching modes.',
           nextItemId: 'q-001',
           modeGoalPending,
           activityProgress: {
