@@ -369,6 +369,8 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
       .catch(error => logger.warn('Could not write the end-of-activity report.', { error: String(error) }));
   }, [apiClientInstance, refreshDailyReports]);
 
+  const notifiedActivityEndsRef = useRef<Set<string>>(new Set());
+  const notifyActivityEndRef = useRef<() => void>(() => {});
   const activity = useLearningActivity({
     userId: user?.id ?? null,
     accountTimezone: userSettings.account_timezone || 'UTC',
@@ -390,6 +392,11 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     },
     onActivityEnded: signal => {
       setActivityProgress(null);
+      // One device-local notification per ended activity, in any mode and for
+      // any outcome (a mode-neutral "Session complete").
+      if (notifiedActivityEndsRef.current.add(signal.activity.id)) {
+        notifyActivityEndRef.current();
+      }
       // A-5/F-19: refresh the activity's own session, not whichever session is
       // current now (an interrupted earlier-day activity differs).
       const sessionId = signal.activity.session_id ?? sessionIdRef.current;
@@ -1677,18 +1684,13 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
     setPreferredOutputDeviceId(userSettings.output_device_id ?? null);
   }, [userSettings.output_device_id]);
 
-  const previousSessionActiveRef = useRef(false);
   useEffect(() => {
-    const wasActive = previousSessionActiveRef.current;
-    previousSessionActiveRef.current = manager.isSessionActive;
-    if (!wasActive || manager.isSessionActive) return;
-    if (manager.conversationHistory.length === 0) return;
-    addNotification({
+    notifyActivityEndRef.current = () => addNotification({
       type: 'session',
       title: tCommon('notifications.sessionCompleteTitle'),
-      body: tCommon('notifications.sessionCompleteBody', { count: manager.conversationHistory.length }),
+      body: tCommon('notifications.sessionCompleteBody'),
     });
-  }, [addNotification, manager.conversationHistory.length, manager.isSessionActive, tCommon]);
+  }, [addNotification, tCommon]);
 
   // ── Panel layout state (§3.4): persisted per device class, synced via user_settings ──
   const deviceClass: DeviceClass = isDesktop ? 'desktop' : 'mobile';

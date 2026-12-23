@@ -238,8 +238,8 @@
     "welcomeBody": "Start a practice session whenever you're ready. Your progress is saved.",
     "reminderTitle": "Time to practice",
     "reminderBody": "A few minutes of speaking practice today can make interview day feel easier.",
-    "sessionCompleteTitle": "Practice session complete",
-    "sessionCompleteBody": "You completed a session with {{count}} messages. Review your feedback to see what to work on next."
+    "sessionCompleteTitle": "Session complete",
+    "sessionCompleteBody": "Your session has ended. Open the summary or report to see what to work on next."
   },
   "help": {
     "title": "Help & Support",

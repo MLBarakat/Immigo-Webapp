@@ -15,6 +15,10 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+// Open traps, oldest first. Only the last one (the topmost modal) handles Tab
+// and reclaims focus, so stacked modals never fight each other.
+const openTraps: HTMLElement[] = [];
+
 export function useFocusTrap(active: boolean, externalRef?: RefObject<HTMLDivElement>) {
   const internalRef = useRef<HTMLDivElement>(null);
   const containerRef = externalRef ?? internalRef;
@@ -30,6 +34,7 @@ export function useFocusTrap(active: boolean, externalRef?: RefObject<HTMLDivEle
 
     const container = containerRef.current;
     if (!container) return;
+    openTraps.push(container);
 
     // Focus the container itself or the first focusable element inside it initially
     // We'll rely on the components to set initial focus if needed, or we can just focus the first element
@@ -39,8 +44,26 @@ export function useFocusTrap(active: boolean, externalRef?: RefObject<HTMLDivEle
       focusableElements[0].focus();
     }
 
+    const isTopmost = () => openTraps[openTraps.length - 1] === container;
+
+    // Another component (for example a card stage restoring focus) can move
+    // focus out from under an open modal. Pull it back while we are on top.
+    // The check is deferred one tick: a close handler may focus its trigger
+    // just before deactivating the trap, and that must not be undone.
+    const handleFocusIn = (e: FocusEvent) => {
+      const target = e.target as Node | null;
+      if (!target || container.contains(target)) return;
+      window.setTimeout(() => {
+        const current = document.activeElement;
+        if (!isTopmost() || !container.isConnected) return;
+        if (current && container.contains(current)) return;
+        const first = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)[0];
+        (first ?? container).focus();
+      }, 0);
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
+      if (e.key !== 'Tab' || !isTopmost()) return;
 
       const focusableElements = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
 
@@ -65,9 +88,13 @@ export function useFocusTrap(active: boolean, externalRef?: RefObject<HTMLDivEle
     };
 
     document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('focusin', handleFocusIn);
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('focusin', handleFocusIn);
+      const index = openTraps.lastIndexOf(container);
+      if (index !== -1) openTraps.splice(index, 1);
       // Restore previous focus
       if (previousFocusRef.current) {
         previousFocusRef.current.focus();

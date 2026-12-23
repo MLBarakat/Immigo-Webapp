@@ -1,6 +1,7 @@
 import { test, expect } from '../../../fixtures/uiTest';
 import type { Page } from '@playwright/test';
 import { getAdminClient } from '../../../seed/seedPersona';
+import { dismissDailyBrief, startPracticeMode } from '../../../fixtures/uiActions';
 
 /**
  * Notification centre depth (HDR-03 only covers open/close and the welcome
@@ -174,5 +175,42 @@ test.describe('feature: notification centre', () => {
       await page.keyboard.press('Escape');
     }
     expect(uiSession.seeded.userId).toBeTruthy();
+  });
+
+  test('HDR-10 every ended learning activity adds exactly one Session complete notification', async ({ page }) => {
+    test.setTimeout(240000);
+    await dismissDailyBrief(page);
+    const open = async () => {
+      await bell(page).click();
+      const dialog = panel(page);
+      await expect(dialog).toBeVisible({ timeout: 10000 });
+      return dialog;
+    };
+    const entries = (dialog: ReturnType<typeof panel>) => dialog.getByRole('button', { name: /session complete/i });
+
+    // Practice
+    await startPracticeMode(page);
+    await page.getByTestId('activity-exit-button').click();
+    await page.getByTestId('activity-exit-dialog').getByRole('button', { name: /^end practice$/i }).click();
+    await expect(page.getByTestId('ended-composer')).toHaveAttribute('data-situation', 'practiceEnded', { timeout: 20000 });
+    let dialog = await open();
+    await expect(entries(dialog)).toHaveCount(1, { timeout: 15000 });
+    await page.keyboard.press('Escape');
+
+    // Study
+    await page.locator('label').filter({ hasText: /Study Mode/i }).first().click();
+    await expect(page.getByTestId('centerpanel-input')).toBeEnabled({ timeout: 30000 });
+    await page.getByTestId('activity-exit-button').click();
+    await page.getByTestId('activity-exit-dialog').getByRole('button', { name: /^end study$/i }).click();
+    await expect(page.getByTestId('ended-composer')).toHaveAttribute('data-situation', 'studyEnded', { timeout: 20000 });
+    dialog = await open();
+    await expect(entries(dialog)).toHaveCount(2, { timeout: 15000 });
+    await page.keyboard.press('Escape');
+
+    // Reload must not duplicate or lose them.
+    await page.reload();
+    await expect(bell(page)).toBeVisible({ timeout: 30000 });
+    dialog = await open();
+    await expect(entries(dialog)).toHaveCount(2);
   });
 });

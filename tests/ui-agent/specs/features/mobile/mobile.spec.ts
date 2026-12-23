@@ -34,6 +34,36 @@ test.describe('feature: mobile', () => {
     });
   });
 
+  test.describe('HDR-09 menu keeps focus when a card steals it', () => {
+    test.use({ persona: 'P02-day0' });
+
+    test('HDR-09 focus stolen by the Daily Brief while the menu is open returns to the menu', async ({ page }) => {
+      const brief = page.getByTestId('daily-brief-card');
+      await expect(brief).toBeVisible({ timeout: 30000 });
+      await page.getByRole('button', { name: /open menu/i }).click();
+      const dialog = page.getByRole('dialog', { name: /menu/i });
+      await expect(dialog).toBeVisible({ timeout: 10000 });
+
+      // The card stage moves focus to its heading whenever its card changes.
+      await page.evaluate(() => {
+        document.querySelector<HTMLElement>('[data-card-heading]')?.focus();
+      });
+      await expect.poll(
+        () => dialog.evaluate((node) => node.contains(document.activeElement)),
+        { timeout: 5000 },
+      ).toBe(true);
+
+      // Tab through every control twice: Logout is reachable and focus never leaves.
+      let sawLogout = false;
+      for (let step = 0; step < 14; step += 1) {
+        await page.keyboard.press('Tab');
+        expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+        if (await page.evaluate(() => /logout/i.test(document.activeElement?.textContent ?? ''))) sawLogout = true;
+      }
+      expect(sawLogout).toBe(true);
+    });
+  });
+
   test.describe('RGT-11 mobile Next Step switches to centre', () => {
     test.use({ persona: 'P03-struggling' });
 

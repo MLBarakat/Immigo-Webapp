@@ -238,8 +238,8 @@
     "welcomeBody": "Commencez une session d'entraînement quand vous le souhaitez. Votre progression est enregistré.",
     "reminderTitle": "C'est l'heure de s'entraîner",
     "reminderBody": "Quelques minutes d'entraînement oral aujourd'hui peuvent rendre le jour de l'entretien plus facile.",
-    "sessionCompleteTitle": "Session d'entraînement terminée",
-    "sessionCompleteBody": "Vous avez terminé une session avec {{count}} messages. Consultez vos commentaires pour savoir quoi travailler ensuite."
+    "sessionCompleteTitle": "Session terminée",
+    "sessionCompleteBody": "Votre session est terminée. Ouvrez le résumé ou le rapport pour savoir quoi travailler ensuite."
   },
   "help": {
     "title": "Aide et assistance",

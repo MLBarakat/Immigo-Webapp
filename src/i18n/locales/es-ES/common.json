@@ -238,8 +238,8 @@
     "welcomeBody": "Inicia una sesión de práctica cuando quieras. Tu progreso se guarda automáticamente.",
     "reminderTitle": "Es hora de practicar",
     "reminderBody": "Unos minutos de práctica oral hoy pueden hacer que el día de la entrevista sea más fácil.",
-    "sessionCompleteTitle": "Sesión de práctica completada",
-    "sessionCompleteBody": "Completaste una sesión con {{count}} mensajes. Revisa tus comentarios para saber en qué trabajar a continuación."
+    "sessionCompleteTitle": "Sesión completada",
+    "sessionCompleteBody": "Tu sesión ha terminado. Abre el resumen o el informe para ver en qué trabajar a continuación."
   },
   "help": {
     "title": "Ayuda y soporte",

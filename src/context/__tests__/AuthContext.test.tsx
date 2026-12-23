@@ -482,6 +482,69 @@ describe('AuthProvider', () => {
     });
   });
 
+  it('does not let a stale realtime echo undo a queued setting change (reminder switch + time)', async () => {
+    const session = createSession('user-a');
+    const supabase = createSupabaseMock(session);
+    const profile = { id: 'user-a', full_name: 'User A', language: 'en-US', created_at: '', updated_at: '' };
+    const settingsRow = {
+      user_id: 'user-a', language: 'en-US', theme: 'light', ai_voice_id: 'Joanna',
+      live_feedback_enabled: true, mic_mode: 'voice_activity', barge_in: 'balanced',
+      progress_report_frequency: 'after_session', font_size: 'default', has_seen_welcome: false,
+      account_timezone: 'UTC', location_state: 'CA', notifications_enabled: false, reminder_time: '19:00', updated_at: '',
+    };
+    const upsertPayloads: Array<Record<string, unknown>> = [];
+    let releaseFirstWrite: (() => void) | undefined;
+    const userSettingsUpsert = vi.fn((payload: Record<string, unknown>) => {
+      upsertPayloads.push(payload);
+      if (upsertPayloads.length === 1) {
+        return new Promise((resolve) => { releaseFirstWrite = () => resolve({ error: null }); });
+      }
+      return Promise.resolve({ error: null });
+    });
+    const profileQuery = {
+      select: () => profileQuery,
+      eq: () => profileQuery,
+      single: vi.fn().mockResolvedValue({ data: profile, error: null }),
+    };
+    const userSettingsQuery = {
+      select: () => ({ eq: () => ({ maybeSingle: vi.fn().mockResolvedValue({ data: settingsRow, error: null }) }) }),
+      upsert: userSettingsUpsert,
+    };
+    supabase.client.from.mockImplementation((table: string) => (
+      table === 'active_user_sessions' ? supabase.activeSessionQuery
+        : table === 'user_settings' ? userSettingsQuery
+          : profileQuery
+    ));
+    supabase.client.auth.updateUser = vi.fn().mockResolvedValue({ data: { user: session.user }, error: null });
+    getSupabaseClientMock.mockResolvedValue(supabase.client);
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.userSettings.reminder_time).toBe('19:00'));
+    await waitFor(() => expect(supabase.realtimeHandlers.length).toBeGreaterThan(0));
+    const listener = supabase.realtimeHandlers.find(({ filter }) => filter.table === 'user_settings');
+
+    let first: Promise<void> | undefined;
+    let second: Promise<void> | undefined;
+    act(() => {
+      first = result.current.updateUserSettings({ notifications_enabled: true });
+      second = result.current.updateUserSettings({ reminder_time: '00:01' });
+    });
+    await waitFor(() => expect(userSettingsUpsert).toHaveBeenCalledTimes(1));
+
+    // A late echo of the pre-toggle row arrives while both writes are pending.
+    act(() => {
+      listener?.callback({ eventType: 'UPDATE', new: { ...settingsRow } });
+    });
+
+    releaseFirstWrite?.();
+    await act(async () => { await first; await second; });
+
+    expect(upsertPayloads).toHaveLength(2);
+    expect(upsertPayloads[1]).toMatchObject({ notifications_enabled: true, reminder_time: '00:01' });
+    expect(result.current.userSettings.notifications_enabled).toBe(true);
+    expect(result.current.userSettings.reminder_time).toBe('00:01');
+  });
+
   it('serializes a language change behind an in-flight settings write so neither is lost', async () => {
     const session = createSession('user-a');
     const supabase = createSupabaseMock(session);

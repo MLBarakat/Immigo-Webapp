@@ -1,0 +1,54 @@
+[
+  {
+    "id": "UIF-0001",
+    "severity": "P2",
+    "category": "a11y",
+    "scenarioId": "HDR-04",
+    "title": "Mobile menu focus escapes to the Daily Brief when a card steals focus",
+    "expected": "Focus stays inside the aria-modal menu (F-10)",
+    "actual": "Card stage focused its heading while the menu was open; Logout unreachable",
+    "evidence": {
+      "screenshot": "tests/ui-agent/reports/2026-12-22-e8dacfd/evidence-notes.md"
+    },
+    "suspectedFiles": [
+      "src/hooks/useFocusTrap.ts",
+      "src/components/cards/CardStage.tsx"
+    ],
+    "classification": "product-bug",
+    "status": "fixed"
+  },
+  {
+    "id": "UIF-0002",
+    "severity": "P2",
+    "category": "functional",
+    "scenarioId": "HDR-07",
+    "title": "Stale realtime/metadata echo overwrote a queued settings change (reminder switch lost)",
+    "expected": "notifications_enabled=true persisted with reminder_time",
+    "actual": "notifications_enabled=false persisted",
+    "evidence": {
+      "screenshot": "tests/ui-agent/reports/2026-12-22-e8dacfd/evidence-notes.md"
+    },
+    "suspectedFiles": [
+      "src/context/AuthContext.tsx"
+    ],
+    "classification": "product-bug",
+    "status": "fixed"
+  },
+  {
+    "id": "UIF-0003",
+    "severity": "P3",
+    "category": "functional",
+    "scenarioId": "HDR-10",
+    "title": "No Session complete notification when an activity ended",
+    "expected": "One notification per ended activity, any mode",
+    "actual": "Only fired when the voice-session flag went true to false",
+    "evidence": {
+      "screenshot": "tests/ui-agent/reports/2026-12-22-e8dacfd/evidence-notes.md"
+    },
+    "suspectedFiles": [
+      "src/App.tsx"
+    ],
+    "classification": "product-bug",
+    "status": "fixed"
+  }
+]

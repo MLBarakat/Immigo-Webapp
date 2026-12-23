@@ -239,7 +239,7 @@
         "MobileMenuOverlay"
       ],
       "expect": "Overlay traps focus; every item reachable",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/mobile/mobile.spec.ts"
     },
     {
@@ -1224,16 +1224,16 @@
       "id": "MOD-03",
       "category": "Settings",
       "title": "Delete account: confirm, data removed, signed out",
-      "persona": "P12-disposable",
+      "persona": "P03-struggling",
       "viewports": "desktop",
       "tier": "core",
-      "phase": 4,
+      "phase": 3,
       "anchors": [
         "deleteAccount"
       ],
       "expect": "Auth user gone; sign-in fails",
-      "status": "planned",
-      "spec": null
+      "status": "passing",
+      "spec": "specs/features/settings/account-deletion.spec.ts"
     },
     {
       "id": "MOD-04",
@@ -1652,7 +1652,7 @@
         "reminder_time"
       ],
       "expect": "Settings persist; a past-due reminder arrives once per day; time field locks when off",
-      "status": "automated",
+      "status": "passing",
       "spec": "specs/features/header/notifications.spec.ts"
     },
     {
@@ -1717,6 +1717,72 @@
       "expect": "Composer height bounded; no horizontal page overflow",
       "status": "passing",
       "spec": "specs/features/center/composer.spec.ts"
+    },
+    {
+      "id": "HDR-09",
+      "category": "Header",
+      "title": "Mobile menu reclaims focus stolen by a card",
+      "persona": "P02-day0",
+      "viewports": "mobile",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "MobileMenuOverlay",
+        "data-card-heading",
+        "useFocusTrap"
+      ],
+      "expect": "Focus returns to the menu; Tab reaches Logout and never leaves the dialog",
+      "status": "passing",
+      "spec": "specs/features/mobile/mobile.spec.ts"
+    },
+    {
+      "id": "HDR-10",
+      "category": "Header",
+      "title": "Ended activity adds one Session complete notification",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "notifications.sessionCompleteTitle",
+        "useLearningActivity"
+      ],
+      "expect": "Practice end and Study end each add one entry; reload keeps exactly those",
+      "status": "passing",
+      "spec": "specs/features/header/notifications.spec.ts"
+    },
+    {
+      "id": "INT-08",
+      "category": "Interview",
+      "title": "Report decision: Back saves nothing, Save is final, saved choice replaces buttons",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "interview-report-card",
+        "ReportDecision",
+        "record_mock_exam_review_decision"
+      ],
+      "expect": "Back writes nothing; practice needs a focus area; Save persists once; reopen shows saved choice with no controls",
+      "status": "passing",
+      "spec": "specs/features/interview/interview.spec.ts"
+    },
+    {
+      "id": "INT-09",
+      "category": "Interview",
+      "title": "Pause and switch: paused notice, Resume, Dismiss",
+      "persona": "P07-interview-paused",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 3,
+      "anchors": [
+        "InterviewPausedNotice",
+        "activity-exit-dialog"
+      ],
+      "expect": "Notice shows answered count; Resume continues; Dismiss hides; exam stays in_progress with the same index",
+      "status": "passing",
+      "spec": "specs/features/interview/interview.spec.ts"
     }
   ]
 }

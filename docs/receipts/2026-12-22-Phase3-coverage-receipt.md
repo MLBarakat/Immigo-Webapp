@@ -29,3 +29,38 @@ Owner decisions: see the Phase 3 report message.
 Not run: Phase 4+ tiers, WebKit, English-stage Skip/Start, interview report decision, account-deletion completion, Paused-interview notice, revert-red demo for the new unit tests.
 
 Risk / rollback: Medium for the `src/` wiring (shared Header/App); revert the commit. No schema, auth, API-contract, dependency, CI or config change.
+
+---
+
+## Part b (2026-12-23): owner decisions implemented
+
+Owner decisions received: keep the uncommitted product changes; topmost-only focus trap; Session complete notification on every ended activity; fix the reminder write race; add account deletion spec; proceed.
+
+Feature IDs: F-10 (focus trap), F-08 (settings write path), F-12 (notifications), F-11 (account deletion spec only).
+
+Behavior changes (`src/`):
+- `src/hooks/useFocusTrap.ts`: module-level trap stack so only the topmost open modal handles Tab; a deferred (one tick) focus-reclaim when focus lands outside the topmost trap (root cause of UIF-0001: `CardStage` focuses its heading when its card changes while a modal is open). A close handler that focuses its trigger and then deactivates the trap is not undone.
+- `src/context/AuthContext.tsx`: remote settings snapshots (realtime row events, `USER_UPDATED` metadata) are ignored while a local settings write is pending and for 1.5 s after it settles (UIF-0002: a stale echo flipped `notifications_enabled` back, the next patch persisted it).
+- `src/App.tsx` + `src/i18n/locales/{en-US,es-ES,fr-FR,ar-SA}/common.json`: one device-local notification per ended learning activity (deduped by activity id, any mode, any outcome); copy is now mode-neutral ("Session complete" / "Your session has ended. Open the summary or report to see what to work on next."). The old voice-session-only effect and the `{{count}}` body are removed (UIF-0003).
+
+Tests added:
+- Unit: `useFocusTrap.test.tsx` (6), `AuthContext.test.tsx` (+1 stale-echo race).
+- Playwright: HDR-09 (menu reclaims stolen focus), HDR-10 (Session complete per ended activity, survives reload), MOD-03 (account deletion: failed attempt stays signed in and retryable, successful attempt shows goodbye page, removes auth user and rows, rejects old credentials; the hosted Lambda is stood in for by a local-service-key delete behind the `{deleted:true}` contract), INT-08 (report decision: Back saves nothing, Save is final, saved choice replaces the buttons), INT-09 (Pause and switch notice, Resume, Dismiss).
+
+Red evidence:
+- HDR-09 against the old hook: failed 2/2 (`tests/ui-agent/results/phase3/hdr09-red.log`); green after the fix.
+- HDR-10 before the change: 0 entries, expected 1 (`hdr10-red.log`); green after.
+- AuthContext stale-echo test before the fix: persisted `notifications_enabled: false`; green after.
+- `useFocusTrap` reclaim/stack tests: 2 failed before implementation; two further defects in my first implementation (register-before-focus; reclaim must be deferred) were caught by existing HelpPopover tests and fixed.
+
+Green evidence:
+- Full `ui-desktop`+`ui-mobile` run, `--retries=1`: 98 passed first time or on retry, 3 flaky (AUTH-02 cold-server goto timeout, INT-05, WF-01), 1 failed (INT-09, test defect, fixed and then 3/3). 37.9 min.
+- HDR-07 ×5: 5/5 (was 1 failure in 5 before the fix). HDR-04/HDR-09/HDR-10/MOD-03: 4/4.
+- `npm run verify` (verify-4.log): exit 0, 190 test files passed.
+- `check-ui-traceability --phase 3`: OK (111 scenarios, 0 duplicate IDs; all Phase 3 `passing`).
+
+Registry mistakes made and corrected: I added a second `MOD-09` entry (the ID already existed) and earlier `CTR-11`; both were caught and fixed. The deletion spec now carries the planned `MOD-03`.
+
+Open observations: duplicate "Your session is ready." bubble on every Practice start from the Daily Brief (mock or product unknown); first Playwright test of each run often hits a 30 s `page.goto` timeout while Vite warms up (webServer config change needs approval).
+
+Not run: English-stage Skip/Start (needs faked server stage machine), Phase 4 specs, WebKit.

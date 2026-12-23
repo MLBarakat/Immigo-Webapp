@@ -38,6 +38,17 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   }));
   const userSettingsRef = useRef(userSettings);
   const settingsWriteQueueRef = useRef<Promise<void>>(Promise.resolve());
+  // Remote snapshots (realtime rows, USER_UPDATED metadata) can arrive out of
+  // order relative to our own queued writes. While a local write is pending, and
+  // briefly after it settles, they must not overwrite local state: the next
+  // patch would merge onto the stale value and persist it.
+  const pendingSettingsWritesRef = useRef(0);
+  const settingsWriteSettledAtRef = useRef(0);
+  const SETTINGS_ECHO_GRACE_MS = 1500;
+  const shouldIgnoreRemoteSettings = (): boolean => (
+    pendingSettingsWritesRef.current > 0
+    || Date.now() - settingsWriteSettledAtRef.current < SETTINGS_ECHO_GRACE_MS
+  );
   useEffect(() => {
     userSettingsRef.current = userSettings;
   }, [userSettings]);
@@ -234,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
         setUser(newSession?.user ?? null);
         // Merge incoming settings rather than wholesale replacing, so in-flight
         // optimistic updates (e.g. font_size) are not clobbered.
-        if (newSession?.user?.user_metadata?.settings) {
+        if (newSession?.user?.user_metadata?.settings && !shouldIgnoreRemoteSettings()) {
           setUserSettings(prev => ({
             ...prev,
             ...(newSession.user.user_metadata.settings as Partial<UserSettings>),
@@ -273,6 +284,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
             // signed out. Keep the last known settings until sign-out clears them.
             return;
           }
+          if (shouldIgnoreRemoteSettings()) return;
           setUserSettings((current) => ({
             ...current,
             ...userSettingsRowToSettings(payload.new as UserSettingsRow),
@@ -549,7 +561,13 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
         if (data.user) setUser(data.user);
       });
     settingsWriteQueueRef.current = write.catch(() => undefined);
-    await write;
+    pendingSettingsWritesRef.current += 1;
+    try {
+      await write;
+    } finally {
+      pendingSettingsWritesRef.current -= 1;
+      settingsWriteSettledAtRef.current = Date.now();
+    }
   }, [supabase, user]);
 
   const updateUserLanguage = useCallback(async (newLanguageCode: string): Promise<void> => {
@@ -617,7 +635,13 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       });
 
     settingsWriteQueueRef.current = write.catch(() => undefined);
-    await write;
+    pendingSettingsWritesRef.current += 1;
+    try {
+      await write;
+    } finally {
+      pendingSettingsWritesRef.current -= 1;
+      settingsWriteSettledAtRef.current = Date.now();
+    }
   }, [supabase, user]);
 
   const value = useMemo(() => ({

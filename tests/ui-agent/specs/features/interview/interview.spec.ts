@@ -187,6 +187,58 @@ test.describe('feature: interview', () => {
       await expect(reloaded.getByRole('button', { name: /^resume$/i })).toBeVisible();
     });
 
+    test('INT-09 Pause and switch leaves a paused notice with the answered count; Resume continues and Dismiss hides it', async ({ page, uiSession }) => {
+      test.setTimeout(240000);
+      const db = getAdminClient();
+      const card = page.getByTestId('resume-interview-card');
+      await expect(card).toBeVisible({ timeout: 30000 });
+      await card.getByRole('button', { name: /^resume$/i }).click();
+      const input = page.getByTestId('centerpanel-input');
+      await expect(input).toBeEnabled({ timeout: 30000 });
+      await sendTextAnswer(page, 'One more answer before switching.');
+      await expect(input).toBeEnabled({ timeout: 20000 });
+
+      const examIndex = async () => {
+        const { data } = await db.from('mock_exams').select('status, current_index')
+          .eq('user_id', uiSession.seeded.userId).eq('status', 'in_progress').limit(1);
+        return data?.[0] ? { status: data[0].status, index: Number(data[0].current_index) } : null;
+      };
+      const paused = await examIndex();
+      expect(paused?.status).toBe('in_progress');
+
+      // Switch to Practice mid-interview: the dialog offers Pause and switch.
+      await page.locator('label').filter({ hasText: /Practice Mode/i }).first().click();
+      const dialog = page.getByTestId('activity-exit-dialog');
+      await expect(dialog).toBeVisible({ timeout: 10000 });
+      await expect(dialog).toContainText(/end this interview simulation and start practice/i);
+      await dialog.getByRole('button', { name: /^pause and switch$/i }).click();
+      await expect(dialog).toBeHidden({ timeout: 20000 });
+
+      const notice = page.getByRole('status').filter({ hasText: /interview paused/i }).first();
+      await expect(notice).toBeVisible({ timeout: 15000 });
+      const shown = Number(/(\d+)\s+answered/i.exec((await notice.textContent()) ?? '')?.[1] ?? '-1');
+      expect(shown).toBeGreaterThan(0);
+      const after = await examIndex();
+      expect(after?.status).toBe('in_progress');
+      expect(after?.index).toBe(paused?.index);
+
+      // The chosen mode (Practice) is now the running activity; the interview is
+      // only paused, and Resume on the notice is the way back into it.
+      await expect(page.getByTestId('activity-exit-button')).toHaveAccessibleName(/exit practice/i, { timeout: 15000 });
+      await notice.getByRole('button', { name: /^resume$/i }).click();
+      await expect(page.getByTestId('activity-exit-button')).toHaveAccessibleName(/exit interview/i, { timeout: 30000 });
+      await expect(input).toBeEnabled({ timeout: 30000 });
+      await expect(notice).toBeHidden({ timeout: 10000 });
+
+      // Pause again and dismiss the notice: it goes away and the exam stays resumable.
+      await page.locator('label').filter({ hasText: /Study Mode/i }).first().click();
+      await page.getByTestId('activity-exit-dialog').getByRole('button', { name: /^pause and switch$/i }).click();
+      await expect(notice).toBeVisible({ timeout: 15000 });
+      await page.getByRole('button', { name: /dismiss pause notice/i }).click();
+      await expect(notice).toBeHidden({ timeout: 10000 });
+      expect((await examIndex())?.status).toBe('in_progress');
+    });
+
     test('INT-05 cross-version resume switches the bank and resumes without a version error', async ({ page, uiSession }) => {
       const db = getAdminClient();
       const { error } = await db
@@ -237,6 +289,69 @@ test.describe('feature: interview', () => {
           version: exams?.[0]?.test_version ?? null,
         };
       }, { timeout: 15000 }).toEqual({ setting: '2020', status: 'in_progress', version: '2020' });
+    });
+  });
+
+  test.describe('P08 completed exam', () => {
+    test.use({ persona: 'P08-interview-done' });
+
+    test('INT-08 report decision: Back saves nothing, Save is final, and the saved choice replaces the buttons', async ({ page, uiSession }) => {
+      test.setTimeout(180000);
+      const db = getAdminClient();
+      const savedDecision = async () => {
+        const { data } = await db
+          .from('mock_exams')
+          .select('review_decision, review_decision_at')
+          .eq('user_id', uiSession.seeded.userId)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        return data?.[0] ? { choice: data[0].review_decision ?? null, stamped: Boolean(data[0].review_decision_at) } : null;
+      };
+
+      const brief = page.getByTestId('daily-brief-card');
+      const marker = page.getByTestId('mock-exam-review-card');
+      await expect(brief.or(marker).first()).toBeVisible({ timeout: 30000 });
+      if (await brief.isVisible().catch(() => false)) {
+        await brief.getByRole('button', { name: /not now/i }).first().click();
+        await expect(brief).toHaveCount(0);
+      }
+      await expect(marker).toBeVisible({ timeout: 30000 });
+      await marker.getByRole('button').first().click();
+      const report = page.getByTestId('interview-report-card');
+      await expect(report).toBeVisible({ timeout: 20000 });
+
+      const next = report.getByRole('region', { name: /choose the next step/i });
+      await expect(next).toBeVisible({ timeout: 20000 });
+      await expect(next).toContainText(/cannot be changed/i);
+      await expect(next.getByRole('button', { name: /recommended for you/i }).or(next.getByText(/recommended for you/i)).first()).toBeVisible();
+
+      // Choosing then Back leaves everything untouched.
+      await next.getByRole('button', { name: /finish for now/i }).click();
+      await expect(next.getByRole('button', { name: /^save$/i })).toBeEnabled();
+      await next.getByRole('button', { name: /^back$/i }).click();
+      await expect(next.getByRole('button', { name: /finish for now/i })).toBeVisible();
+      expect(await savedDecision()).toEqual({ choice: null, stamped: false });
+
+      // Practice asks for a focus area; it defaults to all areas, so Save is allowed.
+      await next.getByRole('button', { name: /practice/i }).first().click();
+      await expect(next.getByLabel(/focus/i).first()).toBeVisible();
+      await expect(next.getByRole('button', { name: /^save$/i })).toBeEnabled();
+      await next.getByRole('button', { name: /^back$/i }).click();
+      expect(await savedDecision()).toEqual({ choice: null, stamped: false });
+
+      // Save the final choice.
+      await next.getByRole('button', { name: /finish for now/i }).click();
+      await next.getByRole('button', { name: /^save$/i }).click();
+      await expect(report).toBeHidden({ timeout: 20000 });
+      await expect.poll(savedDecision, { timeout: 15000 }).toEqual({ choice: 'finish_for_now', stamped: true });
+
+      // Reopening shows the saved choice and offers no way to change it.
+      await expect(marker).toBeVisible({ timeout: 20000 });
+      await marker.getByRole('button').first().click();
+      await expect(report).toBeVisible({ timeout: 20000 });
+      await expect(report.getByRole('status').filter({ hasText: /your choice is saved/i })).toContainText(/finish for now/i);
+      await expect(report.getByRole('button', { name: /^save$/i })).toHaveCount(0);
+      await expect(report.getByRole('button', { name: /new interview/i })).toHaveCount(0);
     });
   });
 });
