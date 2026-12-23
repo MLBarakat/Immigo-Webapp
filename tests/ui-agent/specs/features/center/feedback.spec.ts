@@ -33,9 +33,7 @@ test.describe('feature: send feedback (Help & Support)', () => {
     await expect(send).toBeEnabled();
     await dialog.getByLabel(help('emailLabel')).fill('not-an-email');
     await send.click();
-    // The browser's own email validation stops the form before the app sends
-    // anything: the field is invalid, no success state, no saved row.
-    await expect(dialog.getByLabel(help('emailLabel'))).toHaveJSProperty('validity.typeMismatch', true);
+    await expect(dialog.getByRole('alert')).toHaveText(help('emailInvalid'));
     await expect(dialog.getByText(help('successTitle'))).toHaveCount(0);
     expect(await rows(uiSession.seeded.userId)).toHaveLength(0);
   });

@@ -1171,8 +1171,17 @@
         "graded_answers.used_hint"
       ],
       "expect": "Rows have used_hint, attempt_number",
-      "status": "planned",
-      "spec": null
+      "status": "waived",
+      "spec": null,
+      "waiver": {
+        "by": "owner",
+        "date": "2026-12-23",
+        "reason": "used_hint and attempt_number are written only by the server transcript turn; the UI mock engine does not write them, so a UI test would test the mock. Covered by server tests.",
+        "coveredBy": [
+          "amplify/functions/shared/recommendation/__tests__/evidence.test.ts",
+          "amplify/functions/transcript/turn/__tests__/turn-policy.flow.test.ts"
+        ]
+      }
     },
     {
       "id": "PRC-06",

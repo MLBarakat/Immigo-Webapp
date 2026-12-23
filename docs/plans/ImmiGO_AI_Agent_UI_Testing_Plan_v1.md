@@ -208,7 +208,7 @@ Tier and phase are in each row. Anchors (test ids, aria-labels, components) are 
 | ONB-01 | Welcome modal appears for new user once | P01-new | desktop | smoke | 1 | Shown first visit; not shown after completion |
 | ONB-02 | Onboarding steps: goal, mode, profile questions, can go back | P01-new | desktop+mobile | core | 2 | Each step selectable by keyboard (radio group); Back keeps answers |
 | ONB-03 | Onboarding completion persists to user_settings | P01-new | desktop | core | 2 | Reload: no onboarding; DB row onboarding_status complete |
-| ONB-04 | Onboarding in ar-SA is RTL and options readable | P11-arabic | desktop | full | 4 | No overflow; icons mirrored where expected |
+| ONB-04 | Onboarding in ar-SA is RTL and options readable | P01-new (ar-SA) | desktop | full | 4 | No overflow; icons mirrored where expected |
 
 ### Header
 
@@ -306,7 +306,7 @@ Tier and phase are in each row. Anchors (test ids, aria-labels, components) are 
 | PRC-02 | Study set ends naturally, next-step options offered (E-P2) | P03-struggling | desktop | core | 2 | Options offered by engine |
 | PRC-03 | Bonus set after budget met (E-P3) | P09-budget-met | desktop | core | 2 | Bonus set starts with its own size |
 | PRC-04 | Special 65/20 learner gets reduced plan | P06-special-65-20 | desktop | core | 3 | Set sizes and wording match exception rules |
-| PRC-05 | Hint use and attempt count recorded | P03-struggling | desktop | full | 4 | Rows have used_hint, attempt_number |
+| PRC-05 | Hint use and attempt count recorded | P03-struggling | desktop | full | 4 | **Waived by the owner (2026-12-23):** the server turn writes these columns; covered by `amplify/functions/shared/recommendation/__tests__/evidence.test.ts` and `amplify/functions/transcript/turn/__tests__/turn-policy.flow.test.ts` |
 | PRC-06 | Exit from each mode (E-2) | P03-struggling | desktop | core | 2 | Outcome abandoned/paused per mode rules |
 
 ### Settings
@@ -346,7 +346,7 @@ Tier and phase are in each row. Anchors (test ids, aria-labels, components) are 
 | ID | Scenario | Persona | Viewports | Tier | Phase | Expected result |
 |---|---|---|---|---|---|---|
 | I18N-01 | Every locale loads, no raw i18n keys visible | P12-es | desktop+mobile | core | 4 | No text matching key pattern; lang/dir attributes right |
-| I18N-02 | ar-SA layout mirrored, never ar-AR | P11-arabic | desktop | core | 4 | html lang=ar-SA; mirrored layout |
+| I18N-02 | ar-SA is never ar-AR; Arabic surfaces render RTL | P11-arabic | desktop | core | 4 | html lang=ar-SA; `<html dir>` stays ltr by product design (`src/i18n/index.ts`), settings, account and card surfaces set `dir=rtl` |
 | I18N-03 | Long French/Spanish strings do not truncate | P12-es | desktop+mobile | core | 4 | No ellipsis on buttons; no overflow |
 
 ### Theme

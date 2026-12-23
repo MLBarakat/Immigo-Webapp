@@ -99,7 +99,11 @@ test.describe('feature: slow recommendations (RES-03)', () => {
     });
     await page.reload();
     await expect(page.getByRole('radio', { name: /Practice Mode/i }).first()).toBeAttached({ timeout: 30000 });
+    // While the call is pending the next-step area holds its place with a skeleton.
+    await expect(page.getByTestId('recommendation-skeleton')).toBeVisible({ timeout: 3000 });
     await expect(page.getByTestId('daily-brief-card')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('recommendation-skeleton')).toHaveCount(0);
+    await expect(page.getByTestId('recommended-next-step')).toBeVisible();
     const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
     expect(cls, 'cumulative layout shift').toBeLessThanOrEqual(0.1);
   });
