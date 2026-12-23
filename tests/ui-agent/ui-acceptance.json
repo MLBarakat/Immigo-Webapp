@@ -1867,6 +1867,102 @@
       "expect": "Zero page errors, console errors and 4xx/5xx or failed requests over brief, dialogs, practice set, summary, account",
       "status": "passing",
       "spec": "specs/features/resilience/journey-health.spec.ts"
+    },
+    {
+      "id": "INT-10",
+      "category": "Interview",
+      "title": "Report: saving Practice or Study records the decision with the default focus",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 6,
+      "anchors": [
+        "interview-report-card",
+        "mock-exam-review-card"
+      ],
+      "expect": "decision saved as practice/study with note 'All focus areas' and a timestamp",
+      "status": "passing",
+      "spec": "specs/features/interview/report-decisions.spec.ts"
+    },
+    {
+      "id": "INT-11",
+      "category": "Interview",
+      "title": "Report: saving New interview records the decision and starts the next interview",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 6,
+      "anchors": [
+        "interview-report-card",
+        "mock-exam-review-card"
+      ],
+      "expect": "decision new_interview saved; one new in_progress exam; report closes",
+      "status": "passing",
+      "spec": "specs/features/interview/report-decisions.spec.ts"
+    },
+    {
+      "id": "INT-12",
+      "category": "Interview",
+      "title": "Report: a saved New interview choice survives a failed start; Try again starts it",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 6,
+      "anchors": [
+        "interview-report-card",
+        "mock-exam-review-card"
+      ],
+      "expect": "decision persisted, alert shown, no extra in_progress exam until retry, exactly one decision row",
+      "status": "passing",
+      "spec": "specs/features/interview/report-decisions.spec.ts"
+    },
+    {
+      "id": "INT-13",
+      "category": "Interview",
+      "title": "Report: question-by-question section shows the question text",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 6,
+      "anchors": [
+        "interview-report-card",
+        "mock-exam-review-card"
+      ],
+      "expect": "expanding the section shows each seeded question",
+      "status": "passing",
+      "spec": "specs/features/interview/report-decisions.spec.ts"
+    },
+    {
+      "id": "INT-14",
+      "category": "Interview",
+      "title": "Report: reload does not auto-open; saved choice is shown when reopened",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 6,
+      "anchors": [
+        "interview-report-card",
+        "mock-exam-review-card"
+      ],
+      "expect": "report hidden after reload; marker reopens it showing the saved choice",
+      "status": "passing",
+      "spec": "specs/features/interview/report-decisions.spec.ts"
+    },
+    {
+      "id": "INT-15",
+      "category": "Interview",
+      "title": "Report: one card at desktop and phone width; Escape closes; marker reopens",
+      "persona": "P08-interview-done",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 6,
+      "anchors": [
+        "interview-report-card",
+        "mock-exam-review-card"
+      ],
+      "expect": "single report card; Escape closes; marker visible and reopens",
+      "status": "passing",
+      "spec": "specs/features/interview/report-decisions.spec.ts"
     }
   ]
 }
