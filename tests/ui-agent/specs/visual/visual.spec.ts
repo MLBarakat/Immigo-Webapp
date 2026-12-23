@@ -90,3 +90,19 @@ test.describe('visual: phone', () => {
     await shot(page, 'phone-light-controls.png');
   });
 });
+
+test.describe('visual: auth page', () => {
+  test.use({ persona: 'P00-anon', uiTheme: 'light' });
+
+  test('VIS-01 desktop light: sign-in and sign-up pages', async ({ page }) => {
+    await expect(page.getByTestId('auth-email')).toBeVisible({ timeout: 30000 });
+    // The auth footer holds the Sign Up link, so only fonts and the caret are settled here.
+    await page.evaluate(() => document.fonts.ready);
+    await page.addStyleTag({ content: '*, *::before, *::after { caret-color: transparent !important; }' });
+    await shot(page, 'desktop-light-auth-sign-in.png');
+
+    await page.getByRole('button', { name: /sign up/i }).first().click();
+    await expect(page.getByRole('checkbox').first()).toBeVisible();
+    await shot(page, 'desktop-light-auth-sign-up.png');
+  });
+});

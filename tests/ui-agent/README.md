@@ -102,7 +102,7 @@ One suite is authoritative per area. Retired legacy specs are removed from the t
 | Workspace cards (44 tests, protected F-19) | Both, for now | **Kept.** Several legacy cases (report decisions E12, continuation retry E14, double-tap E23, two-tab E-E1, ...) have no UI-tier twin yet. Port them, then retire. |
 | Workspace layout E-1.x (viewport buckets, collapse per device class, popover in viewport) | Legacy | **Kept**, no UI-tier equivalent. |
 | Edge cases (empty transcript, rapid clicks) | Legacy | **Kept**: only long input and back/forward have UI-tier twins. |
-| Visual regression (Percy: auth page, workspace) | UI tier (`ui-visual`) for the workspace | **Kept**: the auth page has no baseline in `ui-visual` yet. |
+| Visual regression (auth page, workspace) | UI tier (`ui-visual`, 12 baselines incl. sign-in and sign-up) | `visual-regression.spec.ts` (Percy) retired. The `@percy/playwright` dependency is now unused; removing it needs approval. |
 | **Voice pipeline** (mic, VAD, Whisper, transcription flow, voice errors, permission denied, voice round trip) | Legacy only | Kept; not covered by the UI tier (Chromium fake media). |
 | **Soak, chaos, network chaos, multi-tab lifecycle, infinite scroll, heap growth** | Legacy only | Kept; not covered by the UI tier. |
 

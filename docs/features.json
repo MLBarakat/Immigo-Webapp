@@ -563,7 +563,7 @@
         "src/components/__tests__/WelcomeModal.test.tsx",
         "src/components/__tests__/PanelHeaders.test.tsx",
         "src/components/help/__tests__/HelpPopover.test.tsx",
-        "tests/e2e/visual-regression.spec.ts",
+        "tests/ui-agent/specs/visual/visual.spec.ts",
         "tests/e2e/performance.spec.ts"
       ],
       "invariants": [

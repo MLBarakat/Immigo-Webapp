@@ -1540,7 +1540,7 @@
       "anchors": [
         "toHaveScreenshot"
       ],
-      "expect": "10 baselines rendered in the pinned Playwright Docker image match within 1% of pixels",
+      "expect": "12 baselines (including the sign-in and sign-up pages) rendered in the pinned Playwright Docker image match within 1% of pixels",
       "status": "passing",
       "spec": "specs/visual/visual.spec.ts"
     },
