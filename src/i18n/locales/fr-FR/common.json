@@ -80,7 +80,8 @@
     "clearConversation": "Effacer la conversation",
     "downloadScript": "Télécharger le script",
     "logoAlt": "Logo ImmiGo",
-    "networkError": "Une erreur réseau inconnue s’est produite."
+    "networkError": "Une erreur réseau inconnue s’est produite.",
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous pour continuer ; votre réponse est conservée ici."
   },
   "auth": {
     "accountCreated": {

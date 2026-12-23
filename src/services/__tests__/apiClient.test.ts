@@ -641,3 +641,30 @@ describe('ApiClient recommendation route contracts', () => {
       .rejects.toMatchObject({ name: 'ApiError', status: 500 });
   });
 });
+
+describe('ApiClient expired session (UIF-0012)', () => {
+  it('replaces the raw 401 server text with a session-expired message and keeps the status', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Invalid JWT' }), { status: 401 }),
+    ));
+    const client = new ApiClient('token', 'https://api.example.test');
+
+    const failure = await client.getMockExamFeedback('exam-1', 'en-US').catch((err: unknown) => err);
+
+    expect(failure).toBeInstanceOf(ApiError);
+    expect((failure as ApiError).status).toBe(401);
+    expect((failure as ApiError).message).toMatch(/session (has )?expired.*sign in again/i);
+    expect((failure as ApiError).message).not.toMatch(/invalid jwt/i);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the server message for other errors', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Boom' }), { status: 500 }),
+    ));
+    const failure = await new ApiClient('token', 'https://api.example.test')
+      .getMockExamFeedback('exam-1', 'en-US').catch((err: unknown) => err);
+    expect((failure as ApiError).message).toBe('Boom');
+    vi.unstubAllGlobals();
+  });
+});

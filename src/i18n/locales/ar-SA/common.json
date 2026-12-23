@@ -80,7 +80,8 @@
     "clearConversation": "مسح المحادثة",
     "downloadScript": "تنزيل النص",
     "logoAlt": "شعار ImmiGo",
-    "networkError": "حدث خطأ شبكة غير معروف."
+    "networkError": "حدث خطأ شبكة غير معروف.",
+    "sessionExpired": "انتهت جلستك. سجّل الدخول مرة أخرى للمتابعة؛ إجابتك محفوظة هنا."
   },
   "auth": {
     "accountCreated": {

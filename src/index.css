@@ -147,3 +147,12 @@ html[data-font-size="extra-large"] {
 .card-stage[data-tier='2'] [data-p='2'] {
   display: none;
 }
+
+/* Respect the reduced-motion preference for Tailwind's pulse loop (status
+   dots, loading skeletons, the mic button). The state is still shown by colour
+   and text; only the looping animation stops. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+}

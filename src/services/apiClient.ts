@@ -519,7 +519,11 @@ export class ApiClient {
       }
 
       const errorPayload = errorData as ApiErrorPayload;
-      const errorMessage = errorPayload?.error || errorPayload?.message || i18n.t('app.networkError', { ns: 'common' });
+      // A 401 means the session token is no longer valid; show a plain message
+      // instead of the server's raw text (for example "Invalid JWT").
+      const errorMessage = response.status === 401
+        ? i18n.t('app.sessionExpired', { ns: 'common' })
+        : errorPayload?.error || errorPayload?.message || i18n.t('app.networkError', { ns: 'common' });
 
       logger.error(`API Error Response: ${response.status} captured on request to ${fullUrl}`, {
         status: response.status,

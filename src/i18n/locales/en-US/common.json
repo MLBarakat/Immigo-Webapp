@@ -80,7 +80,8 @@
     "clearConversation": "Clear Conversation",
     "downloadScript": "Download Script",
     "logoAlt": "ImmiGo Logo",
-    "networkError": "An unknown network API error occurred."
+    "networkError": "An unknown network API error occurred.",
+    "sessionExpired": "Your session expired. Sign in again to continue; your answer is saved here."
   },
   "auth": {
     "accountCreated": {

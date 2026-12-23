@@ -80,7 +80,8 @@
     "clearConversation": "Borrar conversación",
     "downloadScript": "Descargar guion",
     "logoAlt": "Logotipo de ImmiGo",
-    "networkError": "Se produjo un error de red desconocido."
+    "networkError": "Se produjo un error de red desconocido.",
+    "sessionExpired": "Tu sesión expiró. Inicia sesión de nuevo para continuar; tu respuesta sigue aquí."
   },
   "auth": {
     "accountCreated": {

@@ -64,3 +64,19 @@ describe('useFocusTrap', () => {
     expect(document.activeElement).toBe(byText('trigger'));
   });
 });
+
+describe('useFocusTrap in browsers that do not focus a button on click (Safari)', () => {
+  it('returns focus to the control that was pressed even though it never held focus', () => {
+    const { rerender } = render(<><button>opener</button><Trap active={false} label="a" /></>);
+    const opener = byText('opener');
+    // Safari: the press does not focus the button, so activeElement stays <body>.
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.pointerDown(opener);
+    expect(document.activeElement).toBe(document.body);
+
+    rerender(<><button>opener</button><Trap active label="a" /></>);
+    expect(document.activeElement).toBe(byText('a-first'));
+    rerender(<><button>opener</button><Trap active={false} label="a" /></>);
+    expect(document.activeElement).toBe(opener);
+  });
+});

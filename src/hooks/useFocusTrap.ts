@@ -15,6 +15,18 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+// Safari (and Firefox on macOS) do not focus a button when it is pressed, so a
+// modal opened by a click would see <body> as the "previously focused" element
+// and could never return focus to its trigger. Remember the last pressed
+// control so it can be used as the fallback.
+let lastPressedControl: HTMLElement | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', event => {
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('button, a[href], [role="button"]') : null;
+    lastPressedControl = target;
+  }, true);
+}
+
 // Open traps, oldest first. Only the last one (the topmost modal) handles Tab
 // and reclaims focus, so stacked modals never fight each other.
 const openTraps: HTMLElement[] = [];
@@ -30,7 +42,10 @@ export function useFocusTrap(active: boolean, externalRef?: RefObject<HTMLDivEle
     }
 
     // Save previous focus
-    previousFocusRef.current = document.activeElement as HTMLElement;
+    const activeElement = document.activeElement as HTMLElement | null;
+    previousFocusRef.current = (!activeElement || activeElement === document.body) && lastPressedControl?.isConnected
+      ? lastPressedControl
+      : activeElement;
 
     const container = containerRef.current;
     if (!container) return;
