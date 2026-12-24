@@ -160,3 +160,4 @@ junit.xml
 /.tmp
 /.tsupgrader
 /.playwright-browsers
+/tests/fixtures/audio/civics
