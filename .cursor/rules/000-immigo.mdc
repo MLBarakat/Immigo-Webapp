@@ -24,3 +24,5 @@ The canonical contract is [`AGENTS.md`](../../AGENTS.md). Read it first. This fi
 Identify the feature ID in `docs/features.json`, read the mapped tests, add a failing test, make the smallest fix, run `npm run verify`, update the registry, and attach the change receipt from `AGENTS.md`.
 
 Stop and ask for protected behavior, schema, auth, API contract, dependency, or broad refactor changes.
+
+For UI work, also read [`docs/ui-spec/README.md`](../../docs/ui-spec/README.md) (authority map and UI change classes).

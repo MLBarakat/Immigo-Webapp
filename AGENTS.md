@@ -130,3 +130,5 @@ Docs updated:
 - `docs/MIGRATIONS.md` — schema and RLS change process.
 - `docs/adr/` — accepted architecture decisions.
 - `.agents/skills/` — task-specific playbooks.
+
+- `docs/ui-spec/README.md` — UI authority map, change classes, tokens and component contracts.

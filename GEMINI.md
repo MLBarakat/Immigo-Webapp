@@ -32,3 +32,5 @@ Stop for protected behavior changes, unexplained test failures, repo/doc conflic
 ## Commands
 
 `npm run verify` · `npm run verify:governance` · `npm run test:e2e` · `npm run eval:civics`
+
+For UI work, also read `docs/ui-spec/README.md` (authority map and UI change classes).

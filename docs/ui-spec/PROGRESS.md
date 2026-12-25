@@ -21,8 +21,8 @@
 | Phase 0A geometry spec + scenarios | done (red, uncommitted) | `tests/ui-agent/specs/features/cards/card-action-geometry.spec.ts`; CRD-36…CRD-45 registered in `ui-acceptance.json`. Full run before the last two test fixes: 12 failed / 9 passed. After fixes: CRD-42 passes individually; CRD-43 fails for tile heights individually. Full file not re-run after those fixes. |
 | `docs/features.json` F-19 test mappings | done | Added the three new test paths (272 mappings; `verify:governance` passes). The F-19 invariant "max 4 / 560 px" still needs the approved spec delta (part of the stop note). |
 | Phase 0 authority docs | done (committed) | README, 00-ui-constitution, FRESHNESS, decision log, specs/README pointer; receipt `docs/receipts/2026-12-25-Phase0-authority-docs-receipt.md`. |
-| Phase 0 `uiSpecs` field + `check-feature-coverage` warning | next (not gated) | Can proceed before or after the stop answer. |
-| Phase 0 AGENTS.md + adapter line | next (not gated, governance) | One small change; `check-agent-docs.mjs` must pass. |
+| Phase 0 `uiSpecs` field + `check-feature-coverage` warning | done (committed) | Warning-only; 12 warnings; `verify:governance` passes. Receipt `docs/receipts/2026-12-25-Phase0-uiSpecs-linkage-receipt.md`. |
+| Phase 0 AGENTS.md + adapter line | done (committed) | One line in AGENTS.md + six adapters; `verify:governance` passes. Receipt `docs/receipts/2026-12-25-Phase0-agent-ui-pointer-receipt.md`. |
 | Phase 0A visible implementation | **blocked at §19.2 stop gate** | Impact note not yet posted. |
 | Phase 1, 1B, 5a, 2, 3, 4, 5b, 6 | not started | |
 

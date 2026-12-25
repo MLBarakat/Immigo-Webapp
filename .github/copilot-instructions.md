@@ -24,3 +24,5 @@ The canonical contract is [`AGENTS.md`](../AGENTS.md). Read it before suggesting
 6. Update the feature registry and attach the change receipt from `AGENTS.md`.
 
 Stop and ask when a protected behavior, schema, auth boundary, API contract, dependency, or broad refactor is involved.
+
+For UI work, also read [`docs/ui-spec/README.md`](../docs/ui-spec/README.md) (authority map and UI change classes).

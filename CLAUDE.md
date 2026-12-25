@@ -37,3 +37,5 @@ Stop if a protected behavior would change, a test fails without a known cause, t
 ## Commands
 
 `npm run verify` · `npm run verify:governance` · `npm run test:e2e` · `npm run eval:civics` · `npx vitest run path/to/file.test.ts`
+
+For UI work, also read `docs/ui-spec/README.md` (authority map and UI change classes).
