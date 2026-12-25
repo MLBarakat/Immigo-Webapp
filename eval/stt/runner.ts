@@ -2,15 +2,16 @@
 //
 //   npx tsx eval/stt/runner.ts <manifest.jsonl> [audioBaseDir]
 //
-// Wire a real adapter (XenovaWhisperAdapter) below once implemented. By default
-// this uses MockSttAdapter and expects a `hypothesis` field in the manifest for
-// dry-runs of the scoring/gate without a model.
+// Uses XenovaWhisperAdapter by default (production quantized-tiny tier:
+// Xenova/whisper-tiny, q8). A manifest line carrying a `hypothesis` field
+// short-circuits transcription for dry-runs of the scoring/gate without a model.
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { scoreStt, type Transcribed } from './scorer';
 import { wordErrorRate } from './wer';
 import type { SttCase, SttThresholds } from './types';
 import { MockSttAdapter, XenovaWhisperAdapter } from './adapters';
+import { loadBankAnswers } from './banks';
 
 // Governance policy (edit as you calibrate — these are POLICY, not measurements).
 const POLICY: SttThresholds = {
@@ -18,12 +19,6 @@ const POLICY: SttThresholds = {
   maxWerGap: null,
   maxFalseIncorrectPerAccent: 0.05, // HARD gate: <=5% correct answers flipped wrong, per accent
 };
-
-function loadBankAnswers(): Map<string, string[]> {
-  const bankPath = resolve(process.cwd(), 'amplify/functions/transcript/civics-bank.2020-128.json');
-  const bank = JSON.parse(readFileSync(bankPath, 'utf-8')) as { items: Array<{ id: string; acceptableAnswers: string[] }> };
-  return new Map(bank.items.map((i) => [i.id, i.acceptableAnswers]));
-}
 
 async function main() {
   const manifestPath = process.argv[2];
@@ -39,7 +34,7 @@ async function main() {
     .filter(Boolean)
     .map((l) => JSON.parse(l) as SttCase);
 
-  // Real engine (mirrors production wasm-simd tier: Xenova/whisper-tiny).
+  // Real engine (mirrors production quantized-tiny tier: Xenova/whisper-tiny, q8).
   // For dry-runs, a manifest line carrying a `hypothesis` field short-circuits
   // transcription, so the mock is only used when you explicitly want it.
   const adapter = new XenovaWhisperAdapter();

@@ -129,6 +129,44 @@ describe('Model readiness & speech dispatch: useWhisper', () => {
     });
   };
 
+  const makeToneFrame = (amplitude = 0.1, samples = 1536): Float32Array => {
+    const frame = new Float32Array(samples);
+    for (let i = 0; i < samples; i++) {
+      frame[i] = amplitude * Math.sin((2 * Math.PI * 440 * i) / 16000);
+    }
+    return frame;
+  };
+
+  const transcribeCalls = (worker: MockWorker): Array<{ correlationId?: string }> =>
+    worker.postMessage.mock.calls
+      .map((call: unknown[]) => call[0] as { action?: string; correlationId?: string })
+      .filter((message) => message?.action === 'TRANSCRIBE');
+
+  const speakFrames = async (
+    frames: Array<{ isSpeech: number; amplitude?: number }>,
+    end = true,
+  ) => {
+    await act(async () => {
+      for (const frame of frames) {
+        vadOptions.onFrameProcessed(
+          { isSpeech: frame.isSpeech },
+          makeToneFrame(frame.amplitude ?? 0.1),
+        );
+      }
+      if (end) vadOptions.onSpeechEnd();
+    });
+  };
+
+  const completeWorker = async (worker: MockWorker, correlationId: string, text: string) => {
+    await act(async () => {
+      worker.dispatch({
+        status: 'COMPLETED',
+        correlationId,
+        payload: { text, latencyMs: 120 },
+      });
+    });
+  };
+
   beforeEach(async () => {
     vi.resetModules();
     MockWorker.instances = [];
@@ -655,5 +693,308 @@ describe('Model readiness & speech dispatch: useWhisper', () => {
     expect(result.current.micError).toBeNull();
     // A poisoned discard would have paused the healthy VAD.
     expect(currentVad!.listening).toBe(true);
+  });
+
+  it('accepts a speech segment when the VAD redemption tail lowers the raw probability average', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    // 10 speech frames (~0.95) followed by the VAD's mandatory 5-frame
+    // redemption tail (~0.1): raw average is 0.667, below the 0.7 gate, but
+    // speech frames alone average 0.95 and must be accepted.
+    await speakFrames([
+      ...Array.from({ length: 10 }, () => ({ isSpeech: 0.95 })),
+      ...Array.from({ length: 5 }, () => ({ isSpeech: 0.1 })),
+    ]);
+
+    expect(result.current.currentState).toBe('VERIFYING');
+    const worker = MockWorker.instances[0];
+    const calls = transcribeCalls(worker);
+    expect(calls).toHaveLength(1);
+    const correlationId = calls[0].correlationId!;
+    expect(correlationId).toBeTruthy();
+
+    await completeWorker(worker, correlationId, 'the Constitution');
+
+    expect(result.current.finalTranscript).toBe('the Constitution');
+    expect(result.current.currentState).toBe('LISTENING');
+  });
+
+  it('still rejects a low-volume segment at completion', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames([
+      ...Array.from({ length: 10 }, () => ({ isSpeech: 0.95, amplitude: 0.001 })),
+      ...Array.from({ length: 5 }, () => ({ isSpeech: 0.1, amplitude: 0.001 })),
+    ]);
+
+    expect(result.current.currentState).toBe('VERIFYING');
+    const worker = MockWorker.instances[0];
+    const correlationId = transcribeCalls(worker)[0].correlationId!;
+    await completeWorker(worker, correlationId, 'hallucinated text');
+
+    expect(result.current.finalTranscript).toBe('');
+    expect(result.current.currentState).toBe('LISTENING');
+  });
+
+  it('still rejects speech frames whose probability average is below the positive threshold', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    // 0.68 is at/above the 0.65 negative threshold so frames count as speech,
+    // but the average stays below the 0.7 positive threshold.
+    await speakFrames(Array.from({ length: 10 }, () => ({ isSpeech: 0.68 })));
+
+    expect(result.current.currentState).toBe('VERIFYING');
+    const worker = MockWorker.instances[0];
+    const correlationId = transcribeCalls(worker)[0].correlationId!;
+    await completeWorker(worker, correlationId, 'hallucinated text');
+
+    expect(result.current.finalTranscript).toBe('');
+    expect(result.current.currentState).toBe('LISTENING');
+  });
+
+  it('queues a segment completed during in-flight verification and dispatches it after the first result commits', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    const worker = MockWorker.instances[0];
+
+    // Segment 1: dispatched, inference now in flight.
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(Array.from({ length: 10 }, () => ({ isSpeech: 0.95 })));
+    expect(result.current.currentState).toBe('VERIFYING');
+    const first = transcribeCalls(worker);
+    expect(first).toHaveLength(1);
+    const firstId = first[0].correlationId!;
+
+    // Segment 2 completes while segment 1's inference is still running. It
+    // must be queued, not discarded, and must not start a second TRANSCRIBE.
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(Array.from({ length: 10 }, () => ({ isSpeech: 0.95 })));
+    expect(transcribeCalls(worker)).toHaveLength(1);
+    expect(result.current.currentState).toBe('VERIFYING');
+
+    await completeWorker(worker, firstId, 'sets up the government');
+    expect(result.current.finalTranscript).toBe('sets up the government');
+    expect(result.current.currentState).toBe('VERIFYING');
+    const second = transcribeCalls(worker);
+    expect(second).toHaveLength(2);
+    const secondId = second[1].correlationId!;
+    expect(secondId).not.toBe(firstId);
+
+    await completeWorker(worker, secondId, 'defines the government');
+    expect(result.current.finalTranscript).toBe(
+      'sets up the government defines the government',
+    );
+    expect(result.current.currentState).toBe('LISTENING');
+  });
+
+  it('promotes an actively capturing segment to speculative after the in-flight result commits', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    const worker = MockWorker.instances[0];
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(Array.from({ length: 10 }, () => ({ isSpeech: 0.95 })));
+    const firstId = transcribeCalls(worker)[0].correlationId!;
+
+    // Segment 2 starts and captures audio but has not ended yet.
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(
+      Array.from({ length: 10 }, () => ({ isSpeech: 0.95 })),
+      false,
+    );
+    expect(transcribeCalls(worker)).toHaveLength(1);
+
+    await completeWorker(worker, firstId, 'sets up the government');
+    expect(result.current.finalTranscript).toBe('sets up the government');
+    expect(result.current.currentState).toBe('SPECULATIVE');
+    expect(transcribeCalls(worker)).toHaveLength(1);
+
+    await act(async () => {
+      vadOptions.onSpeechEnd();
+    });
+    expect(result.current.currentState).toBe('VERIFYING');
+    const calls = transcribeCalls(worker);
+    expect(calls).toHaveLength(2);
+    const secondId = calls[1].correlationId!;
+    expect(secondId).not.toBe(firstId);
+
+    await completeWorker(worker, secondId, 'defines the government');
+    expect(result.current.finalTranscript).toBe(
+      'sets up the government defines the government',
+    );
+    expect(result.current.currentState).toBe('LISTENING');
+  });
+
+  it('a VAD misfire during verification discards only the new segment and preserves the in-flight result', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    const worker = MockWorker.instances[0];
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(Array.from({ length: 10 }, () => ({ isSpeech: 0.95 })));
+    const firstId = transcribeCalls(worker)[0].correlationId!;
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(
+      [{ isSpeech: 0.95 }],
+      false,
+    );
+    await act(async () => {
+      vadOptions.onVADMisfire();
+    });
+
+    expect(result.current.currentState).toBe('VERIFYING');
+    await completeWorker(worker, firstId, 'sets up the government');
+    expect(result.current.finalTranscript).toBe('sets up the government');
+    expect(result.current.currentState).toBe('LISTENING');
+  });
+
+  it('still cancels a speculative segment on VAD misfire when nothing is in flight', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    expect(result.current.currentState).toBe('SPECULATIVE');
+    await act(async () => {
+      vadOptions.onVADMisfire();
+    });
+    expect(result.current.currentState).toBe('LISTENING');
+    expect(transcribeCalls(MockWorker.instances[0])).toHaveLength(0);
+  });
+
+  it('keeps an in-flight verification when startRecording is re-entered during playback or a silence nudge', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    const worker = MockWorker.instances[0];
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(Array.from({ length: 10 }, () => ({ isSpeech: 0.95 })));
+    expect(result.current.currentState).toBe('VERIFYING');
+    const firstId = transcribeCalls(worker)[0].correlationId!;
+
+    // The conversation hook calls startRecording() again while a turn is
+    // playing or the silence nudge fires. Capture is already live, so this
+    // must not reset the in-flight correlation/FSM or drop the result.
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    expect(result.current.currentState).toBe('VERIFYING');
+    expect(transcribeCalls(worker)).toHaveLength(1);
+
+    await completeWorker(worker, firstId, 'soldiers who died in military service');
+    expect(result.current.finalTranscript).toBe('soldiers who died in military service');
+    expect(result.current.currentState).toBe('LISTENING');
+  });
+
+  it('keeps an in-flight verification when capture restarts after stopRecording flushes the next segment', async () => {
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    const worker = MockWorker.instances[0];
+
+    // Segment A is dispatched and enters VERIFYING.
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(Array.from({ length: 10 }, () => ({ isSpeech: 0.95 })));
+    expect(result.current.currentState).toBe('VERIFYING');
+    const firstId = transcribeCalls(worker)[0].correlationId!;
+
+    // Segment B starts capturing while A is still verifying.
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(
+      Array.from({ length: 8 }, () => ({ isSpeech: 0.95 })),
+      false,
+    );
+
+    // A completes: its transcript commits and B is promoted to SPECULATIVE.
+    await completeWorker(worker, firstId, 'soldiers who died in military service');
+    expect(result.current.finalTranscript).toBe('soldiers who died in military service');
+    expect(result.current.currentState).toBe('SPECULATIVE');
+
+    // The conversation hook sends the transcript, which stops capture. The
+    // manual flush dispatches B, leaving a new verification in flight while the
+    // turn response immediately restarts capture.
+    await act(async () => {
+      result.current.stopRecording();
+    });
+    await act(async () => {
+      result.current.clearTranscript();
+    });
+    expect(result.current.currentState).toBe('VERIFYING');
+    expect(transcribeCalls(worker)).toHaveLength(2);
+    const secondId = transcribeCalls(worker)[1].correlationId!;
+
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    // Restart must not drop B's correlation or strand the FSM in VERIFYING.
+    expect(result.current.currentState).toBe('VERIFYING');
+
+    await completeWorker(worker, secondId, 'to honor those who served');
+    expect(result.current.finalTranscript).toBe('to honor those who served');
+    expect(result.current.currentState).toBe('LISTENING');
+
+    // The pipeline is still usable for the next utterance.
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    expect(result.current.currentState).toBe('SPECULATIVE');
   });
 });

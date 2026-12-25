@@ -4,7 +4,30 @@
 // Requires (dev): `npm i -D wavefile`  (audio decode in Node)
 // Uses the app's existing dep: @huggingface/transformers (v3).
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { SttAdapter } from './types';
+
+export type WhisperDevice = 'cpu' | 'dml';
+export type WhisperDtype = 'q8' | 'fp32';
+
+/** Production's fast initial tier (whisper.worker.ts `quantized-tiny`). */
+export const DEFAULT_WHISPER_MODEL_ID = 'Xenova/whisper-tiny';
+export const DEFAULT_WHISPER_DTYPE: WhisperDtype = 'q8';
+
+export interface ResolvedWhisperAdapterConfig {
+  modelId: string;
+  /** ONNX execution provider for Node: 'cpu' (portable) or 'dml' (Windows GPU). */
+  device: WhisperDevice;
+  dtype: WhisperDtype;
+}
+
+export function resolveWhisperAdapterConfig(
+  modelId: string = DEFAULT_WHISPER_MODEL_ID,
+  device: WhisperDevice = 'cpu',
+  dtype: WhisperDtype = DEFAULT_WHISPER_DTYPE,
+): ResolvedWhisperAdapterConfig {
+  return { modelId, device, dtype };
+}
 
 /**
  * Deterministic mock for testing the harness itself (no audio/model needed).
@@ -37,37 +60,42 @@ async function decodeWavTo16kMonoFloat32(path: string): Promise<Float32Array> {
 }
 
 /**
- * Runs the SAME model/config as the production worker:
- *   - @huggingface/transformers v3, task automatic-speech-recognition
- *   - default model Xenova/whisper-tiny (the app's wasm-simd tier)
- *     (pass 'Xenova/whisper-base' to mirror the WebGPU tier)
- *   - device 'wasm', dtype 'fp32', 16kHz, { language: 'en', task: 'transcribe' }
+ * Runs the same model family and tuned decode path as the production worker.
+ * Defaults to the production fast-start tier (`quantized-tiny`):
+ *   - model Xenova/whisper-tiny, dtype q8, ONNX CPU provider in Node
+ *   - 16kHz mono Float32 input, { language: 'en', task: 'transcribe' }
+ * Pass ('Xenova/whisper-base', 'cpu', 'fp32') to approximate the desktop
+ * wasm-simd upgrade tier where memory allows.
  */
 export class XenovaWhisperAdapter implements SttAdapter {
   readonly name: string;
+  private readonly config: ResolvedWhisperAdapterConfig;
   private transcriber: ((audio: Float32Array, opts: Record<string, unknown>) => Promise<{ text?: string }>) | null = null;
 
   constructor(
-    private readonly modelId = 'Xenova/whisper-small',
-    /** ONNX execution provider for Node: 'cpu' (portable) or 'dml' (Windows GPU). */
-    private readonly device: 'cpu' | 'dml' = 'cpu'
+    modelId: string = DEFAULT_WHISPER_MODEL_ID,
+    device: WhisperDevice = 'cpu',
+    dtype: WhisperDtype = DEFAULT_WHISPER_DTYPE,
   ) {
-    this.name = `whisper:${modelId}`;
+    this.config = resolveWhisperAdapterConfig(modelId, device, dtype);
+    this.name = `whisper:${this.config.modelId}`;
   }
 
   private async getTranscriber() {
     if (this.transcriber) return this.transcriber;
     const { pipeline, env } = await import('@huggingface/transformers');
-    // Allow pulling the model from the HF hub when running the eval in Node.
+    // Mirror production: serve shipped model files from public/models when
+    // present (local checkout / Amplify build), and fall back to the HF hub
+    // otherwise (e.g. CI without the gitignored model directory).
+    env.allowLocalModels = true;
     env.allowRemoteModels = true;
+    env.localModelPath = `${resolve(process.cwd(), 'public', 'models')}/`;
     // NOTE: 'wasm' is the browser-only ONNX backend used by whisper.worker.ts.
-    // In Node, @huggingface/transformers runs on onnxruntime-node, whose valid
-    // execution providers are 'cpu' (all platforms) or 'dml' (Windows DirectML,
-    // GPU-accelerated). 'cpu' is used here for portability; pass 'dml' below if
-    // you're on Windows and want GPU acceleration.
-    const asr = await pipeline('automatic-speech-recognition', this.modelId, {
-      device: this.device,
-      dtype: 'fp32',
+    // In Node, @huggingface/transformers runs on onnxruntime-node; use 'cpu'
+    // (portable) or 'dml' (Windows DirectML GPU acceleration).
+    const asr = await pipeline('automatic-speech-recognition', this.config.modelId, {
+      device: this.config.device,
+      dtype: this.config.dtype,
     });
     this.transcriber = asr as unknown as typeof this.transcriber;
     return this.transcriber!;

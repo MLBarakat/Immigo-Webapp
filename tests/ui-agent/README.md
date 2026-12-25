@@ -80,7 +80,7 @@ Phase 0–2 scenarios are passing. Phase 3 adds the remaining modals, settings, 
 
 - **Per-PR gate:** `.github/workflows/ui-agent.yml` runs when a PR touches `src/`, `amplify/`, `supabase/`, `tests/ui-agent/` or the Playwright setup. It starts local Supabase, runs the **smoke tier** on `ui-desktop` and `ui-mobile` (`tests/ui-agent/specs/smoke`, one retry), runs `check-ui-traceability`, and uploads the report. It is a separate job from `Verify` and `E2E Tests`.
 - **Nightly:** `.github/workflows/ui-agent-nightly.yml` runs the full `ui-desktop` + `ui-mobile` tier and the `ui-webkit` project (desktop Safari engine) as two jobs, each with `--retries=1` and a `summarize-run` report artifact (30 days).
-- **WebKit scope:** `ui-webkit` skips CTR-03, CTR-04, CTR-08, MOD-04 and MOD-06 (`grepInvert` in `playwright.config.ts`) because their setup is Chromium-only; they still run on `ui-desktop` and `ui-mobile`.
+- **WebKit scope:** `ui-webkit` skips CTR-03, CTR-04, CTR-08, CTR-17, MOD-04 and MOD-06 (`grepInvert` in `playwright.config.ts`) because their setup is Chromium-only; they still run on `ui-desktop` and `ui-mobile`.
 - **WebKit locally:** `npx playwright install webkit`, then `npx playwright test --project=ui-webkit --workers=1`.
 - **Visual baselines** are not in CI: they are Chromium-only and rendered in the pinned Docker image (see the visual section).
 - **Legacy E2E workflows** now pass `--project=chromium`, because a bare `playwright test` also selects the UI projects, which have their own workflows.
@@ -103,7 +103,7 @@ One suite is authoritative per area. Retired legacy specs are removed from the t
 | Workspace layout E-1.x (viewport buckets, collapse per device class, popover in viewport) | Legacy | **Kept**, no UI-tier equivalent. |
 | Edge cases (empty transcript, rapid clicks) | Legacy | **Kept**: only long input and back/forward have UI-tier twins. |
 | Visual regression (auth page, workspace) | UI tier (`ui-visual`, 12 baselines incl. sign-in and sign-up) | `visual-regression.spec.ts` (Percy) retired. The `@percy/playwright` dependency is now unused; removing it needs approval. |
-| **Voice pipeline** (mic, VAD, Whisper, transcription flow, voice errors, permission denied, voice round trip) | Legacy only | Kept; not covered by the UI tier (Chromium fake media). |
+| **Voice pipeline** (mic, VAD, Whisper, transcription flow, voice errors, permission denied, voice round trip) | UI tier (CTR-03, CTR-04, CTR-17 real civics clip; rest legacy) | Legacy kept for flows not covered by the UI tier (Chromium fake media). |
 | **Soak, chaos, network chaos, multi-tab lifecycle, infinite scroll, heap growth** | Legacy only | Kept; not covered by the UI tier. |
 
 Server behaviour (grading, `used_hint`, idle cap, recommendation engine) is owned by the unit, flow and eval suites. The full-stack scenarios (FST-01, PRV-01) and the integration test `tests/integration/rls.crossUser.test.ts` own the real handler, the real database and row-level security.

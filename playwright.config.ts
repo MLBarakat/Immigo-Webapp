@@ -124,7 +124,7 @@ export default defineConfig({
       // Scenarios that rely on Chromium-only test setup (fake media devices and
       // flags, the clipboard-write permission, a Chrome user-agent string). They
       // keep running on ui-desktop and ui-mobile; see UIF-0015.
-      grepInvert: /CTR-03|CTR-04|CTR-08|MOD-04|MOD-06/,
+      grepInvert: /CTR-03|CTR-04|CTR-08|CTR-17|MOD-04|MOD-06/,
       testIgnore: [
         '**/smoke/mobile.spec.ts',
         '**/features/mobile/**',

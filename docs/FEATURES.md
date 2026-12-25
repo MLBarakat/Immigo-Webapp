@@ -81,7 +81,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - `SESSION_END` clears speculative text and the active trace ID.
 - Token-level reconciliation must not drop or duplicate committed text.
 
-**Tests:** `tests/unit/transcription_state.test.ts`, `src/context/__tests__/TranscriptionContext.test.tsx`, `tests/unit/diff_reconciliation.test.ts`, `src/utils/__tests__/diffReconciliation.test.ts`, `tests/e2e/transcription_flow.spec.ts`, `tests/e2e/voice-roundtrip.spec.ts`
+**Tests:** `tests/unit/transcription_state.test.ts`, `src/context/__tests__/TranscriptionContext.test.tsx`, `tests/unit/diff_reconciliation.test.ts`, `src/utils/__tests__/diffReconciliation.test.ts`, `tests/e2e/transcription_flow.spec.ts`, `tests/e2e/voice-roundtrip.spec.ts`, `src/hooks/__tests__/useWhisper.test.tsx`, `tests/e2e/voice-civics-clips.spec.ts`, `eval/stt/__tests__/adapters.test.ts`
 
 ---
 
@@ -98,7 +98,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - Device preferences are applied before the next session starts.
 - Long-running audio work stays out of synchronous Lambda requests.
 
-**Tests:** `tests/unit/audio_ring_buffer.test.ts`, `src/utils/__tests__/audioConditioning.test.ts`, `src/utils/__tests__/audioUtils.test.ts`, `src/utils/__tests__/bargeIn.test.ts`, `src/hooks/__tests__/useWhisper.test.tsx`, `src/hooks/__tests__/useConversation.test.tsx`, `tests/e2e/voice-errors.spec.ts`, `tests/e2e/voice-permission-denied.spec.ts`, `tests/e2e/lifecycle.spec.ts`
+**Tests:** `tests/unit/audio_ring_buffer.test.ts`, `src/utils/__tests__/audioConditioning.test.ts`, `src/utils/__tests__/audioUtils.test.ts`, `src/utils/__tests__/bargeIn.test.ts`, `src/hooks/__tests__/useWhisper.test.tsx`, `src/hooks/__tests__/useConversation.test.tsx`, `tests/e2e/voice-errors.spec.ts`, `tests/e2e/voice-permission-denied.spec.ts`, `tests/e2e/lifecycle.spec.ts`, `tests/unit/civics_clips.test.ts`, `tests/e2e/voice-civics-clips.spec.ts`, `tests/e2e/voice-full-audio-mode.spec.ts`, `tests/e2e/voice-accent-clips.spec.ts`, `tests/e2e/voice-leakage.spec.ts`, `tests/ui-agent/specs/features/center/voice-answer.spec.ts`
 
 ---
 
@@ -207,7 +207,7 @@ This registry is the contract between the product, the tests, and every AI codin
 - HYBRID PARAPHRASE GRADING: after the deterministic bank match, a non-numeric static answer that failed deterministic verification may receive a second LLM semantic-review pass. The model proposes an equivalent verdict plus a canonical bank answer; code accepts only when the canonical answer is in the bank, non-numeric, and confidence >= 4. Accepted paraphrases are committed as `correct` with `matchedBy: 'llm_semantic'`, the canonical bank answer as `matchedAnswer`, and the model confidence as `matchConfidence`. The canonical bank answer is restated in the reply. Deterministic bank and raw-transcript matches keep `matchedBy: 'bank'` / `'raw_transcript'`; numbers and dates never use semantic acceptance.
 - Question-bank IDs and test-version routing remain stable.
 
-**Tests:** `amplify/functions/transcript/turn/__tests__/turn-policy.test.ts`, `turn-policy.flow.test.ts`, `turn-policy.confirmation.test.ts`, `turn-interpreter.test.ts`, `turn-interpreter.transcript-fixes.test.ts`, `turn-interpreter.prompts.test.ts`, `matching.test.ts`, `bank.test.ts`, `dynamic-answers.test.ts`, `feedback-copy.test.ts`, `paraphrase-grader.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `amplify/functions/transcript/__tests__/bank-conformance.test.ts`, `welcomeBanner.test.ts`, `amplify/functions/transcript/__tests__/ssml.test.ts`, `amplify/functions/transcript/turn/__tests__/server-copy.test.ts`, `eval/civics/__tests__/civics-eval.test.ts`, `eval/feedback/__tests__/feedback-eval.test.ts`, `amplify/functions/transcript/__tests__/civics-dynamic-answers-freshness.test.ts`
+**Tests:** `amplify/functions/transcript/turn/__tests__/turn-policy.test.ts`, `turn-policy.flow.test.ts`, `turn-policy.confirmation.test.ts`, `turn-interpreter.test.ts`, `turn-interpreter.transcript-fixes.test.ts`, `turn-interpreter.prompts.test.ts`, `matching.test.ts`, `bank.test.ts`, `dynamic-answers.test.ts`, `feedback-copy.test.ts`, `paraphrase-grader.test.ts`, `amplify/functions/transcript/__tests__/mock-exam-routing.test.ts`, `amplify/functions/transcript/__tests__/bank-conformance.test.ts`, `welcomeBanner.test.ts`, `amplify/functions/transcript/__tests__/ssml.test.ts`, `amplify/functions/transcript/turn/__tests__/server-copy.test.ts`, `eval/civics/__tests__/civics-eval.test.ts`, `eval/feedback/__tests__/feedback-eval.test.ts`, `tests/unit/civics_clips.test.ts`, `eval/stt/__tests__/banks.test.ts`, `amplify/functions/transcript/__tests__/civics-dynamic-answers-freshness.test.ts`
 
 ---
 

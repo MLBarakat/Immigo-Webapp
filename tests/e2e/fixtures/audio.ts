@@ -2,6 +2,17 @@ import { Page } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 
+export {
+  installControllableMicrophone,
+  speakCivicsClip,
+  type SpeakCivicsClipOptions,
+} from '../../fixtures/audio/controllableMicrophone';
+export {
+  getCivicsClip,
+  getCivicsClipBase64,
+  hasCivicsCorpus,
+} from '../../fixtures/audio/civicsClips';
+
 export async function installSyntheticSpeech(page: Page, wavFilePath?: string) {
   const wavPath = wavFilePath ?? path.join(process.cwd(), 'tests', 'e2e', 'assets', 'sample-speech.wav');
   let wavBase64: string;

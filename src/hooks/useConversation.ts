@@ -2139,10 +2139,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
 
       if (freshUtteranceChunk) {
+        // Keep the echo-origin flag until the next speech onset overwrites it.
+        // One playback bleed can arrive as several VAD segments; an earlier
+        // echoed segment must not clear the flag for the following one.
         const isEchoFromPlayback = speechStartedDuringPollyRef.current
           && !isExplicitBargeInCommand(freshUtteranceChunk)
           && isPlaybackEchoTranscript(freshUtteranceChunk, activePollyTextRef.current);
-        speechStartedDuringPollyRef.current = false;
         if (!isEchoFromPlayback) void sendTextMessage(freshUtteranceChunk, 'voice');
       }
       processedTranscriptRef.current = activeConfirmedString;

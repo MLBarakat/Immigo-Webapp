@@ -2288,6 +2288,22 @@
       "expect": "Reloading twice and opening a second tab shows each message once and in order",
       "status": "passing",
       "spec": "specs/features/center/chat-persistence.spec.ts"
+    },
+    {
+      "id": "CTR-17",
+      "category": "Centre",
+      "title": "Speaking a real civics answer clip sends a voice transcript and shows the tutor reply",
+      "persona": "P03-struggling",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 6,
+      "anchors": [
+        "voicehub-mic-button",
+        "conversation-history-log"
+      ],
+      "expect": "Speaking a real civics answer clip sends a voice transcript and shows the tutor reply",
+      "status": "passing",
+      "spec": "specs/features/center/voice-answer.spec.ts"
     }
   ]
 }

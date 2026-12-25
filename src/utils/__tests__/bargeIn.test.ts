@@ -34,6 +34,32 @@ describe('getBargeInHoldDurationMs', () => {
     )).toBe(false);
   });
 
+  it('recognizes a near-echo with filler or misheard leading words', () => {
+    expect(isPlaybackEchoTranscript(
+      "But it's Memorial Day.",
+      'What is Memorial Day?'
+    )).toBe(true);
+    expect(isPlaybackEchoTranscript(
+      'the supreme law of the land',
+      'What is the supreme law of the land?'
+    )).toBe(true);
+    expect(isPlaybackEchoTranscript(
+      'What does the people mean?',
+      'The U.S. Constitution starts with the words "We the People." What does "We the People" mean?'
+    )).toBe(true);
+  });
+
+  it('does not treat a real answer that repeats part of the question as echo', () => {
+    expect(isPlaybackEchoTranscript(
+      'A holiday to honor soldiers who died in military service',
+      'What is Memorial Day?'
+    )).toBe(false);
+    expect(isPlaybackEchoTranscript(
+      'Citizens from their congressional district',
+      'Who elects members of the House of Representatives?'
+    )).toBe(false);
+  });
+
   it('recognizes a duplicated echo transcript that is longer than the spoken response', () => {
     // The mic re-hears the full Polly response plus a repeat of its opening.
     expect(isPlaybackEchoTranscript(

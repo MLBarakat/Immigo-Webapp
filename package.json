@@ -29,7 +29,9 @@
     "eval:civics": "vitest run eval/civics/__tests__/civics-eval.test.ts",
     "eval:reports": "vitest run eval/reports/__tests__/reports-eval.test.ts",
     "eval:feedback": "vitest run eval/feedback/__tests__/feedback-eval.test.ts",
-    "eval:recommendation": "tsx eval/recommendation/runner.ts"
+    "eval:recommendation": "tsx eval/recommendation/runner.ts",
+    "eval:stt": "tsx eval/stt/runner.ts eval/stt/civics.manifest.jsonl tests/fixtures/audio/civics-answers",
+    "eval:stt:smoke": "tsx eval/stt/runner.ts eval/stt/civics.smoke.manifest.jsonl tests/fixtures/audio/civics-answers"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1113.0",

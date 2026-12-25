@@ -63,7 +63,10 @@
         "tests/unit/diff_reconciliation.test.ts",
         "src/utils/__tests__/diffReconciliation.test.ts",
         "tests/e2e/transcription_flow.spec.ts",
-        "tests/e2e/voice-roundtrip.spec.ts"
+        "tests/e2e/voice-roundtrip.spec.ts",
+        "src/hooks/__tests__/useWhisper.test.tsx",
+        "tests/e2e/voice-civics-clips.spec.ts",
+        "eval/stt/__tests__/adapters.test.ts"
       ],
       "invariants": [
         "Browser speech is speculative; Whisper is the truth ledger.",
@@ -98,7 +101,13 @@
         "src/hooks/__tests__/useConversation.test.tsx",
         "tests/e2e/voice-errors.spec.ts",
         "tests/e2e/voice-permission-denied.spec.ts",
-        "tests/e2e/lifecycle.spec.ts"
+        "tests/e2e/lifecycle.spec.ts",
+        "tests/unit/civics_clips.test.ts",
+        "tests/e2e/voice-civics-clips.spec.ts",
+        "tests/e2e/voice-full-audio-mode.spec.ts",
+        "tests/e2e/voice-accent-clips.spec.ts",
+        "tests/e2e/voice-leakage.spec.ts",
+        "tests/ui-agent/specs/features/center/voice-answer.spec.ts"
       ],
       "invariants": [
         "Microphone access is user-initiated and consent-gated.",
@@ -288,7 +297,9 @@
         "amplify/functions/transcript/turn/__tests__/feedback-copy.test.ts",
         "eval/feedback/__tests__/feedback-eval.test.ts",
         "amplify/functions/transcript/__tests__/bank-conformance.test.ts",
-        "amplify/functions/transcript/__tests__/civics-dynamic-answers-freshness.test.ts"
+        "amplify/functions/transcript/__tests__/civics-dynamic-answers-freshness.test.ts",
+        "tests/unit/civics_clips.test.ts",
+        "eval/stt/__tests__/banks.test.ts"
       ],
       "invariants": [
         "Civics answers are graded server-side.",

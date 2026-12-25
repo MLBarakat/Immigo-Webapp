@@ -46,6 +46,28 @@ const LEADER_CHANNEL_NAME = 'immigo-transcription-leader';
 
 type SharedInitStatus = 'idle' | 'initializing' | 'ready' | 'error';
 
+// VAD threshold pair: frames at or above the negative threshold belong to the
+// speech segment (anything below is trailing/redemption silence) and must
+// average at least the positive threshold to pass the speech-quality gate.
+const VAD_POSITIVE_SPEECH_THRESHOLD = 0.7;
+const VAD_NEGATIVE_SPEECH_THRESHOLD = 0.65;
+
+type FlushReason = 'silence' | 'time-chop' | 'capacity' | 'manual';
+
+interface SegmentQualitySnapshot {
+  sampleCount: number;
+  energySum: number;
+  speechProbabilitySum: number;
+  speechFrameCount: number;
+}
+
+interface PendingSegment {
+  traceId: string;
+  audio: Float32Array;
+  quality: SegmentQualitySnapshot;
+  reason: FlushReason;
+}
+
 /**
  * Event sinks of the hook instance that currently owns the shared VAD.
  * The MicVAD options delegate through sharedRuntime.handlers so speech
@@ -177,8 +199,15 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
   const segmentSampleCountRef = useRef(0);
   const segmentEnergySumRef = useRef(0);
   const segmentSpeechProbabilitySumRef = useRef(0);
-  const segmentFrameCountRef = useRef(0);
-  const activeTraceIdRef = useRef<string>('');
+  const segmentSpeechFrameCountRef = useRef(0);
+  /** Trace of the segment currently capturing VAD frames. */
+  const segmentTraceIdRef = useRef<string>('');
+  /** Trace of the dispatched TRANSCRIBE awaiting a worker result. */
+  const inflightTraceIdRef = useRef<string | null>(null);
+  /** Quality snapshot for the in-flight TRANSCRIBE. */
+  const inflightQualityRef = useRef<SegmentQualitySnapshot | null>(null);
+  /** Completed segments captured while a verification was in flight. */
+  const pendingSegmentsRef = useRef<PendingSegment[]>([]);
   const isRecordingRef = useRef<boolean>(false);
   // Bumped by stopRecording/teardown so an in-flight mic acquisition can
   // never commit a 'listening' session after capture was cancelled.
@@ -227,7 +256,84 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
     return continuousBuffer;
   }, []);
 
-  const flushActiveSegment = useCallback((reason: 'silence' | 'time-chop' | 'capacity' | 'manual') => {
+  const readSegmentQuality = useCallback((): SegmentQualitySnapshot => ({
+    sampleCount: segmentSampleCountRef.current,
+    energySum: segmentEnergySumRef.current,
+    speechProbabilitySum: segmentSpeechProbabilitySumRef.current,
+    speechFrameCount: segmentSpeechFrameCountRef.current,
+  }), []);
+
+  const resetSegmentQuality = useCallback(() => {
+    segmentSampleCountRef.current = 0;
+    segmentEnergySumRef.current = 0;
+    segmentSpeechProbabilitySumRef.current = 0;
+    segmentSpeechFrameCountRef.current = 0;
+  }, []);
+
+  const takeSegmentQuality = useCallback((): SegmentQualitySnapshot => {
+    const snapshot = readSegmentQuality();
+    resetSegmentQuality();
+    return snapshot;
+  }, [readSegmentQuality, resetSegmentQuality]);
+
+  /**
+   * Rolls back only the speculative capturing phase. An in-flight verification
+   * must never be cancelled by a rejected/misfired segment (its result may
+   * still commit), so this is a no-op while a worker request is pending.
+   */
+  const cancelSpeculativeSegment = useCallback(() => {
+    if (inflightTraceIdRef.current !== null) return;
+    if (stateRef.current.fsm !== 'SPECULATIVE') return;
+    actionsRef.current.whisperCancel();
+  }, []);
+
+  const dispatchSegment = useCallback((segment: PendingSegment) => {
+    const { traceId, audio: compiledBuffer, quality, reason } = segment;
+    if (workerUnavailableRef.current) {
+      cancelSpeculativeSegment();
+      return;
+    }
+    inflightTraceIdRef.current = traceId;
+    inflightQualityRef.current = quality;
+    actionsRef.current.whisperSend(); // Safely advance FSM context directly to 'VERIFYING'
+
+    if (workerRef.current) {
+      // Read length before transfer: postMessage detaches compiledBuffer, so
+      // logging it afterwards always printed audioSeconds: 0.
+      const audioSeconds = Number((compiledBuffer.length / 16_000).toFixed(2));
+      // Worker expects action: 'TRANSCRIBE' (uppercase) with payload.audio and correlationId.
+      // Enforce FR-004: Pass data atomically using zero-copy Transferable Object memory detachment.
+      workerRef.current.postMessage({
+        action: 'TRANSCRIBE',
+        correlationId: traceId,
+        payload: {
+          audio: compiledBuffer,
+          config: { language: 'en', task: 'transcribe' }
+        }
+      }, [compiledBuffer.buffer]);
+      // Main-thread mirror of the worker's [WHISPER-INFER] start line.
+      // DedicatedWorker console output does NOT reach field log captures
+      // (proven 2026-10-20: the worker's [WHISPER-ORT] line provably executed
+      // before the adjacent main-thread INIT_COMPLETED line, yet only the
+      // main-thread line appeared in the report). Dispatch/complete must
+      // therefore be visible HERE. Field reading rule: [WHISPER-DISPATCH]
+      // with no [WHISPER-COMPLETE] before the next [BOOT] = killed
+      // mid-inference.
+      logger.info('[WHISPER-DISPATCH]', {
+        reason,
+        audioSeconds,
+        fsm: stateRef.current.fsm,
+        correlationId: traceId,
+      });
+      markDocTombstone({
+        inferAt: new Date().toISOString(),
+        inferCompletedAt: null,
+        inferErrorAt: null,
+      });
+    }
+  }, [cancelSpeculativeSegment]);
+
+  const flushActiveSegment = useCallback((reason: FlushReason) => {
     if (audioFrameAccumulatorRef.current.length === 0) {
       // INFO, not debug: production drops DEBUG (logger minLevel='INFO'), and
       // this gate is a prime suspect for "transcription never dispatched"
@@ -248,6 +354,8 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
 
     const rawBuffer = compileAudioPayload(audioFrameAccumulatorRef.current);
     audioFrameAccumulatorRef.current = []; // Instantly clear chunks allocation pool to free headroom
+    const traceId = segmentTraceIdRef.current;
+    const quality = takeSegmentQuality();
 
     // TEC-01 (6): on-device audio conditioning — high-pass (~80Hz) to drop room
     // rumble/hum, and trailing-silence trim to reduce end-of-clip hallucination.
@@ -259,7 +367,7 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
 
     if (sampleLength > minSamplesLimit) {
       if (workerUnavailableRef.current) {
-        actionsRef.current.whisperCancel();
+        cancelSpeculativeSegment();
         return;
       }
       if (nativeFinalTranscriptRef.current) {
@@ -274,59 +382,46 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
         });
         return;
       }
-      if (stateRef.current.fsm !== 'SPECULATIVE') {
-        // INFO, not debug: production drops DEBUG (logger minLevel='INFO'),
-        // so this rejection was invisible in every field capture.
-        logger.info('[FLUSH-BLOCK] FSM not in SPECULATIVE; discarding segment without dispatch.', {
+      if (stateRef.current.fsm === 'SPECULATIVE') {
+        dispatchSegment({ traceId, audio: compiledBuffer, quality, reason });
+        return;
+      }
+      if (
+        stateRef.current.fsm === 'VERIFYING' &&
+        inflightTraceIdRef.current !== null &&
+        reason !== 'manual'
+      ) {
+        // A new segment finished while the previous verification is still
+        // pending. Keep its audio and quality snapshot so it can be
+        // dispatched once the in-flight result settles (worker is one-at-a-time).
+        pendingSegmentsRef.current.push({ traceId, audio: compiledBuffer, quality, reason });
+        logger.info('[FLUSH-QUEUE] Segment completed during in-flight verification; queued for dispatch.', {
           instanceId,
-          gate: 'fsm-not-speculative',
           reason,
-          transcriptionState: stateRef.current.fsm,
+          traceId,
+          inflightTraceId: inflightTraceIdRef.current,
           audioSeconds: Number((sampleLength / 16_000).toFixed(2)),
-          speechActive: speechActiveRef.current,
-          isRecording: isRecordingRef.current,
-          isLeader: isLeaderRef.current,
+          queuedSegments: pendingSegmentsRef.current.length,
         });
         return;
       }
-      actionsRef.current.whisperSend(); // Safely advance FSM context directly to 'VERIFYING'
-
-      if (workerRef.current) {
-        // Worker expects action: 'TRANSCRIBE' (uppercase) with payload.audio and correlationId.
-        // Enforce FR-004: Pass data atomically using zero-copy Transferable Object memory detachment.
-        workerRef.current.postMessage({
-          action: 'TRANSCRIBE',
-          correlationId: activeTraceIdRef.current,
-          payload: {
-            audio: compiledBuffer,
-            config: { language: 'en', task: 'transcribe' }
-          }
-        }, [compiledBuffer.buffer]);
-        // Main-thread mirror of the worker's [WHISPER-INFER] start line.
-        // DedicatedWorker console output does NOT reach field log captures
-        // (proven 2026-10-20: the worker's [WHISPER-ORT] line provably executed
-        // before the adjacent main-thread INIT_COMPLETED line, yet only the
-        // main-thread line appeared in the report). Dispatch/complete must
-        // therefore be visible HERE. Field reading rule: [WHISPER-DISPATCH]
-        // with no [WHISPER-COMPLETE] before the next [BOOT] = killed
-        // mid-inference.
-        logger.info('[WHISPER-DISPATCH]', {
-          reason,
-          audioSeconds: Number((sampleLength / 16_000).toFixed(2)),
-          fsm: stateRef.current.fsm,
-          correlationId: activeTraceIdRef.current,
-        });
-        markDocTombstone({
-          inferAt: new Date().toISOString(),
-          inferCompletedAt: null,
-          inferErrorAt: null,
-        });
-      }
+      // INFO, not debug: production drops DEBUG (logger minLevel='INFO'),
+      // so this rejection was invisible in every field capture.
+      logger.info('[FLUSH-BLOCK] FSM not in SPECULATIVE; discarding segment without dispatch.', {
+        instanceId,
+        gate: 'fsm-not-speculative',
+        reason,
+        transcriptionState: stateRef.current.fsm,
+        audioSeconds: Number((sampleLength / 16_000).toFixed(2)),
+        speechActive: speechActiveRef.current,
+        isRecording: isRecordingRef.current,
+        isLeader: isLeaderRef.current,
+      });
     } else {
       logger.warn('Empty Handoff Check Guard Engaged: Audio sample length below thresholds. Suppressing worker dispatch.');
-      actionsRef.current.whisperCancel();
+      cancelSpeculativeSegment();
     }
-  }, [compileAudioPayload, instanceId]);
+  }, [cancelSpeculativeSegment, compileAudioPayload, dispatchSegment, instanceId, takeSegmentQuality]);
 
   // ─── Shared-VAD event sinks ───────────────────────────────────────────────
   // The MicVAD object is module-shared and survives ConversationWorkspace
@@ -352,18 +447,27 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
       instanceId,
       fsm: stateRef.current.fsm,
     });
-    activeTraceIdRef.current = generateLocalTraceId();
+    segmentTraceIdRef.current = generateLocalTraceId();
     nativeFinalTranscriptRef.current = '';
     speechActiveRef.current = true;
     onSpeechStartRef.current?.();
-    segmentSampleCountRef.current = 0;
-    segmentEnergySumRef.current = 0;
-    segmentSpeechProbabilitySumRef.current = 0;
-    segmentFrameCountRef.current = 0;
-    actionsRef.current.speechOnset(activeTraceIdRef.current);
+    resetSegmentQuality();
+    if (inflightTraceIdRef.current === null && stateRef.current.fsm !== 'VERIFYING') {
+      actionsRef.current.speechOnset(segmentTraceIdRef.current);
+    } else {
+      // Another verification is still in flight (and the reducer forbids
+      // VERIFYING -> SPECULATIVE). Capture under a fresh trace now and
+      // promote to SPECULATIVE when the in-flight request settles.
+      logger.info('[VAD-CALLBACK] speech onset during in-flight verification; deferring promotion.', {
+        instanceId,
+        fsm: stateRef.current.fsm,
+        inflightTraceId: inflightTraceIdRef.current,
+        traceId: segmentTraceIdRef.current,
+      });
+    }
     logger.info('[NATIVE-ASR] start (speech onset).', { instanceId });
     try { nativeRecognizerRef.current.start(); } catch { /* ignore */ }
-  }, [instanceId]);
+  }, [instanceId, resetSegmentQuality]);
 
   const handleVadSpeechEnd = useCallback(() => {
     if (!isRecordingRef.current) {
@@ -395,8 +499,11 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
       frames: audioFrameAccumulatorRef.current.length,
     });
     speechActiveRef.current = false;
-    actionsRef.current.whisperCancel();
-  }, [instanceId]);
+    audioFrameAccumulatorRef.current = [];
+    resetSegmentQuality();
+    // Discard only the new segment; never cancel a pending verification.
+    cancelSpeculativeSegment();
+  }, [cancelSpeculativeSegment, instanceId, resetSegmentQuality]);
 
   const handleVadFrame = useCallback((probabilities: { isSpeech?: number }, frame: Float32Array) => {
     if (!isRecordingRef.current || !speechActiveRef.current || !isLeaderRef.current) return;
@@ -405,19 +512,27 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
     for (let i = 0; i < frame.length; i++) frameEnergy += frame[i] * frame[i];
     segmentSampleCountRef.current += frame.length;
     segmentEnergySumRef.current += frameEnergy;
-    segmentSpeechProbabilitySumRef.current += Number(probabilities?.isSpeech || 0);
-    segmentFrameCountRef.current += 1;
+    // Average speech probability over VAD speech frames only: the mandatory
+    // redemption tail after onSpeechEnd sits far below the negative threshold
+    // and would otherwise drag a clear utterance under the positive gate.
+    const speechProbability = Number(probabilities?.isSpeech || 0);
+    if (speechProbability >= VAD_NEGATIVE_SPEECH_THRESHOLD) {
+      segmentSpeechProbabilitySumRef.current += speechProbability;
+      segmentSpeechFrameCountRef.current += 1;
+    }
     const currentSamplesCount = audioFrameAccumulatorRef.current.reduce((acc, f) => acc + f.length, 0);
     const liveSeconds = currentSamplesCount / 16000;
     const physicalMemoryBytes = currentSamplesCount * 4;
     if (liveSeconds >= remoteFeatureFlags.current.infiniteSpeakerCeilingS) {
       logger.info('Infinite Speaker Guard Engaged: Hard 20-second continuous duration ceiling split pass forced.');
       flushActiveSegment('time-chop');
-      activeTraceIdRef.current = generateLocalTraceId();
+      segmentTraceIdRef.current = generateLocalTraceId();
       speechActiveRef.current = true;
     } else if (physicalMemoryBytes >= remoteFeatureFlags.current.forcedBufferBoundsBytes) {
       logger.warn('Forced Buffer Bounds Fence Engaged: Ingestion memory pool weight limit breached. Flushing arena.');
       flushActiveSegment('capacity');
+      segmentTraceIdRef.current = generateLocalTraceId();
+      speechActiveRef.current = true;
     }
   }, [flushActiveSegment]);
 
@@ -440,17 +555,17 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
     };
   }, [handleVadSpeechStart, handleVadSpeechEnd, handleVadMisfire, handleVadFrame, instanceId]);
 
-  const hasSpeechQuality = useCallback(() => {
-    const sampleCount = segmentSampleCountRef.current;
-    if (sampleCount < remoteFeatureFlags.current.emptyHandoffSamplesMin) return false;
+  const hasSpeechQuality = useCallback((snapshot?: SegmentQualitySnapshot) => {
+    const quality = snapshot ?? readSegmentQuality();
+    if (quality.sampleCount < remoteFeatureFlags.current.emptyHandoffSamplesMin) return false;
 
-    const rms = Math.sqrt(segmentEnergySumRef.current / sampleCount);
-    const averageSpeechProbability = segmentFrameCountRef.current > 0
-      ? segmentSpeechProbabilitySumRef.current / segmentFrameCountRef.current
+    const rms = Math.sqrt(quality.energySum / quality.sampleCount);
+    const averageSpeechProbability = quality.speechFrameCount > 0
+      ? quality.speechProbabilitySum / quality.speechFrameCount
       : 0;
 
-    return rms >= 0.008 && averageSpeechProbability >= 0.7;
-  }, []);
+    return rms >= 0.008 && averageSpeechProbability >= VAD_POSITIVE_SPEECH_THRESHOLD;
+  }, [readSegmentQuality]);
 
   const handleWorkerMessage = useCallback((event: MessageEvent) => {
     const data = event.data || {};
@@ -459,12 +574,14 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
     const payload = data.payload || {};
     const correlationId: string = data.correlationId || '';
 
-    // For transcription responses, validate that the correlationId matches the active trace.
+    // For transcription responses, validate that the correlationId matches the
+    // in-flight request (not the currently capturing segment: a new utterance
+    // may start while the previous one is still verifying).
     // INIT_COMPLETED messages are broadcast-level and should never be filtered.
     const isTranscriptionResponse = status === 'COMPLETED' || status === 'UPDATE';
-    if (isTranscriptionResponse && correlationId && correlationId !== activeTraceIdRef.current) {
+    if (isTranscriptionResponse && correlationId && correlationId !== inflightTraceIdRef.current) {
       logger.warn('Correlation ID mismatch in worker message callback. Discarding stale transcription block.', {
-        expected: activeTraceIdRef.current,
+        expected: inflightTraceIdRef.current,
         received: correlationId
       });
       return;
@@ -516,29 +633,52 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
           correlationId,
         });
         markDocTombstone({ inferCompletedAt: new Date().toISOString() });
+        const completedQuality = inflightQualityRef.current ?? undefined;
         if (stateRef.current.fsm === 'VERIFYING') {
           const verifiedTruthString = String(payload.text || '').trim();
           const latencyMs: number = payload.latencyMs || 0;
           logger.info(`Truth ledger validation completed. Latency: ${latencyMs}ms`, { correlationId });
 
-          if (!hasSpeechQuality()) {
+          if (!hasSpeechQuality(completedQuality)) {
             logger.info('Speech quality gate rejected a low-confidence audio segment before chat submission.');
             actionsRef.current.whisperCancel();
-            break;
+          } else {
+            // Integrate index-anchored token diff reconciliation rules
+            const reconciliation = reconcileTranscripts(
+              stateRef.current.speculativeText,
+              verifiedTruthString,
+              remoteFeatureFlags.current.levenshteinMatchThreshold
+            );
+
+            actionsRef.current.whisperComplete(reconciliation.reconciledText, latencyMs);
           }
+        }
 
-          // Integrate index-anchored token diff reconciliation rules
-          const reconciliation = reconcileTranscripts(
-            stateRef.current.speculativeText,
-            verifiedTruthString,
-            remoteFeatureFlags.current.levenshteinMatchThreshold
-          );
+        // This completion settles the in-flight request even if the FSM was
+        // already moved on (native ASR commit, cancel, etc.).
+        inflightTraceIdRef.current = null;
+        inflightQualityRef.current = null;
 
-          actionsRef.current.whisperComplete(reconciliation.reconciledText, latencyMs);
+        if (!isRecordingRef.current) break;
+
+        const nextSegment = pendingSegmentsRef.current.shift();
+        if (nextSegment) {
+          actionsRef.current.speechOnset(nextSegment.traceId);
+          dispatchSegment(nextSegment);
+        } else if (speechActiveRef.current && segmentTraceIdRef.current) {
+          // A new utterance began capturing while this request was in flight;
+          // it now owns the SPECULATIVE FSM state.
+          actionsRef.current.speechOnset(segmentTraceIdRef.current);
         }
         break;
       }
       case 'ERROR':
+        inflightTraceIdRef.current = null;
+        inflightQualityRef.current = null;
+        pendingSegmentsRef.current = [];
+        audioFrameAccumulatorRef.current = [];
+        speechActiveRef.current = false;
+        resetSegmentQuality();
         markDocTombstone({ inferErrorAt: new Date().toISOString() });
         sharedRuntime.workerReady = false;
         workerUnavailableRef.current = true;
@@ -556,7 +696,7 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
         }
         break;
     }
-  }, [hasSpeechQuality]);
+  }, [dispatchSegment, hasSpeechQuality, resetSegmentQuality]);
 
   const setInitStatusBoth = useCallback((s: InitStatus) => {
     initStatusRef.current = s;
@@ -725,8 +865,8 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
               logger.warn('VAD resume found a dead mic stream; re-requesting microphone access.');
               return acquireMicStream();
             },
-            positiveSpeechThreshold: 0.7,
-            negativeSpeechThreshold: 0.65,
+            positiveSpeechThreshold: VAD_POSITIVE_SPEECH_THRESHOLD,
+            negativeSpeechThreshold: VAD_NEGATIVE_SPEECH_THRESHOLD,
             preSpeechPadMs: 500,
             minSpeechMs: 200,
             redemptionMs: 500,
@@ -1092,6 +1232,14 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
   const beginCapture = useCallback((): Promise<boolean> => {
     // Concurrent taps share one acquisition instead of racing the VAD.
     if (micAcquisitionRef.current) return micAcquisitionRef.current;
+    // Calling startRecording() while capture is already live (assistant
+    // playback, silence nudge, error recovery) must be a no-op: re-running the
+    // capture reset would clear the speculative transcript and the in-flight
+    // Whisper correlation/quality, discarding a result that completes during
+    // that window as stale.
+    if (isRecordingRef.current && vadRef.current?.listening) {
+      return Promise.resolve(true);
+    }
     const generation = ++captureGenerationRef.current;
 
     const acquisition = (async (): Promise<boolean> => {
@@ -1247,13 +1395,34 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
           return false;
         }
 
+        // A stopRecording() manual flush can dispatch the next segment right
+        // before the turn response restarts capture. That verification is
+        // still in flight: restarting capture must keep its correlation and
+        // quality snapshot, otherwise its COMPLETED result is discarded as a
+        // correlation mismatch and the FSM stays stranded in VERIFYING.
+        const hasInflightVerification =
+          stateRef.current.fsm === 'VERIFYING' && inflightTraceIdRef.current !== null;
+
         // Mic is guaranteed — only now announce listening.
         actionsRef.current.clearTranscript();
         audioFrameAccumulatorRef.current = [];
+        pendingSegmentsRef.current = [];
+        if (!hasInflightVerification) {
+          inflightTraceIdRef.current = null;
+          inflightQualityRef.current = null;
+        }
+        segmentTraceIdRef.current = '';
+        speechActiveRef.current = false;
+        resetSegmentQuality();
         isRecordingRef.current = true;
 
         // Advance the FSM from IDLE → LISTENING only after the mic is live.
-        actionsRef.current.startSession();
+        // When a verification is still in flight the FSM is already VERIFYING:
+        // SESSION_START is rejected from there, and the in-flight COMPLETED
+        // settles it back to LISTENING.
+        if (!hasInflightVerification) {
+          actionsRef.current.startSession();
+        }
         logger.info('Authoritative dual-track orchestration loops successfully initialized.');
         return true;
       } catch (error) {
@@ -1279,7 +1448,7 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
 
     micAcquisitionRef.current = acquisition;
     return acquisition;
-  }, [hasLiveMicStream, rebuildSharedVadForCapture, abandonCaptureAttempt, describeMicFailure, micAcquisitionErrorMessage, instanceId]);
+  }, [hasLiveMicStream, rebuildSharedVadForCapture, abandonCaptureAttempt, describeMicFailure, micAcquisitionErrorMessage, instanceId, resetSegmentQuality]);
 
   const startRecordingRef = useRef<() => Promise<boolean>>(() => Promise.resolve(false));
   const startRecording = useCallback((): Promise<boolean> => {
@@ -1310,7 +1479,9 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
     captureGenerationRef.current += 1;
     if (!vadRef.current) return;
 
-    const hasPendingSpeech = speechActiveRef.current || stateRef.current.fsm === 'VERIFYING';
+    const fsm = stateRef.current.fsm;
+    const hasPendingSpeech =
+      speechActiveRef.current || fsm === 'VERIFYING' || inflightTraceIdRef.current !== null;
     const pendingBrowserTranscript = stateRef.current.speculativeText.trim();
     
     isRecordingRef.current = false;
@@ -1320,21 +1491,36 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
     logger.info('[NATIVE-ASR] stop (manual wind-down).', { finalTranscriptLength: nativeFinalTranscriptRef.current.length });
     try { nativeRecognizerRef.current?.stop(); } catch { /* ignore */ }
     
-    if (pendingBrowserTranscript && (stateRef.current.fsm === 'SPECULATIVE' || stateRef.current.fsm === 'VERIFYING')) {
-      if (hasSpeechQuality()) {
+    if (pendingBrowserTranscript && (fsm === 'SPECULATIVE' || fsm === 'VERIFYING')) {
+      // When a worker request is already in flight, judge the browser
+      // transcript against that request's quality snapshot (current stats may
+      // belong to a newer, actively capturing segment).
+      const quality = fsm === 'VERIFYING' ? inflightQualityRef.current ?? undefined : undefined;
+      if (hasSpeechQuality(quality)) {
         actionsRef.current.whisperComplete(pendingBrowserTranscript, 0);
       } else {
         logger.info('Speech quality gate rejected browser transcript before chat submission.');
-        audioFrameAccumulatorRef.current = [];
         actionsRef.current.whisperCancel();
+        // The rejected in-flight worker result must not resurrect the text.
+        inflightTraceIdRef.current = null;
+        inflightQualityRef.current = null;
       }
+      // Stop drops any queued or actively capturing audio beyond the in-flight request.
+      audioFrameAccumulatorRef.current = [];
+      pendingSegmentsRef.current = [];
+      resetSegmentQuality();
     } else {
       flushActiveSegment('manual');
+      // Stop drops segments waiting behind an in-flight request and any
+      // leftover accumulator/quality state.
+      pendingSegmentsRef.current = [];
+      audioFrameAccumulatorRef.current = [];
+      resetSegmentQuality();
     }
     // Keep an in-flight Whisper result eligible for commitment after capture stops.
     if (!hasPendingSpeech) actionsRef.current.endSession();
     logger.info('Authoritative dual-track orchestration loops successfully wound down.');
-  }, [flushActiveSegment, hasSpeechQuality]);
+  }, [flushActiveSegment, hasSpeechQuality, resetSegmentQuality]);
 
   const pauseVAD = useCallback(() => {
     try { vadRef.current?.pause(); } catch { /* ignore */ }

@@ -1,7 +1,7 @@
 # ImmiGO Testing Policy
 
 **Version:** 1.0.0  
-**Updated:** 2026-10-31  
+**Updated:** 2026-12-23  
 **Authority:** `docs/CONSTITUTION.md` and `AGENTS.md`.
 
 ## 1. The rule
@@ -51,6 +51,8 @@ F-19 is protected: changes to card policy, slot precedence, copy, or report deci
 | `npm run eval:reports` | Synthetic daily-report integrity golden set |
 | `npm run eval:feedback` | Deterministic feedback-copy golden set |
 | `npm run eval:recommendation` | Seeded learner simulation comparing the engine with the legacy policy (SC-6) |
+| `npm run eval:stt` | Per-accent STT WER and grade-impact over the local-only 1,140-clip civics corpus (TEC-01) |
+| `npm run eval:stt:smoke` | 10-case, five-accent subset of the STT eval for quick local checks |
 | `npm run lint` | ESLint with warnings as errors |
 | `npm run typecheck:test` | TypeScript check for source and tests |
 | `npm run build` | Production TypeScript and Vite build |
@@ -126,6 +128,7 @@ Rules:
 - `npm run eval:reports` checks daily-report formatting against synthetic qualitative and adversarial outputs; numeric results must be assembled from recorded grading facts.
 - `npm run eval:feedback` checks the deterministic feedback sanitizer and verdict-aware fallbacks against a synthetic golden set. It measures non-empty output, no trailing question sentence, no duplicate next question, and exact expected copy in all four locales.
 - `npm run eval:recommendation` simulates 200 seeded learners over 60 days, calling `computePlan` and `selectNextItem` for the engine and the still-live legacy selector plus 60% rule for the baseline. It reports median days to true pass probability ≥ 0.90, unexplained mode flips, cooldown re-shows, readiness Brier score, and stuck-stage share; SC-6 fails when the engine is slower or breaches the flip/cooldown targets.
+- STT eval (TEC-01): `npm run eval:stt` measures per-accent WER and grade-impact through the production `answerInBank` matcher over 1,140 generated civics answer clips (2008-100 and 2020-128, five accents). The corpus is 418 MB and local-only at `tests/fixtures/audio/civics-answers` (set `CIVICS_AUDIO_DIR` to the directory containing `civics-answers/` and `civics-questions/`, default `tests/fixtures/audio`, or pass a different base directory to `npx tsx eval/stt/runner.ts eval/stt/civics.manifest.jsonl <dir>`); regenerate the manifest with `node scripts/generate-civics-stt-manifest.mjs`. The hard gate is ≤5% false-incorrect per accent; WER stays tracked-only until calibrated. Corpus-dependent unit, E2E, and UI specs (`tests/unit/civics_clips.test.ts`, `tests/e2e/voice-civics-clips.spec.ts`, `tests/e2e/voice-full-audio-mode.spec.ts`, `tests/e2e/voice-accent-clips.spec.ts`, `tests/e2e/voice-leakage.spec.ts`, `CTR-17`) skip cleanly with `ALLOW_SKIP` when the corpus is absent; restore it or set `CIVICS_AUDIO_DIR` to exercise all 1,140 clips. `npm run eval:stt:smoke` runs the committed 10-case subset. See `eval/stt/README.md`.
 - A prompt, model, or matching change requires an eval run.
 - Eval thresholds are reviewed with the prompt change, not adjusted afterward to fit the output.
 - Evals are not a substitute for deterministic contract tests.
