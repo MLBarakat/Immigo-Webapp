@@ -1,0 +1,82 @@
+# UI decision log
+
+Each entry records one decision: problem, options, decision, owner, date, accessibility/i18n impact, and success measure. Owner decisions arrive through the §19.2 impact notes or the plan §19.1 approval record. Agents never approve their own decision.
+
+## 2026-12-25 — Plan approvals (Q1–Q14, audit D1–D14)
+
+- **Problem:** The UI plan needed owner approval for authority, governance edits, dependencies, accessibility target, viewports, and the card-action decision table.
+- **Options:** Approve, amend, or decline each item.
+- **Decision:** Owner approved **every recommendation** in plan §12 (Q1–Q14) and the audit recommendations D1–D14 (`docs/ui-spec/audits/card-actions-audit.md`). Recorded in plan §19.1.
+- **Owner:** Product owner.
+- **Date:** 2026-12-25.
+- **a11y/i18n impact:** WCAG 2.2 AA with 44 px preferred / 24 px floor touch targets; global LTR kept with per-surface direction table; extended viewport set approved (tablet, short landscape, 320, 1920); `eslint-plugin-jsx-a11y` approved as a devDependency.
+- **Success measure:** Each later phase cites the approved item it implements; no unapproved dependency, schema, auth, or API-contract change.
+
+## 2026-12-25 — Standing UI-impact gate (§19.2)
+
+- **Problem:** The owner wants no surprise visual change, but agents must work continuously.
+- **Options:** Stop on every plan step; work without stops; stop only for user-visible changes and AGENTS.md conditions.
+- **Decision:** Stop before any change that alters what a user sees or does (or any refactor with a one-pixel screenshot/geometry diff), posting one plain-language impact note per work unit. Docs, tests, ratchets, governance scripts, generated files, and pixel-identical changes are not gated.
+- **Owner:** Product owner.
+- **Date:** 2026-12-25.
+- **a11y/i18n impact:** Every note names affected screens, states, devices, themes, and languages.
+- **Success measure:** No visible change lands without an answered note; declined changes are reverted and logged here.
+
+## 2026-12-25 — Card action-row decisions (D1–D14, Q13)
+
+- **Problem:** Card actions have unequal sizes, misaligned rows, 36 px text-link rows, a 3+1 wrap with four actions, 40 px dismiss targets, clippable body action rows, and report decision controls outside the grid.
+- **Options:** See the audit decision table.
+- **Decision (approved recommendations):**
+  - **D1:** at most **3 actions per row**; fix the cards, not the grid. Welcome Back same-day (4), Resume with a due warm-up (4), and Interview Not Started with a recommendation (4) must drop to 3 grid actions; extras move to the overflow/choose-another path (no 3+1 wrap). Cards with 4 actions are a spec delta on protected F-19.
+  - **D2:** Daily Brief "Yesterday's report" moves into the action grid as a 44 px action (no 36 px text link).
+  - **D3:** Session Summary "Choose another", "Finish", and overflow options leave the 36 px text row; they become grid/single-column actions at 44 px (no tertiary text-action row).
+  - **D4:** `CardFrame` dismiss X becomes a 44×44 target.
+  - **D5:** `CardFrame` Details toggle keeps its look but gets a 44 px hit area.
+  - **D6:** `ReasonChips` stay exempt from the ratchet; changing them from `<button disabled>` to a non-interactive element is a later change.
+  - **D7:** `InterviewPausedNotice` gets a separate notice contract (inline row, 44 px, token colours); it does not use `CardActionGrid`.
+  - **D8:** Interview Report outcome tiles are exempt as option cards but must have equal heights in a row.
+  - **D9:** Report Save, Back, and "Use this focus" migrate to `CardActionGrid`.
+  - **D10:** Report close X and history chart/table toggle are exempt; report retry moves to a 1-column grid when the report is brought in scope.
+  - **D11:** Resume confirm/retry rows and the Interview Not Started row move to the `CardFrame` footer slot, out of the clippable body.
+  - **D12:** `ActivityExitDialog` stays on the grid; add geometry cases.
+  - **D13:** `CardActions.tsx` is deprecated in the ratchet and retired with its two test files in an owner-approved change.
+  - **D14:** `ConversationHistory` "Review this exam" is exempt (chat message action, outside the card stage).
+  - **Q13 exemption scope:** the Interview Report exemption is limited to its **body**; no tertiary text-action row; separate notice contract; `CardActions.tsx` and its tests are retired.
+- **Owner:** Product owner.
+- **Date:** 2026-12-25.
+- **a11y/i18n impact:** 44 px minimum on all migrated actions; equal widths/heights; RTL mirroring preserved by the grid; no copy changes.
+- **Success measure:** `CardActionConformance.test.tsx`, `card-action-geometry.spec.ts` (CRD-36…CRD-45), and `card-action-ratchet.test.ts` are green; ratchet baseline falls to 0 for migrated card files.
+
+## 2026-12-25 — Interview Report exemption scope
+
+- **Problem:** Plan v4 §1 exempted the Interview Report design without stating its scope.
+- **Decision:** Exempt only the report body's option tiles and the close/toggle controls (D8/D10); action rows inside the body (Save/Back, Use this focus, retry) follow the card action contract. Close X stays 44×44.
+- **Owner:** Product owner.
+- **Date:** 2026-12-25.
+- **Success measure:** CRD-43 passes; pending-choice Save/Back are one equal grid row.
+
+## 2026-12-25 — Authority docs and reference assets (Q1, Q4)
+
+- **Problem:** Multiple old plans and HTML references competed as UI authority.
+- **Decision:** `docs/ui-spec/README.md` is the entry point. `FRESHNESS.md` classifies old plans as Historical and all `docs/plans/assets/*.html` as Reference-only until mapped to a shipped component.
+- **Owner:** Product owner.
+- **Date:** 2026-12-25.
+- **Success measure:** An agent dry-run finds the UI authority list from the README alone.
+
+## 2026-12-25 — Fonts, accessibility target, breakpoint, primitives (Q7, Q8, Q9, Q14)
+
+- **Decision:** Self-host Inter and remove the Google Fonts allowance (Q7); Chromium + WebKit release-blocking, Firefox best-effort nightly, custom dev-only gallery (Q8); WCAG 2.2 AA, 44 px preferred / 24 px floor (Q9); build shared primitives in Phase 1B, add `eslint-plugin-jsx-a11y`, canonical desktop breakpoint **768 px**, define missing classes to match the intended look after owner screenshot review (Q14).
+- **Owner:** Product owner.
+- **Date:** 2026-12-25.
+- **Success measure:** Phase 1/1B/4 receipts cite the decision; font request is gone from the CSP; baseline changes reviewed.
+
+## Inherited decisions (precedent)
+
+| Decision | Source | Rule |
+|---|---|---|
+| One card action layout (`CardActionGrid`) | Plan v4 §6 C-1 | Equal columns, 44 px minimum, primary first, mirrors in RTL. |
+| Server owns numbers and prose | ADR 0003, 0006, 0010, 0013 | Client renders payload values; no readiness or pass-likelihood claims. |
+| Global LTR, per-surface `dir` | Plan §2.3, Q6 | Do not flip the document direction; password fields force `dir="ltr"`. |
+| Card precedence and dismissal rules | ADR 0007, F-19 invariants | Coordinator priority order; no duplicate state flags. |
+| Ended/interrupted activity never shows active composer | ADR 0011 | Late sends rejected. |
+| One feature or bug per change; no drive-by refactor | `docs/CHANGE_POLICY.md` | Characterisation tests before any refactor. |
