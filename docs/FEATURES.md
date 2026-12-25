@@ -96,6 +96,8 @@ This registry is the contract between the product, the tests, and every AI codin
 - Workers, audio nodes, media streams, timers, and subscriptions are released on session end, unmount, and visibility changes.
 - Barge-in must not leave two playback paths active.
 - Echo and recognizer noise heard during or just after Polly playback never interrupt it and never become a learner turn; the decision is made per VAD segment against recent Polly responses, and an explicit stop command always interrupts.
+- A suspected interruption pauses Polly instead of cutting her. She resumes from the same audio when only echo, recognizer noise, or silence follows (2 s, 6 s cap); the turn ends only on a stop command, verified speech that is not hers, or speech that carries on after the pause settles (400 ms). A paused turn never resumes after it was replaced or torn down, and a refused resume degrades to a normal interruption.
+- The microphone's echo-cancellation state is read from the live track; only an explicit false relaxes echo matching, and an unreported value is treated as unknown.
 - Device preferences are applied before the next session starts.
 - Long-running audio work stays out of synchronous Lambda requests.
 

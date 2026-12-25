@@ -92,6 +92,22 @@ export function getMicrophoneConstraints(options: MicrophoneStreamOptions = {}):
 }
 
 /**
+ * Whether the browser actually applied echo cancellation to this stream.
+ * `true`/`false` only when the track reports it; `null` when it does not say
+ * (never guess: an unreported setting is unknown, not disabled). The browser
+ * may ignore the request on some engines, devices and Bluetooth profiles.
+ */
+export function readEchoCancellation(stream: MediaStream): boolean | null {
+  try {
+    const track = stream.getAudioTracks()[0];
+    const applied = track?.getSettings?.().echoCancellation;
+    return typeof applied === 'boolean' ? applied : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Safely requests a hardware microphone device link using strict isolated constraints.
  */
 export async function createMicrophoneStream(options: MicrophoneStreamOptions = {}): Promise<MediaStream> {

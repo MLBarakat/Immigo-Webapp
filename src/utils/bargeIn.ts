@@ -23,6 +23,21 @@ export function isWithinPlaybackEchoTail(nowMs: number, playbackEndedAtMs: numbe
   return playbackEndedAtMs !== null && nowMs - playbackEndedAtMs <= PLAYBACK_ECHO_TAIL_MS;
 }
 
+/**
+ * A suspected interruption pauses the assistant instead of cutting it, then
+ * confirms or resumes (the false-interruption recovery voice-agent platforms use).
+ *
+ * Pausing stops the echo source. Audio already in flight still drains through
+ * the recognizer for a moment, so updates inside the settle window prove
+ * nothing; speech that carries on after it is the learner, because the
+ * assistant's own voice is silent by then.
+ */
+export const PAUSE_SETTLE_MS = 400;
+/** No further speech heard this long after the pause: it was a false alarm. */
+export const SUSPENDED_RESUME_AFTER_MS = 2000;
+/** A pause never outlasts this, even if recognition seems stuck. */
+export const MAX_SUSPENDED_MS = 6000;
+
 /** Polly text-normalisation substitutions spoken aloud but written as symbols. */
 const POLLY_SUBSTITUTIONS: Record<string, string> = {
   '%': 'percent',
@@ -294,10 +309,14 @@ export function classifyPlaybackSpeech(
   transcript: string,
   recentSpokenTexts: readonly string[],
   evidence: SpeechEvidence = 'committed',
+  echoCancellation: boolean | null = null,
 ): PlaybackSpeechVerdict {
+  // Without echo cancellation the mic hears the full-strength speaker, so even
+  // verified text may be garbled bleed: judge it as leniently as an interim guess.
+  const effectiveEvidence: SpeechEvidence = echoCancellation === false ? 'interim' : evidence;
   if (isExplicitBargeInCommand(transcript)) return 'command';
   if (isLikelyWhisperHallucination(transcript)) return 'noise';
   if (contentWords(withoutFillers(normalizeSpeech(transcript))).length === 0) return 'noise';
-  if (isPlaybackEchoTranscript(transcript, recentSpokenTexts, evidence)) return 'echo';
+  if (isPlaybackEchoTranscript(transcript, recentSpokenTexts, effectiveEvidence)) return 'echo';
   return 'interrupt';
 }

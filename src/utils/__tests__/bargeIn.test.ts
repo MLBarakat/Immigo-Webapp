@@ -251,3 +251,21 @@ describe('unverified (interim) recognizer hypotheses', () => {
     expect(classifyPlaybackSpeech('Stop', spoken, 'interim')).toBe('command');
   });
 });
+
+describe('echo cancellation that the browser did not apply', () => {
+  const spoken = ["Let's begin. How can people become United States citizens?"];
+
+  it('judges verified text as leniently as an interim guess when echo cancellation is off', () => {
+    expect(classifyPlaybackSpeech("Lit's begin", spoken, 'committed', true)).toBe('interrupt');
+    expect(classifyPlaybackSpeech("Lit's begin", spoken, 'committed', false)).toBe('echo');
+  });
+
+  it('treats an unreported setting as unknown, not as disabled', () => {
+    expect(classifyPlaybackSpeech("Lit's begin", spoken, 'committed', null)).toBe('interrupt');
+  });
+
+  it('never lets disabled echo cancellation swallow a command or unrelated speech', () => {
+    expect(classifyPlaybackSpeech('Stop.', spoken, 'committed', false)).toBe('command');
+    expect(classifyPlaybackSpeech('Wait I already know this one', spoken, 'committed', false)).toBe('interrupt');
+  });
+});

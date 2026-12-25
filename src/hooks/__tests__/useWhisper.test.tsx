@@ -65,8 +65,8 @@ interface FakeVad {
 }
 
 /** Minimal MediaStream double: one audio track the device is still delivering. */
-const makeLiveStream = (): MediaStream => {
-  const track = { readyState: 'live', enabled: true, stop: vi.fn() };
+const makeLiveStream = (settings: MediaTrackSettings = {}): MediaStream => {
+  const track = { readyState: 'live', enabled: true, stop: vi.fn(), getSettings: () => settings };
   return {
     getAudioTracks: () => [track],
     getTracks: () => [track],
@@ -771,6 +771,23 @@ describe('Model readiness & speech dispatch: useWhisper', () => {
 
     expect(onSegmentCommitted).not.toHaveBeenCalled();
     expect(result.current.finalTranscript).toBe('');
+  });
+
+  it.each([
+    [{ echoCancellation: true }, true],
+    [{ echoCancellation: false }, false],
+    [{}, null],
+  ] as const)('reports whether the browser applied echo cancellation (%j -> %s)', async (settings, expected) => {
+    (window.navigator.mediaDevices as unknown as { getUserMedia: unknown }).getUserMedia = vi.fn(async () => makeLiveStream(settings));
+    const { result } = renderHook(() => useWhisper(), { wrapper });
+    await initFully(result);
+    expect(result.current.echoCancellationActive).toBeNull();
+
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    expect(result.current.echoCancellationActive).toBe(expected);
   });
 
   it('still rejects a low-volume segment at completion', async () => {

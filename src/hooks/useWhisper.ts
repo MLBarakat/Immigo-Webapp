@@ -5,7 +5,7 @@ import { MicVAD } from '@ricky0123/vad-web';
 import { useTranscription } from '../context/TranscriptionContext';
 import type { TranscriptionState } from '../context/transcriptionReducer';
 import { reconcileTranscripts } from '../utils/diffReconciliation';
-import { createMicrophoneStream } from '../utils/audioUtils';
+import { createMicrophoneStream, readEchoCancellation } from '../utils/audioUtils';
 import { conditionAudio } from '../utils/audioConditioning';
 import { markDocTombstone } from '../utils/docTombstone';
 import { micFailureCase } from '../utils/micFailureCopy';
@@ -32,6 +32,11 @@ export interface WhisperHook {
   /** Last mic-acquisition failure (never includes audio data). */
   micError?: string | null;
   clearMicError: () => void;
+  /**
+   * Whether the live mic stream really has echo cancellation applied. `null`
+   * until known or when the browser does not report it.
+   */
+  echoCancellationActive?: boolean | null;
   /** Pause the VAD (e.g. during AI audio playback to prevent self-detection) */
   pauseVAD: () => void;
   /** Resume the VAD (e.g. after AI audio completes + AEC settle window) */
@@ -194,6 +199,7 @@ export const useWhisper = ({ onSpeechStart, onSegmentCommitted }: WhisperOptions
   const [vadInitializedState, setVadInitializedState] = useState<boolean>(sharedRuntime.status === 'ready');
   const [modelReadyState, setModelReadyState] = useState<boolean>(sharedRuntime.status === 'initializing');
   const [micError, setMicError] = useState<string | null>(null);
+  const [echoCancellationActive, setEchoCancellationActive] = useState<boolean | null>(null);
   const initStatusRef = useRef<InitStatus>(sharedRuntime.status);
 
   const workerRef = useRef<Worker | null>(null);
@@ -744,6 +750,7 @@ export const useWhisper = ({ onSpeechStart, onSegmentCommitted }: WhisperOptions
     const hasLiveTrack = existing?.getAudioTracks().some(track => track.readyState === 'live');
     if (existing && hasLiveTrack) {
       sharedRuntime.micGrantedAt = Date.now();
+      setEchoCancellationActive(readEchoCancellation(existing));
       return Promise.resolve(existing);
     }
     if (sharedRuntime.micAcquirePromise) return sharedRuntime.micAcquirePromise;
@@ -755,6 +762,11 @@ export const useWhisper = ({ onSpeechStart, onSegmentCommitted }: WhisperOptions
     }).then(stream => {
       sharedRuntime.micStream = stream;
       sharedRuntime.micGrantedAt = Date.now();
+      const applied = readEchoCancellation(stream);
+      setEchoCancellationActive(applied);
+      // One line per acquisition so a field report shows whether the browser
+      // honoured the request (no audio, no device labels).
+      logger.info('Mic echo cancellation state.', { requested: true, applied });
       return stream;
     }).finally(() => {
       sharedRuntime.micAcquirePromise = null;
@@ -1565,6 +1577,7 @@ export const useWhisper = ({ onSpeechStart, onSegmentCommitted }: WhisperOptions
     pauseVAD,
     resumeVAD,
     micError,
+    echoCancellationActive,
     clearMicError: () => setMicError(null),
     clearTranscript: () => actionsRef.current.clearTranscript()
   };

@@ -40,6 +40,9 @@ import {
   type RecommendedUiIntent,
 } from '../utils/recommendationActions';
 import {
+  MAX_SUSPENDED_MS,
+  PAUSE_SETTLE_MS,
+  SUSPENDED_RESUME_AFTER_MS,
   classifyPlaybackSpeech,
   getBargeInHoldDurationMs,
   hasEnoughBargeInSpeech,
@@ -534,6 +537,16 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   // single flag above is overwritten by every later onset, which may land
   // before an earlier segment's transcript is ready.
   const segmentPlaybackOriginRef = useRef(new Map<string, boolean>());
+  // A suspected interruption pauses the node instead of destroying the turn.
+  const suspendedPlaybackRef = useRef<{
+    node: HTMLAudioElement;
+    generation: number;
+    /** The transcript the pause was decided on; later changes mean continued speech. */
+    transcript: string;
+    startedAt: number;
+    resumeTimerId: number | null;
+  } | null>(null);
+  const transcriptionStateRef = useRef<string>('IDLE');
   const committedSegmentTraceRef = useRef<string | null>(null);
   const assistantRevealRef = useRef<AssistantReveal | null>(null);
   const textModeSegmentQueueRef = useRef<TextModeSegmentQueue | null>(null);
@@ -875,6 +888,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const releaseAudioPlayback = useCallback((reason: string) => {
     // A parked gesture-retry turn belongs to the playback being released.
     dismissPendingAudioRetry(reason);
+    // A paused turn that is being replaced or torn down must never resume later.
+    const suspension = suspendedPlaybackRef.current;
+    if (suspension) {
+      if (suspension.resumeTimerId !== null) window.clearTimeout(suspension.resumeTimerId);
+      suspendedPlaybackRef.current = null;
+    }
     audioPlaybackGenerationRef.current += 1;
     if (interruptionTimerRef.current !== null) {
       window.clearTimeout(interruptionTimerRef.current);
@@ -1110,7 +1129,8 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     resumeVAD,
     clearTranscript,
     micError,
-    clearMicError
+    clearMicError,
+    echoCancellationActive,
   } = useWhisper({
     onSpeechStart: (segmentTraceId) => {
       // The assistant's voice does not stop at `ended`: output latency and room
@@ -1127,6 +1147,12 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       committedSegmentTraceRef.current = segmentTraceId;
     },
   });
+
+  // Read by the committed-transcript effect without re-running it on change.
+  const echoCancellationRef = useRef<boolean | null>(null);
+  useLayoutEffect(() => {
+    echoCancellationRef.current = echoCancellationActive ?? null;
+  }, [echoCancellationActive]);
 
   /**
    * Microphone-gated transition into 'listening'. The conversation status may
@@ -1208,6 +1234,69 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     };
   }, [userId, dispatch, updateCurrentItemId]);
 
+  useLayoutEffect(() => {
+    transcriptionStateRef.current = currentState;
+  }, [currentState]);
+
+  /** Ends the turn for real: the learner is speaking. */
+  const confirmInterruption = useCallback((reason: string) => {
+    const suspension = suspendedPlaybackRef.current;
+    logger.info('[BARGE-IN] interruption confirmed.', { reason, wasSuspended: suspension !== null });
+    clearAudioPlayback();
+    dispatch({ type: 'FINISH_ASSISTANT_RESPONSE' });
+  }, [clearAudioPlayback, dispatch]);
+
+  /** Puts Polly back where she stopped: it was a false alarm. */
+  const resumeSuspendedPlayback = useCallback((reason: string) => {
+    const suspension = suspendedPlaybackRef.current;
+    if (!suspension) return;
+    if (suspension.resumeTimerId !== null) window.clearTimeout(suspension.resumeTimerId);
+    suspendedPlaybackRef.current = null;
+    if (audioPlaybackRef.current !== suspension.node
+      || audioPlaybackGenerationRef.current !== suspension.generation
+      || !isAssistantAudioActiveRef.current) return;
+    logger.info('[BARGE-IN] false alarm; resuming playback.', { reason, suspendedMs: Date.now() - suspension.startedAt });
+    suspension.node.play().catch((error: unknown) => {
+      if (audioPlaybackGenerationRef.current !== suspension.generation) return;
+      // The browser will not restart audio outside a gesture: degrade to a
+      // normal interruption instead of leaving the turn silent and stuck.
+      logger.warn('[BARGE-IN] resume refused; ending the turn instead.', {
+        errorName: error instanceof Error ? error.name : 'Unknown',
+      });
+      clearAudioPlayback();
+      dispatch({ type: 'FINISH_ASSISTANT_RESPONSE' });
+    });
+  }, [clearAudioPlayback, dispatch]);
+
+  /** Pauses Polly on a suspected interruption and arms the false-alarm timer. */
+  const suspendPlayback = useCallback((node: HTMLAudioElement, transcript: string) => {
+    const startedAt = Date.now();
+    const suspension = {
+      node,
+      generation: audioPlaybackGenerationRef.current,
+      transcript,
+      startedAt,
+      resumeTimerId: null as number | null,
+    };
+    const armResumeTimer = (delayMs: number) => {
+      suspension.resumeTimerId = window.setTimeout(() => {
+        if (suspendedPlaybackRef.current !== suspension) return;
+        const recognitionBusy = transcriptionStateRef.current === 'SPECULATIVE'
+          || transcriptionStateRef.current === 'VERIFYING';
+        // Recognition still working on the interruption: give it time, within a cap.
+        if (recognitionBusy && Date.now() - startedAt < MAX_SUSPENDED_MS) {
+          armResumeTimer(500);
+          return;
+        }
+        resumeSuspendedPlayback('no further speech');
+      }, delayMs);
+    };
+    suspendedPlaybackRef.current = suspension;
+    logger.info('[BARGE-IN] suspected interruption; pausing playback.');
+    node.pause();
+    armResumeTimer(SUSPENDED_RESUME_AFTER_MS);
+  }, [resumeSuspendedPlayback]);
+
   useEffect(() => {
     const activePlayback = audioPlaybackRef.current;
     const recognizedSpeech = displayTranscript.trim();
@@ -1216,11 +1305,28 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     if (!hasEnoughBargeInSpeech(recognizedSpeech)) return;
     // While a segment is still being recognized the text is a revisable guess.
     const evidence = currentState === 'SPECULATIVE' || currentState === 'VERIFYING' ? 'interim' : 'committed';
-    const verdict = classifyPlaybackSpeech(recognizedSpeech, recentPollyTextsRef.current, evidence);
+    const verdict = classifyPlaybackSpeech(recognizedSpeech, recentPollyTextsRef.current, evidence, echoCancellationActive ?? null);
+    const suspension = suspendedPlaybackRef.current;
     if (verdict === 'echo' || verdict === 'noise') {
       if (interruptionTimerRef.current !== null) {
         window.clearTimeout(interruptionTimerRef.current);
         interruptionTimerRef.current = null;
+      }
+      if (suspension) resumeSuspendedPlayback(verdict);
+      return;
+    }
+
+    if (suspension) {
+      if (verdict === 'command' || evidence === 'committed') {
+        confirmInterruption(verdict === 'command' ? 'command' : 'verified speech');
+      } else if (recognizedSpeech !== suspension.transcript) {
+        if (Date.now() - suspension.startedAt < PAUSE_SETTLE_MS) {
+          // Audio played before the pause is still draining through the recognizer.
+          suspension.transcript = recognizedSpeech;
+        } else {
+          // Polly is silent, so speech that carries on is not her.
+          confirmInterruption('speech continued after pause');
+        }
       }
       return;
     }
@@ -1229,10 +1335,15 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     interruptionTimerRef.current = window.setTimeout(() => {
       interruptionTimerRef.current = null;
       if (audioPlaybackRef.current !== activePlayback || !isAssistantAudioActiveRef.current) return;
-      clearAudioPlayback();
-      dispatch({ type: 'FINISH_ASSISTANT_RESPONSE' });
+      // Only a revisable guess needs the pause-and-see step; a command or
+      // verified speech that is not Polly's is already certain.
+      if (verdict === 'command' || evidence === 'committed') {
+        confirmInterruption(verdict === 'command' ? 'command' : 'verified speech');
+        return;
+      }
+      suspendPlayback(activePlayback, recognizedSpeech);
     }, getBargeInHoldDurationMs(bargeInRef.current));
-  }, [displayTranscript, currentState, dispatch, clearAudioPlayback]);
+  }, [displayTranscript, currentState, echoCancellationActive, dispatch, clearAudioPlayback, confirmInterruption, resumeSuspendedPlayback, suspendPlayback]);
 
   // Restore this tab's latest conversation immediately; fetch the database
   // history when no local snapshot exists, or to retain its pagination cursor.
@@ -2173,7 +2284,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
         committedSegmentTraceRef.current = null;
         const startedDuringPlayback = origin ?? speechStartedDuringPollyRef.current;
         const verdict = startedDuringPlayback
-          ? classifyPlaybackSpeech(freshUtteranceChunk, recentPollyTextsRef.current)
+          ? classifyPlaybackSpeech(freshUtteranceChunk, recentPollyTextsRef.current, 'committed', echoCancellationRef.current)
           : 'interrupt';
         // Echo and recognizer noise are never a learner turn.
         if (verdict !== 'echo' && verdict !== 'noise') void sendTextMessage(freshUtteranceChunk, 'voice');

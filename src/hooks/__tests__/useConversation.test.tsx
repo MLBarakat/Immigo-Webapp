@@ -1228,6 +1228,133 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       await waitFor(() => expect(mockAudioInstance.pause).toHaveBeenCalledOnce());
     });
 
+    it('judges verified text leniently when the browser did not apply echo cancellation', async () => {
+      const { rerender } = await startNarratedSession(FIRST_TURN);
+
+      // Verified (not interim) text that is still a garbled copy of Polly.
+      (useWhisper as any).mockReturnValue(whisperReturn({
+        displayTranscript: "Lit's begin", currentState: 'LISTENING', echoCancellationActive: false,
+      }));
+      act(() => latestWhisperOptions().onSpeechStart('seg-no-aec'));
+      rerender();
+      await act(async () => new Promise(resolve => setTimeout(resolve, 60)));
+      expect(mockAudioInstance.pause).not.toHaveBeenCalled();
+
+      // Same text with working echo cancellation is judged strictly and cuts in.
+      (useWhisper as any).mockReturnValue(whisperReturn({
+        displayTranscript: "Lit's begin", currentState: 'LISTENING', echoCancellationActive: true,
+      }));
+      rerender();
+      await waitFor(() => expect(mockAudioInstance.pause).toHaveBeenCalledOnce());
+    });
+
+    describe('suspected interruption: pause, then confirm or resume', () => {
+      // Real speech while paused: the transcript keeps changing after Polly went quiet.
+      async function suspendWith(rerender: () => void, text: string) {
+        (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: text, currentState: 'SPECULATIVE' }));
+        act(() => latestWhisperOptions().onSpeechStart('seg-suspect'));
+        rerender();
+        await waitFor(() => expect(mockAudioInstance.pause).toHaveBeenCalledOnce());
+      }
+
+      it('pauses Polly on a suspected interruption without tearing the turn down', async () => {
+        const { rerender } = await startNarratedSession(FIRST_TURN);
+        await suspendWith(rerender, 'Wait I already know this one');
+
+        expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'FINISH_ASSISTANT_RESPONSE' });
+        expect(mockAudioInstance.onended).not.toBeNull();
+      });
+
+      it('resumes the same audio when only echo or noise follows the pause', async () => {
+        const { rerender } = await startNarratedSession(FIRST_TURN);
+        await suspendWith(rerender, 'Wait I already know this one');
+        mockAudioInstance.play.mockClear();
+
+        // The recognizer finishes with a hallucination: it was never the learner.
+        (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: 'Thank you.', currentState: 'LISTENING' }));
+        rerender();
+
+        await waitFor(() => expect(mockAudioInstance.play).toHaveBeenCalledOnce());
+        expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'FINISH_ASSISTANT_RESPONSE' });
+      });
+
+      it('resumes by itself when nothing more is heard after the pause', async () => {
+        const { rerender } = await startNarratedSession(FIRST_TURN);
+        await suspendWith(rerender, 'Wait I already know this one');
+        mockAudioInstance.play.mockClear();
+        (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: '', currentState: 'LISTENING' }));
+        rerender();
+
+        await waitFor(() => expect(mockAudioInstance.play).toHaveBeenCalledOnce(), { timeout: 4000 });
+      });
+
+      it('ends the turn when speech carries on after the pause settled (the echo source is gone)', async () => {
+        const { rerender } = await startNarratedSession(FIRST_TURN);
+        await suspendWith(rerender, 'Wait I already know this one');
+
+        now += 1000; // beyond the pause settle window
+        (useWhisper as any).mockReturnValue(whisperReturn({
+          displayTranscript: 'Wait I already know this one the answer is Congress', currentState: 'SPECULATIVE',
+        }));
+        rerender();
+
+        await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith({ type: 'FINISH_ASSISTANT_RESPONSE' }));
+        expect(mockAudioInstance.play).toHaveBeenCalledTimes(1); // only the original start
+      });
+
+      it('absorbs echo-tail updates that land just after the pause', async () => {
+        const { rerender } = await startNarratedSession(FIRST_TURN);
+        await suspendWith(rerender, 'Wait I already know this one');
+
+        now += 100; // pre-pause audio still draining through the recognizer
+        (useWhisper as any).mockReturnValue(whisperReturn({
+          displayTranscript: 'Wait I already know this one now', currentState: 'SPECULATIVE',
+        }));
+        rerender();
+        await act(async () => new Promise(resolve => setTimeout(resolve, 60)));
+
+        expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'FINISH_ASSISTANT_RESPONSE' });
+      });
+
+      it('ends the turn when verified speech is not its own', async () => {
+        const { rerender } = await startNarratedSession(FIRST_TURN);
+        await suspendWith(rerender, 'Wait I already know this one');
+
+        (useWhisper as any).mockReturnValue(whisperReturn({
+          displayTranscript: 'Wait I already know this one', currentState: 'LISTENING',
+        }));
+        rerender();
+
+        await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith({ type: 'FINISH_ASSISTANT_RESPONSE' }));
+      });
+
+      it('never leaves a suspended turn behind when a new turn replaces it', async () => {
+        mockApiClient.postTranscript.mockResolvedValue(transcriptResponse({ responseText: 'Next.' }));
+        const { result, rerender } = await startNarratedSession(FIRST_TURN);
+        await suspendWith(rerender, 'Wait I already know this one');
+        mockAudioInstance.play.mockClear();
+
+        await act(async () => {
+          await result.current.sendTextMessage('The Constitution', 'voice');
+        });
+        await act(async () => new Promise(resolve => setTimeout(resolve, 2300)));
+
+        // The old narration must not come back after its turn was replaced.
+        expect(mockAudioInstance.play).not.toHaveBeenCalled();
+      });
+
+      it('falls back to a normal interruption when the browser refuses to resume', async () => {
+        const { rerender } = await startNarratedSession(FIRST_TURN);
+        await suspendWith(rerender, 'Wait I already know this one');
+        mockAudioInstance.play.mockRejectedValueOnce(new DOMException('blocked', 'NotAllowedError'));
+
+        (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: 'Thank you.', currentState: 'LISTENING' }));
+        rerender();
+
+        await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith({ type: 'FINISH_ASSISTANT_RESPONSE' }));
+      });
+    });
+
     it('still cuts its voice for a stop command that the recognizer punctuated', async () => {
       const { rerender } = await startNarratedSession(FIRST_TURN);
 
