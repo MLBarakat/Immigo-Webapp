@@ -40,10 +40,11 @@ import {
   type RecommendedUiIntent,
 } from '../utils/recommendationActions';
 import {
+  classifyPlaybackSpeech,
   getBargeInHoldDurationMs,
   hasEnoughBargeInSpeech,
-  isExplicitBargeInCommand,
-  isPlaybackEchoTranscript,
+  isWithinPlaybackEchoTail,
+  pushRecentSpokenText,
 } from '../utils/bargeIn';
 import { unlockAudioPlayback, describeAudioEnvironment, acquirePollyPlaybackElement } from '../utils/audioUtils';
 import { tokenizeAssistantReveal } from '../utils/revealTokens';
@@ -522,8 +523,18 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
   const silenceNudgeTimerRef = useRef<number | null>(null);
   const silenceNudgeControllerRef = useRef<AbortController | null>(null);
   const hasSentSilenceNudgeRef = useRef(false);
-  const activePollyTextRef = useRef('');
+  // What the assistant said aloud, newest first. An echo transcript can finish
+  // after the next response has begun, so more than the current text is kept.
+  const recentPollyTextsRef = useRef<string[]>([]);
+  // When assistant audio last stopped (ended, or cut). Speech onsets shortly
+  // after still belong to the assistant's voice tail.
+  const playbackEndedAtRef = useRef<number | null>(null);
   const speechStartedDuringPollyRef = useRef(false);
+  // Whether each VAD segment began during playback, keyed by its trace id. The
+  // single flag above is overwritten by every later onset, which may land
+  // before an earlier segment's transcript is ready.
+  const segmentPlaybackOriginRef = useRef(new Map<string, boolean>());
+  const committedSegmentTraceRef = useRef<string | null>(null);
   const assistantRevealRef = useRef<AssistantReveal | null>(null);
   const textModeSegmentQueueRef = useRef<TextModeSegmentQueue | null>(null);
   const isLoadingOlderRef = useRef(false);
@@ -877,6 +888,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
 
     const audioPlayback = audioPlaybackRef.current;
     if (audioPlayback) {
+      playbackEndedAtRef.current = Date.now();
       audioPlayback.onended = null;
       audioPlayback.onerror = null;
       audioPlayback.pause();
@@ -1100,8 +1112,19 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     micError,
     clearMicError
   } = useWhisper({
-    onSpeechStart: () => {
-      speechStartedDuringPollyRef.current = isAssistantAudioActiveRef.current;
+    onSpeechStart: (segmentTraceId) => {
+      // The assistant's voice does not stop at `ended`: output latency and room
+      // reverberation carry it into the mic for a moment after playback ends.
+      const startedDuringPlayback = isAssistantAudioActiveRef.current
+        || isWithinPlaybackEchoTail(Date.now(), playbackEndedAtRef.current);
+      speechStartedDuringPollyRef.current = startedDuringPlayback;
+      const origins = segmentPlaybackOriginRef.current;
+      origins.set(segmentTraceId, startedDuringPlayback);
+      // Segments that never commit (misfires, quality rejects) leave entries; cap them.
+      if (origins.size > 24) origins.delete(origins.keys().next().value as string);
+    },
+    onSegmentCommitted: (segmentTraceId) => {
+      committedSegmentTraceRef.current = segmentTraceId;
     },
   });
 
@@ -1191,8 +1214,10 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     if (!activePlayback || !isAssistantAudioActiveRef.current || !recognizedSpeech) return;
 
     if (!hasEnoughBargeInSpeech(recognizedSpeech)) return;
-    if (!isExplicitBargeInCommand(recognizedSpeech)
-      && isPlaybackEchoTranscript(recognizedSpeech, activePollyTextRef.current)) {
+    // While a segment is still being recognized the text is a revisable guess.
+    const evidence = currentState === 'SPECULATIVE' || currentState === 'VERIFYING' ? 'interim' : 'committed';
+    const verdict = classifyPlaybackSpeech(recognizedSpeech, recentPollyTextsRef.current, evidence);
+    if (verdict === 'echo' || verdict === 'noise') {
       if (interruptionTimerRef.current !== null) {
         window.clearTimeout(interruptionTimerRef.current);
         interruptionTimerRef.current = null;
@@ -1207,7 +1232,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       clearAudioPlayback();
       dispatch({ type: 'FINISH_ASSISTANT_RESPONSE' });
     }, getBargeInHoldDurationMs(bargeInRef.current));
-  }, [displayTranscript, dispatch, clearAudioPlayback]);
+  }, [displayTranscript, currentState, dispatch, clearAudioPlayback]);
 
   // Restore this tab's latest conversation immediately; fetch the database
   // history when no local snapshot exists, or to retain its pagination cursor.
@@ -1861,7 +1886,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       };
       audioPlaybackRef.current = audioPlaybackNode;
       audioPlaybackUrlRef.current = audioBlobUrl;
-      activePollyTextRef.current = responseText;
+      recentPollyTextsRef.current = pushRecentSpokenText(recentPollyTextsRef.current, responseText);
       assistantReplyPendingRef.current = true;
       dispatch({ type: 'SET_STATUS', payload: 'speaking' });
       // One shared Polly track covers every segment; the reveal walks bubbles
@@ -2018,7 +2043,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       };
       audioPlaybackRef.current = audioNode;
       audioPlaybackUrlRef.current = audioUrl;
-      activePollyTextRef.current = response.responseText;
+      recentPollyTextsRef.current = pushRecentSpokenText(recentPollyTextsRef.current, response.responseText);
       dispatch({ type: 'SET_STATUS', payload: 'speaking' });
       startAssistantReveal(assistantMessageId, [response.responseText], audioNode, nudgeSpeaker);
       isPollyPlayingRef.current = true;
@@ -2139,13 +2164,19 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       }
 
       if (freshUtteranceChunk) {
-        // Keep the echo-origin flag until the next speech onset overwrites it.
-        // One playback bleed can arrive as several VAD segments; an earlier
-        // echoed segment must not clear the flag for the following one.
-        const isEchoFromPlayback = speechStartedDuringPollyRef.current
-          && !isExplicitBargeInCommand(freshUtteranceChunk)
-          && isPlaybackEchoTranscript(freshUtteranceChunk, activePollyTextRef.current);
-        if (!isEchoFromPlayback) void sendTextMessage(freshUtteranceChunk, 'voice');
+        // Whether this text came from speech that began during (or just after)
+        // the assistant's own audio. Judged per segment: a later onset must not
+        // change where an earlier segment's transcript came from.
+        const committedTrace = committedSegmentTraceRef.current;
+        const origin = committedTrace === null ? undefined : segmentPlaybackOriginRef.current.get(committedTrace);
+        if (committedTrace !== null) segmentPlaybackOriginRef.current.delete(committedTrace);
+        committedSegmentTraceRef.current = null;
+        const startedDuringPlayback = origin ?? speechStartedDuringPollyRef.current;
+        const verdict = startedDuringPlayback
+          ? classifyPlaybackSpeech(freshUtteranceChunk, recentPollyTextsRef.current)
+          : 'interrupt';
+        // Echo and recognizer noise are never a learner turn.
+        if (verdict !== 'echo' && verdict !== 'noise') void sendTextMessage(freshUtteranceChunk, 'voice');
       }
       processedTranscriptRef.current = activeConfirmedString;
     }
@@ -2444,7 +2475,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       };
       audioPlaybackRef.current = audioPlaybackNode;
       audioPlaybackUrlRef.current = audioBlobUrl;
-      activePollyTextRef.current = res.responseText;
+      recentPollyTextsRef.current = pushRecentSpokenText(recentPollyTextsRef.current, res.responseText);
       dispatch({ type: 'SET_STATUS', payload: 'speaking' });
       activeAssistantMessageIdRef.current = secureAssistantMessageId;
       // The opening has been delivered; the next user turn is an answer, not
@@ -3166,7 +3197,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
 
     audioPlaybackRef.current = audioPlaybackNode;
     audioPlaybackUrlRef.current = audioBlobUrl;
-    activePollyTextRef.current = segments.join(' ');
+    recentPollyTextsRef.current = pushRecentSpokenText(recentPollyTextsRef.current, segments.join(' '));
     assistantReplyPendingRef.current = true;
     dispatch({ type: 'SET_STATUS', payload: 'speaking' });
     startAssistantReveal(messageId, segments, audioPlaybackNode, speaker);

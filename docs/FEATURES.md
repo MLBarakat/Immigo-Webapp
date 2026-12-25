@@ -95,10 +95,11 @@ This registry is the contract between the product, the tests, and every AI codin
 - Microphone access is user-initiated and consent-gated.
 - Workers, audio nodes, media streams, timers, and subscriptions are released on session end, unmount, and visibility changes.
 - Barge-in must not leave two playback paths active.
+- Echo and recognizer noise heard during or just after Polly playback never interrupt it and never become a learner turn; the decision is made per VAD segment against recent Polly responses, and an explicit stop command always interrupts.
 - Device preferences are applied before the next session starts.
 - Long-running audio work stays out of synchronous Lambda requests.
 
-**Tests:** `tests/unit/audio_ring_buffer.test.ts`, `src/utils/__tests__/audioConditioning.test.ts`, `src/utils/__tests__/audioUtils.test.ts`, `src/utils/__tests__/bargeIn.test.ts`, `src/hooks/__tests__/useWhisper.test.tsx`, `src/hooks/__tests__/useConversation.test.tsx`, `tests/e2e/voice-errors.spec.ts`, `tests/e2e/voice-permission-denied.spec.ts`, `tests/e2e/lifecycle.spec.ts`, `tests/unit/civics_clips.test.ts`, `tests/e2e/voice-civics-clips.spec.ts`, `tests/e2e/voice-full-audio-mode.spec.ts`, `tests/e2e/voice-accent-clips.spec.ts`, `tests/e2e/voice-leakage.spec.ts`, `tests/ui-agent/specs/features/center/voice-answer.spec.ts`
+**Tests:** `tests/unit/audio_ring_buffer.test.ts`, `src/utils/__tests__/audioConditioning.test.ts`, `src/utils/__tests__/audioUtils.test.ts`, `src/utils/__tests__/bargeIn.test.ts`, `tests/unit/barge_in_echo_corpus.test.ts`, `src/hooks/__tests__/useWhisper.test.tsx`, `src/hooks/__tests__/useConversation.test.tsx`, `tests/e2e/voice-errors.spec.ts`, `tests/e2e/voice-permission-denied.spec.ts`, `tests/e2e/lifecycle.spec.ts`, `tests/unit/civics_clips.test.ts`, `tests/e2e/voice-civics-clips.spec.ts`, `tests/e2e/voice-full-audio-mode.spec.ts`, `tests/e2e/voice-accent-clips.spec.ts`, `tests/e2e/voice-leakage.spec.ts`, `tests/ui-agent/specs/features/center/voice-answer.spec.ts`
 
 ---
 

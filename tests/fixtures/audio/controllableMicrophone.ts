@@ -8,9 +8,27 @@ import {
   type CivicsEdition,
 } from './civicsClips';
 
+/**
+ * A model of the physical speaker-to-microphone path. When set, whatever the
+ * app plays through an <audio> element (Polly narration) is also fed back into
+ * the fake microphone after this degradation, so the app really hears itself.
+ */
+export interface PlaybackLeakage {
+  /** Acoustic + device latency between the speaker and the mic. */
+  delayMs: number;
+  /** Linear gain of what the mic picks up relative to what the speaker emits (0..1). */
+  gain: number;
+  /** Narrow-band laptop speaker/mic response. Defaults to 300-3400 Hz. */
+  bandpassHz?: readonly [number, number];
+  /** Steady room noise, linear amplitude (0 disables). */
+  noiseLevel?: number;
+}
+
 export interface AiVoiceBridge {
   /** Decode a base64 WAV and play it into the fake microphone stream. Resolves when playback ends. */
   speakBase64(audioBase64: string): Promise<void>;
+  /** Highest mic RMS (0..1) since the previous call. Proves audio really reached the mic. */
+  takePeakMicLevel(): number;
 }
 
 declare global {
@@ -33,8 +51,11 @@ export interface SpeakCivicsClipOptions {
  * exact moment VAD is listening. Unlike installSyntheticSpeech (one-shot on
  * getUserMedia), this supports multiple spoken turns in one session.
  */
-export async function installControllableMicrophone(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+export async function installControllableMicrophone(
+  page: Page,
+  options: { leakage?: PlaybackLeakage } = {},
+): Promise<void> {
+  await page.addInitScript((leakage) => {
     if (window.__aiVoice) return;
 
     // Browser Web Speech recognition reads the real microphone device, not
@@ -64,8 +85,74 @@ export async function installControllableMicrophone(page: Page): Promise<void> {
       return originalGetUserMedia(constraints);
     };
 
+    if (leakage) {
+      const [lowCut, highCut] = leakage.bandpassHz ?? [300, 3400];
+      const leakBus = context.createGain();
+      leakBus.gain.value = leakage.gain;
+      const highpass = context.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = lowCut;
+      const lowpass = context.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = highCut;
+      const delay = context.createDelay(1);
+      delay.delayTime.value = leakage.delayMs / 1000;
+      leakBus.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(delay);
+      delay.connect(destination);
+
+      if (leakage.noiseLevel) {
+        const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+        const samples = noiseBuffer.getChannelData(0);
+        for (let index = 0; index < samples.length; index += 1) samples[index] = (Math.random() * 2 - 1) * leakage.noiseLevel;
+        const noise = context.createBufferSource();
+        noise.buffer = noiseBuffer;
+        noise.loop = true;
+        noise.connect(destination);
+        noise.start();
+      }
+
+      // Tap every audio element once it is actually playing: the app reuses
+      // one element across turns, and a stream captured before the media has
+      // loaded has no audio track yet. Tapping must never break playback.
+      const originalPlay = HTMLMediaElement.prototype.play;
+      let activeTap: MediaStreamAudioSourceNode | null = null;
+      HTMLMediaElement.prototype.play = function patchedPlay(this: HTMLMediaElement): Promise<void> {
+        this.addEventListener('playing', () => {
+          try {
+            const captured = (this as HTMLMediaElement & { captureStream?: () => MediaStream }).captureStream?.();
+            if (!captured || captured.getAudioTracks().length === 0) return;
+            try { activeTap?.disconnect(); } catch { /* already disconnected */ }
+            activeTap = context.createMediaStreamSource(captured);
+            activeTap.connect(leakBus);
+          } catch {
+            // Leakage is best-effort test instrumentation; never fail playback.
+          }
+        }, { once: true });
+        return originalPlay.call(this);
+      };
+    }
+
+    const meter = context.createAnalyser();
+    meter.fftSize = 1024;
+    context.createMediaStreamSource(destination.stream).connect(meter);
+    const meterSamples = new Float32Array(meter.fftSize);
+    let peakMicLevel = 0;
+    window.setInterval(() => {
+      meter.getFloatTimeDomainData(meterSamples);
+      let energy = 0;
+      for (const sample of meterSamples) energy += sample * sample;
+      peakMicLevel = Math.max(peakMicLevel, Math.sqrt(energy / meterSamples.length));
+    }, 50);
+
     let activeSource: AudioBufferSourceNode | null = null;
     window.__aiVoice = {
+      takePeakMicLevel(): number {
+        const peak = peakMicLevel;
+        peakMicLevel = 0;
+        return peak;
+      },
       async speakBase64(audioBase64: string): Promise<void> {
         const binary = atob(audioBase64);
         const bytes = new Uint8Array(binary.length);
@@ -101,7 +188,7 @@ export async function installControllableMicrophone(page: Page): Promise<void> {
         });
       },
     };
-  });
+  }, options.leakage);
 }
 
 /** Play a catalog clip into the browser's fake microphone stream. */

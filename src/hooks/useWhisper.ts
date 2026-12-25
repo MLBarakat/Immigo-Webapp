@@ -39,7 +39,14 @@ export interface WhisperHook {
 }
 
 interface WhisperOptions {
-  readonly onSpeechStart?: () => void;
+  /** A VAD segment began. `segmentTraceId` is the id the segment's transcript will carry. */
+  readonly onSpeechStart?: (segmentTraceId: string) => void;
+  /**
+   * The transcript of this segment was just committed. Fires immediately
+   * before the committed text changes, so a consumer can tell which segment
+   * (and therefore which moment) the new text came from.
+   */
+  readonly onSegmentCommitted?: (segmentTraceId: string) => void;
 }
 
 const LEADER_CHANNEL_NAME = 'immigo-transcription-leader';
@@ -171,7 +178,7 @@ export function buildCloudSocketStartMessage(correlationId: string, language = '
   };
 }
 
-export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook => {
+export const useWhisper = ({ onSpeechStart, onSegmentCommitted }: WhisperOptions = {}): WhisperHook => {
   // Connect directly to the authoritative global state context to prevent split-brain states
   const { state, actions } = useTranscription();
 
@@ -224,12 +231,14 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
   const stateRef = useRef(state);
   const actionsRef = useRef(actions);
   const onSpeechStartRef = useRef(onSpeechStart);
+  const onSegmentCommittedRef = useRef(onSegmentCommitted);
   
   useEffect(() => {
     stateRef.current = state;
     actionsRef.current = actions;
     onSpeechStartRef.current = onSpeechStart;
-  }, [state, actions, onSpeechStart]);
+    onSegmentCommittedRef.current = onSegmentCommitted;
+  }, [state, actions, onSpeechStart, onSegmentCommitted]);
 
   // Centrally isolated operational threshold feature flags
   const remoteFeatureFlags = useRef({
@@ -450,7 +459,7 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
     segmentTraceIdRef.current = generateLocalTraceId();
     nativeFinalTranscriptRef.current = '';
     speechActiveRef.current = true;
-    onSpeechStartRef.current?.();
+    onSpeechStartRef.current?.(segmentTraceIdRef.current);
     resetSegmentQuality();
     if (inflightTraceIdRef.current === null && stateRef.current.fsm !== 'VERIFYING') {
       actionsRef.current.speechOnset(segmentTraceIdRef.current);
@@ -650,6 +659,7 @@ export const useWhisper = ({ onSpeechStart }: WhisperOptions = {}): WhisperHook 
               remoteFeatureFlags.current.levenshteinMatchThreshold
             );
 
+            onSegmentCommittedRef.current?.(correlationId);
             actionsRef.current.whisperComplete(reconciliation.reconciledText, latencyMs);
           }
         }

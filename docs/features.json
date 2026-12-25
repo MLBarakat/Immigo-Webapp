@@ -81,7 +81,7 @@
       "id": "F-03",
       "title": "Audio capture and playback lifecycle",
       "status": "protected",
-      "summary": "Microphone consent, VAD, audio ring buffer, barge-in, playback, device preferences, and cleanup. Echo detection is hardened so Polly playback is not transcribed as user speech.",
+      "summary": "Microphone consent, VAD, audio ring buffer, barge-in, playback, device preferences, and cleanup. Speech that overlaps or just follows Polly playback is classified once, per VAD segment, against the last few Polly responses, so Polly\u0027s own voice (including degraded speaker bleed and recognizer noise) never interrupts playback or becomes a learner turn.",
       "entryPoints": [
         "src/hooks/useConversation.ts",
         "src/hooks/useVAD.ts",
@@ -97,6 +97,7 @@
         "src/utils/__tests__/audioConditioning.test.ts",
         "src/utils/__tests__/audioUtils.test.ts",
         "src/utils/__tests__/bargeIn.test.ts",
+        "tests/unit/barge_in_echo_corpus.test.ts",
         "src/hooks/__tests__/useWhisper.test.tsx",
         "src/hooks/__tests__/useConversation.test.tsx",
         "tests/e2e/voice-errors.spec.ts",
@@ -113,6 +114,7 @@
         "Microphone access is user-initiated and consent-gated.",
         "Workers, audio nodes, media streams, timers, and subscriptions are released on teardown.",
         "Barge-in must not leave two playback paths active.",
+        "Echo and recognizer noise heard during or just after Polly playback never interrupt it and never become a learner turn; the decision is made per VAD segment against recent Polly responses, and an explicit stop command always interrupts.",
         "Device preferences are applied before the next session starts.",
         "Long-running audio work stays out of synchronous Lambda requests."
       ]

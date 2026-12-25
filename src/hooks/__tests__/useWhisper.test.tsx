@@ -726,6 +726,53 @@ describe('Model readiness & speech dispatch: useWhisper', () => {
     expect(result.current.currentState).toBe('LISTENING');
   });
 
+  it('reports the same segment id at speech onset and at commit so a transcript keeps its origin', async () => {
+    const onSpeechStart = vi.fn();
+    const onSegmentCommitted = vi.fn();
+    const { result } = renderHook(() => useWhisper({ onSpeechStart, onSegmentCommitted }), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    await speakFrames(Array.from({ length: 12 }, () => ({ isSpeech: 0.95 })));
+
+    const worker = MockWorker.instances[0];
+    const correlationId = transcribeCalls(worker)[0].correlationId!;
+    expect(onSpeechStart).toHaveBeenCalledWith(correlationId);
+    expect(onSegmentCommitted).not.toHaveBeenCalled();
+
+    await completeWorker(worker, correlationId, 'the Constitution');
+
+    expect(onSegmentCommitted).toHaveBeenCalledTimes(1);
+    expect(onSegmentCommitted).toHaveBeenCalledWith(correlationId);
+    expect(result.current.finalTranscript).toBe('the Constitution');
+  });
+
+  it('does not report a commit for a segment the speech-quality gate rejected', async () => {
+    const onSegmentCommitted = vi.fn();
+    const { result } = renderHook(() => useWhisper({ onSegmentCommitted }), { wrapper });
+    await initFully(result);
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    await act(async () => {
+      vadOptions.onSpeechStart();
+    });
+    // Speech-probability average far below the positive threshold: rejected.
+    await speakFrames(Array.from({ length: 12 }, () => ({ isSpeech: 0.66 })));
+
+    const worker = MockWorker.instances[0];
+    await completeWorker(worker, transcribeCalls(worker)[0].correlationId!, 'noise');
+
+    expect(onSegmentCommitted).not.toHaveBeenCalled();
+    expect(result.current.finalTranscript).toBe('');
+  });
+
   it('still rejects a low-volume segment at completion', async () => {
     const { result } = renderHook(() => useWhisper(), { wrapper });
     await initFully(result);

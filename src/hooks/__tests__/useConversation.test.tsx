@@ -1128,6 +1128,169 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
     await waitFor(() => expect(mockAudioInstance.pause).toHaveBeenCalledOnce());
   });
 
+  describe('self-listening protection (F-03)', () => {
+    const FIRST_TURN = "Let's begin. How can people become United States citizens?";
+    const SECOND_TURN = 'That is correct. What is the supreme law of the land?';
+    const ECHO_OF_FIRST_TURN = 'How can people become United States citizens';
+
+    function whisperReturn(overrides: Record<string, unknown> = {}) {
+      return {
+        currentState: 'SPECULATIVE',
+        displayTranscript: '',
+        finalTranscript: '',
+        isModelLoading: false,
+        isVadReady: true,
+        isTranscribing: false,
+        startRecording: mockStartRecording,
+        stopRecording: mockStopRecording,
+        pauseVAD: vi.fn(),
+        resumeVAD: vi.fn(),
+        clearTranscript: vi.fn(),
+        ...overrides,
+      };
+    }
+
+    function latestWhisperOptions() {
+      return (useWhisper as any).mock.calls.at(-1)[0] as {
+        onSpeechStart: (segmentTraceId?: string) => void;
+        onSegmentCommitted: (segmentTraceId: string) => void;
+      };
+    }
+
+    async function startNarratedSession(responseText: string) {
+      mockApiClient.postSessionStart.mockResolvedValue(transcriptResponse({
+        responseText,
+        audioData: new ArrayBuffer(8),
+        nextItemId: 'q-1',
+      }));
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <ConversationContext.Provider value={mockContextValue}>{children}</ConversationContext.Provider>
+      );
+      const hook = renderHook(
+        () => useConversation({ apiClient: mockApiClient, bargeIn: 'aggressive' }),
+        { wrapper },
+      );
+      await act(async () => {
+        await hook.result.current.startSession();
+      });
+      return hook;
+    }
+
+    /** Commit a transcript for a VAD segment, exactly as the Whisper hook reports it. */
+    function commitSegment(rerender: () => void, segmentTraceId: string, transcript: string) {
+      act(() => latestWhisperOptions().onSegmentCommitted(segmentTraceId));
+      (useWhisper as any).mockReturnValue(whisperReturn({ finalTranscript: transcript, displayTranscript: transcript }));
+      rerender();
+    }
+
+    let now = 1_000_000;
+    beforeEach(() => {
+      now = 1_000_000;
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('does not cut its own voice for recognizer noise or silence artefacts heard during playback', async () => {
+      const { rerender } = await startNarratedSession(FIRST_TURN);
+
+      for (const noise of ['Thank you.', 'uh the and', '[BLANK_AUDIO]']) {
+        (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: noise }));
+        act(() => latestWhisperOptions().onSpeechStart('seg-noise'));
+        rerender();
+        await act(async () => new Promise(resolve => setTimeout(resolve, 60)));
+      }
+
+      expect(mockAudioInstance.pause).not.toHaveBeenCalled();
+    });
+
+    it('does not cut its own voice for an unstable interim hypothesis of its own words', async () => {
+      const { rerender } = await startNarratedSession(FIRST_TURN);
+
+      // Native recognition streams revisable guesses; "Lit's begin" becomes
+      // "Let's begin" a moment later, far sooner than a 0 ms hold can wait.
+      (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: "Lit's begin", currentState: 'SPECULATIVE' }));
+      act(() => latestWhisperOptions().onSpeechStart('seg-interim'));
+      rerender();
+      await act(async () => new Promise(resolve => setTimeout(resolve, 60)));
+
+      expect(mockAudioInstance.pause).not.toHaveBeenCalled();
+    });
+
+    it('cuts its voice at once for interim speech that is clearly not its own words', async () => {
+      const { rerender } = await startNarratedSession(FIRST_TURN);
+
+      (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: 'Wait I already know this one', currentState: 'SPECULATIVE' }));
+      act(() => latestWhisperOptions().onSpeechStart('seg-learner-interim'));
+      rerender();
+
+      await waitFor(() => expect(mockAudioInstance.pause).toHaveBeenCalledOnce());
+    });
+
+    it('still cuts its voice for a stop command that the recognizer punctuated', async () => {
+      const { rerender } = await startNarratedSession(FIRST_TURN);
+
+      (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: 'Stop.' }));
+      act(() => latestWhisperOptions().onSpeechStart('seg-stop'));
+      rerender();
+
+      await waitFor(() => expect(mockAudioInstance.pause).toHaveBeenCalledOnce());
+    });
+
+    it('does not answer its own voice when the echo finishes transcribing after a later speech onset', async () => {
+      const { rerender } = await startNarratedSession(FIRST_TURN);
+
+      // Echo begins during playback; the learner starts a new utterance outside it
+      // before the echo's transcript is ready. The later onset must not hide the origin.
+      act(() => latestWhisperOptions().onSpeechStart('seg-echo'));
+      act(() => mockAudioInstance.onended?.());
+      now += 3000;
+      act(() => latestWhisperOptions().onSpeechStart('seg-learner'));
+
+      commitSegment(rerender, 'seg-echo', ECHO_OF_FIRST_TURN);
+      await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+      expect(mockApiClient.postTranscript).not.toHaveBeenCalled();
+    });
+
+    it('treats speech that starts in the playback tail as playback-origin, and later speech as the learner', async () => {
+      const { rerender } = await startNarratedSession(FIRST_TURN);
+      act(() => mockAudioInstance.onended?.());
+
+      now += 300; // Output latency: the speaker is still sounding.
+      act(() => latestWhisperOptions().onSpeechStart('seg-tail'));
+      commitSegment(rerender, 'seg-tail', ECHO_OF_FIRST_TURN);
+      await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+      expect(mockApiClient.postTranscript).not.toHaveBeenCalled();
+
+      mockApiClient.postTranscript.mockResolvedValue(transcriptResponse({ responseText: 'I heard you.' }));
+      now += 5000; // The learner repeats the question back, well after narration.
+      act(() => latestWhisperOptions().onSpeechStart('seg-repeat'));
+      commitSegment(rerender, 'seg-repeat', `${ECHO_OF_FIRST_TURN} and more`);
+      await waitFor(() => expect(mockApiClient.postTranscript).toHaveBeenCalledOnce());
+    });
+
+    it('recognizes the previous response as echo after the next response has begun', async () => {
+      mockApiClient.postTranscript.mockResolvedValue(transcriptResponse({
+        responseText: SECOND_TURN,
+        audioData: new ArrayBuffer(8),
+        nextItemId: 'q-2',
+      }));
+      const { result, rerender } = await startNarratedSession(FIRST_TURN);
+      act(() => latestWhisperOptions().onSpeechStart('seg-first-turn-echo'));
+
+      await act(async () => {
+        await result.current.sendTextMessage('The Constitution', 'voice');
+      });
+      expect(mockApiClient.postTranscript).toHaveBeenCalledTimes(1);
+
+      // The first response's echo is committed while the second response plays.
+      commitSegment(rerender, 'seg-first-turn-echo', ECHO_OF_FIRST_TURN);
+      await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+      expect(mockApiClient.postTranscript).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('renders a text-mode answer in full without the word typewriter and spaces the next bubble', async () => {
     mockApiClient.postTranscript.mockResolvedValue(transcriptResponse({
       responseText: 'First part.\nNext question?',

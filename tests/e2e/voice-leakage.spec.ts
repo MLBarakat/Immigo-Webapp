@@ -6,6 +6,7 @@ import {
   speakCivicsClip,
   getCivicsClipBase64,
 } from './fixtures/audio';
+import type { PlaybackLeakage } from '../fixtures/audio/controllableMicrophone';
 import { hasCivicsCorpus } from '../fixtures/audio/civicsClips';
 import { startLearningMode } from './fixtures/activity';
 
@@ -85,6 +86,19 @@ function activitySummaryTurn(body: Record<string, unknown>) {
   };
 }
 
+async function startVoice(page: Page) {
+  const micButton = page.getByTestId('voicehub-mic-button');
+  await expect(micButton).toBeEnabled({ timeout: 120000 });
+  await micButton.click();
+  const consentAccept = page.getByTestId('mic-consent-accept');
+  await consentAccept.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  if (await consentAccept.isVisible().catch(() => false)) {
+    await consentAccept.click();
+  }
+  await expect(micButton).toHaveAttribute('aria-label', 'Pause', { timeout: 120000 });
+  return micButton;
+}
+
 test.describe('Voice leakage / self-listening', () => {
   // ALLOW_SKIP: local-only civics audio corpora (civics-questions + civics-answers); restore them or set CIVICS_AUDIO_DIR.
   test.skip(!hasCivicsCorpus('questions') || !hasCivicsCorpus('answers'), 'local-only civics audio corpus is absent');
@@ -93,19 +107,6 @@ test.describe('Voice leakage / self-listening', () => {
     await installControllableMicrophone(page);
     await ensureAuthenticated(context, page);
   });
-
-  async function startVoice(page: Page) {
-    const micButton = page.getByTestId('voicehub-mic-button');
-    await expect(micButton).toBeEnabled({ timeout: 120000 });
-    await micButton.click();
-    const consentAccept = page.getByTestId('mic-consent-accept');
-    await consentAccept.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-    if (await consentAccept.isVisible().catch(() => false)) {
-      await consentAccept.click();
-    }
-    await expect(micButton).toHaveAttribute('aria-label', 'Pause', { timeout: 120000 });
-    return micButton;
-  }
 
   test('does not transcribe injected audio when voice mode is closed', async ({ page }) => {
     test.setTimeout(300000);
@@ -371,3 +372,105 @@ test.describe('Voice leakage / self-listening', () => {
     await expect(micButton).toHaveAttribute('aria-label', 'Start Voice Mode', { timeout: 30000 });
   });
 });
+
+// The tests above inject a perfect copy of a clip into the mic. A real device
+// instead re-hears the app's own playback late, quieter, band-limited and over
+// room noise. These tests close the loop for real: the app's actual Polly audio
+// element is tapped and fed back into the fake microphone through that path.
+const LEAKAGE_PATHS: Record<string, PlaybackLeakage> = {
+  'a laptop speaker with working echo cancellation': { delayMs: 120, gain: 0.15, noiseLevel: 0.004 },
+  'a laptop speaker with weak echo cancellation': { delayMs: 120, gain: 0.35, noiseLevel: 0.004 },
+  'a Bluetooth speaker with long latency and no echo cancellation': { delayMs: 280, gain: 0.5, noiseLevel: 0.006 },
+};
+
+for (const [pathName, leakage] of Object.entries(LEAKAGE_PATHS)) {
+  test.describe(`Voice leakage through ${pathName}`, () => {
+    // ALLOW_SKIP: local-only civics audio corpora (civics-questions + civics-answers); restore them or set CIVICS_AUDIO_DIR.
+    test.skip(!hasCivicsCorpus('questions') || !hasCivicsCorpus('answers'), 'local-only civics audio corpus is absent');
+
+    test.beforeEach(async ({ context, page }) => {
+      await installControllableMicrophone(page, { leakage });
+      await ensureAuthenticated(context, page);
+    });
+
+    test('does not interrupt or answer itself while its own narration leaks into the mic', async ({ page }) => {
+      test.setTimeout(300000);
+      const voiceRequests: Array<Record<string, unknown>> = [];
+
+      await page.route('**/transcript', async (route: Route) => {
+        const body = (route.request().postDataJSON() as Record<string, unknown> | null) ?? {};
+        if (body.silenceNudge === true) {
+          await route.fulfill({ status: 200, json: silentTurn('') });
+          return;
+        }
+        if (body.welcomeBanner === true) {
+          await route.fulfill({ status: 200, json: { responseText: 'A short daily note.', isNewUser: false } });
+          return;
+        }
+        if (body.activitySummary === true) {
+          await route.fulfill({ status: 200, json: activitySummaryTurn(body) });
+          return;
+        }
+        if (isMetadataRequest(body)) {
+          await route.fulfill({ status: 200, json: silentTurn() });
+          return;
+        }
+        if (typeof body.transcript === 'string') {
+          voiceRequests.push(body);
+          await route.fulfill({ status: 200, json: questionAudioTurn(OPENING_ITEM_ID) });
+          return;
+        }
+        await route.fulfill({ status: 200, json: silentTurn() });
+      });
+      await mockCompleteSession(page);
+      await startLearningMode(page, 'practice');
+
+      let narrating = false;
+      let vadOnsetsDuringNarration = 0;
+      page.on('console', (message) => {
+        if (narrating && message.text().includes('[VAD-CALLBACK] onSpeechStart; arming new segment')) {
+          vadOnsetsDuringNarration += 1;
+        }
+      });
+
+      const micButton = await startVoice(page);
+      const status = page.getByTestId('app-status-island');
+      await expect(status).toContainText(/Listening|Ready/, { timeout: 60000 });
+      await page.waitForTimeout(1000);
+
+      // One real learner turn; the app answers by narrating q-004 (6.5 s).
+      await speakCivicsClip(page, ANSWER_CLIP);
+      await expect.poll(() => voiceRequests.length, { timeout: 120000 }).toBe(1);
+      await expect(status).toContainText(/Speaking/, { timeout: 60000 });
+      narrating = true;
+
+      // Nobody speaks. For the whole narration the app must stay Speaking: its
+      // own voice coming back through the mic is not a barge-in.
+      await page.evaluate(() => window.__aiVoice?.takePeakMicLevel());
+      for (let sample = 0; sample < 16; sample += 1) {
+        await expect(status).toContainText(/Speaking/, { timeout: 750 });
+        await page.waitForTimeout(250);
+      }
+
+      // The test is only meaningful if the app's own voice really reached the
+      // mic (noise alone sits well below this) and the VAD heard it as speech.
+      const peakMicLevel = await page.evaluate(() => window.__aiVoice?.takePeakMicLevel() ?? 0);
+      test.info().annotations.push({ type: 'leak', description: `peak mic RMS ${peakMicLevel.toFixed(4)}, VAD onsets during narration ${vadOnsetsDuringNarration}` });
+      expect(peakMicLevel).toBeGreaterThan(leakage.noiseLevel! * 3);
+      expect(vadOnsetsDuringNarration).toBeGreaterThan(0);
+
+      await expect(status).toContainText(/Listening|Ready/, { timeout: 60000 });
+      // The whole question is revealed only when its audio plays to the end.
+      await expect(page.getByTestId('conversation-history-log')).toContainText(OPENING_QUESTION, {
+        timeout: 30000,
+      });
+      // Bleed may still be transcribing after playback ends; it must not become a turn.
+      await new Promise((resolve) => setTimeout(resolve, 15000));
+      expect(voiceRequests).toHaveLength(1);
+
+      await expect(micButton).toHaveAttribute('aria-label', 'Pause', { timeout: 30000 });
+      await micButton.click();
+      await expect(micButton).toHaveAttribute('aria-label', 'Start Voice Mode', { timeout: 30000 });
+    });
+  });
+}

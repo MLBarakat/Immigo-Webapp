@@ -11,6 +11,18 @@ export function getBargeInHoldDurationMs(style: BargeIn): number {
   }
 }
 
+/**
+ * Speech that begins this soon after assistant audio ends is still treated as
+ * playback-origin. Output devices report `ended` before the sound has left the
+ * speaker (Bluetooth sinks add 150-300 ms) and rooms ring after it stops, so
+ * the tail of the assistant's own voice reaches the mic after playback ended.
+ */
+export const PLAYBACK_ECHO_TAIL_MS = 800;
+
+export function isWithinPlaybackEchoTail(nowMs: number, playbackEndedAtMs: number | null): boolean {
+  return playbackEndedAtMs !== null && nowMs - playbackEndedAtMs <= PLAYBACK_ECHO_TAIL_MS;
+}
+
 /** Polly text-normalisation substitutions spoken aloud but written as symbols. */
 const POLLY_SUBSTITUTIONS: Record<string, string> = {
   '%': 'percent',
@@ -66,6 +78,10 @@ function normalizeSpeech(text: string): string[] {
   return tokens.flatMap((token) => (CONTRACTION_EXPANSIONS[token] ?? token).split(' '));
 }
 
+function withoutFillers(words: string[]): string[] {
+  return words.filter((word) => !FILLERS.has(word));
+}
+
 function isSameRecognizedWord(heard: string, spoken: string): boolean {
   if (heard === spoken) return true;
   if (heard.length < 4 || spoken.length < 4 || Math.abs(heard.length - spoken.length) > 1) return false;
@@ -109,11 +125,26 @@ function orderedMatchLength(a: string[], b: string[]): number {
   return previous[b.length];
 }
 
-export function isPlaybackEchoTranscript(transcript: string, spokenResponse: string): boolean {
-  const heardWords = normalizeSpeech(transcript);
-  const spokenWords = normalizeSpeech(spokenResponse);
-  if (heardWords.length === 0 || spokenWords.length === 0) return false;
+/** Disfluencies an ASR inserts or keeps; they carry no evidence either way. */
+const FILLERS: ReadonlySet<string> = new Set(['uh', 'um', 'er', 'erm', 'ah', 'hmm', 'mm', 'mhm', 'huh']);
 
+/**
+ * Function words. Two sentences share them by chance, so they are not evidence
+ * of echo and are not, by themselves, something a learner meant to say.
+ */
+const STOPWORDS: ReadonlySet<string> = new Set([
+  'a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'from', 'with', 'as', 'into', 'than',
+  'and', 'or', 'but', 'so', 'if', 'is', 'are', 'was', 'were', 'be', 'been', 'am', 'it', 'its', 'this',
+  'that', 'these', 'those', 'do', 'does', 'did', 'can', 'could', 'will', 'would', 'should', 'have',
+  'has', 'had', 'we', 'you', 'i', 'he', 'she', 'they', 'us', 'me', 'my', 'your', 'our', 'their', 'his',
+  'her', 'what', 'who', 'which', 'how', 'when', 'where', 'why', 'there', 'here', 'okay', 'well', 'now',
+]);
+
+function contentWords(words: string[]): string[] {
+  return words.filter((word) => !STOPWORDS.has(word) && !FILLERS.has(word));
+}
+
+function isOrderedEcho(heardWords: string[], spokenWords: string[]): boolean {
   // An echo may arrive with extra or misheard words around the narration
   // (Whisper hears "But it's Memorial Day." for "What is Memorial Day?"), or
   // as a duplicated response longer than the spoken text. Treat it as echo
@@ -124,11 +155,149 @@ export function isPlaybackEchoTranscript(transcript: string, spokenResponse: str
   return matchedWords >= requiredMatches && matchedWords / shorterWordCount >= 0.6;
 }
 
+/**
+ * Speaker bleed garbles word order and swaps words, which defeats an ordered
+ * match, yet the content words that survive still come from the response. More
+ * than half of the heard content words appearing in it is echo. 0.6 is the
+ * knee measured against the civics bank (tests/unit/barge_in_echo_corpus):
+ * 0.5 suppresses four times as much genuine learner speech.
+ */
+const MIN_CONTENT_OVERLAP = 0.6;
+
+/**
+ * How much of a transcript can be trusted. `interim` is a live recognizer
+ * guess that is revised within a second; `committed` is the verified result.
+ */
+export type SpeechEvidence = 'interim' | 'committed';
+
+function isContentOverlapEcho(heardWords: string[], spokenWords: string[], evidence: SpeechEvidence): boolean {
+  const heardContent = contentWords(heardWords);
+  if (heardContent.length === 0) return false;
+  const spokenContent = contentWords(spokenWords);
+  const shared = heardContent.filter((word) => spokenContent.some((spoken) => isSameRecognizedWord(word, spoken)));
+  if (shared.length === 0) return false;
+  // An interim guess is the weakest evidence there is, and the barge-in hold
+  // is shorter than a recognizer takes to correct it: one surviving content
+  // word of the response is enough to wait for the verified text.
+  return evidence === 'interim' || shared.length / heardContent.length >= MIN_CONTENT_OVERLAP;
+}
+
+/**
+ * Phrases that open a spoken request to the assistant. The assistant's
+ * questions do not contain them, so a transcript that STARTS with one the
+ * assistant did not just say is the learner speaking, even when the rest reuses
+ * its words ("What does that mean?" after "...What does 'We the People' mean?").
+ *
+ * The phrase must open the transcript: a recognizer swaps single words for
+ * look-alikes anywhere inside echo ("We the People" heard as "Please be the
+ * people"), and one such word must never turn the assistant's own voice into a
+ * learner request. Single-word openers count only in a very short utterance.
+ */
+const MULTI_WORD_REQUEST_OPENERS: readonly string[] = [
+  'can you', 'could you', 'would you', 'i do not', 'i need', 'i want', 'let me', 'never mind',
+  'excuse me', 'say that again', 'what does that', 'what do you mean',
+];
+const SINGLE_WORD_REQUEST_OPENERS: readonly string[] = ['please', 'sorry', 'pardon', 'repeat'];
+const MAX_WORDS_FOR_SINGLE_WORD_OPENER = 3;
+
+function carriesInterruptionIntent(heardWords: string[], spokenWords: string[]): boolean {
+  const heard = asPhraseText(heardWords);
+  const spoken = asPhraseText(spokenWords);
+  const openers = heardWords.length <= MAX_WORDS_FOR_SINGLE_WORD_OPENER
+    ? [...MULTI_WORD_REQUEST_OPENERS, ...SINGLE_WORD_REQUEST_OPENERS]
+    : MULTI_WORD_REQUEST_OPENERS;
+  return openers.some((phrase) => heard.startsWith(` ${phrase} `) && !spoken.includes(` ${phrase} `));
+}
+
+function asPhraseText(words: string[]): string {
+  return ` ${words.join(' ')} `;
+}
+
+/**
+ * True when `transcript` is the assistant's own speech heard back through the
+ * microphone. `spoken` may list several recent responses (newest first): an
+ * echo transcript is often finished only after the next response has begun.
+ */
+export function isPlaybackEchoTranscript(
+  transcript: string,
+  spoken: string | readonly string[],
+  evidence: SpeechEvidence = 'committed',
+): boolean {
+  const heardWords = withoutFillers(normalizeSpeech(transcript));
+  if (heardWords.length === 0) return false;
+
+  return (typeof spoken === 'string' ? [spoken] : spoken).some((text) => {
+    const spokenWords = withoutFillers(normalizeSpeech(text));
+    if (spokenWords.length === 0) return false;
+    if (carriesInterruptionIntent(heardWords, spokenWords)) return false;
+    return isOrderedEcho(heardWords, spokenWords) || isContentOverlapEcho(heardWords, spokenWords, evidence);
+  });
+}
+
+/**
+ * Phrases Whisper emits for silence and noise (training-data artefacts). They
+ * are never a learner's intent, and room noise during playback produces them.
+ */
+const WHISPER_HALLUCINATIONS: ReadonlySet<string> = new Set([
+  'you', 'thank you', 'thanks', 'thank you very much', 'thank you so much', 'thanks for watching',
+  'thank you for watching', 'thank you for watching and i will see you in the next video',
+  'bye', 'bye bye', 'goodbye', 'see you next time', 'see you in the next video',
+  'subscribe', 'please subscribe', 'like and subscribe', 'i m sorry', 'so', 'okay', 'oh',
+]);
+
+export function isLikelyWhisperHallucination(transcript: string): boolean {
+  const trimmed = transcript.trim();
+  // Bracketed sound annotations and bare punctuation: "[BLANK_AUDIO]", "(music)", "...".
+  if (/^[[(*♪]/.test(trimmed) && /[\])*♪]$/.test(trimmed)) return true;
+  const words = trimmed.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (words.length === 0) return true;
+  return WHISPER_HALLUCINATIONS.has(words.join(' '));
+}
+
 export function hasEnoughBargeInSpeech(transcript: string): boolean {
   const words = normalizeSpeech(transcript);
   return words.length >= 2 || isExplicitBargeInCommand(transcript);
 }
 
 export function isExplicitBargeInCommand(transcript: string): boolean {
-  return /^(stop|wait|pause|hold on|let me speak|let me talk)$/i.test(transcript.trim());
+  // Whisper punctuates ("Stop." / "Wait!"); the command is the words.
+  const words = (transcript.toLocaleLowerCase().match(/\p{L}+/gu) ?? []).join(' ');
+  return /^(stop|wait|pause|hold on|let me speak|let me talk)$/.test(words);
+}
+
+/** How many past responses stay eligible as the source of an echo transcript. */
+const RECENT_SPOKEN_TEXT_LIMIT = 3;
+
+/** Newest-first list of what the assistant recently said aloud (no blanks, no repeats). */
+export function pushRecentSpokenText(recent: readonly string[], text: string): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [...recent];
+  return [trimmed, ...recent.filter((entry) => entry !== trimmed)].slice(0, RECENT_SPOKEN_TEXT_LIMIT);
+}
+
+export type PlaybackSpeechVerdict =
+  /** An explicit stop-style command: always interrupts. */
+  | 'command'
+  /** The assistant's own voice heard back: never interrupts, never a user turn. */
+  | 'echo'
+  /** Silence/noise artefacts or function words only: no learner intent. */
+  | 'noise'
+  /** Speech that is not the assistant's: a genuine interruption. */
+  | 'interrupt';
+
+/**
+ * The single decision for speech that overlaps assistant playback. Both the
+ * live barge-in path and the committed-transcript path use it so they cannot
+ * disagree about what counts as the learner.
+ */
+export function classifyPlaybackSpeech(
+  transcript: string,
+  recentSpokenTexts: readonly string[],
+  evidence: SpeechEvidence = 'committed',
+): PlaybackSpeechVerdict {
+  if (isExplicitBargeInCommand(transcript)) return 'command';
+  if (isLikelyWhisperHallucination(transcript)) return 'noise';
+  if (contentWords(withoutFillers(normalizeSpeech(transcript))).length === 0) return 'noise';
+  if (isPlaybackEchoTranscript(transcript, recentSpokenTexts, evidence)) return 'echo';
+  return 'interrupt';
 }
