@@ -17,6 +17,7 @@ const registryPath = resolve(root, 'docs/features.json');
 const humanPath = resolve(root, 'docs/FEATURES.md');
 
 const errors = [];
+const warnings = [];
 const fail = (message) => errors.push(message);
 
 const allowedStatuses = new Set(['protected', 'active', 'experimental', 'deprecated']);
@@ -109,6 +110,40 @@ if (registry) {
         fail(`${id}: invariants must be a non-empty array`);
       }
 
+      // Phase 0 (plan §4.2): optional uiSpecs links a feature to UI specs.
+      // Listed specs must exist and declare this feature ID in their front matter.
+      // Missing uiSpecs is a warning only until component contracts land.
+      if (feature.uiSpecs !== undefined) {
+        if (!Array.isArray(feature.uiSpecs) || feature.uiSpecs.some((spec) => typeof spec !== 'string' || spec.trim() === '')) {
+          fail(`${id}: uiSpecs must be an array of non-empty spec paths`);
+        } else {
+          for (const spec of feature.uiSpecs) {
+            const specPath = resolve(root, spec);
+            if (!existsSync(specPath)) {
+              fail(`${id}: uiSpec path does not exist: ${spec}`);
+              continue;
+            }
+            const content = readFileSync(specPath, 'utf8');
+            const frontMatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+            if (!frontMatter) {
+              fail(`${id}: uiSpec has no YAML front matter: ${spec}`);
+              continue;
+            }
+            const featuresLine = frontMatter[1].split(/\r?\n/).find((line) => /^features:/.test(line));
+            if (!featuresLine) {
+              fail(`${id}: uiSpec front matter has no features field: ${spec}`);
+            } else if (!new RegExp(`\\b${id}\\b`).test(featuresLine)) {
+              fail(`${id}: uiSpec front matter features does not list ${id}: ${spec}`);
+            }
+          }
+        }
+      } else if (
+        Array.isArray(feature.entryPoints)
+        && feature.entryPoints.some((entryPoint) => typeof entryPoint === 'string' && entryPoint.includes('src/components/'))
+      ) {
+        warnings.push(`${id}: no uiSpecs field yet (warning only; required once component contracts land)`);
+      }
+
       if (human && !human.includes(id)) {
         fail(`${id}: missing from docs/FEATURES.md`);
       }
@@ -120,6 +155,8 @@ if (registry) {
     );
   }
 }
+
+for (const warning of warnings) console.warn(`warning: ${warning}`);
 
 if (errors.length > 0) {
   console.error('Feature registry check failed:\n');

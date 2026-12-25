@@ -75,7 +75,7 @@ open_questions: []
 
 ## Registries and traceability
 
-- Feature IDs: `docs/features.json` (optional `uiSpecs` field, Phase 0).
+- Feature IDs: `docs/features.json` (optional `uiSpecs` array; listed specs must exist and declare the feature ID in `features:` front matter; missing `uiSpecs` on component features is warning-only until component contracts land).
 - Scenarios: `tests/ui-agent/ui-acceptance.json`; checked by `tests/ui-agent/scripts/check-ui-traceability.mjs`.
 - Snapshots: `tests/ui-agent/specs/visual/__screenshots__/`.
 - Receipts: `docs/receipts/` with the AGENTS.md change receipt plus the UI addendum from plan §10.2.
