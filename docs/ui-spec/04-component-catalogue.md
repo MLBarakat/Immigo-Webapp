@@ -8,6 +8,7 @@ features: []
 adrs: []
 sources:
   - src/components/**
+  - src/App.tsx
   - docs/features.json
   - scripts/generate-ui-inventory.mjs
 scenarios: []
@@ -133,3 +134,64 @@ Totals: 98 files — 15 shared, 78 feature-local, 5 private.
 | `src/components/reports/printReport.tsx` | buildPrintDocument, printReport | ProgressReport | 3 | F-06 | shared | yes | yes |
 | `src/components/reports/reportFactsSections.tsx` | buildReportFactsSections | ReportFactsV1 | 2 | F-08, F-17 | feature-local | yes | no |
 | `src/components/reports/reportNarrative.ts` | splitReportMarkdown, readReportNarrative | string | 2 | F-08 | feature-local | no | no |
+
+## App.tsx ownership (plan §6.5)
+
+Generated from `src/App.tsx` by this script. The UI plan does not refactor `App.tsx`; extraction is out of scope. Before any extraction, add a characterization test (existing: `src/__tests__/App.cardCharacterization.test.tsx` covers the card stage only).
+
+### Rendered UI owned by App.tsx
+
+| Category | Component | Imported from | JSX uses |
+| --- | --- | --- | --- |
+| overlay | AccountSettingsPage | `src/components/AccountSettingsPage.tsx` | 2 |
+| overlay | ApplicationSettingsModal | `src/components/ApplicationSettingsModal.tsx` | 2 |
+| overlay | HelpSupportModal | `src/components/HelpSupportModal.tsx` | 2 |
+| overlay | InviteFriendsModal | `src/components/InviteFriendsModal.tsx` | 2 |
+| overlay | MicConsentModal | `src/components/MicConsentModal.tsx` | 1 |
+| overlay | MobileMenuOverlay | `src/components/MobileMenuOverlay.tsx` | 2 |
+| overlay | NotificationsPanel | `src/components/NotificationsPanel.tsx` | 2 |
+| overlay | SubscriptionModal | `src/components/SubscriptionModal.tsx` | 2 |
+| overlay | WelcomeModal | `src/components/WelcomeModal.tsx` | 1 |
+| card | CardHost | `src/components/cards/CardHost.tsx` | 1 |
+| panel | CenterPanel | `src/components/CenterPanel.tsx` | 2 |
+| panel | LeftPanel | `src/components/LeftPanel.tsx` | 2 |
+| panel | RightPanel | `src/components/RightPanel.tsx` | 2 |
+| panel primitive | PanelLayoutProvider | `src/components/panels/PanelLayoutProvider.tsx` | 2 |
+| activity | ActivityExitDialog | `src/components/activity/ActivityExitDialog.tsx` | 1 |
+| activity | InterviewPausedNotice | `src/components/activity/InterviewPausedNotice.tsx` | 2 |
+| report | ProgressReportViewer | `src/components/reports/ProgressReportViewer.tsx` | 1 |
+| shell | AccountDeletedPage | `src/components/AccountDeletedPage.tsx` | 1 |
+| shell | AuthPage | `src/components/AuthPage.tsx` | 1 |
+| shell | Footer | `src/components/Footer.tsx` | 2 |
+| shell | Header | `src/components/Header.tsx` | 2 |
+
+### Effects owned by App.tsx
+
+Total `useEffect` calls: 24. Other hooks: useState 41, useRef 20, useCallback 10, useMemo 3.
+
+| Line | Enclosing component | Dependencies |
+| --- | --- | --- |
+| 136 | ConversationWorkspace | `[userSettings.theme]` |
+| 183 | ConversationWorkspace | `[]` |
+| 244 | ConversationWorkspace | `[user]` |
+| 293 | ConversationWorkspace | `[manager.sessionId]` |
+| 303 | ConversationWorkspace | `[user?.id]` |
+| 319 | ConversationWorkspace | `[unfinishedExam?.id, user?.id]` |
+| 434 | ConversationWorkspace | `[activity.endActivity, activity.touchActivity, activity]` |
+| 439 | ConversationWorkspace | `[activity.gate]` |
+| 449 | ConversationWorkspace | `[ accountDate, activity.state, dailyBrief.payload, dailyBrief.record, manager.dailyPlanResponse, manager.recommendationPanel, resumePayload, apiClientInstance, tConversation, user?.id, userSettings.account_timezone, ]` |
+| 604 | ConversationWorkspace | `[activity.bannerActivity, apiClientInstance]` |
+| 678 | ConversationWorkspace | `[ authLoading, questionBankPreferenceOwnerId, user, userSettings.onboarding_status, userSettings.include_english_simulation, userSettings.question_bank_test_version, updateUserSettings, tConversation, ]` |
+| 731 | ConversationWorkspace | `[testVersion, includeEnglishSimulation, questionBankPreferenceOwnerId, user]` |
+| 855 | ConversationWorkspace | `[manager.dailySessionSettings]` |
+| 962 | ConversationWorkspace | `[activeReportId, loadInterviewReport]` |
+| 966 | ConversationWorkspace | `[activeReportId]` |
+| 1204 | ConversationWorkspace | `[markDailyBriefPresented, recordDailyBriefShown, visibleDailyBriefId]` |
+| 1351 | ConversationWorkspace | `[user?.id, userSettings.learning_profile_version]` |
+| 1374 | ConversationWorkspace | `[userSettings.learning_profile_version]` |
+| 1643 | ConversationWorkspace | `none` |
+| 1679 | ConversationWorkspace | `[userSettings.input_device_id]` |
+| 1683 | ConversationWorkspace | `[userSettings.output_device_id]` |
+| 1687 | ConversationWorkspace | `[addNotification, tCommon]` |
+| 2352 | AppContent | `[]` |
+| 2386 | AppContent | `[sessionReplacementPending, loading, initializationError, session]` |

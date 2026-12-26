@@ -71,7 +71,7 @@ open_questions: []
 | `audits/card-actions-audit.md` | Phase 0A card action inventory and decision table | Current audit |
 | `01-design-tokens.md` | Generated token tables (Phase 1) | Current (generated) |
 | `03-layout-and-responsive.md` | Geometry contract (Phase 2) | Draft (owner review) |
-| `04-component-catalogue.md` | Generated component inventory (Phase 2; `npm run ui:inventory`) | Current (generated) |
+| `04-component-catalogue.md` | Generated component inventory and `App.tsx` ownership mapping (Phase 2; `npm run ui:inventory`) | Current (generated) |
 | `specs/README.md` | Component contracts index (Phase 2) | Draft (owner review) |
 | `specs/*.md` | Seven Draft component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Draft (owner review) |
 

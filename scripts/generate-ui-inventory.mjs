@@ -216,6 +216,116 @@ for (const filePath of componentFiles) {
 }
 
 const total = rows.length;
+
+/** Plan §6.5: document what App.tsx owns (overlays, cards, effects) without refactoring it. */
+function appOwnershipSection() {
+  const appPath = resolve(root, 'src/App.tsx');
+  if (!existsSync(appPath)) return ['## App.tsx ownership (plan §6.5)', '', '`src/App.tsx` is not present.', ''];
+  const content = readFileSync(appPath, 'utf8');
+  const source = ts.createSourceFile('src/App.tsx', content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+
+  const lineOf = (node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+  const importedComponents = new Map();
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    const specifier = statement.moduleSpecifier.text;
+    if (!specifier.startsWith('.')) continue;
+    const target = resolveImport('src/App.tsx', specifier);
+    if (!target || !target.startsWith('src/components/')) continue;
+    const clause = statement.importClause;
+    if (!clause) continue;
+    if (clause.name) importedComponents.set(clause.name.text, target);
+    if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+      for (const element of clause.namedBindings.elements) {
+        importedComponents.set(element.name.text, target);
+      }
+    }
+  }
+
+  const jsxUses = new Map();
+  const visitJsx = (node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName;
+      if (ts.isIdentifier(tag) && importedComponents.has(tag.text)) {
+        jsxUses.set(tag.text, (jsxUses.get(tag.text) ?? 0) + 1);
+      }
+    }
+    ts.forEachChild(node, visitJsx);
+  };
+  visitJsx(source);
+
+  const categoryFor = (symbol, file) => {
+    if (/(Modal|Overlay)$/.test(symbol) || symbol === 'NotificationsPanel' || symbol === 'AccountSettingsPage') return 'overlay';
+    if (file.startsWith('src/components/cards/')) return 'card';
+    if (['LeftPanel', 'RightPanel', 'CenterPanel'].includes(symbol)) return 'panel';
+    if (file.startsWith('src/components/panels/')) return 'panel primitive';
+    if (['Header', 'Footer', 'AuthPage', 'AccountDeletedPage'].includes(symbol)) return 'shell';
+    if (symbol === 'InterviewPausedNotice' || symbol === 'ActivityExitDialog') return 'activity';
+    if (file.startsWith('src/components/reports/')) return 'report';
+    return 'other';
+  };
+
+  const categoryOrder = ['overlay', 'card', 'panel', 'panel primitive', 'activity', 'report', 'shell', 'other'];
+  const owned = [...jsxUses.keys()]
+    .map((symbol) => ({
+      symbol,
+      file: importedComponents.get(symbol),
+      category: categoryFor(symbol, importedComponents.get(symbol)),
+      uses: jsxUses.get(symbol),
+    }))
+    .sort((a, b) => categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category) || a.symbol.localeCompare(b.symbol));
+
+  const hookCalls = { useEffect: [], useState: 0, useRef: 0, useCallback: 0, useMemo: 0 };
+  const enclosingFunction = (node) => {
+    let current = node.parent;
+    while (current) {
+      if (ts.isFunctionDeclaration(current) && current.name) return current.name.text;
+      current = current.parent;
+    }
+    return 'module';
+  };
+  const collapse = (text) => text.replace(/\s+/g, ' ').trim();
+  const visitHooks = (node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const name = node.expression.text;
+      if (name === 'useEffect') {
+        const deps = node.arguments[1] ? collapse(node.arguments[1].getText(source)) : 'none';
+        hookCalls.useEffect.push({ line: lineOf(node), owner: enclosingFunction(node), deps });
+      } else if (name in hookCalls) {
+        hookCalls[name] += 1;
+      }
+    }
+    ts.forEachChild(node, visitHooks);
+  };
+  visitHooks(source);
+
+  const lines = [
+    '## App.tsx ownership (plan §6.5)',
+    '',
+    'Generated from `src/App.tsx` by this script. The UI plan does not refactor `App.tsx`; extraction is out of scope. Before any extraction, add a characterization test (existing: `src/__tests__/App.cardCharacterization.test.tsx` covers the card stage only).',
+    '',
+    '### Rendered UI owned by App.tsx',
+    '',
+    '| Category | Component | Imported from | JSX uses |',
+    '| --- | --- | --- | --- |',
+    ...(owned.length > 0
+      ? owned.map((item) => `| ${item.category} | ${item.symbol} | \`${item.file}\` | ${item.uses} |`)
+      : ['| — | — | — | — |']),
+    '',
+    '### Effects owned by App.tsx',
+    '',
+    `Total \`useEffect\` calls: ${hookCalls.useEffect.length}. Other hooks: useState ${hookCalls.useState}, useRef ${hookCalls.useRef}, useCallback ${hookCalls.useCallback}, useMemo ${hookCalls.useMemo}.`,
+    '',
+    '| Line | Enclosing component | Dependencies |',
+    '| --- | --- | --- |',
+    ...hookCalls.useEffect
+      .sort((a, b) => a.line - b.line)
+      .map((effect) => `| ${effect.line} | ${effect.owner} | \`${effect.deps.replace(/\|/g, '\\|')}\` |`),
+    '',
+  ];
+  return lines;
+}
+
 const catalogue = [
   '---',
   'id: UI-CATALOGUE-01',
@@ -227,6 +337,7 @@ const catalogue = [
   'adrs: []',
   'sources:',
   '  - src/components/**',
+  '  - src/App.tsx',
   '  - docs/features.json',
   '  - scripts/generate-ui-inventory.mjs',
   'scenarios: []',
@@ -256,6 +367,7 @@ const catalogue = [
   '| --- | --- | --- | --- | --- | --- | --- | --- |',
   ...rows.map((row) => `| ${row.join(' | ')} |`),
   '',
+  ...appOwnershipSection(),
 ].join('\n');
 
 const check = process.argv.includes('--check');
