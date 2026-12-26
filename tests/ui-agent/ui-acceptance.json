@@ -1520,7 +1520,8 @@
       ],
       "expect": "Every control reachable, visible focus, no trap",
       "status": "passing",
-      "spec": "specs/features/a11y/a11y.spec.ts"
+      "spec": "specs/features/a11y/a11y.spec.ts",
+      "uiSpec": "UI-A11Y-01"
     },
     {
       "id": "A11Y-02",
@@ -1535,7 +1536,8 @@
       ],
       "expect": "Snapshots stable and meaningful names",
       "status": "passing",
-      "spec": "specs/features/a11y/a11y.spec.ts"
+      "spec": "specs/features/a11y/a11y.spec.ts",
+      "uiSpec": "UI-A11Y-01"
     },
     {
       "id": "A11Y-03",
@@ -1550,7 +1552,8 @@
       ],
       "expect": "No serious or critical violations",
       "status": "passing",
-      "spec": "specs/features/a11y/a11y.spec.ts"
+      "spec": "specs/features/a11y/a11y.spec.ts",
+      "uiSpec": "UI-A11Y-01"
     },
     {
       "id": "A11Y-04",
@@ -1565,7 +1568,8 @@
       ],
       "expect": "No clipped content; animations off",
       "status": "passing",
-      "spec": "specs/features/a11y/a11y.spec.ts"
+      "spec": "specs/features/a11y/a11y.spec.ts",
+      "uiSpec": "UI-A11Y-01"
     },
     {
       "id": "I18N-01",

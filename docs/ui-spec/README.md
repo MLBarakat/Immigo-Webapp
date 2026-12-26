@@ -73,6 +73,7 @@ open_questions: []
 | `02-direction-contract.md` | Direction contract: global LTR strategy, per-surface table, bidi isolation rules and gated open questions (Phase 4, `UI-DIR-01`) | Draft (owner review) |
 | `03-layout-and-responsive.md` | Geometry contract (Phase 2) | Draft (owner review) |
 | `04-component-catalogue.md` | Generated component inventory and `App.tsx` ownership mapping (Phase 2; `npm run ui:inventory`) | Current (generated) |
+| `05-accessibility-contract.md` | Accessibility contract: WCAG 2.2 AA target, focus model, keyboard tables, overlay taxonomy, reduced-motion policy, manual checklist and gated gaps (Phase 4, `UI-A11Y-01`) | Draft (owner review) |
 | `06-traceability-index.md` | Generated spec → scenarios → snapshots index (Phase 2; `npm run ui:traceability`) | Current (generated) |
 | `specs/README.md` | Component contracts index (Phase 2) | Draft (owner review) |
 | `specs/*.md` | Seven Draft component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Draft (owner review) |

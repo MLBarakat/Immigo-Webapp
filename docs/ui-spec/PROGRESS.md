@@ -169,6 +169,20 @@ No journey spec status was changed. No test, source file, or registry entry was 
 
 **Open / not done:** manual accessibility passes (NVDA/VoiceOver, forced colors, human keyboard/zoom checklist) not run; dedicated E2E direction scenarios still missing for AccountDeletedPage, Subscription, MicConsent, Privacy, Terms, Welcome, session-replaced dialog, RightPanel mode dialog, composer geometry, ConversationHistory and ActivityExitDialog; direction contract is Draft pending owner review; wiring `bidi.ts`/`<bdi>`/`dir` changes and any copy/number-policy change remain gated by §19.2.
 
+## 5-line plan — Unit P4-accessibility-contract (2026-12-26, docs/tests only)
+
+- Feature ID: F-01, F-06, F-08, F-10, F-11, F-12, F-17, F-19 (contract `UI-A11Y-01`; F-10 primary); no behavior change.
+- Behavior: none user-visible; records WCAG 2.2 AA target, 2.2-specific items, focus model, per-component keyboard tables, dialog taxonomy, reduced-motion policy, manual checklist and test map, with docs/code discrepancies and gated work recorded as open questions.
+- Files: `docs/ui-spec/05-accessibility-contract.md` (new; `UI-A11Y-01` Draft), `tests/governance/ui-accessibility-contract.test.ts` (new), `docs/ui-spec/README.md` (file map), `tests/ui-agent/ui-acceptance.json` (A11Y-01..04 linked to UI-A11Y-01), `package.json` (verify:governance), generated `04-component-catalogue.md` / `06-traceability-index.md`, `docs/ui-spec/PROGRESS.md`, receipt.
+- Tests: new governance test (4 tests) red then green; wired into `verify:governance`; existing `A11Y-01`–`A11Y-04` remain the automated floor; no Playwright run for this docs-only change.
+- Risk: none user-visible; any exposed a11y fix (LanguageSelector menu keys, settings radiogroup arrows, reduced-motion extension, target sizes, focus obscuring, Auth autocomplete, Escape doc sync, Backspace combobox behavior, root constitution edit) stays gated by §19.2.
+
+**Red evidence kept (2026-12-26):** `npx vitest run tests/governance/ui-accessibility-contract.test.ts` → 1 failed: `A11Y-01 links to UI-A11Y-01: expected undefined to be 'UI-A11Y-01'` (scenario `uiSpec` not yet set); doc regen also flagged `overlays.md`/theme/font-size/mic-mode/barge-in claims as open questions (no assertion weakened).
+
+**Green evidence (2026-12-26):** `npm run verify:governance` → exit 0: design tokens current, component catalogue current (98 files), traceability index current (18 specs / 161 scenarios; 8 linked by `uiSpec`), feature registry OK (19 features / 271 mappings; F-01..F-19 `uiSpecs` warnings pre-existing), skipped-test check OK, agent-document check OK; 7 governance files / 30 tests passed. `npm run typecheck:test` clean.
+
+**Open / not done:** manual accessibility checklist (keyboard-only, NVDA, VoiceOver, 200% zoom, forced-colors) not run; focus-not-obscured not measured; wider target-size scan not automated; LanguageSelector menu keys, settings radiogroup arrows, global reduced-motion coverage, Backspace combobox behavior and per-modal Escape checks remain open questions; root `docs/CONSTITUTION.md` §1.5 WCAG 2.2 AA edit is governance-sensitive and unapproved.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.
