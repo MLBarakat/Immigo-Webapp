@@ -80,6 +80,15 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** Every action is a 44 px minimum grid button; row order mirrors in RTL; no copy added or changed.
 - **Success measure:** `CardActionConformance.test.tsx` (22 passed), `card-action-ratchet.test.ts` (4 passed, migrated baselines 0/1), geometry spec CRD-36…CRD-45 (21 passed), existing card specs green.
 
+## 2026-12-25 — Self-hosted Inter implementation (§5.4, Q7)
+
+- **Problem:** `src/index.css` imported Inter from Google Fonts and the CSP allowed `fonts.googleapis.com`/`fonts.gstatic.com`.
+- **Decision:** Downloaded the exact woff2 files Google Fonts served for the current `@import` (latin and latin-ext, one variable file per subset used for weights 400/500/700) into `public/fonts/`; replaced the `@import` with local `@font-face` rules (`font-display: swap`, same unicode ranges); removed the two Google hosts from the CSP; added `/fonts/` to the service worker cache-first assets. Arabic keeps the system font (Inter has no Arabic glyphs).
+- **Owner:** Product owner (Q7 approved).
+- **Date:** 2026-12-25.
+- **a11y/i18n impact:** Same font files and declarations, so glyphs and metrics are unchanged; no new request to a third party; offline shell can serve the font.
+- **Success measure:** `tests/governance/self-hosted-fonts.test.ts` 4 passed; `npm run build` emits the two font files and the CSS references `/fonts/`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

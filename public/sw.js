@@ -19,7 +19,12 @@ function isCacheableAsset(url) {
   const path = url.pathname.toLowerCase();
   if (EXCLUDED_EXTENSIONS.some((extension) => path.endsWith(extension))) return false;
   if (EXCLUDED_PATHS.some((fragment) => path.includes(fragment))) return false;
-  return path.startsWith('/assets/') || path.startsWith('/icons/') || path === '/manifest.webmanifest';
+  return (
+    path.startsWith('/assets/') ||
+    path.startsWith('/icons/') ||
+    path.startsWith('/fonts/') ||
+    path === '/manifest.webmanifest'
+  );
 }
 
 async function networkFirstNavigation(request) {
