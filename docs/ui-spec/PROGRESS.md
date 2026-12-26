@@ -24,7 +24,9 @@
 | Phase 0 `uiSpecs` field + `check-feature-coverage` warning | done (committed) | Warning-only; 12 warnings; `verify:governance` passes. Receipt `docs/receipts/2026-12-25-Phase0-uiSpecs-linkage-receipt.md`. |
 | Phase 0 AGENTS.md + adapter line | done (committed) | One line in AGENTS.md + six adapters; `verify:governance` passes. Receipt `docs/receipts/2026-12-25-Phase0-agent-ui-pointer-receipt.md`. |
 | Phase 0A visible implementation | done | Owner approved the impact note ("yes, I approve"). D1–D13 implemented; unit conformance 22 passed, ratchet 4 passed, geometry CRD-36…CRD-45 21 passed, existing card specs green. Receipt: `docs/receipts/2026-12-25-Phase0A-card-actions-receipt.md`. |
-| Phase 1, 1B, 5a, 2, 3, 4, 5b, 6 | not started | |
+| Phase 1 token foundation | done | `tokens.json`, generator + drift check, generated CSS/Tailwind/docs, contrast test 25 passed, token ratchet 7 passed, wired into `verify:governance`. Receipt: `docs/receipts/2026-12-25-Phase1-tokens-foundation-receipt.md`. |
+| Phase 1 remaining (fonts, component migration) | not started | Fonts need static Inter assets + CSP/cache review; component migration needs pixel-identical proof. |
+| Phase 1B, 5a, 2, 3, 4, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)
 
