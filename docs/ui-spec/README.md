@@ -77,6 +77,7 @@ open_questions: []
 | `specs/*.md` | Seven Draft component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Draft (owner review) |
 | `journeys/README.md` | Journey specs index and the §7.2 rules (Phase 3) | Draft (owner review) |
 | `journeys/*.md` | Five Draft journey specs (onboarding/first activity, interview, practice/study, daily return, interruption/recovery) | Draft (owner review) |
+| `journeys/06-state-matrix.md` | Generated state → composer → card matrix (Phase 3; regenerate with `UPDATE_UI_STATE_MATRIX=1 npx vitest run tests/governance/ui-state-matrix.test.ts`) | Current (generated) |
 
 ## Registries and traceability
 

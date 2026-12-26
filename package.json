@@ -27,7 +27,7 @@
     "ui:inventory:check": "node scripts/generate-ui-inventory.mjs --check",
     "ui:traceability": "node scripts/generate-ui-traceability-index.mjs",
     "ui:traceability:check": "node scripts/generate-ui-traceability-index.mjs --check",
-    "verify:governance": "node scripts/generate-tokens.mjs --check && node scripts/generate-ui-inventory.mjs --check && node scripts/generate-ui-traceability-index.mjs --check && node scripts/check-feature-coverage.mjs && node scripts/check-skipped-tests.mjs && node scripts/check-agent-docs.mjs && npx vitest run tests/governance/card-action-ratchet.test.ts tests/governance/ui-token-ratchet.test.ts tests/governance/self-hosted-fonts.test.ts",
+    "verify:governance": "node scripts/generate-tokens.mjs --check && node scripts/generate-ui-inventory.mjs --check && node scripts/generate-ui-traceability-index.mjs --check && node scripts/check-feature-coverage.mjs && node scripts/check-skipped-tests.mjs && node scripts/check-agent-docs.mjs && npx vitest run tests/governance/card-action-ratchet.test.ts tests/governance/ui-token-ratchet.test.ts tests/governance/self-hosted-fonts.test.ts tests/governance/ui-state-matrix.test.ts",
     "db:verify": "node scripts/db-verify.mjs",
     "docs:db": "node scripts/generate-db-docs.mjs",
     "docs:db:check": "node scripts/generate-db-docs.mjs --check",
