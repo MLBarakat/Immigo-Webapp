@@ -110,19 +110,19 @@ export function WelcomeBackCard({
     onClick: () => setChoosing(current => !current),
     variant: 'tertiary' as const,
   });
-  if (!isGap) {
-    actions.push({
-      id: 'report',
-      label: t('workspace.cards.welcomeOpenReport'),
-      onClick: onOpenTodayReport,
-      variant: 'tertiary' as const,
-    });
-  }
   if (!saved) {
     actions.push({
       id: 'not-now',
       label: t('workspace.cards.notNow'),
       onClick: onDismiss,
+      variant: 'tertiary' as const,
+    });
+  }
+  if (!isGap) {
+    actions.push({
+      id: 'report',
+      label: t('workspace.cards.welcomeOpenReport'),
+      onClick: onOpenTodayReport,
       variant: 'tertiary' as const,
     });
   }

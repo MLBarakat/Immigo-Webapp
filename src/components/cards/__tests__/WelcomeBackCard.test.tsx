@@ -126,7 +126,7 @@ describe('WelcomeBackCard (§5.8 come-back)', () => {
       }),
     );
 
-    const dismiss = within(screen.getByTestId('card-action-grid'))
+    const dismiss = within(screen.getAllByTestId('card-action-grid')[0])
       .getByRole('button', { name: /Not now/ });
     fireEvent.click(dismiss);
     expect(onDismiss).toHaveBeenCalled();
@@ -159,7 +159,7 @@ describe('WelcomeBackCard (§5.8 come-back)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Open today/ }));
     expect(onOpenTodayReport).toHaveBeenCalled();
 
-    const dismiss = within(screen.getByTestId('card-action-grid'))
+    const dismiss = within(screen.getAllByTestId('card-action-grid')[0])
       .getByRole('button', { name: 'Not now' });
     fireEvent.click(dismiss);
     expect(onDismiss).toHaveBeenCalled();

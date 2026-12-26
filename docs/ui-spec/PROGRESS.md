@@ -23,7 +23,7 @@
 | Phase 0 authority docs | done (committed) | README, 00-ui-constitution, FRESHNESS, decision log, specs/README pointer; receipt `docs/receipts/2026-12-25-Phase0-authority-docs-receipt.md`. |
 | Phase 0 `uiSpecs` field + `check-feature-coverage` warning | done (committed) | Warning-only; 12 warnings; `verify:governance` passes. Receipt `docs/receipts/2026-12-25-Phase0-uiSpecs-linkage-receipt.md`. |
 | Phase 0 AGENTS.md + adapter line | done (committed) | One line in AGENTS.md + six adapters; `verify:governance` passes. Receipt `docs/receipts/2026-12-25-Phase0-agent-ui-pointer-receipt.md`. |
-| Phase 0A visible implementation | **blocked at §19.2 stop gate** | Impact note not yet posted. |
+| Phase 0A visible implementation | done | Owner approved the impact note ("yes, I approve"). D1–D13 implemented; unit conformance 22 passed, ratchet 4 passed, geometry CRD-36…CRD-45 21 passed, existing card specs green. Receipt: `docs/receipts/2026-12-25-Phase0A-card-actions-receipt.md`. |
 | Phase 1, 1B, 5a, 2, 3, 4, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)
@@ -67,9 +67,17 @@
 - Tests: `npm run verify:governance` (no skipped tests, registry/docs intact).
 - Risk: none; docs only.
 
-## Pending stop gate (§19.2) — Phase 0A visible card changes
+## 5-line plan — Unit P0A-migration (F-19)
 
-The impact note is posted in the assistant message for this turn (no code committed for it yet). It covers:
+- Feature ID: F-19 Workspace Card System (protected; owner-approved spec delta).
+- Behavior: every card action uses `CardActionGrid` in rows of up to 3 equal 44 px buttons (no 3+1 wrap, no text-link rows); dismiss X and Details are 44 px targets; Resume confirm/retry and Interview Not Started rows move to the footer; report Save/Back/Use this focus/retry use the grid; report tiles have equal row heights; `CardActions.tsx` retired.
+- Files: `CardActionGrid.tsx`, `CardFrame.tsx`, `DailyBriefCard.tsx`, `WelcomeBackCard.tsx`, `ResumeInterviewCard.tsx`, `InterviewNotStartedCard.tsx`, `SessionSummaryCard.tsx`, `report/ReportDecision.tsx`, `report/InterviewReportContent.tsx`, `index.css`, ratchet, unit tests, `ui-acceptance.json`, `features.json`, `FEATURES.md`, decision log, receipt.
+- Tests: `CardActionConformance.test.tsx`, `CardActionGrid.test.tsx`, `card-action-ratchet.test.ts`, `card-action-geometry.spec.ts` (CRD-36…CRD-45), existing card unit + Playwright specs.
+- Risk: visible layout change; rollback is the single commit.
+
+## Stop gate (§19.2) — RESOLVED (owner approved 2026-12-25)
+
+The Phase 0A impact note was approved ("yes, I approve"). It covered:
 
 1. **D1 — 4+ actions:** max 3 buttons per row; the 4th action on Welcome Back same-day (with or without a saved step), Resume with a due warm-up, and Interview Not Started with a recommendation moves out of the main row into the existing secondary/overflow list. No lone third-width button on a second row.
 2. **D2 — Daily Brief:** "Yesterday's report" becomes a full 44 px grid action instead of a 36 px text link.
@@ -82,14 +90,13 @@ The impact note is posted in the assistant message for this turn (no code commit
 9. **Contract text:** F-19 invariant updated from "max 4 / one column below 560 px" to the enforced max-3 row rule (no learner-visible change; docs sync).
 10. **D13:** `CardActions.tsx` and its two test files are retired only if the owner confirms (Q13 pre-approved retirement; it changes no rendered screen because it has no production importer).
 
-### Work after approval
+### Work done after approval
 
-1. Implement in one-card/one-context commits on `dev`: CardFrame (D4/D5, footer testids not needed), CardActionGrid consumers (D1/D2/D3/D11), ReportDecision (D8/D9), then update ratchet baseline downward per file.
-2. Decide the overflow mechanism using existing patterns/copy only (single-column `CardActionGrid` secondary list; no new copy or component). Record in the UI decision log if any ambiguity remains.
-3. Run unit tests, `npm run verify` (needs local Supabase; it is up now), and the relevant Playwright: `card-action-geometry.spec.ts`, existing cards scenarios (CRD-13/21/24 etc.) on `ui-desktop` and `ui-mobile`, visual smoke with before/after screenshots.
-4. Compare after screenshots with the impact note; stop again only if they differ.
-5. Update F-19 invariant in `docs/features.json`, write the receipt(s) with before/after screenshots and ratchet counts, commit.
-6. Continue with Phase 0 remaining items (uiSpecs field + AGENTS line), then Phase 1.
+1. Implemented on `dev`: `CardFrame` 44 px targets (D4/D5); `CardActionGrid` rows of up to 3 (D1); Daily Brief report action in grid (D2); Welcome Back ordering (D1); Resume confirm/retry and Interview Not Started rows in the footer (D1/D11); Session Summary secondary actions in the grid (D3); ReportDecision Save/Back/Use this focus/retry in grid and equal-height tiles (D8/D9/D10); Interview Report load retry in grid; `CardActions.tsx` + its test retired and the `CardLayering` block removed (D13); ratchet baselines lowered; `index.css` comment corrected; F-19 invariant updated in `features.json` and `FEATURES.md`.
+2. Overflow mechanism recorded in `docs/ui-spec/decisions/ui-decision-log.md` (chunked rows of 3; no new copy or component).
+3. Tests: unit conformance 22/22, ratchet 4/4, geometry CRD-36…CRD-45 21/21, existing cards specs (card-layout, crd, daily-brief-lifecycle) 24/24 after Session Summary row fix, report-decisions + unfinished-card + practice-summary-exit 15/15, `npm run typecheck:test` clean, `npm run verify` (see receipt).
+4. Screenshots: geometry measured in the rendered browser at 1280×800, 1024×600, 390×844, 360×640 and `ar-SA`. Visual before/after screenshot files were not kept (audit shots live outside the repo; the red-run failure shots were overwritten by the after run); the geometry spec is the rendered evidence. UI was not visually reviewed by a person.
+5. Continue with Phase 1.
 
 ## Constraints reminder
 

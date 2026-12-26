@@ -12,6 +12,7 @@ import type {
   MockExamReviewDecision,
   MockExamReviewDecisionChoice,
 } from '../../../services/apiClient';
+import { CardActionGrid } from '../CardActionGrid';
 import { ReportDecision } from './ReportDecision';
 import { ReportOutcomes } from './ReportOutcomes';
 import { ReportScorecard } from './ReportScorecard';
@@ -258,9 +259,17 @@ export function InterviewReportContent({
           <div className="rounded-2xl border border-art-red-200 bg-art-red-50 p-4 text-sm text-art-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200" role="alert">
             <p className="font-semibold">{t('workspace.examReview.errorTitle')}</p>
             <p className="mt-1">{error ?? t('workspace.examReview.loadFailed')}</p>
-            <button type="button" onClick={onRetry} className="mt-3 min-h-11 rounded-xl border border-art-red-300 px-4 py-2 font-semibold hover:bg-art-red-100 dark:border-red-800 dark:hover:bg-red-950/50">
-              {t('workspace.examReview.retry')}
-            </button>
+            <CardActionGrid
+              className="mt-3"
+              actions={[
+                {
+                  id: 'retry-load',
+                  label: t('workspace.examReview.retry'),
+                  onClick: onRetry,
+                  variant: 'secondary',
+                },
+              ]}
+            />
           </div>
         ) : (
           <>

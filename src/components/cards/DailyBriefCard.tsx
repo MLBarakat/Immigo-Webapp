@@ -248,6 +248,15 @@ export function DailyBriefCard({
         disabled: isLoading,
       }]
       : []),
+    ...(payload.yesterdayReport && onOpenReport
+      ? [{
+        id: 'yesterday-report',
+        label: t('workspace.cards.yesterdayReport'),
+        onClick: () => { onOpenReport(payload.yesterdayReport!); },
+        variant: 'tertiary' as const,
+        disabled: isLoading,
+      }]
+      : []),
     {
       id: 'not-now',
       label: t('workspace.cards.notNow'),
@@ -285,16 +294,6 @@ export function DailyBriefCard({
             </p>
           )}
           <CardActionGrid actions={actions} />
-          {payload.yesterdayReport && onOpenReport && (
-            <button
-              type="button"
-              onClick={() => void onOpenReport(payload.yesterdayReport!)}
-              disabled={isLoading}
-              className="min-h-9 self-start text-xs font-semibold text-art-blue-700 hover:underline disabled:opacity-60 dark:text-art-blue-200"
-            >
-              {t('workspace.cards.yesterdayReport')}
-            </button>
-          )}
         </>
       )}
     >

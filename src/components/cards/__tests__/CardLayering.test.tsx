@@ -1,7 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CardFrame } from '../CardFrame';
-import { CardActions } from '../CardActions';
 
 afterEach(() => {
   cleanup();
@@ -35,20 +34,5 @@ describe('card shell layering and scroll ownership (T-1.15 / T-1.16)', () => {
     const dismiss = screen.getByRole('button', { name: 'Not now' });
     expect(dismiss.className).toContain('-me-1');
     expect(dismiss.className).not.toContain('right-3');
-  });
-});
-
-describe('card action row (T-1.16)', () => {
-  it('stays reachable at the bottom of a scrolling card body', () => {
-    render(
-      <CardActions
-        primary={{ label: 'Start practice', onClick: vi.fn() }}
-        dismiss={{ label: 'Not now', onClick: vi.fn() }}
-        dir="ltr"
-      />,
-    );
-    const row = screen.getByRole('button', { name: 'Start practice' }).parentElement!.parentElement!;
-    expect(row.className).toContain('sticky');
-    expect(row.className).toContain('bottom-0');
   });
 });

@@ -9,6 +9,7 @@ import type {
 } from '../../utils/cards/cardTypes';
 import { CardFrame } from './CardFrame';
 import { CardActionGrid } from './CardActionGrid';
+import type { CardAction } from './CardActionGrid';
 import { ReasonChips } from './ReasonChips';
 import { useDirection } from '../../hooks/useDirection';
 
@@ -101,8 +102,31 @@ export function ResumeInterviewCard({
     }
   };
 
-  const actions = [];
-  if (!isLookupError && !confirmingNew) {
+  const actions: CardAction[] = [];
+  if (isLookupError) {
+    actions.push({
+      id: 'retry',
+      label: t('workspace.cards.retry'),
+      onClick: onRetry,
+      variant: 'primary',
+    });
+  } else if (confirmingNew) {
+    actions.push({
+      id: 'confirm-new',
+      label: t('workspace.cards.startNew'),
+      onClick: () => { void run('new'); },
+      variant: 'destructive',
+      disabled: pending !== null,
+      busy: pending === 'new',
+    });
+    actions.push({
+      id: 'cancel-new',
+      label: t('workspace.cards.cancel'),
+      onClick: () => setConfirmingNew(false),
+      variant: 'tertiary',
+      disabled: pending !== null,
+    });
+  } else {
     actions.push({
       id: 'resume',
       label: t('workspace.cards.resume'),
@@ -158,35 +182,9 @@ export function ResumeInterviewCard({
       )}
     >
       {isLookupError ? (
-        <>
-          <p role="alert">{t('workspace.cards.lookupError')}</p>
-          <CardActionGrid
-            actions={[{ id: 'retry', label: t('workspace.cards.retry'), onClick: onRetry, variant: 'primary' }]}
-          />
-        </>
+        <p role="alert">{t('workspace.cards.lookupError')}</p>
       ) : confirmingNew ? (
-        <>
-          <p>{t('workspace.cards.confirmStartNew')}</p>
-          <CardActionGrid
-            actions={[
-              {
-                id: 'confirm-new',
-                label: t('workspace.cards.startNew'),
-                onClick: () => { void run('new'); },
-                variant: 'destructive',
-                disabled: pending !== null,
-                busy: pending === 'new',
-              },
-              {
-                id: 'cancel-new',
-                label: t('workspace.cards.cancel'),
-                onClick: () => setConfirmingNew(false),
-                variant: 'tertiary',
-                disabled: pending !== null,
-              },
-            ]}
-          />
-        </>
+        <p>{t('workspace.cards.confirmStartNew')}</p>
       ) : (
         <>
           <p className="text-xs text-immigo-gray-500 dark:text-gray-400">

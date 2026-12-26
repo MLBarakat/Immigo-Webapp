@@ -89,7 +89,9 @@ describe('SessionSummaryCard (§5.8)', () => {
     );
 
     expect(screen.getByTestId('summary-recommended')).toBeDefined();
-    expect(screen.getByTestId('card-action-grid')).toBeDefined();
+    const rows = screen.getAllByTestId('card-action-grid');
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every(row => row.querySelectorAll('button').length <= 3)).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Next set' }));
     await Promise.resolve();
     expect(onApply).toHaveBeenCalled();

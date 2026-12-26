@@ -5,6 +5,7 @@ import type { RecommendationMessageAction } from '../../context/conversationCont
 import type { InterviewNotStartedPayload } from '../../utils/cards/cardTypes';
 import { CardFrame } from './CardFrame';
 import { CardActionGrid } from './CardActionGrid';
+import type { CardAction } from './CardActionGrid';
 import { ReasonChips } from './ReasonChips';
 import { useDirection } from '../../hooks/useDirection';
 
@@ -72,7 +73,7 @@ export function InterviewNotStartedCard({
   };
 
   const notMeasured = t('workspace.cards.notMeasured');
-  const actions = [];
+  const actions: CardAction[] = [];
   if (primary) {
     actions.push({
       id: 'primary',
@@ -113,6 +114,26 @@ export function InterviewNotStartedCard({
       tone="report"
       icon={CircleDashed}
       dismiss={{ label: t('workspace.cards.notNow'), onDismiss }}
+      footer={(
+        <>
+          {error && (
+            <p role="alert" className="text-sm text-art-red-700 dark:text-art-red-300">
+              {t('workspace.cards.applyFailed')}
+            </p>
+          )}
+          {choosing && (
+            <CardActionGrid
+              singleColumn
+              actions={[
+                { label: t('workspace.cards.choosePractice'), onClick: () => chooseMode('practice'), variant: 'secondary' },
+                { label: t('workspace.cards.chooseStudy'), onClick: () => chooseMode('study'), variant: 'secondary' },
+                { label: t('workspace.cards.chooseInterview'), onClick: () => chooseMode('standard'), variant: 'secondary' },
+              ]}
+            />
+          )}
+          <CardActionGrid actions={actions} />
+        </>
+      )}
     >
       <p className="text-xs text-immigo-gray-500 dark:text-gray-400">{t('workspace.cards.notStartedSubtitle')}</p>
 
@@ -153,24 +174,6 @@ export function InterviewNotStartedCard({
         </section>
       )}
 
-      {error && (
-        <p role="alert" className="text-sm text-art-red-700 dark:text-art-red-300">
-          {t('workspace.cards.applyFailed')}
-        </p>
-      )}
-
-      {choosing && (
-        <CardActionGrid
-          singleColumn
-          actions={[
-            { label: t('workspace.cards.choosePractice'), onClick: () => chooseMode('practice'), variant: 'secondary' },
-            { label: t('workspace.cards.chooseStudy'), onClick: () => chooseMode('study'), variant: 'secondary' },
-            { label: t('workspace.cards.chooseInterview'), onClick: () => chooseMode('standard'), variant: 'secondary' },
-          ]}
-        />
-      )}
-
-      <CardActionGrid actions={actions} />
     </CardFrame>
   );
 }

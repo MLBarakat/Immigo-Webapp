@@ -9,6 +9,7 @@ import type { ActivityNextOption } from '../../services/apiClient';
 import type { ActivitySummaryPayload } from '../../utils/cards/cardTypes';
 import { CardFrame } from './CardFrame';
 import { CardActionGrid } from './CardActionGrid';
+import type { CardAction } from './CardActionGrid';
 import { ReasonChips } from './ReasonChips';
 import { useDirection } from '../../hooks/useDirection';
 
@@ -199,55 +200,70 @@ export function SessionSummaryCard({
     ? t('workspace.cards.keepStudying')
     : t('workspace.cards.keepPracticing');
 
-  // §5.8: at most three option buttons fit one row. Options beyond the grid,
-  // and a Finish the server placed last, stay reachable as text actions.
+  // §5.8 + Phase 0A D3: every action uses CardActionGrid. The first row holds
+  // up to three options; Choose another, Finish and extra options continue in
+  // further equal rows instead of 36 px text links.
   const gridOptions = options.slice(0, 3);
   const overflowOptions = options.filter(option => !gridOptions.includes(option)
     && option.kind !== 'finish'
     && OVERFLOW_OPTION_KINDS.includes(option.kind));
   const finishInGrid = gridOptions.some(option => option.kind === 'finish');
-  const gridActions = gridOptions.map((option) => {
+  const optionActions: CardAction[] = gridOptions.map((option) => {
     const label = optionLabel(option, summaryMode, t);
     return {
       id: option.id,
       label,
       onClick: () => { void applyOption(option); },
       variant: option.kind === 'finish'
-        ? (option.recommended ? 'primary' as const : 'tertiary' as const)
-        : (option.recommended ? 'primary' as const : 'secondary' as const),
+        ? (option.recommended ? 'primary' : 'tertiary')
+        : (option.recommended ? 'primary' : 'secondary'),
       disabled: applyingId !== null,
       busy: applyingId === option.id,
     };
   });
-  const legacyActions = hasAnswers && primary ? (
-    <CardActionGrid
-      actions={[
-        {
-          id: 'primary',
-          label: t(primary.ctaKey ?? 'workspace.cards.continue'),
-          onClick: () => { void applyRecommendation(); },
-          variant: 'primary',
-          disabled: applyingId !== null,
-          busy: applyingId === primary.actionId,
-        },
-        { id: 'keep', label: keepLabel, onClick: keepPracticing, variant: 'secondary' },
-        {
-          id: 'choose',
-          label: t('workspace.cards.chooseAnother'),
-          onClick: () => setChoosing(current => !current),
-          variant: 'tertiary',
-        },
-      ]}
-    />
-  ) : (
-    <CardActionGrid
-      actions={[
-        { id: 'practice', label: t('workspace.cards.choosePractice'), onClick: () => chooseMode('practice'), variant: 'primary' },
-        { id: 'study', label: t('workspace.cards.chooseStudy'), onClick: () => chooseMode('study'), variant: 'secondary' },
-        { id: 'interview', label: t('workspace.cards.chooseInterview'), onClick: () => chooseMode('standard'), variant: 'secondary' },
-      ]}
-    />
-  );
+  const chooseAction: CardAction = {
+    id: 'choose',
+    label: t('workspace.cards.chooseAnother'),
+    onClick: () => setChoosing(current => !current),
+    variant: 'tertiary',
+  };
+  const finishAction: CardAction = {
+    id: 'finish',
+    label: hasOptions && !finishInGrid
+      ? t('workspace.cards.setSizing.options.finish')
+      : t('workspace.cards.finishForNow'),
+    onClick: finish,
+    variant: 'tertiary',
+    disabled: applyingId !== null,
+  };
+  const legacyPrimaryActions: CardAction[] = hasAnswers && primary ? [
+    {
+      id: 'primary',
+      label: t(primary.ctaKey ?? 'workspace.cards.continue'),
+      onClick: () => { void applyRecommendation(); },
+      variant: 'primary',
+      disabled: applyingId !== null,
+      busy: applyingId === primary.actionId,
+    },
+    { id: 'keep', label: keepLabel, onClick: keepPracticing, variant: 'secondary' },
+    chooseAction,
+  ] : [
+    { id: 'practice', label: t('workspace.cards.choosePractice'), onClick: () => chooseMode('practice'), variant: 'primary' },
+    { id: 'study', label: t('workspace.cards.chooseStudy'), onClick: () => chooseMode('study'), variant: 'secondary' },
+    { id: 'interview', label: t('workspace.cards.chooseInterview'), onClick: () => chooseMode('standard'), variant: 'secondary' },
+  ];
+  const primaryActions: CardAction[] = hasOptions ? optionActions : legacyPrimaryActions;
+  const secondaryActions: CardAction[] = hasOptions ? [
+    ...(choosing ? [] : [{ ...chooseAction, disabled: applyingId !== null }]),
+    ...(finishInGrid ? [] : [finishAction]),
+    ...overflowOptions.map((option): CardAction => ({
+      id: option.id,
+      label: optionLabel(option, summaryMode, t),
+      onClick: () => { void applyOption(option); },
+      variant: 'secondary',
+      disabled: applyingId !== null,
+    })),
+  ] : [finishAction];
 
   const footer = (
     <>
@@ -257,19 +273,18 @@ export function SessionSummaryCard({
         </p>
       )}
 
-      {hasOptions ? (
-        <>
-          {recommended && (
-            <p
-              data-testid="summary-recommended"
-              className="text-[10.5px] font-bold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200"
-            >
-              {t('workspace.cards.welcomeRecommended')} · {optionLabel(recommended, summaryMode, t)}
-            </p>
-          )}
-          <CardActionGrid actions={gridActions} />
-        </>
-      ) : legacyActions}
+      {hasOptions && recommended && (
+        <p
+          data-testid="summary-recommended"
+          className="text-[10.5px] font-bold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200"
+        >
+          {t('workspace.cards.welcomeRecommended')} · {optionLabel(recommended, summaryMode, t)}
+        </p>
+      )}
+
+      <CardActionGrid actions={primaryActions} />
+
+      {secondaryActions.length > 0 && <CardActionGrid actions={secondaryActions} />}
 
       {choosing && (
         <CardActionGrid
@@ -281,50 +296,6 @@ export function SessionSummaryCard({
           ]}
         />
       )}
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        {hasOptions && !choosing && (
-          <button
-            type="button"
-            onClick={() => setChoosing(true)}
-            disabled={applyingId !== null}
-            className="min-h-9 text-xs font-semibold text-art-blue-700 hover:underline disabled:opacity-60 dark:text-art-blue-200"
-          >
-            {t('workspace.cards.chooseAnother')}
-          </button>
-        )}
-        {hasOptions && !finishInGrid && (
-          <button
-            type="button"
-            onClick={finish}
-            disabled={applyingId !== null}
-            className="min-h-9 text-xs font-semibold text-immigo-gray-600 hover:underline disabled:opacity-60 dark:text-gray-300"
-          >
-            {t('workspace.cards.setSizing.options.finish')}
-          </button>
-        )}
-        {!hasOptions && (
-          <button
-            type="button"
-            onClick={finish}
-            disabled={applyingId !== null}
-            className="min-h-9 text-xs font-semibold text-immigo-gray-600 hover:underline disabled:opacity-60 dark:text-gray-300"
-          >
-            {t('workspace.cards.finishForNow')}
-          </button>
-        )}
-        {overflowOptions.map(option => (
-          <button
-            key={option.id}
-            type="button"
-            onClick={() => { void applyOption(option); }}
-            disabled={applyingId !== null}
-            className="min-h-9 text-xs font-semibold text-art-blue-700 hover:underline disabled:opacity-60 dark:text-art-blue-200"
-          >
-            {optionLabel(option, summaryMode, t)}
-          </button>
-        ))}
-      </div>
     </>
   );
 

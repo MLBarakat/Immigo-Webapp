@@ -1,10 +1,11 @@
 import { getLocalizedFocusCategories } from '../../../utils/focusCategoryLabels';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   MAX_FOCUS_CATEGORIES,
 } from '../../../constants/focusCategories';
 import { FocusAreaCombobox } from '../../FocusAreaCombobox';
+import { CardActionGrid } from '../CardActionGrid';
 import type { FocusAreaSelection } from '../../FocusAreaCombobox';
 import type {
   MockExamReview,
@@ -134,15 +135,19 @@ export function ReportDecision({
               <p className="mt-3 text-sm text-art-red-800 dark:text-red-200" role="alert">
                 {continueError ?? decisionError}
               </p>
-              <button
-                type="button"
-                onClick={onContinueWithSavedDecision}
-                disabled={continuing}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-art-red-300 px-4 py-2 text-sm font-semibold text-art-red-800 hover:bg-art-red-50 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-red-600"
-              >
-                {continuing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {!continuing && t('workspace.examReview.retry')}
-              </button>
+              <CardActionGrid
+                className="mt-4"
+                actions={[
+                  {
+                    id: 'retry-continue',
+                    label: t('workspace.examReview.retry'),
+                    onClick: onContinueWithSavedDecision,
+                    variant: 'secondary',
+                    disabled: continuing,
+                    busy: continuing,
+                  },
+                ]}
+              />
             </>
           )}
         </div>
@@ -173,14 +178,17 @@ export function ReportDecision({
                           </li>
                         ))}
                       </ul>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={onApplySuggestedFocus}
-                          className="min-h-11 rounded-xl bg-amber-700 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500"
-                        >
-                          {t('workspace.examReview.useSuggestedFocus')}
-                        </button>
+                      <div className="mt-3">
+                        <CardActionGrid
+                          actions={[
+                            {
+                              id: 'use-suggested-focus',
+                              label: t('workspace.examReview.useSuggestedFocus'),
+                              onClick: onApplySuggestedFocus,
+                              variant: 'primary',
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                   )}
@@ -211,28 +219,28 @@ export function ReportDecision({
                   {decisionError ?? localError}
                 </p>
               )}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={onSaveChoice}
-                  disabled={saving || decisionSaving || ((pendingChoice === 'practice' || pendingChoice === 'study') && !focusReady)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-art-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-art-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {(saving || decisionSaving) && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  {t('workspace.examReview.save')}
-                </button>
-                <button
-                  type="button"
-                  onClick={onBack}
-                  disabled={saving || decisionSaving}
-                  className="min-h-11 rounded-xl px-4 py-2 text-sm font-semibold text-immigo-gray-700 hover:bg-immigo-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-art-blue-600 dark:text-gray-200 dark:hover:bg-gray-700 disabled:opacity-50"
-                >
-                  {t('workspace.examReview.back')}
-                </button>
-              </div>
+              <CardActionGrid
+                actions={[
+                  {
+                    id: 'save-choice',
+                    label: t('workspace.examReview.save'),
+                    onClick: onSaveChoice,
+                    variant: 'primary',
+                    disabled: saving || decisionSaving || ((pendingChoice === 'practice' || pendingChoice === 'study') && !focusReady),
+                    busy: saving || decisionSaving,
+                  },
+                  {
+                    id: 'back-choice',
+                    label: t('workspace.examReview.back'),
+                    onClick: onBack,
+                    variant: 'tertiary',
+                    disabled: saving || decisionSaving,
+                  },
+                ]}
+              />
             </div>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid auto-rows-fr gap-2 sm:grid-cols-2">
               {choices.map(({ choice, titleKey, descriptionKey }) => (
                 <button
                   type="button"

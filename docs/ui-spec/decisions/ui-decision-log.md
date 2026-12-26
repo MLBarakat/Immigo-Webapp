@@ -70,6 +70,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **Date:** 2026-12-25.
 - **Success measure:** Phase 1/1B/4 receipts cite the decision; font request is gone from the CSP; baseline changes reviewed.
 
+## 2026-12-25 — Card action overflow mechanism (D1–D3, D9, D13 implementation)
+
+- **Problem:** The approved D1 rule says at most 3 actions per row with extras in overflow, but the repo had no overflow component and no new copy or component may be invented. The owner also approved the Phase 0A impact note.
+- **Options:** (a) chunk each `CardActionGrid` into rows of up to three equal columns; (b) move the extra action into the existing single-column choose-another list; (c) add a new overflow menu component.
+- **Decision:** (a), using only the existing grid and existing copy. `CardActionGrid` renders actions in rows of up to 3 equal columns (a lone leftover action spans its row), so no 3+1 wrap is possible. Cards with four actions keep their logical main row and put the last action in a second row: Daily Brief keeps primary/secondary/Not now in row 1 and Yesterday's report full-width in row 2; Welcome Back keeps primary/secondary/Choose another/Not now in row 1 and Open today's report full-width in row 2; Resume keeps Resume/Warm up/Start new in row 1 and Not now full-width in row 2; Interview Not Started keeps primary/Start interview/Choose another in row 1 and Finish for now full-width in row 2. Session Summary keeps up to 3 server options in row 1 and puts Choose another, Finish (when not among the options) and extra options in row 2. Report Save/Back, Use this focus and both retry actions use the grid. `CardActions.tsx`, its test and its test block in `CardLayering.test.tsx` are retired.
+- **Owner:** Product owner (approved the Phase 0A impact note: "yes, I approve").
+- **Date:** 2026-12-25.
+- **a11y/i18n impact:** Every action is a 44 px minimum grid button; row order mirrors in RTL; no copy added or changed.
+- **Success measure:** `CardActionConformance.test.tsx` (22 passed), `card-action-ratchet.test.ts` (4 passed, migrated baselines 0/1), geometry spec CRD-36…CRD-45 (21 passed), existing card specs green.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

@@ -131,7 +131,7 @@ export function CardFrame({
         {dismiss && (
           <button
             type="button"
-            className="-me-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300"
+            className="-me-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300"
             aria-label={dismiss.label}
             title={dismiss.label}
             onClick={dismiss.onDismiss}
@@ -156,7 +156,7 @@ export function CardFrame({
             type="button"
             onClick={() => setView(view === 'details' ? 'main' : 'details')}
             aria-expanded={view === 'details'}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-[12.5px] font-bold text-art-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-art-blue-200"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-[12.5px] font-bold text-art-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-art-blue-200"
           >
             {view === 'details' ? (
               <>
