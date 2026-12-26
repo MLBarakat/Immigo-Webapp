@@ -27,7 +27,9 @@
 | Phase 1 token foundation | done | `tokens.json`, generator + drift check, generated CSS/Tailwind/docs, contrast test 25 passed, token ratchet 7 passed, wired into `verify:governance`. Receipt: `docs/receipts/2026-12-25-Phase1-tokens-foundation-receipt.md`. |
 | Phase 1 fonts (Q7) | done | Inter 400/500/700 self-hosted in `public/fonts/` (same woff2 files Google served); Google `@import` removed; CSP tightened; service worker caches `/fonts/`; test `tests/governance/self-hosted-fonts.test.ts` 4 passed. Receipt: `docs/receipts/2026-12-25-Phase1-fonts-self-host-receipt.md`. |
 | Phase 1 remaining (component migration) | not started | Needs pixel-identical proof (before/after screenshots or geometry) before landing. |
-| Phase 1B, 5a, 2, 3, 4, 5b, 6 | not started | |
+| Phase 2 component catalogue (§6.1) | done | `scripts/generate-ui-inventory.mjs` + `--check`, generated `docs/ui-spec/04-component-catalogue.md` (98 files: 14 shared, 79 feature-local, 5 private), npm scripts `ui:inventory` / `ui:inventory:check`, drift check wired into `verify:governance` and the font test added there. Receipt: `docs/receipts/2026-12-25-Phase2-component-catalogue-receipt.md`. |
+| Phase 2 contracts, geometry contract, traceability (§6.2–6.6) | not started | Next docs work; not gated. |
+| Phase 1B, 5a, 3, 4, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)
 

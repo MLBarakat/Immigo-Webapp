@@ -69,9 +69,9 @@ open_questions: []
 | `decisions/ui-decision-log.md` | Decisions with owner, date, impact | Current |
 | `PROGRESS.md` | Running execution log for the UI plan | Working log |
 | `audits/card-actions-audit.md` | Phase 0A card action inventory and decision table | Current audit |
-| `01-design-tokens.md` | Generated token tables (Phase 1) | Planned |
+| `01-design-tokens.md` | Generated token tables (Phase 1) | Current (generated) |
 | `03-layout-and-responsive.md` | Geometry contract (Phase 2) | Planned |
-| `04-component-catalogue.md` | Generated component inventory (Phase 2) | Planned |
+| `04-component-catalogue.md` | Generated component inventory (Phase 2; `npm run ui:inventory`) | Current (generated) |
 
 ## Registries and traceability
 
