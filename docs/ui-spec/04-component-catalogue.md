@@ -35,55 +35,55 @@ Totals: 98 files — 15 shared, 78 feature-local, 5 private.
 
 | File | Exports | Props type | Importers | Owning feature | Classification | Has spec | Has test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `src/components/AccountDeletedPage.tsx` | AccountDeletedPage | — | 1 | — | feature-local | no | yes |
-| `src/components/AccountSettingsPage.tsx` | AccountSettingsPage | AccountSettingsPageProps | 1 | F-11 | feature-local | no | yes |
-| `src/components/AnimatedStatusButton.tsx` | AnimatedStatusButton | AnimatedStatusButtonProps | 2 | — | feature-local | no | yes |
-| `src/components/AppLoadingOverlay.tsx` | default | — | 0 | F-16 | private | no | no |
-| `src/components/ApplicationSettingsModal.tsx` | ApplicationSettingsModal | ApplicationSettingsModalProps | 1 | F-08 | feature-local | no | yes |
+| `src/components/AccountDeletedPage.tsx` | AccountDeletedPage | — | 1 | — | feature-local | yes | yes |
+| `src/components/AccountSettingsPage.tsx` | AccountSettingsPage | AccountSettingsPageProps | 1 | F-11 | feature-local | yes | yes |
+| `src/components/AnimatedStatusButton.tsx` | AnimatedStatusButton | AnimatedStatusButtonProps | 2 | — | feature-local | yes | yes |
+| `src/components/AppLoadingOverlay.tsx` | default | — | 0 | F-16 | private | yes | no |
+| `src/components/ApplicationSettingsModal.tsx` | ApplicationSettingsModal | ApplicationSettingsModalProps | 1 | F-08 | feature-local | yes | yes |
 | `src/components/AudioDeviceSettings.tsx` | AudioDeviceSettings | AudioDeviceSettingsProps | 1 | — | feature-local | no | no |
-| `src/components/AuthPage.tsx` | AuthPage | { startInSignUp?: boolean } | 1 | F-01 | feature-local | no | yes |
+| `src/components/AuthPage.tsx` | AuthPage | { startInSignUp?: boolean } | 1 | F-01 | feature-local | yes | yes |
 | `src/components/CenterPanel.tsx` | CenterPanel | CenterPanelProps | 1 | F-04, F-10, F-17, F-19 | feature-local | yes | yes |
-| `src/components/ChatInput.tsx` | ChatInput | ChatInputProps | 0 | — | private | no | yes |
+| `src/components/ChatInput.tsx` | ChatInput | ChatInputProps | 0 | — | private | yes | yes |
 | `src/components/ChatMessageContent.tsx` | ChatMessageContent | ChatMessageContentProps | 1 | F-07 | feature-local | no | yes |
 | `src/components/ConversationHistory.tsx` | ConversationHistory | ConversationHistoryProps | 1 | F-04, F-07, F-19 | feature-local | yes | yes |
-| `src/components/ConversationHub.tsx` | ConversationHub | ConversationHubProps | 0 | — | private | no | yes |
+| `src/components/ConversationHub.tsx` | ConversationHub | ConversationHubProps | 0 | — | private | yes | yes |
 | `src/components/FlagIcon.tsx` | FlagIcon | FlagIconProps | 1 | — | feature-local | no | no |
 | `src/components/FocusAreaCombobox.tsx` | FocusAreaCombobox | FocusAreaComboboxProps | 8 | F-04, F-08 | shared | yes | yes |
 | `src/components/FocusOnboardingCard.tsx` | FocusOnboardingCard | FocusOnboardingCardProps | 1 | F-04, F-17 | feature-local | no | yes |
-| `src/components/FontSizeSelector.tsx` | FontSizeSelector | FontSizeSelectorProps | 1 | F-08 | feature-local | no | yes |
-| `src/components/Footer.tsx` | Footer | — | 1 | F-10 | feature-local | no | yes |
+| `src/components/FontSizeSelector.tsx` | FontSizeSelector | FontSizeSelectorProps | 1 | F-08 | feature-local | yes | yes |
+| `src/components/Footer.tsx` | Footer | — | 1 | F-10 | feature-local | yes | yes |
 | `src/components/Header.tsx` | Header | HeaderProps | 1 | F-10 | feature-local | yes | yes |
-| `src/components/HelpSupportModal.tsx` | HelpSupportModal | HelpSupportModalProps | 1 | — | feature-local | no | yes |
-| `src/components/ImmiGOLabel.tsx` | ImmiGOLabel | ImmiGOLabelProps | 3 | — | shared | no | no |
-| `src/components/InviteFriendsModal.tsx` | InviteFriendsModal | InviteFriendsModalProps | 1 | — | feature-local | no | no |
-| `src/components/LanguageSelector.tsx` | LanguageSelector | LanguageSelectorProps | 2 | F-09 | feature-local | no | no |
+| `src/components/HelpSupportModal.tsx` | HelpSupportModal | HelpSupportModalProps | 1 | — | feature-local | yes | yes |
+| `src/components/ImmiGOLabel.tsx` | ImmiGOLabel | ImmiGOLabelProps | 3 | — | shared | yes | no |
+| `src/components/InviteFriendsModal.tsx` | InviteFriendsModal | InviteFriendsModalProps | 1 | — | feature-local | yes | no |
+| `src/components/LanguageSelector.tsx` | LanguageSelector | LanguageSelectorProps | 2 | F-09 | feature-local | yes | no |
 | `src/components/LeftPanel.tsx` | LeftPanel | LeftPanelProps | 1 | F-06, F-08 | feature-local | no | yes |
-| `src/components/MicConsentModal.tsx` | MicConsentModal | MicConsentModalProps | 2 | — | feature-local | no | no |
-| `src/components/MobileMenuOverlay.tsx` | MobileMenuOverlay | MobileMenuOverlayProps | 1 | F-10 | feature-local | no | yes |
-| `src/components/NotificationsPanel.tsx` | NotificationsPanel | NotificationsPanelProps | 1 | F-12 | feature-local | no | no |
-| `src/components/PasswordStrengthChecker.tsx` | PasswordStrengthChecker | PasswordStrengthCheckerProps | 1 | — | feature-local | no | no |
-| `src/components/PrivacyModal.tsx` | PrivacyModal | PrivacyModalProps | 2 | — | feature-local | no | yes |
+| `src/components/MicConsentModal.tsx` | MicConsentModal | MicConsentModalProps | 2 | — | feature-local | yes | no |
+| `src/components/MobileMenuOverlay.tsx` | MobileMenuOverlay | MobileMenuOverlayProps | 1 | F-10 | feature-local | yes | yes |
+| `src/components/NotificationsPanel.tsx` | NotificationsPanel | NotificationsPanelProps | 1 | F-12 | feature-local | yes | no |
+| `src/components/PasswordStrengthChecker.tsx` | PasswordStrengthChecker | PasswordStrengthCheckerProps | 1 | — | feature-local | yes | no |
+| `src/components/PrivacyModal.tsx` | PrivacyModal | PrivacyModalProps | 2 | — | feature-local | yes | yes |
 | `src/components/RightPanel.tsx` | RightPanel | RightPanelProps | 1 | F-08, F-10, F-17 | feature-local | yes | yes |
 | `src/components/ScrollToTop.tsx` | ScrollToTop | — | 0 | — | private | no | no |
-| `src/components/SubscriptionModal.tsx` | SubscriptionModal | SubscriptionModalProps | 1 | — | feature-local | no | yes |
-| `src/components/TermsModal.tsx` | TermsModal | TermsModalProps | 2 | — | feature-local | no | yes |
+| `src/components/SubscriptionModal.tsx` | SubscriptionModal | SubscriptionModalProps | 1 | — | feature-local | yes | yes |
+| `src/components/TermsModal.tsx` | TermsModal | TermsModalProps | 2 | — | feature-local | yes | yes |
 | `src/components/UserProfile.tsx` | UserBubble | UserProfileProps | 0 | — | private | no | no |
-| `src/components/VoiceHub.tsx` | VoiceHub | VoiceHubProps | 1 | — | feature-local | no | yes |
-| `src/components/WelcomeModal.tsx` | WelcomeModal | WelcomeModalProps | 1 | F-04, F-17 | feature-local | no | yes |
+| `src/components/VoiceHub.tsx` | VoiceHub | VoiceHubProps | 1 | — | feature-local | yes | yes |
+| `src/components/WelcomeModal.tsx` | WelcomeModal | WelcomeModalProps | 1 | F-04, F-17 | feature-local | yes | yes |
 | `src/components/activity/ActivityExitButton.tsx` | ActivityExitButton | ActivityExitButtonProps | 1 | — | feature-local | yes | yes |
 | `src/components/activity/ActivityExitDialog.tsx` | ActivityExitDialog | ActivityExitDialogProps | 1 | — | feature-local | yes | yes |
-| `src/components/activity/EndedComposer.tsx` | EndedComposer | { situation: EndedComposerSituation } | 2 | — | feature-local | no | yes |
+| `src/components/activity/EndedComposer.tsx` | EndedComposer | { situation: EndedComposerSituation } | 2 | — | feature-local | yes | yes |
 | `src/components/activity/InterviewPausedNotice.tsx` | InterviewPausedNotice | { answered: number \| null; onResume: () => void; onDismiss: () => void; } | 1 | — | feature-local | yes | yes |
-| `src/components/analytics/ActivityCalendar.tsx` | ActivityCalendar | ActivityCalendarProps | 1 | — | feature-local | no | yes |
-| `src/components/analytics/CategoryMastery.tsx` | CategoryMastery | CategoryMasteryProps | 1 | F-06 | feature-local | no | yes |
-| `src/components/analytics/MetricTile.tsx` | MetricTile | MetricTileProps | 1 | F-06 | feature-local | no | yes |
-| `src/components/analytics/ProgressPanel.tsx` | ProgressPanel | ProgressPanelProps | 1 | F-17 | feature-local | no | yes |
-| `src/components/analytics/SessionAnalytics.tsx` | SessionAnalytics | { evaluation: SessionEvaluation; labels: SessionAnalyticsLabels; updatedTime:... | 1 | F-06 | feature-local | no | yes |
+| `src/components/analytics/ActivityCalendar.tsx` | ActivityCalendar | ActivityCalendarProps | 1 | — | feature-local | yes | yes |
+| `src/components/analytics/CategoryMastery.tsx` | CategoryMastery | CategoryMasteryProps | 1 | F-06 | feature-local | yes | yes |
+| `src/components/analytics/MetricTile.tsx` | MetricTile | MetricTileProps | 1 | F-06 | feature-local | yes | yes |
+| `src/components/analytics/ProgressPanel.tsx` | ProgressPanel | ProgressPanelProps | 1 | F-17 | feature-local | yes | yes |
+| `src/components/analytics/SessionAnalytics.tsx` | SessionAnalytics | { evaluation: SessionEvaluation; labels: SessionAnalyticsLabels; updatedTime:... | 1 | F-06 | feature-local | yes | yes |
 | `src/components/cards/ActivityInProgressBanner.tsx` | ActivityInProgressBanner | ActivityInProgressBannerProps | 1 | — | feature-local | yes | yes |
 | `src/components/cards/CardActionGrid.tsx` | CardActionGrid | CardActionGridProps | 9 | — | shared | yes | yes |
 | `src/components/cards/CardFrame.tsx` | CardFrame | CardFrameProps | 7 | — | shared | yes | yes |
 | `src/components/cards/CardHost.tsx` | CardHost | CardHostProps | 1 | — | feature-local | yes | yes |
-| `src/components/cards/CardSkeleton.tsx` | CardSkeleton | CardSkeletonProps | 1 | — | feature-local | no | no |
+| `src/components/cards/CardSkeleton.tsx` | CardSkeleton | CardSkeletonProps | 1 | — | feature-local | yes | no |
 | `src/components/cards/CardStage.tsx` | CardStage | CardStageProps | 1 | — | feature-local | yes | yes |
 | `src/components/cards/DailyBriefCard.tsx` | DailyBriefCard | DailyBriefCardProps | 1 | — | feature-local | yes | yes |
 | `src/components/cards/InterviewNotStartedCard.tsx` | InterviewNotStartedCard | InterviewNotStartedCardProps | 1 | — | feature-local | yes | yes |
@@ -99,16 +99,16 @@ Totals: 98 files — 15 shared, 78 feature-local, 5 private.
 | `src/components/cards/report/ReportScorecard.tsx` | ReportScorecard | ReportScorecardProps | 1 | F-04 | feature-local | yes | yes |
 | `src/components/cards/report/ReportStrengths.tsx` | ReportStrengths | ReportStrengthsProps | 1 | — | feature-local | no | no |
 | `src/components/cards/report/ReportSummary.tsx` | ReportSummary | ReportSummaryProps | 1 | F-04 | feature-local | no | yes |
-| `src/components/charts/ProgressCharts.tsx` | ChartFrame, ScoreBars, DayColumns, GoalRing, WeekGoalBars, StackedWeeks, TrendLine, ActivityDots, UnlockBar | ChartFrameProps; ScoreBarsProps; DayColumnsProps; GoalRingProps; WeekGoalBarsProps; StackedWeeksProps; TrendLineProps; ActivityDotsProps; { value: number; max: number; ariaLabel: string; testId?: string; } | 3 | F-08 | shared | no | yes |
-| `src/components/charts/SegmentBar.tsx` | SegmentBar | SegmentBarProps | 2 | F-06 | feature-local | no | yes |
+| `src/components/charts/ProgressCharts.tsx` | ChartFrame, ScoreBars, DayColumns, GoalRing, WeekGoalBars, StackedWeeks, TrendLine, ActivityDots, UnlockBar | ChartFrameProps; ScoreBarsProps; DayColumnsProps; GoalRingProps; WeekGoalBarsProps; StackedWeeksProps; TrendLineProps; ActivityDotsProps; { value: number; max: number; ariaLabel: string; testId?: string; } | 3 | F-08 | shared | yes | yes |
+| `src/components/charts/SegmentBar.tsx` | SegmentBar | SegmentBarProps | 2 | F-06 | feature-local | yes | yes |
 | `src/components/english/EnglishStageActions.tsx` | EnglishStageActions | EnglishStageActionsProps | 1 | F-17 | feature-local | no | yes |
-| `src/components/help/HelpPopover.tsx` | HelpPopover | HelpPopoverProps | 2 | F-10 | feature-local | no | yes |
-| `src/components/help/helpPopoverRegistry.ts` | registerHelpPopover, closeAllHelpPopovers | Closer | 3 | — | shared | no | yes |
+| `src/components/help/HelpPopover.tsx` | HelpPopover | HelpPopoverProps | 2 | F-10 | feature-local | yes | yes |
+| `src/components/help/helpPopoverRegistry.ts` | registerHelpPopover, closeAllHelpPopovers | Closer | 3 | — | shared | yes | yes |
 | `src/components/help/helpPositioning.ts` | computePopoverPlacement, transformOriginFor | AnchorRect; PopoverPlacement | 1 | — | feature-local | no | yes |
 | `src/components/help/useHelpContent.ts` | usePanelHelp | HelpContentId | 2 | — | feature-local | no | no |
 | `src/components/onboarding/LearningGoalStep.tsx` | LearningGoalStep | LearningGoalStepProps | 1 | F-17 | feature-local | no | yes |
 | `src/components/onboarding/LearningModeStep.tsx` | LearningModeStep | LearningModeStepProps | 1 | — | feature-local | no | no |
-| `src/components/onboarding/OnboardingShell.tsx` | OnboardingShell, OnboardingButton | OnboardingShellProps; OnboardingButtonProps | 1 | F-17 | feature-local | no | no |
+| `src/components/onboarding/OnboardingShell.tsx` | OnboardingShell, OnboardingButton | OnboardingShellProps; OnboardingButtonProps | 1 | F-17 | feature-local | yes | no |
 | `src/components/onboarding/OptionGlyph.tsx` | OptionGlyph | OptionGlyphProps | 3 | — | shared | no | no |
 | `src/components/onboarding/ProfileQuestion.tsx` | ProfileQuestion | ProfileQuestionProps | 2 | — | feature-local | no | no |
 | `src/components/onboarding/WelcomeStep.tsx` | WelcomeBrand, WelcomeStep | { titleId: string } | 1 | — | feature-local | no | no |
@@ -119,17 +119,17 @@ Totals: 98 files — 15 shared, 78 feature-local, 5 private.
 | `src/components/onboarding/icons/registry.ts` | ONBOARDING_ICONS | — | 2 | — | feature-local | yes | no |
 | `src/components/onboarding/optionConfig.ts` | WELCOME_BENEFITS, REQUIRED_QUESTIONS, OPTIONAL_QUESTIONS, MODE_OPTIONS, ONBOARDING_OPTIONS, REQUIRED_ANSWER_COUNT, countRequiredAnswers | LearningGoalAnswers | 9 | F-17 | shared | no | yes |
 | `src/components/onboarding/radioGroupKeys.ts` | handleRadioGroupKeys | KeyboardEvent<HTMLElement> | 2 | — | feature-local | no | no |
-| `src/components/panels/PanelDisclosure.tsx` | PanelDisclosure | PanelDisclosureProps | 4 | — | shared | no | no |
-| `src/components/panels/PanelLayoutProvider.tsx` | PanelLayoutProvider | { value: PanelLayoutValue; children: ReactNode } | 3 | — | shared | no | yes |
-| `src/components/panels/PanelSection.tsx` | PanelSection | PanelSectionProps | 1 | — | feature-local | no | yes |
-| `src/components/panels/PanelStack.tsx` | PanelStack | { children: ReactNode } | 1 | — | feature-local | no | yes |
-| `src/components/panels/PanelSubsection.tsx` | PanelSubsection | PanelSubsectionProps | 1 | — | feature-local | no | yes |
+| `src/components/panels/PanelDisclosure.tsx` | PanelDisclosure | PanelDisclosureProps | 4 | — | shared | yes | no |
+| `src/components/panels/PanelLayoutProvider.tsx` | PanelLayoutProvider | { value: PanelLayoutValue; children: ReactNode } | 3 | — | shared | yes | yes |
+| `src/components/panels/PanelSection.tsx` | PanelSection | PanelSectionProps | 1 | — | feature-local | yes | yes |
+| `src/components/panels/PanelStack.tsx` | PanelStack | { children: ReactNode } | 1 | — | feature-local | yes | yes |
+| `src/components/panels/PanelSubsection.tsx` | PanelSubsection | PanelSubsectionProps | 1 | — | feature-local | yes | yes |
 | `src/components/panels/index.ts` | PanelSection, PanelSubsection, PanelStack, PanelLayoutProvider, usePanelLayout, PanelLayoutValue, PanelHelp | — | 2 | — | feature-local | yes | no |
 | `src/components/panels/panelLayoutContext.ts` | PanelLayoutContext, usePanelLayout | — | 5 | — | shared | no | yes |
-| `src/components/reports/ProgressReportViewer.tsx` | ProgressReportViewer | ProgressReportViewerProps | 2 | F-06, F-08 | feature-local | no | yes |
-| `src/components/reports/ReportArchive.tsx` | ReportArchive | ReportArchiveProps | 1 | F-06 | feature-local | no | yes |
-| `src/components/reports/ReportFactsView.tsx` | ReportFactsView | ReportFactsViewProps | 1 | F-08 | feature-local | no | no |
-| `src/components/reports/ReportMarkdown.tsx` | ReportMarkdown | ReportMarkdownProps | 2 | F-06 | feature-local | no | yes |
-| `src/components/reports/printReport.tsx` | buildPrintDocument, printReport | ProgressReport | 3 | F-06 | shared | no | yes |
-| `src/components/reports/reportFactsSections.tsx` | buildReportFactsSections | ReportFactsV1 | 2 | F-08, F-17 | feature-local | no | no |
+| `src/components/reports/ProgressReportViewer.tsx` | ProgressReportViewer | ProgressReportViewerProps | 2 | F-06, F-08 | feature-local | yes | yes |
+| `src/components/reports/ReportArchive.tsx` | ReportArchive | ReportArchiveProps | 1 | F-06 | feature-local | yes | yes |
+| `src/components/reports/ReportFactsView.tsx` | ReportFactsView | ReportFactsViewProps | 1 | F-08 | feature-local | yes | no |
+| `src/components/reports/ReportMarkdown.tsx` | ReportMarkdown | ReportMarkdownProps | 2 | F-06 | feature-local | yes | yes |
+| `src/components/reports/printReport.tsx` | buildPrintDocument, printReport | ProgressReport | 3 | F-06 | shared | yes | yes |
+| `src/components/reports/reportFactsSections.tsx` | buildReportFactsSections | ReportFactsV1 | 2 | F-08, F-17 | feature-local | yes | no |
 | `src/components/reports/reportNarrative.ts` | splitReportMarkdown, readReportNarrative | string | 2 | F-08 | feature-local | no | no |

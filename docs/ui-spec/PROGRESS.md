@@ -8,8 +8,8 @@
 ## Resume checklist (read after a context reset)
 
 1. Read the plan §18–§19 and this file.
-2. Check `git status` — Phase 0A red tests and spec changes are intentionally uncommitted while the §19.2 impact note is unanswered.
-3. The next action is the **stop gate** in section "Pending stop gate" below. If the owner answered "yes", continue at "Work after approval"; if "no", revert the Phase 0A working-tree changes and log the decision.
+2. Check `git status`; the working tree should be clean. HEAD is the last finished unit (see `git log --oneline -5`).
+3. The Phase 0A stop gate is resolved. Next units: geometry contract (`03-layout-and-responsive.md`), `App.tsx` ownership mapping (§6.5), traceability fields (§6.6), then Phase 1 component migration (needs before/after visual proof) or Phase 1B primitives.
 
 ## Current position
 
@@ -28,7 +28,8 @@
 | Phase 1 fonts (Q7) | done | Inter 400/500/700 self-hosted in `public/fonts/` (same woff2 files Google served); Google `@import` removed; CSP tightened; service worker caches `/fonts/`; test `tests/governance/self-hosted-fonts.test.ts` 4 passed. Receipt: `docs/receipts/2026-12-25-Phase1-fonts-self-host-receipt.md`. |
 | Phase 1 remaining (component migration) | not started | Needs pixel-identical proof (before/after screenshots or geometry) before landing. |
 | Phase 2 component catalogue (§6.1) | done | `scripts/generate-ui-inventory.mjs` + `--check`, generated `docs/ui-spec/04-component-catalogue.md` (98 files: 14 shared, 79 feature-local, 5 private), npm scripts `ui:inventory` / `ui:inventory:check`, drift check wired into `verify:governance` and the font test added there. Receipt: `docs/receipts/2026-12-25-Phase2-component-catalogue-receipt.md`. |
-| Phase 2 contracts, geometry contract, traceability (§6.2–6.6) | not started | Next docs work; not gated. |
+| Phase 2 component contracts (§6.2–6.3) | Draft (owner review) | Seven Draft contracts in `docs/ui-spec/specs/` (card system, composer/activity, panel primitives, overlays, forms/settings, analytics/reports, shell), written from code at `da7cae9`; index `specs/README.md`. Catalogue regenerated. Receipt `docs/receipts/2026-12-25-Phase2-component-contracts-receipt.md`. |
+| Phase 2 geometry contract, `App.tsx` ownership, traceability (§6.4–6.6) | not started | Next docs/scripts work; not gated. |
 | Phase 1B, 5a, 3, 4, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)

@@ -72,6 +72,8 @@ open_questions: []
 | `01-design-tokens.md` | Generated token tables (Phase 1) | Current (generated) |
 | `03-layout-and-responsive.md` | Geometry contract (Phase 2) | Planned |
 | `04-component-catalogue.md` | Generated component inventory (Phase 2; `npm run ui:inventory`) | Current (generated) |
+| `specs/README.md` | Component contracts index (Phase 2) | Draft (owner review) |
+| `specs/*.md` | Seven Draft component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Draft (owner review) |
 
 ## Registries and traceability
 
