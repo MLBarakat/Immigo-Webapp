@@ -3,8 +3,8 @@ id: UI-GEO-01
 title: Layout and responsive geometry
 status: Draft
 owner: Product owner
-reviewed: 2026-12-25
-commit: da7cae9
+reviewed: 2026-12-26
+commit: ccd030f
 features: [F-06, F-08, F-10, F-17, F-19]
 adrs: [0007, 0009]
 sources:
@@ -15,6 +15,9 @@ sources:
   - src/components/CenterPanel.tsx
   - src/App.tsx
   - tests/ui-agent/fixtures/layoutAssertions.ts
+  - tests/ui-agent/ui-acceptance.json
+  - tests/ui-agent/schemas/ui-acceptance.schema.json
+  - tests/governance/ui-responsive-matrix.test.ts
 scenarios: [CRD-01, CRD-02, CRD-30, CRD-31, CRD-32, CRD-35, MOB-01, MOB-02, MOB-03, MOB-04, LFT-07, CTR-10, A11Y-04]
 snapshots: []
 supersedes: null
@@ -53,7 +56,62 @@ open_questions:
 | `min-[360px]` | 360 px | Mobile tab label size/gap step |
 | max 639 px | base CSS | Inputs and textareas get font-size ≥ 16 px |
 
-Approved test viewports (`tests/ui-agent/ui-acceptance.json`): desktop 1280×720, 1280×800, 1024×600; mobile 390×844, 360×640. Q9 also approved tablet, short landscape, 320 px and 1920 px checks; the extra widths (320, 1920) appear in specific card specs (CRD-29…CRD-32).
+## Named viewports (Q11)
+
+`tests/ui-agent/ui-acceptance.json` keeps the five original entries and adds the Q11 named viewports; the optional `viewportCategories` field assigns the target matrix to four surfaces instead of all 157 scenarios. `tests/governance/ui-responsive-matrix.test.ts` locks the names, sizes, category assignments and this page.
+
+| Name | Sizes (width x height) | Purpose |
+|---|---|---|
+| `desktop` | 1280 x 720, 1280 x 800, 1024 x 600 | Original desktop baseline (kept) |
+| `mobile` | 390 x 844, 360 x 640 | Original phone baseline (kept) |
+| `tabletPortrait` | 768 x 1024 | Tablet portrait; 768 px is the canonical `md` desktop switch |
+| `tabletLandscape` | 1024 x 768 | Tablet landscape; 1024 px is the `lg` boundary, height 768 px is the short bucket |
+| `shortLandscape` | 844 x 390 | Phone in landscape; height 390 px is the `veryShort` bucket |
+| `largeDesktop` | 1920 x 1080 | Wide desktop (panels stay percentage based; card stays max 540 px) |
+| `reflow320` | 320 x 568 | 320 CSS px reflow check (WCAG 1.4.10) |
+
+Category assignment (`viewportCategories` in `tests/ui-agent/ui-acceptance.json`; every surface targets every named viewport):
+
+| Surface | Existing scenario categories assigned |
+|---|---|
+| Shell and panels | Header, Left panel, Right panel, Mobile, Locale, Theme, Accessibility |
+| Cards | Cards |
+| Composer | Centre, Interview, Practice/Study, Onboarding |
+| Overlays | Auth, Settings, Header, Legal, Privacy, Resilience |
+
+**Current automation:** the registry rows are a target matrix, not a claim that every category runs at every viewport. Existing Playwright coverage includes card geometry at desktop and 320 px (CRD-29-32, CRD-36-45), mobile at 390 x 844 and 360 x 640 (MOB-01-04), and 200% zoom at 640 x 360 (A11Y-04). Tablet portrait/landscape, short landscape and 1920 rows still need their focused geometry checks; those are open items and new checks are non-gated tests unless they expose a visible defect.
+
+## On-screen keyboard and visual viewport
+
+- `HelpPopover` measures `window.visualViewport` (falling back to the layout viewport) and repositions on viewport resize/scroll, so an open on-screen keyboard shifts the sheet/popover into the visible area.
+- `readHeightBucket()` samples `window.visualViewport?.height ?? window.innerHeight` once per mount; the shell uses `h-dvh`/`100dvh` and the composer uses `env(safe-area-inset-bottom)` padding.
+- The composer is a `shrink-0` region at the bottom of the centre column and cards never cover it. MOB-03 sets 390 x 420 (keyboard-sized) and asserts the focused composer and Send are fully inside the viewport.
+- **Rule:** with an on-screen keyboard open, the focused field and its primary submit control must remain inside the visual viewport without horizontal scrolling. Modal/sheet bodies scroll in their own `overflow-y-auto` region; the workspace page never scrolls.
+- **Known gap (open question):** only `HelpPopover` subscribes to `visualViewport` resize; the composer/forms rely on layout viewport resizing, and landscape left/right safe-area insets are not handled.
+
+## Long-string expansion
+
+- All learner copy comes from the four locale files (`en-US`, `es-ES`, `fr-FR`, `ar-SA`). Locale scenarios I18N-01/I18N-02/I18N-03, ONB-04, CRD-15/26/27/28/29/44 check for leaked keys/placeholders, horizontal overflow and clipped controls on desktop and phone.
+- Card actions use equal grid columns and wrap (`whitespace-normal break-words`); they are never content-width buttons. Required cards fit by using the `useCardFit` tiers (hide optional `data-p` blocks) and only the Interview Report body may scroll (D-7).
+- **Rule:** a longer Spanish, French or Arabic string must wrap and grow inside its control or region; it must not clip, ellipsize interactive labels, force horizontal page scrolling or hide a required control. Where copy cannot fit, use the existing fit tier or body-scroll pattern; do not add truncation as a fix without a C2 proposal.
+- No hardcoded per-component character budgets are enforced today; the locale length budget is the geometry rule above (fit and no clipped controls at the named viewports). Any explicit character budget would be a new copy decision.
+
+## 200% zoom and reflow
+
+- A11Y-04 runs at 640 x 360 (200% zoom at 1280 px width) and asserts no horizontal overflow on the workspace and mode picker, the Daily Brief inside the viewport, and the header control reachable.
+- `reflow320` adds 320 x 568 to the named viewport matrix for the WCAG 1.4.10 reflow width; existing card specs cover 320 px card fit (CRD-30-32).
+- The user font-size setting scales the root font size from 80% to 125% (`html[data-font-size]`), on top of browser zoom.
+- **Rule:** at 200% browser zoom and at 320 CSS px, no page-level horizontal scroll is allowed; text wraps, primary actions remain reachable, and only intentional data views (report body/tables) may scroll internally. The extended viewport rows still need their automated geometry checks.
+
+## One-handed reach
+
+- On phone widths the workspace is a single scrolling tab between the top header and the fixed bottom 3-tab navigation (`min-h-11` rows); the composer sits at the bottom of the centre panel; card actions live in the `CardFrame` footer slot (D11) rather than the clipped body.
+- Exit control is a floating button on the active activity; the primary action comes first in reading order in card action grids.
+- **Rule:** primary phone actions (composer/Send, Start/Begin, card primary action, bottom navigation) must be reachable in the lower thumb zone without horizontal reach; in RTL the same physical positions mirror logically. This is a design rule and manual checklist item; no automated one-handed metric exists.
+
+## Inputs below 640 px
+
+`src/index.css` applies `font-size: max(16px, 1rem) !important` to inputs, textareas and selects under `@media (max-width: 639px)`, preventing focus-zoom on mobile browsers. CRD-35 checks the phone composer is at least 16 px. Do not override this rule with a smaller text size in component classes.
 
 ## Height buckets and panel defaults
 
@@ -136,7 +194,7 @@ Existing helpers in `tests/ui-agent/fixtures/layoutAssertions.ts`: `expectNoHori
 
 Existing geometry coverage: card stage and actions (`card-action-geometry.spec.ts` CRD-36…CRD-45, `card-layout.spec.ts` CRD-26…CRD-35, `crd.spec.ts` CRD-13), mobile (`mobile.spec.ts` MOB-01…MOB-04), layout defaults (`layout.test.ts`), card fit (`useCardFit.test.tsx`), focus trap (`useFocusTrap.test.tsx`).
 
-**Per-shell-variant fixture:** desktop, mobile and auth coverage exists; tablet/short-landscape/1920 shell variants still need one geometry check each (open item, not started).
+**Per-shell-variant fixture:** desktop, mobile and auth coverage exists; the named viewport matrix is committed in the registry and this contract, but tablet portrait/landscape, short landscape and 1920 shell geometry checks are still open items (not started).
 
 ## Prohibited patterns
 
@@ -144,3 +202,4 @@ Existing geometry coverage: card stage and actions (`card-action-geometry.spec.t
 - A second scroll owner in the same region; letting cards cover the composer; scrolling the page shell.
 - A card action below 44 px; a new z-index outside the token scale.
 - Adding a fixed pixel panel width without a Q3 owner decision.
+- Removing or overriding the below-640 px 16 px input rule; adding ellipsis/truncation to learner copy or interactive labels; relying on layout-viewport-only resize where a focused field can be obscured by the on-screen keyboard.

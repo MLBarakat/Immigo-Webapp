@@ -27,6 +27,27 @@
         }
       }
     },
+    "viewportCategories": {
+      "type": "object",
+      "description": "Optional target viewport matrix (Phase 4 plan \u00a78.1). Assigns named viewports to surface groups and their existing scenario categories instead of every scenario.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["categories", "viewports"],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1
+          },
+          "viewports": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "scenarios": {
       "type": "array",
       "items": {

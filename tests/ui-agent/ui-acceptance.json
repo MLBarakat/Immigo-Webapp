@@ -30,7 +30,109 @@
         360,
         640
       ]
+    ],
+    "tabletPortrait": [
+      [
+        768,
+        1024
+      ]
+    ],
+    "tabletLandscape": [
+      [
+        1024,
+        768
+      ]
+    ],
+    "shortLandscape": [
+      [
+        844,
+        390
+      ]
+    ],
+    "largeDesktop": [
+      [
+        1920,
+        1080
+      ]
+    ],
+    "reflow320": [
+      [
+        320,
+        568
+      ]
     ]
+  },
+  "viewportCategories": {
+    "Shell and panels": {
+      "categories": [
+        "Header",
+        "Left panel",
+        "Right panel",
+        "Mobile",
+        "Locale",
+        "Theme",
+        "Accessibility"
+      ],
+      "viewports": [
+        "desktop",
+        "mobile",
+        "tabletPortrait",
+        "tabletLandscape",
+        "shortLandscape",
+        "largeDesktop",
+        "reflow320"
+      ]
+    },
+    "Cards": {
+      "categories": [
+        "Cards"
+      ],
+      "viewports": [
+        "desktop",
+        "mobile",
+        "tabletPortrait",
+        "tabletLandscape",
+        "shortLandscape",
+        "largeDesktop",
+        "reflow320"
+      ]
+    },
+    "Composer": {
+      "categories": [
+        "Centre",
+        "Interview",
+        "Practice/Study",
+        "Onboarding"
+      ],
+      "viewports": [
+        "desktop",
+        "mobile",
+        "tabletPortrait",
+        "tabletLandscape",
+        "shortLandscape",
+        "largeDesktop",
+        "reflow320"
+      ]
+    },
+    "Overlays": {
+      "categories": [
+        "Auth",
+        "Settings",
+        "Header",
+        "Legal",
+        "Privacy",
+        "Resilience"
+      ],
+      "viewports": [
+        "desktop",
+        "mobile",
+        "tabletPortrait",
+        "tabletLandscape",
+        "shortLandscape",
+        "largeDesktop",
+        "reflow320"
+      ]
+    }
   },
   "scenarios": [
     {

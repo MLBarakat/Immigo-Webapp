@@ -37,7 +37,8 @@
 | Phase 3 generated state matrix (§7.4) | done (Draft, owner review) | `tests/governance/ui-state-matrix.test.ts` (4 tests) generates `docs/ui-spec/journeys/06-state-matrix.md` from the real `resolveCards` over named contexts and an exhaustive gate grid; asserts no ended state has an active composer. Wired into `verify:governance` (19 tests pass). Regenerate with `UPDATE_UI_STATE_MATRIX=1 npx vitest run tests/governance/ui-state-matrix.test.ts`. Receipt `docs/receipts/2026-12-25-Phase3-state-matrix-receipt.md`. |
 | Phase 3 journeys owner review | pending | Five journey specs are **Draft** (not Approved): owner Draft → Approved review still needed. Open questions remain in each spec (failed onboarding save; first-activity report ownership; `CARD_ORDER` vs `resolveCards`; fatigue end / failed `activity_summary`; browser-local day state; Daily Brief failed plan surface; idle >300 s cue; TTS failure; backgrounded tab; replaced session). |
 | Phase 3 completion assessment (§7.4) | assessed 2026-12-26 — not fully met | Matrix exit criterion met (`06-state-matrix.md` generated, 4 governance tests pass). Five journey specs exist but remain Draft (not Approved). Many states have scenario IDs, but the following have **no scenario**: onboarding Welcome/Goal/Mode/Handoff pending, onboarding/starting activity start, TTS/playback failure, tab backgrounded, online end-write failure. `**no scenario**` cells are listed in the spec open questions. Existing `ui-acceptance.json` has 157 scenarios (155 passing, 2 waived: INT-04, PRC-05). Receipt `docs/receipts/2026-12-26-Phase3-completion-assessment-receipt.md`. |
-| Phase 4 responsive/a11y/i18n/content | next (docs/tests first) | §8.1–§8.4 docs, named viewport registry, tests/ratchets first. Any visible fix exposed (copy, a11y, reduced-motion, direction) is gated by §19.2 and needs an owner impact note. |
+| Phase 4 responsive viewport matrix (§8.1) | done (docs/tests; no visible change) | `tests/governance/ui-responsive-matrix.test.ts` (4 tests, wired into `verify:governance`, 23 governance tests pass): locks the five existing viewports plus Q11 `tabletPortrait` 768×1024, `tabletLandscape` 1024×768, `shortLandscape` 844×390, `largeDesktop` 1920×1080, `reflow320` 320×568 in `ui-acceptance.json`; optional `viewportCategories` schema field assigns four surfaces (Shell and panels, Cards, Composer, Overlays) to existing scenario categories; `docs/ui-spec/03-layout-and-responsive.md` documents keyboard/visualViewport, long-string expansion, 200% zoom/reflow, one-handed reach, inputs below 640 px. Receipt `docs/receipts/2026-12-26-Phase4-responsive-matrix-receipt.md`. Extended viewport geometry checks, direction table, a11y contract and content rules remain open. |
+| Phase 4 direction/a11y/content | next (docs/tests first) | §8.2–§8.4 docs, tests/ratchets first. Any visible fix exposed (copy, a11y, reduced-motion, direction) is gated by §19.2 and needs an owner impact note. |
 | Phase 1B, 5a, 4-code, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)
@@ -130,6 +131,20 @@ The Phase 0A impact note was approved ("yes, I approve"). It covered:
 | §7.2 rules written down and tested | **partial** | The five rules are recorded in `journeys/README.md`. Existing tests cover account switch (`AUTH-05`), no active composer after end (unit/state matrix), stale recommendations (`RES-02`/`RES-03`), failed unfinished lookup (`INT-18`) and omitted summary numbers (`PRC`/unit). No dedicated scenario yet for the failed onboarding save, TTS failure, backgrounded tab, or online end-write failure. |
 
 No journey spec status was changed. No test, source file, or registry entry was changed for this assessment.
+
+## 5-line plan — Unit P4-responsive (2026-12-26, docs/tests only)
+
+- Feature ID: F-06, F-08, F-10, F-17, F-19 (geometry contract `UI-GEO-01`); no behavior change.
+- Behavior: none user-visible; adds the Q11 named viewport registry/schema and writes the responsive rules (keyboard, long strings, 200% zoom/reflow, one-handed reach, inputs below 640 px) into the geometry contract.
+- Files: `tests/governance/ui-responsive-matrix.test.ts`, `tests/ui-agent/ui-acceptance.json`, `tests/ui-agent/schemas/ui-acceptance.schema.json`, `package.json`, `docs/ui-spec/03-layout-and-responsive.md`, `docs/ui-spec/PROGRESS.md`, receipt.
+- Tests: new governance test (4 tests) red then green; wired into `verify:governance`.
+- Risk: none user-visible; registry keeps all 157 scenarios and existing five viewports unchanged.
+
+**Red evidence kept (2026-12-26):** `npx vitest run tests/governance/ui-responsive-matrix.test.ts` → 4 failed: `tabletPortrait must be added: expected undefined to deeply equal [[768, 1024]]`; `viewportCategories must exist`; `schema must define viewportCategories`; `doc mentions tabletPortrait`.
+
+**Green evidence (2026-12-26):** `npm run verify:governance` → exit 0 (design tokens, component catalogue, traceability 16 specs / 157 scenarios, feature registry 19 / 271 mappings, skipped tests, agent docs; 5 governance test files, 23 tests passed).
+
+**Open / not done:** tablet portrait/landscape, short landscape and 1920 shell geometry checks are not written yet; only `HelpPopover` subscribes to `visualViewport` resize; the one-handed reach rule is a manual checklist item. No Playwright run was made for this unit.
 
 ## Constraints reminder
 
