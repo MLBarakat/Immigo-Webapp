@@ -29,7 +29,8 @@
 | Phase 1 remaining (component migration) | not started | Needs pixel-identical proof (before/after screenshots or geometry) before landing. |
 | Phase 2 component catalogue (§6.1) | done | `scripts/generate-ui-inventory.mjs` + `--check`, generated `docs/ui-spec/04-component-catalogue.md` (98 files: 14 shared, 79 feature-local, 5 private), npm scripts `ui:inventory` / `ui:inventory:check`, drift check wired into `verify:governance` and the font test added there. Receipt: `docs/receipts/2026-12-25-Phase2-component-catalogue-receipt.md`. |
 | Phase 2 component contracts (§6.2–6.3) | Draft (owner review) | Seven Draft contracts in `docs/ui-spec/specs/` (card system, composer/activity, panel primitives, overlays, forms/settings, analytics/reports, shell), written from code at `da7cae9`; index `specs/README.md`. Catalogue regenerated. Receipt `docs/receipts/2026-12-25-Phase2-component-contracts-receipt.md`. |
-| Phase 2 geometry contract, `App.tsx` ownership, traceability (§6.4–6.6) | not started | Next docs/scripts work; not gated. |
+| Phase 2 geometry contract (§6.4) | Draft (owner review) | `docs/ui-spec/03-layout-and-responsive.md`: shell variants, breakpoints, height buckets and panel defaults, widths, scroll owners, sticky regions, safe areas, card fit, z-layers, test fixtures. Receipt `docs/receipts/2026-12-25-Phase2-geometry-contract-receipt.md`. |
+| Phase 2 `App.tsx` ownership, traceability (§6.5–6.6) | not started | Next docs/scripts work; not gated. |
 | Phase 1B, 5a, 3, 4, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)
