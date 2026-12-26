@@ -31,7 +31,8 @@
 | Phase 2 component contracts (§6.2–6.3) | Draft (owner review) | Seven Draft contracts in `docs/ui-spec/specs/` (card system, composer/activity, panel primitives, overlays, forms/settings, analytics/reports, shell), written from code at `da7cae9`; index `specs/README.md`. Catalogue regenerated. Receipt `docs/receipts/2026-12-25-Phase2-component-contracts-receipt.md`. |
 | Phase 2 geometry contract (§6.4) | Draft (owner review) | `docs/ui-spec/03-layout-and-responsive.md`: shell variants, breakpoints, height buckets and panel defaults, widths, scroll owners, sticky regions, safe areas, card fit, z-layers, test fixtures. Receipt `docs/receipts/2026-12-25-Phase2-geometry-contract-receipt.md`. |
 | Phase 2 `App.tsx` ownership mapping (§6.5) | done | Generator now emits rendered overlays/cards/panels/shell and all 24 `useEffect` rows (line, owning component, dependencies) into `04-component-catalogue.md`. Backlog item recorded: add a characterization test before any extraction. Receipt `docs/receipts/2026-12-25-Phase2-app-ownership-receipt.md`. |
-| Phase 2 traceability (§6.6) | not started | Next docs/scripts work; not gated. |
+| Phase 2 traceability (§6.6) | done | Optional `uiSpec`/`component` scenario fields documented in `tests/ui-agent/schemas/ui-acceptance.schema.json`; generated `docs/ui-spec/06-traceability-index.md` (10 specs, 157 scenarios; behaviour 156 vs visual 1) via `scripts/generate-ui-traceability-index.mjs` with `--check` wired into `verify:governance`. Receipt `docs/receipts/2026-12-25-Phase2-traceability-index-receipt.md`. |
+| Phase 2 contracts owner review | pending | Contracts 1–4 need owner Draft → Approved (plan §6.7 exit criteria). |
 | Phase 1B, 5a, 3, 4, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)

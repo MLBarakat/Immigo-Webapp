@@ -72,12 +72,13 @@ open_questions: []
 | `01-design-tokens.md` | Generated token tables (Phase 1) | Current (generated) |
 | `03-layout-and-responsive.md` | Geometry contract (Phase 2) | Draft (owner review) |
 | `04-component-catalogue.md` | Generated component inventory and `App.tsx` ownership mapping (Phase 2; `npm run ui:inventory`) | Current (generated) |
+| `06-traceability-index.md` | Generated spec → scenarios → snapshots index (Phase 2; `npm run ui:traceability`) | Current (generated) |
 | `specs/README.md` | Component contracts index (Phase 2) | Draft (owner review) |
 | `specs/*.md` | Seven Draft component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Draft (owner review) |
 
 ## Registries and traceability
 
 - Feature IDs: `docs/features.json` (optional `uiSpecs` array; listed specs must exist and declare the feature ID in `features:` front matter; missing `uiSpecs` on component features is warning-only until component contracts land).
-- Scenarios: `tests/ui-agent/ui-acceptance.json`; checked by `tests/ui-agent/scripts/check-ui-traceability.mjs`.
+- Scenarios: `tests/ui-agent/ui-acceptance.json`; checked by `tests/ui-agent/scripts/check-ui-traceability.mjs`. Schema: `tests/ui-agent/schemas/ui-acceptance.schema.json` (optional `uiSpec` and `component` per scenario). Generated index: `docs/ui-spec/06-traceability-index.md` (`npm run ui:traceability`).
 - Snapshots: `tests/ui-agent/specs/visual/__screenshots__/`.
 - Receipts: `docs/receipts/` with the AGENTS.md change receipt plus the UI addendum from plan §10.2.

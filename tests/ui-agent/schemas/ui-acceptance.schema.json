@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UI acceptance registry",
+  "description": "tests/ui-agent/ui-acceptance.json. Optional uiSpec and component link a scenario to a UI spec and a component (plan §6.6).",
+  "type": "object",
+  "required": ["version", "statusValues", "viewports", "scenarios"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "statusValues": {
+      "type": "array",
+      "items": {
+        "enum": ["planned", "automated", "passing", "waived"]
+      }
+    },
+    "viewports": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "title", "status"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{3,5}-[0-9]{2}$"
+          },
+          "category": { "type": "string" },
+          "title": { "type": "string" },
+          "persona": { "type": "string" },
+          "viewports": { "type": ["string", "array"] },
+          "tier": { "type": "string" },
+          "phase": { "type": "number" },
+          "anchors": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "expect": { "type": "string" },
+          "status": {
+            "enum": ["planned", "automated", "passing", "waived"]
+          },
+          "spec": { "type": "string" },
+          "waiver": { "type": "string" },
+          "uiSpec": {
+            "type": "string",
+            "description": "Optional UI spec id from the front matter of a file under docs/ui-spec/."
+          },
+          "component": {
+            "type": "string",
+            "description": "Optional component file path or export name listed in docs/ui-spec/04-component-catalogue.md."
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}
