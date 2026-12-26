@@ -1617,6 +1617,78 @@
       "spec": "specs/features/locale/locale.spec.ts"
     },
     {
+      "id": "I18N-04",
+      "category": "Locale",
+      "title": "ar-SA desktop keeps root LTR while composer textarea and panel header mirror",
+      "persona": "P11-arabic",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "dir=ltr",
+        "dir=rtl",
+        "centerpanel-input"
+      ],
+      "expect": "html dir=ltr; composer textarea dir=rtl; left panel header toggle flexDirection row-reverse; no horizontal overflow",
+      "status": "passing",
+      "spec": "specs/features/locale/direction.spec.ts",
+      "uiSpec": "UI-DIR-01"
+    },
+    {
+      "id": "I18N-05",
+      "category": "Locale",
+      "title": "ar-SA overlays set dir=rtl and keep machine-readable fields LTR",
+      "persona": "P11-arabic",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "dir=rtl",
+        "dir=ltr",
+        "dir=auto"
+      ],
+      "expect": "Notifications, Help, Invite, Application Settings and Account Settings dialogs are RTL; Help textarea dir=auto and Help email, Invite link and Account email LTR",
+      "status": "passing",
+      "spec": "specs/features/locale/direction.spec.ts",
+      "uiSpec": "UI-DIR-01"
+    },
+    {
+      "id": "I18N-06",
+      "category": "Locale",
+      "title": "ar-SA phone tabs reverse icon/text and menu drawer anchors right",
+      "persona": "P11-arabic",
+      "viewports": "mobile",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "flex-row-reverse",
+        "dir=rtl",
+        "right-0"
+      ],
+      "expect": "Three mobile nav tabs have flexDirection row-reverse; menu drawer dir=rtl is anchored at the viewport right edge; no horizontal overflow",
+      "status": "passing",
+      "spec": "specs/features/locale/direction.spec.ts",
+      "uiSpec": "UI-DIR-01"
+    },
+    {
+      "id": "I18N-07",
+      "category": "Locale",
+      "title": "Switching anonymous sign-up to ar-SA keeps root and form fields LTR",
+      "persona": "P00-anon",
+      "viewports": "desktop",
+      "tier": "core",
+      "phase": 4,
+      "anchors": [
+        "lang=ar-SA",
+        "dir=ltr",
+        "#language"
+      ],
+      "expect": "html lang=ar-SA and dir=ltr after choosing ar-SA; #full-name, #email, #password and #language computed direction are ltr",
+      "status": "passing",
+      "spec": "specs/features/locale/direction.spec.ts",
+      "uiSpec": "UI-DIR-01"
+    },
+    {
       "id": "THM-01",
       "category": "Theme",
       "title": "Light and dark render all key screens legibly",

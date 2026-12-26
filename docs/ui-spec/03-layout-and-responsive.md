@@ -58,7 +58,7 @@ open_questions:
 
 ## Named viewports (Q11)
 
-`tests/ui-agent/ui-acceptance.json` keeps the five original entries and adds the Q11 named viewports; the optional `viewportCategories` field assigns the target matrix to four surfaces instead of all 157 scenarios. `tests/governance/ui-responsive-matrix.test.ts` locks the names, sizes, category assignments and this page.
+`tests/ui-agent/ui-acceptance.json` keeps the five original entries and adds the Q11 named viewports; the optional `viewportCategories` field assigns the target matrix to four surfaces instead of every scenario. `tests/governance/ui-responsive-matrix.test.ts` locks the names, sizes, category assignments and this page.
 
 | Name | Sizes (width x height) | Purpose |
 |---|---|---|

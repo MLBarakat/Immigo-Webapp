@@ -9,7 +9,7 @@
 
 1. Read the plan §18–§19 and this file.
 2. Check `git status`; the working tree should be clean. HEAD is the last finished unit (see `git log --oneline -5`).
-3. Phase 0/0A, Phase 1 tokens/fonts, and Phase 2 catalogue/contracts/geometry/ownership/traceability are done or Draft. Phase 3 journey specs are Draft pending owner review; the Phase 3 completion assessment is recorded below (2026-12-26): the generated matrix is done, but owner approval and missing scenario rows remain open. Next units: Phase 4 docs/tests/registry (responsive viewports, a11y contract, direction table, content rules), then gated Phase 4 code items, then Phase 1 component migration or Phase 1B primitives (both need owner review and visual proof).
+3. Phase 0/0A, Phase 1 tokens/fonts, and Phase 2 catalogue/contracts/geometry/ownership/traceability are done or Draft. Phase 3 journey specs are Draft pending owner review; the Phase 3 completion assessment is recorded below (2026-12-26): the generated matrix is done, but owner approval and missing scenario rows remain open. Phase 4 responsive viewport matrix and Draft direction contract (`UI-DIR-01`) are recorded; next units: Phase 4 a11y contract and content rules, then gated Phase 4 code items, then Phase 1 component migration or Phase 1B primitives (both need owner review and visual proof).
 
 ## Current position
 
@@ -38,7 +38,8 @@
 | Phase 3 journeys owner review | pending | Five journey specs are **Draft** (not Approved): owner Draft → Approved review still needed. Open questions remain in each spec (failed onboarding save; first-activity report ownership; `CARD_ORDER` vs `resolveCards`; fatigue end / failed `activity_summary`; browser-local day state; Daily Brief failed plan surface; idle >300 s cue; TTS failure; backgrounded tab; replaced session). |
 | Phase 3 completion assessment (§7.4) | assessed 2026-12-26 — not fully met | Matrix exit criterion met (`06-state-matrix.md` generated, 4 governance tests pass). Five journey specs exist but remain Draft (not Approved). Many states have scenario IDs, but the following have **no scenario**: onboarding Welcome/Goal/Mode/Handoff pending, onboarding/starting activity start, TTS/playback failure, tab backgrounded, online end-write failure. `**no scenario**` cells are listed in the spec open questions. Existing `ui-acceptance.json` has 157 scenarios (155 passing, 2 waived: INT-04, PRC-05). Receipt `docs/receipts/2026-12-26-Phase3-completion-assessment-receipt.md`. |
 | Phase 4 responsive viewport matrix (§8.1) | done (docs/tests; no visible change) | `tests/governance/ui-responsive-matrix.test.ts` (4 tests, wired into `verify:governance`, 23 governance tests pass): locks the five existing viewports plus Q11 `tabletPortrait` 768×1024, `tabletLandscape` 1024×768, `shortLandscape` 844×390, `largeDesktop` 1920×1080, `reflow320` 320×568 in `ui-acceptance.json`; optional `viewportCategories` schema field assigns four surfaces (Shell and panels, Cards, Composer, Overlays) to existing scenario categories; `docs/ui-spec/03-layout-and-responsive.md` documents keyboard/visualViewport, long-string expansion, 200% zoom/reflow, one-handed reach, inputs below 640 px. Receipt `docs/receipts/2026-12-26-Phase4-responsive-matrix-receipt.md`. Extended viewport geometry checks, direction table, a11y contract and content rules remain open. |
-| Phase 4 direction/a11y/content | next (docs/tests first) | §8.2–§8.4 docs, tests/ratchets first. Any visible fix exposed (copy, a11y, reduced-motion, direction) is gated by §19.2 and needs an owner impact note. |
+| Phase 4 direction contract (§8.3) | done (Draft; docs/tests; no visible change) | `docs/ui-spec/02-direction-contract.md` (`UI-DIR-01`, Draft; global LTR rule, 15-row per-surface table, bidi isolation rules, gated open questions); `src/utils/bidi.ts` pure helpers (not imported by components) with 6 unit tests; `tests/governance/ui-direction-contract.test.ts` (3 tests, wired into `verify:governance`, 26 governance tests pass); 4 Playwright scenarios `I18N-04`–`I18N-07` in `direction.spec.ts` (4 passed on 2026-12-26, local desktop project); traceability index now 17 specs / 161 scenarios (4 linked by `uiSpec`); catalogue regenerated. Receipt `docs/receipts/2026-12-26-Phase4-direction-contract-receipt.md`. |
+| Phase 4 a11y contract and content rules (§8.2, §8.4) | next (docs/tests first) | Accessibility contract (WCAG 2.2 AA, keyboards, dialog taxonomy, reduced motion, manual checklist) and glossary/content rules. Any visible fix exposed (copy, a11y, reduced-motion, direction) is gated by §19.2 and needs an owner impact note. |
 | Phase 1B, 5a, 4-code, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)
@@ -145,6 +146,28 @@ No journey spec status was changed. No test, source file, or registry entry was 
 **Green evidence (2026-12-26):** `npm run verify:governance` → exit 0 (design tokens, component catalogue, traceability 16 specs / 157 scenarios, feature registry 19 / 271 mappings, skipped tests, agent docs; 5 governance test files, 23 tests passed).
 
 **Open / not done:** tablet portrait/landscape, short landscape and 1920 shell geometry checks are not written yet; only `HelpPopover` subscribes to `visualViewport` resize; the one-handed reach rule is a manual checklist item. No Playwright run was made for this unit.
+
+## 5-line plan — Unit P4-direction (2026-12-26, docs/tests only)
+
+- Feature ID: F-01, F-06, F-08, F-09, F-10, F-11, F-17, F-19 (direction contract `UI-DIR-01`); no behavior change.
+- Behavior: none user-visible; records the per-surface direction contract (global root LTR rule, mirrors, icons, numbers/dates, bidi isolation), adds an unused `bidi.ts` helper module, and four Playwright direction scenarios.
+- Files: `docs/ui-spec/02-direction-contract.md`, `src/utils/bidi.ts`, `src/utils/__tests__/bidi.test.ts`, `tests/governance/ui-direction-contract.test.ts`, `tests/ui-agent/specs/features/locale/direction.spec.ts`, `tests/ui-agent/ui-acceptance.json`, `tests/governance/ui-responsive-matrix.test.ts`, `docs/ui-spec/03-layout-and-responsive.md`, `docs/ui-spec/README.md`, `package.json`, generated `04-component-catalogue.md` / `06-traceability-index.md`, `PROGRESS.md`, receipt.
+- Tests: 6 unit tests for the bidi helpers, 3 governance tests, 4 Playwright scenarios `I18N-04`–`I18N-07`.
+- Risk: none user-visible; `bidi.ts` is not imported by any component; any direction wiring or DOM/copy fix stays gated by §19.2.
+
+**Red evidence kept (2026-12-26):**
+
+- `npx vitest run tests/governance/ui-direction-contract.test.ts` before registration/README: 2 failed / 1 passed — `front matter scenario I18N-04 is in ui-acceptance.json: expected false to be true`; `surface table references I18N-04: expected false to be true`. After registration a test regex bug (`[A-Z]{3,5}` skipped `I18N` because it contains digits) was corrected to `[A-Z0-9]{3,5}`; no assertion was weakened.
+- First `direction.spec.ts` run failed with `ReferenceError: describe is not defined` (test bug; fixed to `test.describe`). Next run: 3 passed / 1 failed — `I18N-04` timed out waiting for `centerpanel-input` because P11 starts on the Daily Brief card with the `chooseStart` ended-composer placeholder. Test flow fixed only (dismiss Brief via the Arabic `notNow` catalog label, select and Begin Practice); no product code changed.
+- `npx vitest run src/utils/__tests__/bidi.test.ts` → 6 passed.
+
+**Green evidence (2026-12-26):**
+
+- Playwright: `tests/ui-agent/specs/features/locale/direction.spec.ts` run locally with `.env.e2e` sourced, `E2E_BASE_URL=http://localhost:3000`, `--project=ui-desktop --workers=1 --reporter=line --output=test-results/phase4-direction` → **4 passed (38.1s)** (`I18N-04` desktop root LTR + textarea RTL + left panel header mirror; `I18N-05` overlay `dir=rtl` and LTR/auto machine fields; `I18N-06` phone nav rows and RTL menu anchor; `I18N-07` anonymous sign-up language switch).
+- `npm run verify:governance` → exit 0: design tokens/catalogue current, traceability index up to date (17 specs, 161 scenarios; 4 linked by `uiSpec`), feature registry 19 / 271 mappings, skipped-test and agent-doc checks OK; 6 governance files / 26 tests passed.
+- `npm run verify` → exit 0: governance, `db:verify`, `docs:db:check`, lint, `typecheck:test`, coverage run (208 test files passed, 1 skipped file; 1,944 tests passed, 3 skipped — existing), perf 1 passed, production build OK. `src/utils/bidi.ts`: 93.33% statements, 90% branches, 100% functions; project overall 78.66% statements.
+
+**Open / not done:** manual accessibility passes (NVDA/VoiceOver, forced colors, human keyboard/zoom checklist) not run; dedicated E2E direction scenarios still missing for AccountDeletedPage, Subscription, MicConsent, Privacy, Terms, Welcome, session-replaced dialog, RightPanel mode dialog, composer geometry, ConversationHistory and ActivityExitDialog; direction contract is Draft pending owner review; wiring `bidi.ts`/`<bdi>`/`dir` changes and any copy/number-policy change remain gated by §19.2.
 
 ## Constraints reminder
 

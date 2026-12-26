@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
  * Phase 4 §8.1 responsive viewport matrix.
  *
  * Locks the owner-approved Q11 viewport registry, the per-category assignment
- * (the four surfaces rather than all 157 scenarios), the schema field, and the
+ * (the four surfaces rather than every registered scenario), the schema field, and the
  * responsive rules documented in the geometry contract.
  */
 

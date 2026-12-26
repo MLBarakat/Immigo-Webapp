@@ -105,14 +105,14 @@ Totals: 98 files — 15 shared, 78 feature-local, 5 private.
 | `src/components/english/EnglishStageActions.tsx` | EnglishStageActions | EnglishStageActionsProps | 1 | F-17 | feature-local | no | yes |
 | `src/components/help/HelpPopover.tsx` | HelpPopover | HelpPopoverProps | 2 | F-10 | feature-local | yes | yes |
 | `src/components/help/helpPopoverRegistry.ts` | registerHelpPopover, closeAllHelpPopovers | Closer | 3 | — | shared | yes | yes |
-| `src/components/help/helpPositioning.ts` | computePopoverPlacement, transformOriginFor | AnchorRect; PopoverPlacement | 1 | — | feature-local | no | yes |
+| `src/components/help/helpPositioning.ts` | computePopoverPlacement, transformOriginFor | AnchorRect; PopoverPlacement | 1 | — | feature-local | yes | yes |
 | `src/components/help/useHelpContent.ts` | usePanelHelp | HelpContentId | 2 | — | feature-local | no | no |
 | `src/components/onboarding/LearningGoalStep.tsx` | LearningGoalStep | LearningGoalStepProps | 1 | F-17 | feature-local | no | yes |
-| `src/components/onboarding/LearningModeStep.tsx` | LearningModeStep | LearningModeStepProps | 1 | — | feature-local | no | no |
+| `src/components/onboarding/LearningModeStep.tsx` | LearningModeStep | LearningModeStepProps | 1 | — | feature-local | yes | no |
 | `src/components/onboarding/OnboardingShell.tsx` | OnboardingShell, OnboardingButton | OnboardingShellProps; OnboardingButtonProps | 1 | F-17 | feature-local | yes | no |
-| `src/components/onboarding/OptionGlyph.tsx` | OptionGlyph | OptionGlyphProps | 3 | — | shared | no | no |
-| `src/components/onboarding/ProfileQuestion.tsx` | ProfileQuestion | ProfileQuestionProps | 2 | — | feature-local | no | no |
-| `src/components/onboarding/WelcomeStep.tsx` | WelcomeBrand, WelcomeStep | { titleId: string } | 1 | — | feature-local | no | no |
+| `src/components/onboarding/OptionGlyph.tsx` | OptionGlyph | OptionGlyphProps | 3 | — | shared | yes | no |
+| `src/components/onboarding/ProfileQuestion.tsx` | ProfileQuestion | ProfileQuestionProps | 2 | — | feature-local | yes | no |
+| `src/components/onboarding/WelcomeStep.tsx` | WelcomeBrand, WelcomeStep | { titleId: string } | 1 | — | feature-local | yes | no |
 | `src/components/onboarding/icons/IconRenderer.tsx` | OnboardingIcon | OnboardingIconComponentProps | 1 | — | feature-local | no | no |
 | `src/components/onboarding/icons/components.tsx` | Footsteps, Sparkles, Trend, Calcheck, Capitol, Mic, Heart, Alarm, Hourglass, Summit, Envelope, Seed, Sprout, Potplant, Tree, Abc, Ear, Bubbles, Globe, Folder, Newdoc, Pencil, Help, None, Users, Gradcap, Book, Bulb | OnboardingIconProps | 1 | — | feature-local | yes | no |
 | `src/components/onboarding/icons/ids.ts` | ONBOARDING_ICON_IDS | — | 4 | — | shared | yes | no |

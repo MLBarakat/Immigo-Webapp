@@ -70,6 +70,7 @@ open_questions: []
 | `PROGRESS.md` | Running execution log for the UI plan | Working log |
 | `audits/card-actions-audit.md` | Phase 0A card action inventory and decision table | Current audit |
 | `01-design-tokens.md` | Generated token tables (Phase 1) | Current (generated) |
+| `02-direction-contract.md` | Direction contract: global LTR strategy, per-surface table, bidi isolation rules and gated open questions (Phase 4, `UI-DIR-01`) | Draft (owner review) |
 | `03-layout-and-responsive.md` | Geometry contract (Phase 2) | Draft (owner review) |
 | `04-component-catalogue.md` | Generated component inventory and `App.tsx` ownership mapping (Phase 2; `npm run ui:inventory`) | Current (generated) |
 | `06-traceability-index.md` | Generated spec → scenarios → snapshots index (Phase 2; `npm run ui:traceability`) | Current (generated) |

@@ -26,6 +26,7 @@ Generated from UI spec front matter and `tests/ui-agent/ui-acceptance.json` by `
 | Spec | Title | Status | Scenarios (front matter) | Linked scenarios (`uiSpec`) | Snapshots | Flags |
 | --- | --- | --- | --- | --- | --- | --- |
 | UI-TOKENS-01 | Design tokens | Draft | — | 0 | — | no scenarios; no snapshots |
+| UI-DIR-01 | Direction contract | Draft | AUTH-01, AUTH-03, AUTH-04, ONB-04, HDR-01, HDR-02, HDR-03, HDR-04, LFT-01, LFT-02, RGT-01, RGT-11, CTR-01, CTR-11, CTR-12, CTR-15, CRD-15, CRD-26, CRD-27, CRD-28, CRD-29, CRD-44, LGL-01, MOB-01, MOB-03, A11Y-02, A11Y-04, I18N-01, I18N-02, I18N-03, I18N-04, I18N-05, I18N-06, I18N-07 | 4 | — | no snapshots |
 | UI-GEO-01 | Layout and responsive geometry | Draft | CRD-01, CRD-02, CRD-30, CRD-31, CRD-32, CRD-35, MOB-01, MOB-02, MOB-03, MOB-04, LFT-07, CTR-10, A11Y-04 | 0 | — | no snapshots |
 | UI-CATALOGUE-01 | Component catalogue | Draft | — | 0 | — | no scenarios; no snapshots |
 | UI-JOURNEY-01 | Onboarding and first activity | Draft | ONB-01, ONB-02, ONB-03, ONB-04, AUTH-01, AUTH-03, CRD-16, CRD-19, FST-01, PRC-01 | 0 | — | no snapshots |
@@ -46,11 +47,11 @@ Specs with no scenarios: UI-TOKENS-01, UI-CATALOGUE-01, UI-MATRIX-01.
 
 ## Scenarios
 
-Total scenarios: 157. Linked by `uiSpec`: 0. Unlinked: 157. Optional `component` set: 0.
+Total scenarios: 161. Linked by `uiSpec`: 4. Unlinked: 157. Optional `component` set: 0.
 
 ### Behaviour and visual assertions (kept separate, GAP-15)
 
-- Behaviour scenarios: 156 (specs outside `specs/visual/`).
+- Behaviour scenarios: 160 (specs outside `specs/visual/`).
 - Visual scenarios: 1 (`specs/visual/`): VIS-01.
 
 ### Scenarios without a `uiSpec` link
