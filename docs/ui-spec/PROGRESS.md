@@ -9,7 +9,7 @@
 
 1. Read the plan §18–§19 and this file.
 2. Check `git status`; the working tree should be clean. HEAD is the last finished unit (see `git log --oneline -5`).
-3. Phase 0/0A, Phase 1 tokens/fonts, and Phase 2 catalogue/contracts/geometry/ownership/traceability are done or Draft. Phase 3 journey specs are Draft pending owner review. Next units: the generated state matrix (§7.4), Phase 4 responsive/i18n/RTL/a11y/content docs, then Phase 1 component migration or Phase 1B primitives (both need owner review and visual proof).
+3. Phase 0/0A, Phase 1 tokens/fonts, and Phase 2 catalogue/contracts/geometry/ownership/traceability are done or Draft. Phase 3 journey specs are Draft pending owner review; the Phase 3 completion assessment is recorded below (2026-12-26): the generated matrix is done, but owner approval and missing scenario rows remain open. Next units: Phase 4 docs/tests/registry (responsive viewports, a11y contract, direction table, content rules), then gated Phase 4 code items, then Phase 1 component migration or Phase 1B primitives (both need owner review and visual proof).
 
 ## Current position
 
@@ -35,8 +35,10 @@
 | Phase 2 contracts owner review | pending | Contracts 1–4 need owner Draft → Approved (plan §6.7 exit criteria). |
 | Phase 3 journey specs (§7.1–7.3) | Draft (owner review) | Five Draft journey specs in `docs/ui-spec/journeys/` written from code at `fecf317`: onboarding/first activity, interview, practice/study, daily return, interruption/recovery. Rules §7.2 recorded in `journeys/README.md`. Open questions: `CARD_ORDER` constant vs `resolveCards` order; TTS failure, backgrounded tab, replaced session, onboarding save failure and failed end write have no scenario. Receipt `docs/receipts/2026-12-25-Phase3-journey-specs-receipt.md`. |
 | Phase 3 generated state matrix (§7.4) | done (Draft, owner review) | `tests/governance/ui-state-matrix.test.ts` (4 tests) generates `docs/ui-spec/journeys/06-state-matrix.md` from the real `resolveCards` over named contexts and an exhaustive gate grid; asserts no ended state has an active composer. Wired into `verify:governance` (19 tests pass). Regenerate with `UPDATE_UI_STATE_MATRIX=1 npx vitest run tests/governance/ui-state-matrix.test.ts`. Receipt `docs/receipts/2026-12-25-Phase3-state-matrix-receipt.md`. |
-| Phase 3 journeys owner review | pending | Five journey specs need owner Draft → Approved (plan §7.4 exit criteria). |
-| Phase 1B, 5a, 4, 5b, 6 | not started | |
+| Phase 3 journeys owner review | pending | Five journey specs are **Draft** (not Approved): owner Draft → Approved review still needed. Open questions remain in each spec (failed onboarding save; first-activity report ownership; `CARD_ORDER` vs `resolveCards`; fatigue end / failed `activity_summary`; browser-local day state; Daily Brief failed plan surface; idle >300 s cue; TTS failure; backgrounded tab; replaced session). |
+| Phase 3 completion assessment (§7.4) | assessed 2026-12-26 — not fully met | Matrix exit criterion met (`06-state-matrix.md` generated, 4 governance tests pass). Five journey specs exist but remain Draft (not Approved). Many states have scenario IDs, but the following have **no scenario**: onboarding Welcome/Goal/Mode/Handoff pending, onboarding/starting activity start, TTS/playback failure, tab backgrounded, online end-write failure. `**no scenario**` cells are listed in the spec open questions. Existing `ui-acceptance.json` has 157 scenarios (155 passing, 2 waived: INT-04, PRC-05). Receipt `docs/receipts/2026-12-26-Phase3-completion-assessment-receipt.md`. |
+| Phase 4 responsive/a11y/i18n/content | next (docs/tests first) | §8.1–§8.4 docs, named viewport registry, tests/ratchets first. Any visible fix exposed (copy, a11y, reduced-motion, direction) is gated by §19.2 and needs an owner impact note. |
+| Phase 1B, 5a, 4-code, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)
 
@@ -109,6 +111,25 @@ The Phase 0A impact note was approved ("yes, I approve"). It covered:
 3. Tests: unit conformance 22/22, ratchet 4/4, geometry CRD-36…CRD-45 21/21, existing cards specs (card-layout, crd, daily-brief-lifecycle) 24/24 after Session Summary row fix, report-decisions + unfinished-card + practice-summary-exit 15/15, `npm run typecheck:test` clean, `npm run verify` (see receipt).
 4. Screenshots: geometry measured in the rendered browser at 1280×800, 1024×600, 390×844, 360×640 and `ar-SA`. Visual before/after screenshot files were not kept (audit shots live outside the repo; the red-run failure shots were overwritten by the after run); the geometry spec is the rendered evidence. UI was not visually reviewed by a person.
 5. Continue with Phase 1.
+
+## 5-line plan — Unit P3-assessment (2026-12-26, docs only)
+
+- Feature ID: n/a (docs/governance assessment; supports F-19 and the journey specs).
+- Behavior: none user-visible; records the Phase 3 exit-criteria assessment honestly.
+- Files: `docs/ui-spec/PROGRESS.md`, `docs/receipts/2026-12-26-Phase3-completion-assessment-receipt.md`.
+- Tests: `npm run verify:governance` (unchanged checks, 19 governance tests pass).
+- Risk: none; no code, spec status, or test changed.
+
+### Phase 3 completion assessment (§7.4)
+
+| Exit criterion | Status | Evidence / gap |
+|---|---|---|
+| Five journey specs Approved | **not met** | Five Draft specs exist (`01`–`05`); owner Draft → Approved review has not happened, so none is marked Approved. |
+| Each state has a scenario ID | **not met** | Many states cite existing scenario IDs; the following rows have **no scenario** and are listed under open questions: onboarding Welcome, Goal, Mode and Handoff pending (`journeys/01`); Activity starting (`journeys/01`); Practice/Study Starting (`journeys/03`); TTS/playback failure and tab backgrounded and online end-write failure (`journeys/05`). Daily Brief failed plan surface and failed `activity_summary` surface are open questions (`journeys/03`, `04`). |
+| Generated state × composer × card matrix with no impossible combination | **met** | `docs/ui-spec/journeys/06-state-matrix.md` is generated by `tests/governance/ui-state-matrix.test.ts` (4 tests) from the real `resolveCards` over 20 named contexts and the exhaustive gate grid; the composer mapping covers every activity state and asserts no ended/interrupted state pairs with an active composer. Regenerate with `UPDATE_UI_STATE_MATRIX=1 npx vitest run tests/governance/ui-state-matrix.test.ts`. |
+| §7.2 rules written down and tested | **partial** | The five rules are recorded in `journeys/README.md`. Existing tests cover account switch (`AUTH-05`), no active composer after end (unit/state matrix), stale recommendations (`RES-02`/`RES-03`), failed unfinished lookup (`INT-18`) and omitted summary numbers (`PRC`/unit). No dedicated scenario yet for the failed onboarding save, TTS failure, backgrounded tab, or online end-write failure. |
+
+No journey spec status was changed. No test, source file, or registry entry was changed for this assessment.
 
 ## Constraints reminder
 
