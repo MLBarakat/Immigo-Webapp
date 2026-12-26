@@ -75,6 +75,8 @@ open_questions: []
 | `06-traceability-index.md` | Generated spec → scenarios → snapshots index (Phase 2; `npm run ui:traceability`) | Current (generated) |
 | `specs/README.md` | Component contracts index (Phase 2) | Draft (owner review) |
 | `specs/*.md` | Seven Draft component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Draft (owner review) |
+| `journeys/README.md` | Journey specs index and the §7.2 rules (Phase 3) | Draft (owner review) |
+| `journeys/*.md` | Five Draft journey specs (onboarding/first activity, interview, practice/study, daily return, interruption/recovery) | Draft (owner review) |
 
 ## Registries and traceability
 

@@ -9,7 +9,7 @@
 
 1. Read the plan §18–§19 and this file.
 2. Check `git status`; the working tree should be clean. HEAD is the last finished unit (see `git log --oneline -5`).
-3. The Phase 0A stop gate is resolved. Next units: geometry contract (`03-layout-and-responsive.md`), `App.tsx` ownership mapping (§6.5), traceability fields (§6.6), then Phase 1 component migration (needs before/after visual proof) or Phase 1B primitives.
+3. Phase 0/0A, Phase 1 tokens/fonts, and Phase 2 catalogue/contracts/geometry/ownership/traceability are done or Draft. Phase 3 journey specs are Draft pending owner review. Next units: the generated state matrix (§7.4), Phase 4 responsive/i18n/RTL/a11y/content docs, then Phase 1 component migration or Phase 1B primitives (both need owner review and visual proof).
 
 ## Current position
 
@@ -33,7 +33,10 @@
 | Phase 2 `App.tsx` ownership mapping (§6.5) | done | Generator now emits rendered overlays/cards/panels/shell and all 24 `useEffect` rows (line, owning component, dependencies) into `04-component-catalogue.md`. Backlog item recorded: add a characterization test before any extraction. Receipt `docs/receipts/2026-12-25-Phase2-app-ownership-receipt.md`. |
 | Phase 2 traceability (§6.6) | done | Optional `uiSpec`/`component` scenario fields documented in `tests/ui-agent/schemas/ui-acceptance.schema.json`; generated `docs/ui-spec/06-traceability-index.md` (10 specs, 157 scenarios; behaviour 156 vs visual 1) via `scripts/generate-ui-traceability-index.mjs` with `--check` wired into `verify:governance`. Receipt `docs/receipts/2026-12-25-Phase2-traceability-index-receipt.md`. |
 | Phase 2 contracts owner review | pending | Contracts 1–4 need owner Draft → Approved (plan §6.7 exit criteria). |
-| Phase 1B, 5a, 3, 4, 5b, 6 | not started | |
+| Phase 3 journey specs (§7.1–7.3) | Draft (owner review) | Five Draft journey specs in `docs/ui-spec/journeys/` written from code at `fecf317`: onboarding/first activity, interview, practice/study, daily return, interruption/recovery. Rules §7.2 recorded in `journeys/README.md`. Open questions: `CARD_ORDER` constant vs `resolveCards` order; TTS failure, backgrounded tab, replaced session, onboarding save failure and failed end write have no scenario. Receipt `docs/receipts/2026-12-25-Phase3-journey-specs-receipt.md`. |
+| Phase 3 generated state matrix (§7.4) | not started | State × composer mode × card matrix generated from the coordinator tests. |
+| Phase 3 journeys owner review | pending | Five journey specs need owner Draft → Approved (plan §7.4 exit criteria). |
+| Phase 1B, 5a, 4, 5b, 6 | not started | |
 
 ## 5-line plans (per work unit)
 

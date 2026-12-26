@@ -50,7 +50,7 @@ Totals: 98 files — 15 shared, 78 feature-local, 5 private.
 | `src/components/ConversationHub.tsx` | ConversationHub | ConversationHubProps | 0 | — | private | yes | yes |
 | `src/components/FlagIcon.tsx` | FlagIcon | FlagIconProps | 1 | — | feature-local | no | no |
 | `src/components/FocusAreaCombobox.tsx` | FocusAreaCombobox | FocusAreaComboboxProps | 8 | F-04, F-08 | shared | yes | yes |
-| `src/components/FocusOnboardingCard.tsx` | FocusOnboardingCard | FocusOnboardingCardProps | 1 | F-04, F-17 | feature-local | no | yes |
+| `src/components/FocusOnboardingCard.tsx` | FocusOnboardingCard | FocusOnboardingCardProps | 1 | F-04, F-17 | feature-local | yes | yes |
 | `src/components/FontSizeSelector.tsx` | FontSizeSelector | FontSizeSelectorProps | 1 | F-08 | feature-local | yes | yes |
 | `src/components/Footer.tsx` | Footer | — | 1 | F-10 | feature-local | yes | yes |
 | `src/components/Header.tsx` | Header | HeaderProps | 1 | F-10 | feature-local | yes | yes |
