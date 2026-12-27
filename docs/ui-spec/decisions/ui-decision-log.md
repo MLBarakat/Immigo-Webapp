@@ -118,6 +118,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; no product code changed.
 - **Success measure:** `tests/governance/ui-visual-gate.test.ts` 10 passed; workflow YAML parses; `verify:governance` exit 0.
 
+## 2026-12-27 — Phase 5b dev-only UI gallery (§9.1, Q8)
+
+- **Problem:** contract components had no place to render from real source for component-level screenshots and reference shots; Q8 chose a custom dev-only gallery over Storybook.
+- **Options:** Storybook devDependency; custom `gallery.html` entry; no gallery.
+- **Decision:** add `gallery.html` → `src/gallery/main.tsx` → `GalleryApp.tsx` served only by Vite dev; render real components with theme, locale, direction, content length and state controls; keep `index.html` as the only production build entry and exclude `src/gallery/**` from coverage. Cover contract families 1–4 with non-portal components; record the portal/panel/live-card gaps in `07-visual-qa.md`.
+- **Owner:** Product owner (Q8 approved in §19.1).
+- **Date:** 2026-12-27.
+- **a11y/i18n impact:** none in the shipped app; the gallery uses the real locale catalogues and mirrors with `dir` for `ar-SA`.
+- **Success measure:** `tests/governance/ui-gallery.test.ts` 7 passed; `npm run build` emits no gallery files; dev render check has no errors.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

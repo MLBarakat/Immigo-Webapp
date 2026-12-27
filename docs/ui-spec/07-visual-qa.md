@@ -84,7 +84,18 @@ Per Q8 the gallery is a **custom dev-only route**, not Storybook. It must:
 - provide controls for theme (light/dark), locale (`en-US`, `ar-SA`, `es-ES`, `fr-FR`), direction, content length and state;
 - have no runtime dependency added.
 
-**Status:** not built yet. It will cover contract components 1–4 (card system, composer/activity, panel primitives, overlays) when built. Until it exists, no targeted or nightly gallery tier can run.
+**Status:** built (2026-12-27). Entry: `gallery.html` → `src/gallery/main.tsx` → `src/gallery/GalleryApp.tsx`. Run `npm run dev` and open `/gallery.html`. The production build keeps `index.html` as its only entry, so the gallery is not in `dist`; `src/gallery/**` is excluded from coverage. `tests/governance/ui-gallery.test.ts` locks the entry, the real-source imports, the coverage exclusion and the controls.
+
+Controls: theme (light/dark), locale (`en-US`, `ar-SA`, `es-ES`, `fr-FR`), direction (`auto`/`ltr`/`rtl`), content length (`short`/`long`) and state (`default`/`busy`/`disabled`).
+
+Coverage by contract family:
+
+- **contract 1: card system** — `Button`, `CardFrame` (brief, resume, report tones; footer grid; Details; dismiss), `CardActionGrid` (3 and 4 actions; single column), `ReasonChips`, `ActivityInProgressBanner`.
+- **contract 2: composer and activity** — `ChatInput`, `EndedComposer` (all six situations), `ActivityExitButton` (all three modes; with and without progress; busy), `ActivityExitDialog`.
+- **contract 3: panel primitives** — `PanelLayoutProvider`, `PanelStack`, `PanelSection`, `PanelSubsection`, `HelpPopover` (in the header help trigger and in the body).
+- **contract 4: overlays** — `PrivacyModal`, `TermsModal`, `AppLoadingOverlay`, `ActivityExitDialog` (one overlay at a time in a bounded stage so focus traps do not stack).
+
+Not in the gallery yet: portal-based overlays (`MicConsentModal`, `NotificationsPanel`, `MobileMenuOverlay`, settings/subscription/onboarding shells), full-page `CenterPanel`/`LeftPanel`/`RightPanel` compositions, the live cards (`DailyBriefCard`, `WelcomeBackCard`, `ResumeInterviewCard`, `InterviewNotStartedCard`, `SessionSummaryCard`, `InterviewReportCard`) which need server payloads, and report/analytics charts. Targeted and nightly gallery tiers stay unwired until those exist.
 
 ## 5. Quality budgets (plan §9.3, GAP-22)
 

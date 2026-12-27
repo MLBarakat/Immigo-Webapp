@@ -5,10 +5,11 @@ import { describe, expect, it } from 'vitest';
 /**
  * Phase 1 design token ratchet (plan §5.3).
  *
- * Scans production source under src/ (excluding __tests__ and *.test.*) and
- * compares rule counts with tests/governance/ui-token-baseline.json. A count
- * may not rise. Lower the baseline when a component is migrated; a raise needs
- * an owner-approved C3 note recorded in the baseline file.
+ * Scans production source under src/ (excluding __tests__, *.test.* and the
+ * dev-only UI gallery in src/gallery, which is not in the production build)
+ * and compares rule counts with tests/governance/ui-token-baseline.json. A
+ * count may not rise. Lower the baseline when a component is migrated; a raise
+ * needs an owner-approved C3 note recorded in the baseline file.
  */
 
 interface Baseline {
@@ -41,6 +42,9 @@ function walk(dir: string, out: string[] = []): string[] {
     const absolute = join(dir, entry.name);
     if (entry.isDirectory()) {
       if (entry.name === '__tests__' || entry.name === 'node_modules') continue;
+      // Dev-only gallery chrome is not shipped (plan §9.1); its real components
+      // under src/components are already scanned.
+      if (relative(root, absolute).split(sep).join('/') === 'src/gallery') continue;
       walk(absolute, out);
     } else if (entry.isFile() && /\.(tsx?|jsx?)$/.test(entry.name) && !entry.name.includes('.test.')) {
       out.push(relative(root, absolute).split(sep).join('/'));

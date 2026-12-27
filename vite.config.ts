@@ -117,6 +117,7 @@ export default defineConfig(({ mode }) => ({
         '**/*.test.*',
         '**/*.spec.*',
         'src/main.tsx',
+        'src/gallery/**',
         'src/vite-env.d.ts',
         'src/types/**',
         'src/workers/**',
