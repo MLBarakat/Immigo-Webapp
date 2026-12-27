@@ -80,7 +80,7 @@ All overlays except `AppLoadingOverlay` use the modal z-layer (`z-modal`; drawer
 
 ## Interaction and keyboard
 
-- Escape closes overlays that register a key handler (exit dialog, mobile menu, application settings, welcome, account settings, help popover); not every modal handles Escape (privacy/terms/subscription/invite/notifications currently do not — open question for Phase 3).
+- Escape closes every overlay that registers a key handler: exit dialog, mobile menu, application settings, welcome, account settings, help popover, privacy, terms, subscription, invite, notifications and mic consent. `AppLoadingOverlay` is a blocking layer with no close; `HelpPopover` desktop popover is non-modal and closes on Escape returning focus to the trigger. No overlay in this inventory lacks an Escape handler (stale claim corrected; all overlays verified at commit 06fff2f).
 - Backdrop click closes where implemented; clicking inside the dialog does not close (stopPropagation or target check).
 
 ## Responsive
