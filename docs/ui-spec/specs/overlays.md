@@ -11,9 +11,13 @@ sources:
   - src/hooks/useFocusTrap.ts
   - src/components/NotificationsPanel.tsx
   - src/components/MobileMenuOverlay.tsx
+  - src/components/RightPanel.tsx
   - src/components/*Modal.tsx
+  - src/components/onboarding/OnboardingShell.tsx
+  - src/components/reports/ProgressReportViewer.tsx
   - src/components/AppLoadingOverlay.tsx
-scenarios: [HDR-01, HDR-02, HDR-03, HDR-04, MOD-04, MOD-05, MOD-06, MOD-07, MOD-08, ONB-01, A11Y-01, CRD-42]
+  - src/App.tsx
+scenarios: [HDR-01, HDR-02, HDR-03, HDR-04, LFT-05, MOD-04, MOD-05, MOD-06, MOD-07, MOD-08, ONB-01, A11Y-01, CRD-42]
 snapshots: []
 supersedes: null
 open_questions:
@@ -32,21 +36,24 @@ open_questions:
 
 | Overlay | Type | Size | Focus trap | Close rules |
 |---|---|---|---|---|
-| `WelcomeModal` (via `OnboardingShell`) | modal | full-screen onboarding shell | `useFocusTrap(true, dialogRef)` | Escape on welcome step and skips; blocked while saving |
-| `ApplicationSettingsModal` | modal | desktop `max-w-2xl` / mobile full height | `useFocusTrap(isOpen)` | Escape, X, backdrop? (X + Escape) |
+| `WelcomeModal` (via `OnboardingShell`) | modal | full-screen onboarding shell | `useFocusTrap(true, dialogRef)` | Escape goes back/skips on allowed steps; blocked while saving |
+| `ApplicationSettingsModal` | modal | desktop `max-w-2xl` / mobile full height | `useFocusTrap(isOpen)` | Escape, X (no backdrop close) |
 | `AccountSettingsPage` | modal or full page (`max-w-4xl`) | `max-h-[90vh]` modal | `useFocusTrap(true)` | Escape and close X → `onNavigateBack` |
-| `HelpSupportModal` | modal | mobile full screen, desktop `max-w-3xl` | `useFocusTrap(isOpen)` | Backdrop click, X, Escape via shared handler |
-| `InviteFriendsModal` | modal | mobile full screen, desktop `max-w-lg` | `useFocusTrap(isOpen)` | Backdrop click, X |
-| `SubscriptionModal` | modal | `max-w-md` | `useFocusTrap(isOpen)` | Backdrop click, X |
-| `PrivacyModal`, `TermsModal` | modal | `max-w-2xl`, `max-h-[80vh]` | `useFocusTrap(true)` | Close X |
-| `MicConsentModal` | modal | `max-w-md` | `useFocusTrap(true, overlayRef)` | Cancel button (consent cannot be dismissed by Escape currently) |
-| `NotificationsPanel` | drawer (trailing side) | `w-full max-w-sm`, full height | `useFocusTrap(isOpen)` | Backdrop click, close X |
+| `HelpSupportModal` | modal | mobile full screen, desktop `max-w-3xl` | `useFocusTrap(isOpen)` | Backdrop click, X, Escape |
+| `InviteFriendsModal` | modal | mobile full screen, desktop `max-w-lg` | `useFocusTrap(isOpen)` | Backdrop click, X, Escape |
+| `SubscriptionModal` | modal | `max-w-md` | `useFocusTrap(isOpen)` | Backdrop click, X, Escape |
+| `PrivacyModal`, `TermsModal` | modal | `max-w-2xl`, `max-h-[80vh]` | `useFocusTrap(true)` | Escape, close X (no backdrop close) |
+| `MicConsentModal` | modal | `max-w-md` | `useFocusTrap(true, overlayRef)` | Escape, X, Cancel (accept is explicit; no backdrop close) |
+| `NotificationsPanel` | drawer (trailing side) | `w-full max-w-sm`, full height | `useFocusTrap(isOpen)` | Backdrop click, close X, Escape |
 | `MobileMenuOverlay` | drawer (leading side, `lg:hidden`) | `w-4/5 max-w-sm`, full height | `useFocusTrap(true)` | Backdrop click, X, Escape |
 | `ActivityExitDialog` | modal | `max-w-[420px]` | `useFocusTrap(true)` | Backdrop, Escape, Cancel; blocked while busy (see `composer-activity.md`) |
+| `ProgressReportViewer` | modal | desktop `max-w-3xl` / mobile full-screen | `useFocusTrap(true)` | Escape, close button, backdrop click; first focus stop is Print / Save as PDF |
+| `RightPanel` mode dialog | modal | `max-w-md` | `useFocusTrap(Boolean(modeDecision))` | Escape, backdrop click, Cancel; ignored while applying |
+| `App` session-replaced | alertdialog | `max-w-md`, `z-critical` | `useFocusTrap(Boolean(sessionReplacementPending))` | No close or Escape by design; single acknowledge action |
 | `HelpPopover` (mobile) | bottom sheet | `max-h-[70vh]` | `useFocusTrap(open && !isDesktop)` | Escape, close, scrim (see `panel-primitives.md`) |
 | `AppLoadingOverlay` | blocking full-screen layer | `fixed inset-0` | none | no close; shown while loading |
 
-All overlays except `AppLoadingOverlay` use the modal z-layer (`z-modal`; drawers and dialogs sit on a fixed inset-0 scrim). `HelpPopover` uses `z-popover`.
+All overlays except `AppLoadingOverlay` (`z-modal` normally), the mobile `HelpPopover` (`z-popover`) and the session-replaced `alertdialog` (`z-critical`) use the modal z-layer (`z-modal`; drawers and dialogs sit on a fixed inset-0 scrim). The `RightPanel` clear confirmation is an inline `role="group"` inside the Controls section, not an overlay.
 
 ## Shared anatomy and semantics
 
@@ -65,7 +72,7 @@ All overlays except `AppLoadingOverlay` use the modal z-layer (`z-modal`; drawer
 
 - Modals are centered (`items-center justify-center p-4`) except `ApplicationSettingsModal` (top-aligned on non-desktop, full-height) and `HelpSupportModal` / `InviteFriendsModal` (full screen on phones, centered from `sm`).
 - Max widths in use: 420 px, 28 rem (`max-w-md`), 32 rem (`max-w-lg`), 42 rem (`max-w-2xl`), 48 rem (`max-w-3xl`), 56 rem (`max-w-4xl`).
-- Scroll owner: long modal bodies (`main` in settings modals, legal modals, help content); drawers scroll their nav/list region. The page behind is not locked consistently (open question).
+- Scroll owner: long modal bodies (`main` in settings, legal and help modals) scroll inside the dialog; `ProgressReportViewer` scrolls its report body below its mobile sticky header, which is a sibling of the scroll container and does not overlap it; drawers scroll their nav/list region. The page behind is not locked consistently (open question).
 
 ## States
 
@@ -79,8 +86,8 @@ All overlays except `AppLoadingOverlay` use the modal z-layer (`z-modal`; drawer
 
 ## Interaction and keyboard
 
-- Escape closes every overlay that registers a key handler: exit dialog, mobile menu, application settings, welcome, account settings, help popover, privacy, terms, subscription, invite, notifications and mic consent. `AppLoadingOverlay` is a blocking layer with no close; `HelpPopover` desktop popover is non-modal and closes on Escape returning focus to the trigger. No overlay in this inventory lacks an Escape handler (stale claim corrected; all overlays verified at commit 06fff2f).
-- Backdrop click closes where implemented; clicking inside the dialog does not close (stopPropagation or target check).
+- Escape closes every overlay that registers a key handler: exit dialog, mobile menu, application settings, welcome (back/skip only on allowed steps and blocked while saving), account settings, help popover (desktop non-modal and mobile sheet, both returning focus to the trigger), privacy, terms, subscription, invite, notifications, mic consent, `ProgressReportViewer`, the `RightPanel` mode dialog and the inline `RightPanel` clear-confirmation group. `AppLoadingOverlay` is a blocking layer with no close; the session-replaced `alertdialog` intentionally has no close or Escape path because the session must be acknowledged. Handlers are registered independently per overlay; Escape closing only the topmost layer of stacked overlays is not verified (open question).
+- Backdrop click closes where implemented; clicking inside the dialog does not close (stopPropagation or target check). `ApplicationSettingsModal`, `PrivacyModal`, `TermsModal` and `MicConsentModal` do not close on backdrop click.
 
 ## Responsive
 
@@ -100,6 +107,8 @@ Several components set `dir` inline based on `i18n.language === 'ar-SA'`; `HelpP
 - Close buttons carry `aria-label`; icon-only controls have labels.
 - Touch targets: modal/drawer close X buttons use `min-h-11 min-w-11` (44 px, raised 2026-12-27); the D4 44×44 rule also applies to card frames.
 - `AppLoadingOverlay` exposes `role="status"`, `aria-live="polite"` and `aria-busy="true"`; the global reduced-motion rule stops its wave animation.
+- Desktop `HelpPopover` keeps focus on its trigger and portals the labelled dialog at the end of body; `src/components/help/__tests__/HelpPopoverDesktop.test.tsx` verifies `aria-controls`, heading/close/content reading order and untrapped Tab. Mobile sheet focus trap, Escape and body scroll lock are unit-tested separately.
+- `ProgressReportViewer`'s mobile sticky header is a sibling of its scroll container, so focused report controls scroll clear of it (see `05-accessibility-contract.md` 2.4.11).
 
 ## Copy keys
 
@@ -107,7 +116,7 @@ Per-component namespaces (`common`, `conversation`, `settings`): `close`, `menu.
 
 ## Scenarios and snapshots
 
-HDR-01…HDR-04, MOD-04…MOD-08, ONB-01, A11Y-01, CRD-42. Visual baselines: none for overlays in `ui-acceptance.json` yet (VIS-01 covers key screens).
+HDR-01…HDR-04, LFT-05, MOD-04…MOD-08, ONB-01, A11Y-01, CRD-42. Visual baselines: none for overlays in `ui-acceptance.json` yet (VIS-01 covers key screens). Desktop `HelpPopover` keyboard reading order is covered by the dedicated unit test `HelpPopoverDesktop.test.tsx`; `CRD-33`/`CRD-34` cover the E2E open/Escape path.
 
 ## Prohibited patterns
 

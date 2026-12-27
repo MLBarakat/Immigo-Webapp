@@ -65,7 +65,7 @@ Section vs subsection surfaces; optional `help`; optional `stickyHeader` (`stick
 ## Interaction and keyboard
 
 - Toggle is a native button; clicking Help never toggles the section.
-- Help: Escape closes with focus return; outside click closes without moving focus; Tab is trapped only in the mobile sheet.
+- Help: Escape closes with focus return; outside click closes without moving focus; Tab is trapped only in the mobile sheet. On desktop the portal dialog keeps focus on the trigger; `src/components/help/__tests__/HelpPopoverDesktop.test.tsx` verifies `aria-controls`, heading/close/content reading order and untrapped Tab.
 - Panel state changes persist through `usePanelLayout` only; no direct storage access in components.
 
 ## Responsive
@@ -94,7 +94,7 @@ Section titles and help content are passed in by callers; framework copy: `works
 
 ## Scenarios and snapshots
 
-LFT-01, LFT-07, RGT-01, RGT-05, RGT-07, CRD-33, CRD-34, A11Y-02.
+LFT-01, LFT-07, RGT-01, RGT-05, RGT-07, CRD-33, CRD-34, A11Y-02. Desktop `HelpPopover` reading order is unit-tested in `src/components/help/__tests__/HelpPopoverDesktop.test.tsx`; `CRD-33`/`CRD-34` cover the E2E open/Escape path.
 
 ## Prohibited patterns
 

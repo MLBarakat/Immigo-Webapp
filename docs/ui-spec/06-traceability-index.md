@@ -40,7 +40,7 @@ Generated from UI spec front matter and `tests/ui-agent/ui-acceptance.json` by `
 | UI-CARD-01 | Card system | Draft | CRD-01, CRD-02, CRD-03, CRD-05, CRD-06, CRD-07, CRD-08, CRD-09, CRD-10, CRD-13, CRD-14, CRD-15, CRD-16, CRD-26, CRD-30, CRD-36, CRD-37, CRD-38, CRD-39, CRD-40, CRD-41, CRD-42, CRD-43, CRD-44, CRD-45 | 0 | — | no snapshots |
 | UI-COMPOSER-01 | Composer and activity lifecycle UI | Draft | CTR-01, CTR-02, CTR-03, CTR-04, CTR-11, CTR-12, PRC-06, CRD-22, CRD-24, CRD-42, MOD-08 | 0 | — | no snapshots |
 | UI-FORM-01 | Forms and settings | Draft | AUTH-01, AUTH-02, AUTH-03, MOD-01, MOD-02, MOD-03, MOD-09, RGT-07, RGT-10, A11Y-03 | 0 | — | no snapshots |
-| UI-OVERLAY-01 | Overlays | Draft | HDR-01, HDR-02, HDR-03, HDR-04, MOD-04, MOD-05, MOD-06, MOD-07, MOD-08, ONB-01, A11Y-01, CRD-42 | 0 | — | no snapshots |
+| UI-OVERLAY-01 | Overlays | Draft | HDR-01, HDR-02, HDR-03, HDR-04, LFT-05, MOD-04, MOD-05, MOD-06, MOD-07, MOD-08, ONB-01, A11Y-01, CRD-42 | 0 | — | no snapshots |
 | UI-PANEL-01 | Panel primitives | Draft | LFT-01, LFT-07, RGT-01, RGT-05, RGT-07, CRD-33, CRD-34, A11Y-02 | 0 | — | no snapshots |
 | UI-SHELL-01 | Application shell | Draft | AUTH-04, HDR-01, HDR-02, HDR-03, HDR-04, LGL-01, MOB-01, THM-01, A11Y-02 | 0 | — | no snapshots |
 

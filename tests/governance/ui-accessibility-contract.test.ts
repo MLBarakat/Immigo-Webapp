@@ -217,9 +217,10 @@ describe('Phase 4 accessibility contract', () => {
     expect(radioKeysSource).toContain("event.key === 'Home'");
     expect(radioKeysSource).toContain("event.key === 'End'");
 
-    // Every modal named in the overlays.md Escape disagreement really does
-    // register an Escape handler today; an open question records the stale doc.
+    // Every modal named in the overlays.md Escape table really does
+    // register an Escape handler today.
     for (const modal of [
+      'HelpSupportModal',
       'PrivacyModal',
       'TermsModal',
       'SubscriptionModal',
@@ -437,5 +438,63 @@ describe('Phase 4 accessibility contract', () => {
     );
     expect(doc, 'contract records panel scroll padding').toContain('scroll-pt-12');
     expect(doc, 'contract records status-island scroll padding').toContain('scroll-pt-20');
+  });
+
+  it('syncs the overlay inventory and desktop HelpPopover reading-order evidence', () => {
+    const overlays = readFileSync(resolve(root, 'docs/ui-spec/specs/overlays.md'), 'utf8');
+    const panelDocs = readFileSync(
+      resolve(root, 'docs/ui-spec/specs/panel-primitives.md'),
+      'utf8',
+    );
+    for (const overlay of [
+      'ProgressReportViewer',
+      'mode dialog',
+      'session-replaced',
+    ]) {
+      expect(overlays, `overlays.md inventory includes ${overlay}`).toContain(overlay);
+    }
+    expect(overlays, 'overlays.md records MicConsentModal Escape').toMatch(
+      /MicConsentModal[^\n]*Escape/,
+    );
+    expect(overlays, 'overlays.md documents z-critical alertdialog').toContain('z-critical');
+    expect(overlays, 'overlays.md drops the false no-modal-lacks-Escape claim').not.toContain(
+      'No overlay in this inventory lacks an Escape handler',
+    );
+    const viewerSource = readFileSync(
+      resolve(root, 'src/components/reports/ProgressReportViewer.tsx'),
+      'utf8',
+    );
+    expect(viewerSource, 'ProgressReportViewer registers Escape').toContain(
+      "event.key === 'Escape'",
+    );
+    const rightPanelSource = readFileSync(resolve(root, 'src/components/RightPanel.tsx'), 'utf8');
+    expect(rightPanelSource, 'RightPanel registers Escape for its dialogs').toContain(
+      "event.key === 'Escape'",
+    );
+
+    const helpDesktopPath = resolve(root, 'src/components/help/__tests__/HelpPopoverDesktop.test.tsx');
+    expect(existsSync(helpDesktopPath), 'HelpPopoverDesktop.test.tsx must exist').toBe(true);
+    const helpDesktopSource = readFileSync(helpDesktopPath, 'utf8');
+    expect(helpDesktopSource, 'desktop HelpPopover test forces the desktop branch').toContain(
+      "vi.mock('../../../hooks/useMediaQuery', () => ({ default: () => true }))",
+    );
+    expect(helpDesktopSource, 'desktop HelpPopover test checks aria-controls').toContain(
+      'aria-controls',
+    );
+    expect(helpDesktopSource, 'desktop HelpPopover test checks content reading order').toContain(
+      'readingOrder',
+    );
+    expect(doc, 'contract links the desktop HelpPopover test').toContain(
+      'HelpPopoverDesktop.test.tsx',
+    );
+    expect(doc, 'contract drops the open desktop HelpPopover reading-order question').not.toContain(
+      'keyboard reading order/announcement of the popover content has no dedicated test',
+    );
+    expect(doc, 'contract drops the ProgressReportViewer inventory open question').not.toContain(
+      'not listed in `overlays.md`',
+    );
+    expect(panelDocs, 'panel primitives records desktop HelpPopover reading order').toContain(
+      'reading order',
+    );
   });
 });
