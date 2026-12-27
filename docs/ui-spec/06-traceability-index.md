@@ -42,6 +42,7 @@ Generated from UI spec front matter and `tests/ui-agent/ui-acceptance.json` by `
 | UI-FORM-01 | Forms and settings | Approved | AUTH-01, AUTH-02, AUTH-03, MOD-01, MOD-02, MOD-03, MOD-09, RGT-07, RGT-10, A11Y-03 | 0 | — | no snapshots |
 | UI-OVERLAY-01 | Overlays | Approved | HDR-01, HDR-02, HDR-03, HDR-04, LFT-05, MOD-04, MOD-05, MOD-06, MOD-07, MOD-08, ONB-01, A11Y-01, CRD-42 | 0 | — | no snapshots |
 | UI-PANEL-01 | Panel primitives | Approved | LFT-01, LFT-07, RGT-01, RGT-05, RGT-07, CRD-33, CRD-34, A11Y-02 | 0 | — | no snapshots |
+| UI-PRIM-01 | Shared primitives (Phase 1B) | Draft | CRD-13, CRD-36, CRD-37, CRD-38, CRD-39, CRD-40, CRD-41, CRD-42, CRD-43, CRD-44, CRD-45 | 0 | — | no snapshots |
 | UI-SHELL-01 | Application shell | Approved | AUTH-04, HDR-01, HDR-02, HDR-03, HDR-04, LGL-01, MOB-01, THM-01, A11Y-02 | 0 | — | no snapshots |
 
 Specs with no scenarios: UI-TOKENS-01, UI-CATALOGUE-01, UI-MATRIX-01.

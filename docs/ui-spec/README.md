@@ -76,7 +76,7 @@ open_questions: []
 | `05-accessibility-contract.md` | Accessibility contract: WCAG 2.2 AA target, focus model, keyboard tables, overlay taxonomy, reduced-motion policy, manual checklist and gated gaps (Phase 4, `UI-A11Y-01`) | Approved (2026-12-27) |
 | `06-traceability-index.md` | Generated spec → scenarios → snapshots index (Phase 2; `npm run ui:traceability`) | Current (generated) |
 | `specs/README.md` | Component contracts index (Phase 2) | Approved (2026-12-27) |
-| `specs/*.md` | Seven component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Approved (2026-12-27) |
+| `specs/*.md` | Seven component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) are Approved (2026-12-27); `specs/primitives.md` is the Phase 1B shared-primitives contract (Draft pending owner review) | Approved / Draft (primitives) |
 | `journeys/README.md` | Journey specs index and the §7.2 rules (Phase 3) | Approved (2026-12-27) |
 | `journeys/*.md` | Five journey specs (onboarding/first activity, interview, practice/study, daily return, interruption/recovery) | Approved (2026-12-27) |
 | `journeys/06-state-matrix.md` | Generated state → composer → card matrix (Phase 3; regenerate with `UPDATE_UI_STATE_MATRIX=1 npx vitest run tests/governance/ui-state-matrix.test.ts`) | Current (generated) |

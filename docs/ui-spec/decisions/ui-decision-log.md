@@ -99,6 +99,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** None by itself; the approved specs are the authority for later C1 work. Known gaps in the specs (manual checklist, copy fixes, Footer pause control, missing scenarios) remain recorded and have not been silently closed.
 - **Success measure:** `docs/ui-spec/06-traceability-index.md` regenerated; `npm run verify:governance` passes with `Approved` assertions in the direction and accessibility contract tests.
 
+## 2026-12-27 — Phase 1B `Button` primitive and `CardActionGrid` migration (plan §18.3 N-01, Q14)
+
+- **Problem:** card actions had one consistent recipe inside `CardActionGrid`, while the rest of the app still hand-styled buttons and some omitted `type`; plan N-01 requires shared primitives with a contract, red tests and one consumer family migrated first.
+- **Options:** create `Button` and migrate `CardActionGrid` immediately; migrate other button call sites first; leave hand-rolled buttons.
+- **Decision:** Add `src/components/ui/Button.tsx` with required `type`, variants `primary|secondary|tertiary|destructive` and sizes `md|lg` (both ≥44 px), native disabled, busy logic (`aria-busy` + decorative spinner) and forwarded ref/attributes. `CardActionGrid` now renders `Button` with the exact same class token set, DOM (`span.min-w-0` label then spinner) and props as Phase 0A, so it is pixel-identical. The card-action ratchet baseline for `CardActionGrid.tsx` falls from 1 to 0. The new `specs/primitives.md` contract is Draft pending owner review; the plan item itself was approved in Q14/N-01.
+- **Owner:** Product owner (Q14 primitive approval; N-01 in the approved plan).
+- **Date:** 2026-12-27.
+- **a11y/i18n impact:** Native `<button>` with required type; disabled/busy semantics; 44 px minimum both sizes; decorative spinner under reduced-motion policy; no copy/locale changes. No visible pixel/geometry change in card actions.
+- **Success measure:** 12 `Button` unit tests red then green; existing `CardActionGrid` (3) and `CardActionConformance` (22) tests green; ratchet baselines lowered; card geometry Playwright (`CRD-36`-`CRD-45`) green; full `npm run verify` green.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

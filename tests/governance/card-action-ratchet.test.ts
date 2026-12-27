@@ -16,8 +16,8 @@ const root = resolve(__dirname, '../..');
 const GOVERNED_DIRS = ['src/components/cards', 'src/components/activity'];
 
 const ALLOWLIST: Record<string, number> = {
-  // The single shared action implementation.
-  'src/components/cards/CardActionGrid.tsx': 1,
+  // Migrated to the shared Button primitive in Phase 1B (N-01): baseline is 0 (no raw <button>).
+  'src/components/cards/CardActionGrid.tsx': 0,
   // Approved header controls: dismiss X (raw button) and Details toggle (D4/D5).
   'src/components/cards/CardFrame.tsx': 2,
   // Exempt chip (D6): changes to <span> in a later change.

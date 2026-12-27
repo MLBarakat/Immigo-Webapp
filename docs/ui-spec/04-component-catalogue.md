@@ -32,7 +32,7 @@ Generated from `src/components/**` and `docs/features.json` by `scripts/generate
 - `has-spec`: the file path or base name appears in a doc under `docs/ui-spec/`.
 - `has-test`: a test file imports the file.
 
-Totals: 98 files — 16 shared, 77 feature-local, 5 private.
+Totals: 99 files — 16 shared, 78 feature-local, 5 private.
 
 | File | Exports | Props type | Importers | Owning feature | Classification | Has spec | Has test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -134,6 +134,7 @@ Totals: 98 files — 16 shared, 77 feature-local, 5 private.
 | `src/components/reports/printReport.tsx` | buildPrintDocument, printReport | ProgressReport | 3 | F-06 | shared | yes | yes |
 | `src/components/reports/reportFactsSections.tsx` | buildReportFactsSections | ReportFactsV1 | 2 | F-08, F-17 | feature-local | yes | no |
 | `src/components/reports/reportNarrative.ts` | splitReportMarkdown, readReportNarrative | string | 2 | F-08 | feature-local | no | no |
+| `src/components/ui/Button.tsx` | Button | HTMLButtonElement, ButtonProps | 1 | — | feature-local | yes | yes |
 
 ## App.tsx ownership (plan §6.5)
 

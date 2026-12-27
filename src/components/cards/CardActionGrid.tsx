@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { Button, type ButtonVariant } from '../ui/Button';
 
 /**
  * Plan v4 §6 C-1 + Phase 0A D1: the one action layout every card uses.
@@ -13,7 +14,7 @@ import type { CSSProperties, ReactNode } from 'react';
  * direction.
  */
 
-export type CardActionVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
+export type CardActionVariant = ButtonVariant;
 
 export interface CardAction {
   id?: string;
@@ -33,13 +34,6 @@ interface CardActionGridProps {
   /** Force a single column (used by compact card headers). */
   singleColumn?: boolean;
 }
-
-const VARIANT_CLASSES: Record<CardActionVariant, string> = {
-  primary: 'bg-art-blue-600 text-star-white hover:bg-art-blue-700 border-transparent',
-  secondary: 'bg-star-white text-art-blue-700 border-art-blue-200 hover:bg-art-blue-50 dark:bg-gray-800 dark:text-art-blue-200 dark:border-art-blue-700 dark:hover:bg-gray-700',
-  tertiary: 'bg-immigo-gray-100 text-immigo-gray-700 border-immigo-gray-200 hover:bg-immigo-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600 dark:hover:bg-gray-600',
-  destructive: 'bg-status-review text-star-white hover:opacity-90 border-transparent',
-};
 
 function splitRows(actions: readonly CardAction[]): CardAction[][] {
   const rows: CardAction[][] = [];
@@ -74,23 +68,17 @@ export function CardActionGrid({
             {row.map((action, index) => {
               const variant = action.variant ?? 'tertiary';
               return (
-                <button
+                <Button
                   key={action.id ?? `${rowIndex}-${index}-${typeof action.label === 'string' ? action.label : variant}`}
                   type="button"
-                  disabled={action.disabled || action.busy}
-                  aria-busy={action.busy || undefined}
+                  variant={variant}
+                  disabled={action.disabled}
+                  busy={action.busy}
                   aria-label={action.ariaLabel}
                   onClick={action.onClick}
-                  className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-center text-[13px] font-bold leading-tight whitespace-normal break-words focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT_CLASSES[variant]}`}
                 >
                   <span className="min-w-0">{action.label}</span>
-                  {action.busy && (
-                    <span
-                      aria-hidden="true"
-                      className="inline-block h-4 w-4 shrink-0 motion-safe:animate-spin rounded-full border-2 border-current border-r-transparent"
-                    />
-                  )}
-                </button>
+                </Button>
               );
             })}
           </div>
