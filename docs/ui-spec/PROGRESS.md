@@ -197,6 +197,27 @@ No journey spec status was changed. No test, source file, or registry entry was 
 
 **Open / not done:** copy fixes (error-shape rewrite, verb-led labels, length-budget-driven shortening) are gated findings, not implemented; measuring locale clipping against rendered es-ES / fr-FR / ar-SA UI is a gated visual change; any glossary term add/remove/rename needs a C2 proposal and all four locales updated together.
 
+## Phase 4 gated accessibility fixes and overlay sync (2026-12-27)
+
+Owner approved implementing all gated §8.2/§19.2 items listed in `docs/ui-spec/05-accessibility-contract.md`; every commit is local on `dev` only (not pushed, no branch change, voice commit `b02d31f` left untouched). Receipt: `docs/receipts/2026-12-27-Phase4-gated-a11y-fixes-receipt.md`.
+
+| # | Unit | Commit | Status / evidence |
+|---|---|---|---|
+| 1 | Overlays Escape claim doc sync | `16e587e` | Done; docs-only correction, governance source checks cover Escape handlers |
+| 2 | FocusAreaCombobox Backspace chip removal | `4455c88` | Done; 3 tests added, `forms-settings.md` corrected |
+| 3 | Root constitution WCAG 2.2 AA naming | `8b4582c` | Done; `docs/CONSTITUTION.md` §1.5 names WCAG 2.2 AA + 44 px preferred / 24 px floor |
+| 4 | LanguageSelector menu keyboard navigation | `31cded7` | Done; 6 tests, docs + governance updated |
+| 5 | Settings radiogroup arrows/roving tabindex | `fc00101` | Done; 4 new tests (11 total), docs + governance updated |
+| 6 | Reduced-motion extension + AppLoadingOverlay status semantics | `cb8cb30` | Done; 10 focused tests, global CSS policy + Footer suppression + overlay semantics |
+| 7 | 44 px header/avatar/modal-close/chip targets | `2f73d06` | Done; 21 focused tests, docs/contract synced |
+| 8 | AuthPage mode-appropriate autocomplete hints | `12b7b14` | Done; AuthPage + governance tests |
+| 9 | Focus-not-obscured scroll padding + A11Y-01 measurement | `97d602b` | Done; 47 focused tests; A11Y-01 passed on ui-desktop (38.2s) |
+| 10 | Overlay inventory sync + desktop HelpPopover reading-order test | `4e97b4a` | Done; 29 focused tests across 5 files; CRD-33/CRD-34 passed (31.0s) |
+
+**Final verification (2026-12-27):** `npm run verify` -> exit 0: governance 8 files / 43 tests, `db:verify`, `docs:db:check`, lint, `typecheck:test`, coverage 213 test files passed / 1 skipped, 1,988 tests passed / 3 pre-existing skipped, perf 1 passed, production build OK. Overall coverage 78.92% statements / 76.28% branches / 75.71% functions / 78.92% lines. Playwright `A11Y-01` (1 passed) and `CRD-33`/`CRD-34` (2 passed) against local dev with `.env.e2e` sourced.
+
+**Open / not done:** manual accessibility checklist not run (human keyboard-only journey, NVDA, VoiceOver, 200% zoom, forced-colors, reduced-motion human pass, touch-target spot check); Draft contracts/journey specs still await owner review; gated copy findings in `docs/GLOSSARY.md` remain unimplemented; Footer marquee pause control (N-12) and 10 px disclaimer review remain open; remaining compact controls outside N-05 remain in the manual spot check; stacked-overlay Escape closing only the topmost layer remains unverified; dedicated direction E2E scenarios for remaining listed surfaces are still missing.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.
