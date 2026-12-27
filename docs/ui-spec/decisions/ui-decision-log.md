@@ -128,6 +128,15 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none in the shipped app; the gallery uses the real locale catalogues and mirrors with `dir` for `ar-SA`.
 - **Success measure:** `tests/governance/ui-gallery.test.ts` 7 passed; `npm run build` emits no gallery files; dev render check has no errors.
 
+## 2026-12-27 — Phase 5b quality-budget first measurements (§9.3, GAP-22)
+
+- **Problem:** no quality-budget measurements existed for CLS, INP, LCP, long tasks, JS/wasm/image weight; plan §9.3 says measure first and commit thresholds only after two weeks.
+- **Decision:** extend `tests/e2e/performance.spec.ts` with a measurement-only test over desktop, tablet and phone; classify resources into app shell JS, lazy voice assets, wasm, CSS and images; record the first run in `docs/ui-spec/07-visual-qa.md` and a receipt; do not assert or commit thresholds yet. Document that `.env.e2e` must be sourced before the preview build because a shell `VITE_SUPABASE_URL` overrides it.
+- **Owner:** Product owner (plan §9.3 approved in §19.1).
+- **Date:** 2026-12-27.
+- **a11y/i18n impact:** none; test and docs only.
+- **Success measure:** measurement test passes (1 passed, 1.3m); first numbers recorded in the receipt; no threshold in code.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

@@ -105,7 +105,28 @@ Measure first, then set thresholds. The one-time measurement task covers three d
 - JS bundle size, split into the app shell and lazy voice assets (the app ships transformers/ONNX/VAD);
 - image weight.
 
-`tests/e2e/performance.spec.ts` is the existing harness; extend it rather than adding a parallel suite. Thresholds are committed only after two weeks of measurements. Measurements are recorded in a dated receipt; none are recorded yet.
+`tests/e2e/performance.spec.ts` is the existing harness; extend it rather than adding a parallel suite. Thresholds are committed only after two weeks of measurements; no threshold is committed yet.
+
+**First measurements (2026-12-27):** production preview build (`vite build --mode e2e`), local Supabase, Chromium headless on the local Windows dev machine, seeded E2E user, one cold load per viewport, notifications bell clicked for INP. One run only; not a CI baseline and not a threshold. Full JSON is attached to the run artifact; receipt `docs/receipts/2026-12-27-Phase5b-quality-budget-measurements-receipt.md`.
+
+| Device (viewport) | LCP | CLS | INP | Long tasks | DCL / load |
+|---|---|---|---|---|---|
+| desktop 1440×900 | 1165 ms | 0.0293 | 184 ms | 1421 ms / 5 | 680 / 682 ms |
+| tablet 768×1024 | 1362 ms | 0.0715 | 112 ms | 1185 ms / 5 | 935 / 936 ms |
+| phone 390×844 | 1133 ms | 0.0001 | 152 ms | 1231 ms / 5 | 767 / 767 ms |
+
+Resource weight was the same on all three viewports: app shell JS **2,454,214 B**, voice JS **300 B**, wasm **12,940,929 B**, CSS **94,968 B**, images **135,614 B**, other **132,072 B**, total **15,758,097 B**.
+
+How to repeat (source `.env.e2e` first; the shell may hold a hosted `VITE_SUPABASE_URL` that would override the mode file):
+
+```
+set -a; . ./.env.e2e; set +a
+npx vite build --mode e2e
+npx vite preview --mode e2e --port 4173 --strictPort &
+E2E_BASE_URL=http://localhost:4173 npx playwright test tests/e2e/performance.spec.ts --project=chromium --workers=1 -g "first measurements"
+```
+
+Limits of the first run: one machine, one run, headless Chromium only, dev-mode onboarding/engine mocks not used; the wasm bytes are the ONNX runtime loaded at startup (they dominate the total) and need review before any budget is set.
 
 ## 6. Related tests
 
