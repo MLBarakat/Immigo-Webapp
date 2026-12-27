@@ -45,6 +45,7 @@
 | Phase 5b dev-only UI gallery (§9.1) | done (no visible change; receipt) | `gallery.html` → `src/gallery/main.tsx` → `GalleryApp.tsx`; controls for theme, locale, direction, content length and state; covers contract families 1–4 (cards, composer/activity, panels, non-portal overlays); excluded from `dist` and coverage. `tests/governance/ui-gallery.test.ts` (7 tests) wired into `verify:governance`. Dev render check: 5 sections, 5 controls, locale/theme/direction work, no errors. Receipt `docs/receipts/2026-12-27-Phase5b-ui-gallery-receipt.md`. Portal overlays, full panels/composer, live cards and charts not in the gallery yet. |
 | Phase 5b quality-budget measurements (§9.3) | done (first run; no thresholds; receipt) | `tests/e2e/performance.spec.ts` measurement test records CLS/INP/LCP/long tasks and resource weight on desktop 1440×900, tablet 768×1024 and phone 390×844 against a local production preview; 1 passed (1.3m). First run: LCP 1133–1362 ms, CLS 0.0001–0.0715, INP 112–184 ms, app shell JS 2.45 MB, ONNX wasm 12.94 MB, total 15.76 MB. Table and repeat commands in `07-visual-qa.md`; receipt `docs/receipts/2026-12-27-Phase5b-quality-budget-measurements-receipt.md`. Thresholds wait two weeks of measurements. |
 | Phase 6 agent enforcement (§10) | partial (playbook + addendum; receipt) | `AGENTS.md` `## UI change addendum` + `### UI change receipt additions`; `.agents/skills/ui-spec-conformance/SKILL.md`; `check-agent-docs.mjs` now fails when the addendum, skill pointer or skill file is missing (red then green); skill index and `docs/ui-spec/README.md` updated. `npm run verify:governance` exit 0 (10 files / 60 tests). Receipt `docs/receipts/2026-12-27-Phase6-agent-enforcement-receipt.md`. Pilot real UI change with the new receipt still open. |
+| Phase 6 lint additions and ratchet (§18.3 N-09) | done (ratchet baseline; receipt) | Approved `eslint-plugin-jsx-a11y` devDependency; `eslint.config.js` enables the 27 jsx-a11y recommended rules with no current violations; the 7 rules with existing violations plus `<button>` without `type`, `window.confirm`/`window.alert` and physical direction classes are tracked by `scripts/check-ui-lint-ratchet.mjs` against `tests/governance/ui-lint-baseline.json` (baseline counts: 7/1/9/9/2/3/2, 50, 1, 0, 23; may only fall). Wired into `verify:governance`. `npm run lint` exit 0. Receipt `docs/receipts/2026-12-27-Phase6-lint-ratchet-receipt.md`. Fixing the violations stays gated. |
 | Phase 4-code | next / not started | Phase 5 exit criteria status: gate wired, baseline-change script merged, gallery built (non-portal coverage), first budget measurements recorded; targeted/nightly gallery tiers and visual CI run still unverified. |
 
 ## 5-line plans (per work unit)
@@ -267,6 +268,22 @@ Commits on `dev` (local only; not pushed):
 **Green evidence (2026-12-27):** `node scripts/check-agent-docs.mjs` OK; `npm run verify:governance` exit 0 (tokens, catalogue 99 files, traceability 20 specs / 161 scenarios, feature registry 19 / 271 mappings, skipped tests, agent docs; 10 governance files / 60 tests passed).
 
 **Exit criteria (§10.3):** playbook merged (local commit) — met; `check-agent-docs.mjs` verifies the addendum and skill — met; one real UI change completed end-to-end with the new receipt as a pilot — **not yet**, waits for the next approved visible UI change.
+
+## Phase 6 unit — lint additions and ratchet (2026-12-27, lint/governance only)
+
+5-line plan:
+
+- Feature ID: n/a (lint and governance; supports all UI features).
+- Behavior: none user-visible; adds the approved `eslint-plugin-jsx-a11y` devDependency, enables the jsx-a11y rules that pass today, and ratchets the rest.
+- Files: `package.json`, `package-lock.json`, `eslint.config.js`, `eslint.a11y.config.js`, `scripts/check-ui-lint-ratchet.mjs`, `tests/governance/ui-lint-baseline.json`, `PROGRESS.md`, decision log, receipt.
+- Tests: ratchet script in `verify:governance`; `npm run lint` with 27 newly enabled rules.
+- Risk: none user-visible; no runtime code, spec, test or baseline changed.
+
+**Red evidence kept (2026-12-27):** with the baseline written as zeros, `node scripts/check-ui-lint-ratchet.mjs` exited 1: 7 jsx-a11y rules exceeded 0 (7/1/9/9/2/3/2), `buttonNoType: 50`, `windowConfirm: 1`, `physicalDirectionClass: 23`.
+
+**Green evidence (2026-12-27):** `node scripts/check-ui-lint-ratchet.mjs` → `UI lint ratchet OK (189 files; jsx-a11y rules 7; buttonNoType 50/50; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 23/23).` `npx eslint . --report-unused-disable-directives --max-warnings 0` → exit 0. `npm run verify:governance` first run: ratchet OK and 9 governance test files passed; the 10th (`ui-accessibility-contract.test.ts`) lost its worker (`Worker exited unexpectedly`) with under 200 MB free RAM; its rerun passed 7/7.
+
+**Open:** the 33 jsx-a11y violations, 50 missing `type` attributes, one `window.confirm` and 23 physical direction classes stay as baseline and their fixes are gated (§19.2). The ratchet adds about 2.5–3 minutes to `verify:governance` on this machine.
 
 ## Constraints reminder
 

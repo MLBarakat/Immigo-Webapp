@@ -1,0 +1,15 @@
+{
+  "jsxA11y": {
+    "jsx-a11y/interactive-supports-focus": 7,
+    "jsx-a11y/no-noninteractive-tabindex": 1,
+    "jsx-a11y/click-events-have-key-events": 9,
+    "jsx-a11y/no-noninteractive-element-interactions": 9,
+    "jsx-a11y/label-has-associated-control": 2,
+    "jsx-a11y/no-static-element-interactions": 3,
+    "jsx-a11y/no-redundant-roles": 2
+  },
+  "buttonNoType": 50,
+  "windowConfirm": 1,
+  "windowAlert": 0,
+  "physicalDirectionClass": 23
+}

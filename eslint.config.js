@@ -2,7 +2,24 @@ import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 import tseslint from 'typescript-eslint';
+
+/**
+ * Rules with existing violations are disabled here and tracked by
+ * scripts/check-ui-lint-ratchet.mjs (plan §18.3 N-09). The ratchet may only
+ * fall; a raise needs an owner-approved C3 note in
+ * tests/governance/ui-lint-baseline.json.
+ */
+const RATCHETED_A11Y_RULES = {
+  'jsx-a11y/interactive-supports-focus': 'off',
+  'jsx-a11y/no-noninteractive-tabindex': 'off',
+  'jsx-a11y/click-events-have-key-events': 'off',
+  'jsx-a11y/no-noninteractive-element-interactions': 'off',
+  'jsx-a11y/label-has-associated-control': 'off',
+  'jsx-a11y/no-static-element-interactions': 'off',
+  'jsx-a11y/no-redundant-roles': 'off',
+};
 
 export default tseslint.config(
   { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'tests', 'src/**/__tests__', 'public/**/*.mjs'] },
@@ -16,9 +33,12 @@ export default tseslint.config(
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
+      'jsx-a11y': jsxA11y,
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      ...jsxA11y.flatConfigs.recommended.rules,
+      ...RATCHETED_A11Y_RULES,
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true, allowExportNames: ['useTranscription'] },

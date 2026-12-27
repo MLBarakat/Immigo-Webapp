@@ -1,0 +1,16 @@
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import base from './eslint.config.js';
+
+/**
+ * Config used only by scripts/check-ui-lint-ratchet.mjs: re-enables the
+ * jsx-a11y rules that eslint.config.js keeps off because of existing
+ * violations, so the ratchet script can count them against the baseline.
+ */
+export default [
+  ...base,
+  {
+    files: ['**/*.{ts,tsx}'],
+    plugins: { 'jsx-a11y': jsxA11y },
+    rules: jsxA11y.flatConfigs.recommended.rules,
+  },
+];

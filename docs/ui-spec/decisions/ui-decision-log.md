@@ -146,6 +146,15 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; docs, skill and governance script only.
 - **Success measure:** red check fails with three errors before the files exist; after the change `node scripts/check-agent-docs.mjs` is OK and `npm run verify:governance` passes (10 files / 60 tests). The pilot requirement (one real UI change with the new receipt) remains open.
 
+## 2026-12-27 — Phase 6 lint additions and ratchet (N-09)
+
+- **Problem:** no shared a11y lint rules or banned-pattern checks existed (plan §18.3 N-09); the code has 33 jsx-a11y violations, 50 `<button>` elements without `type`, one `window.confirm` and 23 physical direction classes.
+- **Decision:** add the approved `eslint-plugin-jsx-a11y` devDependency (Q14). Enable its recommended rules that pass today (27) in `eslint.config.js`; keep the 7 rules with existing violations off there and count them, plus the banned patterns, in `scripts/check-ui-lint-ratchet.mjs` against `tests/governance/ui-lint-baseline.json`. A baseline raise needs an approved C3 note. `button-has-type` is tracked by the ratchet script (no new `eslint-plugin-react` dependency).
+- **Owner:** Product owner (Q14 approved in §19.1).
+- **Date:** 2026-12-27.
+- **a11y/i18n impact:** none now; the rules prevent new violations. Fixing existing ones changes behavior and stays gated by §19.2.
+- **Success measure:** ratchet red on zero baseline, green on current counts; `npm run lint` exit 0 with the 27 rules enabled.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |
