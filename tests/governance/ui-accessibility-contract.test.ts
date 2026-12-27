@@ -64,10 +64,10 @@ function tableRows(sectionHeading: string): TableRow[] {
 }
 
 describe('Phase 4 accessibility contract', () => {
-  it('declares UI-A11Y-01 as a Draft spec linked to the existing accessibility scenarios', () => {
+  it('declares UI-A11Y-01 as an Approved spec linked to the existing accessibility scenarios', () => {
     expect(field('id')).toBe('UI-A11Y-01');
     expect(field('title')).toBe('Accessibility contract');
-    expect(field('status')).toBe('Draft');
+    expect(field('status')).toBe('Approved');
     expect(field('owner')).toBe('Product owner');
     expect(field('reviewed')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(field('commit')).toMatch(/^[0-9a-f]{7,40}$/);

@@ -1,9 +1,9 @@
 ---
 id: UI-CARD-01
 title: Card system
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-25
+reviewed: 2026-12-27
 commit: da7cae9
 features: [F-19]
 adrs: [0007]

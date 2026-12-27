@@ -1,9 +1,9 @@
 ---
 id: UI-JOURNEY-05
 title: Interruption and recovery
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-25
+reviewed: 2026-12-27
 commit: fecf317
 features: [F-01, F-02, F-03, F-04, F-16, F-18, F-19]
 adrs: [0002, 0007, 0011]

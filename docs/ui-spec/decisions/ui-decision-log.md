@@ -89,6 +89,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** Same font files and declarations, so glyphs and metrics are unchanged; no new request to a third party; offline shell can serve the font.
 - **Success measure:** `tests/governance/self-hosted-fonts.test.ts` 4 passed; `npm run build` emits the two font files and the CSS references `/fonts/`.
 
+## 2026-12-27 — Owner approval of authored UI specs (`UI-DIR-01`, `UI-GEO-01`, `UI-A11Y-01`, seven component contracts, five journey specs)
+
+- **Problem:** The Phase 2 component contracts, geometry contract, Phase 3 journey specs, direction contract and accessibility contract were all Draft pending owner review; plan §15 sequencing keeps broad UI work behind approved contracts.
+- **Options:** Approve as written and track open questions separately; amend before approval; leave Draft.
+- **Decision:** Owner approved the authored specs as written on 2026-12-27 ("Approved, complete all remaining steps") and their front matter status changed to `Approved` with `reviewed: 2026-12-27`. The 15 files are `docs/ui-spec/specs/*.md` (7), `docs/ui-spec/journeys/01–05*.md` (5), `02-direction-contract.md`, `03-layout-and-responsive.md`, and `05-accessibility-contract.md`. Approval does not resolve the open questions listed in each spec; those remain for future owner decisions. Generated docs (`01-design-tokens.md`, `04-component-catalogue.md`, `06-traceability-index.md`, `journeys/06-state-matrix.md`) stay generated with `status: Draft` and are not separately approved.
+- **Owner:** Product owner.
+- **Date:** 2026-12-27.
+- **a11y/i18n impact:** None by itself; the approved specs are the authority for later C1 work. Known gaps in the specs (manual checklist, copy fixes, Footer pause control, missing scenarios) remain recorded and have not been silently closed.
+- **Success measure:** `docs/ui-spec/06-traceability-index.md` regenerated; `npm run verify:governance` passes with `Approved` assertions in the direction and accessibility contract tests.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

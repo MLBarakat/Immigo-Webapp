@@ -1,6 +1,6 @@
 # UI journey specs (Phase 3)
 
-**Status:** all five journeys are **Draft** until the product owner reviews them (plan §7.1, §7.4). They describe the code and tests **as they are today** (`commit: fecf317`).
+**Status:** all five journeys are **Approved** (owner approval recorded 2026-12-27; plan §7.1, §7.4). They describe the code and tests as they were when written (`commit: fecf317`). Open questions remain open until the owner decides them.
 
 Each journey is a table, not prose: state · entry condition · visible UI (card, composer mode, panel state) · enabled/disabled controls · allowed actions · next states · persistence · error/retry · analytics event · scenario ID.
 

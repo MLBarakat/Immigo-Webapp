@@ -26,23 +26,23 @@ Generated from UI spec front matter and `tests/ui-agent/ui-acceptance.json` by `
 | Spec | Title | Status | Scenarios (front matter) | Linked scenarios (`uiSpec`) | Snapshots | Flags |
 | --- | --- | --- | --- | --- | --- | --- |
 | UI-TOKENS-01 | Design tokens | Draft | — | 0 | — | no scenarios; no snapshots |
-| UI-DIR-01 | Direction contract | Draft | AUTH-01, AUTH-03, AUTH-04, ONB-04, HDR-01, HDR-02, HDR-03, HDR-04, LFT-01, LFT-02, RGT-01, RGT-11, CTR-01, CTR-11, CTR-12, CTR-15, CRD-15, CRD-26, CRD-27, CRD-28, CRD-29, CRD-44, LGL-01, MOB-01, MOB-03, A11Y-02, A11Y-04, I18N-01, I18N-02, I18N-03, I18N-04, I18N-05, I18N-06, I18N-07 | 4 | — | no snapshots |
-| UI-GEO-01 | Layout and responsive geometry | Draft | CRD-01, CRD-02, CRD-30, CRD-31, CRD-32, CRD-35, MOB-01, MOB-02, MOB-03, MOB-04, LFT-07, CTR-10, A11Y-04 | 0 | — | no snapshots |
+| UI-DIR-01 | Direction contract | Approved | AUTH-01, AUTH-03, AUTH-04, ONB-04, HDR-01, HDR-02, HDR-03, HDR-04, LFT-01, LFT-02, RGT-01, RGT-11, CTR-01, CTR-11, CTR-12, CTR-15, CRD-15, CRD-26, CRD-27, CRD-28, CRD-29, CRD-44, LGL-01, MOB-01, MOB-03, A11Y-02, A11Y-04, I18N-01, I18N-02, I18N-03, I18N-04, I18N-05, I18N-06, I18N-07 | 4 | — | no snapshots |
+| UI-GEO-01 | Layout and responsive geometry | Approved | CRD-01, CRD-02, CRD-30, CRD-31, CRD-32, CRD-35, MOB-01, MOB-02, MOB-03, MOB-04, LFT-07, CTR-10, A11Y-04 | 0 | — | no snapshots |
 | UI-CATALOGUE-01 | Component catalogue | Draft | — | 0 | — | no scenarios; no snapshots |
-| UI-A11Y-01 | Accessibility contract | Draft | A11Y-01, A11Y-02, A11Y-03, A11Y-04, HDR-09, LFT-07, RGT-07, MOD-01, MOD-04, MOD-07, MOD-08, CTR-11, CRD-13, CRD-26, CRD-27, CRD-28, CRD-33, CRD-34, CRD-36, CRD-37, CRD-38, CRD-39, CRD-40, CRD-41, CRD-42, CRD-43, CRD-44, CRD-45, MOB-03, HDR-04, ONB-02, ONB-04 | 4 | — | no snapshots |
-| UI-JOURNEY-01 | Onboarding and first activity | Draft | ONB-01, ONB-02, ONB-03, ONB-04, AUTH-01, AUTH-03, CRD-16, CRD-19, FST-01, PRC-01 | 0 | — | no snapshots |
-| UI-JOURNEY-02 | Interview | Draft | INT-01, INT-02, INT-03, INT-04, INT-05, INT-06, INT-07, INT-08, INT-09, INT-10, INT-11, INT-12, INT-13, INT-14, INT-15, INT-16, INT-17, INT-18, INT-19, CRD-06, CRD-07, CRD-08, CRD-09, CRD-28, CRD-31, CRD-32, CRD-39, CRD-40, CRD-43, CTR-11, CTR-12 | 0 | — | no snapshots |
-| UI-JOURNEY-03 | Practice and Study | Draft | PRC-01, PRC-02, PRC-03, PRC-04, PRC-05, PRC-06, CRD-10, CRD-11, CRD-12, CRD-14, CRD-22, CRD-23, CRD-24, CRD-25, CRD-41, CTR-11, CTR-12, INT-10 | 0 | — | no snapshots |
-| UI-JOURNEY-04 | Daily return | Draft | CRD-03, CRD-04, CRD-05, CRD-16, CRD-17, CRD-18, CRD-19, CRD-20, CRD-21, CRD-26, CRD-29, CRD-30, CRD-36, CRD-37, CRD-38, CRD-44, CRD-45, INT-16, INT-17, INT-18 | 0 | — | no snapshots |
-| UI-JOURNEY-05 | Interruption and recovery | Draft | RES-01, RES-02, RES-03, RES-04, RES-05, CTR-04, CTR-05, INT-03, INT-09, INT-19, CRD-14, CRD-25, AUTH-04, AUTH-05 | 0 | — | no snapshots |
+| UI-A11Y-01 | Accessibility contract | Approved | A11Y-01, A11Y-02, A11Y-03, A11Y-04, HDR-09, LFT-07, RGT-07, MOD-01, MOD-04, MOD-07, MOD-08, CTR-11, CRD-13, CRD-26, CRD-27, CRD-28, CRD-33, CRD-34, CRD-36, CRD-37, CRD-38, CRD-39, CRD-40, CRD-41, CRD-42, CRD-43, CRD-44, CRD-45, MOB-03, HDR-04, ONB-02, ONB-04 | 4 | — | no snapshots |
+| UI-JOURNEY-01 | Onboarding and first activity | Approved | ONB-01, ONB-02, ONB-03, ONB-04, AUTH-01, AUTH-03, CRD-16, CRD-19, FST-01, PRC-01 | 0 | — | no snapshots |
+| UI-JOURNEY-02 | Interview | Approved | INT-01, INT-02, INT-03, INT-04, INT-05, INT-06, INT-07, INT-08, INT-09, INT-10, INT-11, INT-12, INT-13, INT-14, INT-15, INT-16, INT-17, INT-18, INT-19, CRD-06, CRD-07, CRD-08, CRD-09, CRD-28, CRD-31, CRD-32, CRD-39, CRD-40, CRD-43, CTR-11, CTR-12 | 0 | — | no snapshots |
+| UI-JOURNEY-03 | Practice and Study | Approved | PRC-01, PRC-02, PRC-03, PRC-04, PRC-05, PRC-06, CRD-10, CRD-11, CRD-12, CRD-14, CRD-22, CRD-23, CRD-24, CRD-25, CRD-41, CTR-11, CTR-12, INT-10 | 0 | — | no snapshots |
+| UI-JOURNEY-04 | Daily return | Approved | CRD-03, CRD-04, CRD-05, CRD-16, CRD-17, CRD-18, CRD-19, CRD-20, CRD-21, CRD-26, CRD-29, CRD-30, CRD-36, CRD-37, CRD-38, CRD-44, CRD-45, INT-16, INT-17, INT-18 | 0 | — | no snapshots |
+| UI-JOURNEY-05 | Interruption and recovery | Approved | RES-01, RES-02, RES-03, RES-04, RES-05, CTR-04, CTR-05, INT-03, INT-09, INT-19, CRD-14, CRD-25, AUTH-04, AUTH-05 | 0 | — | no snapshots |
 | UI-MATRIX-01 | State, composer and card matrix | Draft | — | 0 | — | no scenarios; no snapshots |
-| UI-ANALYTICS-01 | Analytics and reports | Draft | LFT-01, LFT-02, LFT-03, LFT-04, LFT-05, RGT-01, RGT-04, RGT-08, THM-01, I18N-03 | 0 | — | no snapshots |
-| UI-CARD-01 | Card system | Draft | CRD-01, CRD-02, CRD-03, CRD-05, CRD-06, CRD-07, CRD-08, CRD-09, CRD-10, CRD-13, CRD-14, CRD-15, CRD-16, CRD-26, CRD-30, CRD-36, CRD-37, CRD-38, CRD-39, CRD-40, CRD-41, CRD-42, CRD-43, CRD-44, CRD-45 | 0 | — | no snapshots |
-| UI-COMPOSER-01 | Composer and activity lifecycle UI | Draft | CTR-01, CTR-02, CTR-03, CTR-04, CTR-11, CTR-12, PRC-06, CRD-22, CRD-24, CRD-42, MOD-08 | 0 | — | no snapshots |
-| UI-FORM-01 | Forms and settings | Draft | AUTH-01, AUTH-02, AUTH-03, MOD-01, MOD-02, MOD-03, MOD-09, RGT-07, RGT-10, A11Y-03 | 0 | — | no snapshots |
-| UI-OVERLAY-01 | Overlays | Draft | HDR-01, HDR-02, HDR-03, HDR-04, LFT-05, MOD-04, MOD-05, MOD-06, MOD-07, MOD-08, ONB-01, A11Y-01, CRD-42 | 0 | — | no snapshots |
-| UI-PANEL-01 | Panel primitives | Draft | LFT-01, LFT-07, RGT-01, RGT-05, RGT-07, CRD-33, CRD-34, A11Y-02 | 0 | — | no snapshots |
-| UI-SHELL-01 | Application shell | Draft | AUTH-04, HDR-01, HDR-02, HDR-03, HDR-04, LGL-01, MOB-01, THM-01, A11Y-02 | 0 | — | no snapshots |
+| UI-ANALYTICS-01 | Analytics and reports | Approved | LFT-01, LFT-02, LFT-03, LFT-04, LFT-05, RGT-01, RGT-04, RGT-08, THM-01, I18N-03 | 0 | — | no snapshots |
+| UI-CARD-01 | Card system | Approved | CRD-01, CRD-02, CRD-03, CRD-05, CRD-06, CRD-07, CRD-08, CRD-09, CRD-10, CRD-13, CRD-14, CRD-15, CRD-16, CRD-26, CRD-30, CRD-36, CRD-37, CRD-38, CRD-39, CRD-40, CRD-41, CRD-42, CRD-43, CRD-44, CRD-45 | 0 | — | no snapshots |
+| UI-COMPOSER-01 | Composer and activity lifecycle UI | Approved | CTR-01, CTR-02, CTR-03, CTR-04, CTR-11, CTR-12, PRC-06, CRD-22, CRD-24, CRD-42, MOD-08 | 0 | — | no snapshots |
+| UI-FORM-01 | Forms and settings | Approved | AUTH-01, AUTH-02, AUTH-03, MOD-01, MOD-02, MOD-03, MOD-09, RGT-07, RGT-10, A11Y-03 | 0 | — | no snapshots |
+| UI-OVERLAY-01 | Overlays | Approved | HDR-01, HDR-02, HDR-03, HDR-04, LFT-05, MOD-04, MOD-05, MOD-06, MOD-07, MOD-08, ONB-01, A11Y-01, CRD-42 | 0 | — | no snapshots |
+| UI-PANEL-01 | Panel primitives | Approved | LFT-01, LFT-07, RGT-01, RGT-05, RGT-07, CRD-33, CRD-34, A11Y-02 | 0 | — | no snapshots |
+| UI-SHELL-01 | Application shell | Approved | AUTH-04, HDR-01, HDR-02, HDR-03, HDR-04, LGL-01, MOB-01, THM-01, A11Y-02 | 0 | — | no snapshots |
 
 Specs with no scenarios: UI-TOKENS-01, UI-CATALOGUE-01, UI-MATRIX-01.
 

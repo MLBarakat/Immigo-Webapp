@@ -1,9 +1,9 @@
 ---
 id: UI-COMPOSER-01
 title: Composer and activity lifecycle UI
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-25
+reviewed: 2026-12-27
 commit: da7cae9
 features: [F-02, F-04, F-05, F-15]
 adrs: [0011]

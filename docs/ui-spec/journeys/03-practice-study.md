@@ -1,9 +1,9 @@
 ---
 id: UI-JOURNEY-03
 title: Practice and Study
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-25
+reviewed: 2026-12-27
 commit: fecf317
 features: [F-04, F-05, F-06, F-17, F-19]
 adrs: [0003, 0007, 0011, 0013]

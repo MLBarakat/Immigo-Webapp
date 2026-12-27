@@ -1,9 +1,9 @@
 ---
 id: UI-FORM-01
 title: Forms and settings
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-25
+reviewed: 2026-12-27
 commit: da7cae9
 features: [F-01, F-08, F-11]
 adrs: [0009]

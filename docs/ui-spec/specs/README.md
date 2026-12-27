@@ -1,6 +1,6 @@
 # UI component contracts (Phase 2)
 
-**Status:** all contracts are **Draft** until the product owner reviews them (plan §6.3, README). They describe the code and tests **as they are today** (`commit: da7cae9`). Where code and a reference HTML disagree, the disagreement is listed under open questions for a decision-log entry; agents do not choose.
+**Status:** all contracts are **Approved** (owner approval recorded 2026-12-27; plan §6.3, README). They describe the code and tests as they were when written (`commit: da7cae9`); later code changes are tracked through their own receipts and updates to the affected contract. Where code and a reference HTML disagree, the disagreement is listed under open questions for a decision-log entry; agents do not choose. Open questions remain open until the owner decides them.
 
 | Order | Contract | File | Main components |
 |---|---|---|---|

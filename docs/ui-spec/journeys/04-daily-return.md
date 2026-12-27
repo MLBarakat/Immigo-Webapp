@@ -1,9 +1,9 @@
 ---
 id: UI-JOURNEY-04
 title: Daily return
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-25
+reviewed: 2026-12-27
 commit: fecf317
 features: [F-06, F-17, F-19]
 adrs: [0007, 0008, 0011]

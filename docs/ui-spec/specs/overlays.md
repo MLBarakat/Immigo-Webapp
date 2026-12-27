@@ -1,9 +1,9 @@
 ---
 id: UI-OVERLAY-01
 title: Overlays
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-25
+reviewed: 2026-12-27
 commit: da7cae9
 features: [F-01, F-08, F-10, F-11, F-16]
 adrs: [0009]

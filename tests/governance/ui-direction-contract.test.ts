@@ -90,10 +90,10 @@ function surfaceRows(): SurfaceRow[] {
 }
 
 describe('Phase 4 direction contract', () => {
-  it('declares UI-DIR-01 as a Draft spec with registered scenarios and a direction spec', () => {
+  it('declares UI-DIR-01 as an Approved spec with registered scenarios and a direction spec', () => {
     expect(field('id')).toBe('UI-DIR-01');
     expect(field('title')).toBe('Direction contract');
-    expect(field('status')).toBe('Draft');
+    expect(field('status')).toBe('Approved');
     expect(field('owner')).toBe('Product owner');
     expect(field('reviewed')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(field('commit')).toMatch(/^[0-9a-f]{7,40}$/);

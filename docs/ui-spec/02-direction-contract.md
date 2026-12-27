@@ -1,9 +1,9 @@
 ---
 id: UI-DIR-01
 title: Direction contract
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-26
+reviewed: 2026-12-27
 commit: e1bf3eb
 features: [F-01, F-06, F-08, F-09, F-10, F-11, F-17, F-19]
 adrs: [0007, 0009]

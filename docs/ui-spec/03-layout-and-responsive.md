@@ -1,9 +1,9 @@
 ---
 id: UI-GEO-01
 title: Layout and responsive geometry
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-26
+reviewed: 2026-12-27
 commit: ccd030f
 features: [F-06, F-08, F-10, F-17, F-19]
 adrs: [0007, 0009]

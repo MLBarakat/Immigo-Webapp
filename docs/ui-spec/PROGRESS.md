@@ -218,6 +218,14 @@ Owner approved implementing all gated §8.2/§19.2 items listed in `docs/ui-spec
 
 **Open / not done:** manual accessibility checklist not run (human keyboard-only journey, NVDA, VoiceOver, 200% zoom, forced-colors, reduced-motion human pass, touch-target spot check); Draft contracts/journey specs still await owner review; gated copy findings in `docs/GLOSSARY.md` remain unimplemented; Footer marquee pause control (N-12) and 10 px disclaimer review remain open; remaining compact controls outside N-05 remain in the manual spot check; stacked-overlay Escape closing only the topmost layer remains unverified; dedicated direction E2E scenarios for remaining listed surfaces are still missing.
 
+## Owner approval of authored UI specs (2026-12-27, docs/tests only)
+
+Owner approved all authored UI specs on 2026-12-27 ("Approved, complete all remaining steps"): seven component contracts (`docs/ui-spec/specs/*.md`), five journey specs (`docs/ui-spec/journeys/01–05*.md`), the geometry contract (`03-layout-and-responsive.md`), direction contract (`02-direction-contract.md`) and accessibility contract (`05-accessibility-contract.md`). Front matter moved from `status: Draft` to `status: Approved` with `reviewed: 2026-12-27`; the README/file-map tables, specs/journeys indexes and decision log were synced. Open questions inside each spec remain open for later owner decisions. Generated docs (`01-design-tokens.md`, `04-component-catalogue.md`, `06-traceability-index.md`, `journeys/06-state-matrix.md`) keep their generated `status: Draft` and are not separately approved; traceability regenerated because it lists the authored spec statuses.
+
+- Files: 15 authored specs, `docs/ui-spec/README.md`, `docs/ui-spec/specs/README.md`, `docs/ui-spec/journeys/README.md`, `docs/ui-spec/decisions/ui-decision-log.md`, generated `docs/ui-spec/06-traceability-index.md`, `tests/governance/ui-direction-contract.test.ts`, `tests/governance/ui-accessibility-contract.test.ts`, `docs/ui-spec/PROGRESS.md`, receipt `docs/receipts/2026-12-27-UI-spec-owner-approval-receipt.md`.
+- Tests: `npm run ui:traceability` regenerated the index (18 specs, 161 scenarios); `npm run verify:governance` passed 8 files / 43 tests with the `Approved` assertions.
+- Not done / unchanged: `docs/features.json` `uiSpecs` linkage was not changed (protected registry; owner approval not specifically recorded for that edit; 12 warnings remain). Manual accessibility checklist and gated copy/footer/pause/E2E items remain open as reported in the previous receipt.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

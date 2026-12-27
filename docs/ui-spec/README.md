@@ -70,15 +70,15 @@ open_questions: []
 | `PROGRESS.md` | Running execution log for the UI plan | Working log |
 | `audits/card-actions-audit.md` | Phase 0A card action inventory and decision table | Current audit |
 | `01-design-tokens.md` | Generated token tables (Phase 1) | Current (generated) |
-| `02-direction-contract.md` | Direction contract: global LTR strategy, per-surface table, bidi isolation rules and gated open questions (Phase 4, `UI-DIR-01`) | Draft (owner review) |
-| `03-layout-and-responsive.md` | Geometry contract (Phase 2) | Draft (owner review) |
+| `02-direction-contract.md` | Direction contract: global LTR strategy, per-surface table, bidi isolation rules and gated open questions (Phase 4, `UI-DIR-01`) | Approved (2026-12-27) |
+| `03-layout-and-responsive.md` | Geometry contract (Phase 2) | Approved (2026-12-27) |
 | `04-component-catalogue.md` | Generated component inventory and `App.tsx` ownership mapping (Phase 2; `npm run ui:inventory`) | Current (generated) |
-| `05-accessibility-contract.md` | Accessibility contract: WCAG 2.2 AA target, focus model, keyboard tables, overlay taxonomy, reduced-motion policy, manual checklist and gated gaps (Phase 4, `UI-A11Y-01`) | Draft (owner review) |
+| `05-accessibility-contract.md` | Accessibility contract: WCAG 2.2 AA target, focus model, keyboard tables, overlay taxonomy, reduced-motion policy, manual checklist and gated gaps (Phase 4, `UI-A11Y-01`) | Approved (2026-12-27) |
 | `06-traceability-index.md` | Generated spec → scenarios → snapshots index (Phase 2; `npm run ui:traceability`) | Current (generated) |
-| `specs/README.md` | Component contracts index (Phase 2) | Draft (owner review) |
-| `specs/*.md` | Seven Draft component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Draft (owner review) |
-| `journeys/README.md` | Journey specs index and the §7.2 rules (Phase 3) | Draft (owner review) |
-| `journeys/*.md` | Five Draft journey specs (onboarding/first activity, interview, practice/study, daily return, interruption/recovery) | Draft (owner review) |
+| `specs/README.md` | Component contracts index (Phase 2) | Approved (2026-12-27) |
+| `specs/*.md` | Seven component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) | Approved (2026-12-27) |
+| `journeys/README.md` | Journey specs index and the §7.2 rules (Phase 3) | Approved (2026-12-27) |
+| `journeys/*.md` | Five journey specs (onboarding/first activity, interview, practice/study, daily return, interruption/recovery) | Approved (2026-12-27) |
 | `journeys/06-state-matrix.md` | Generated state → composer → card matrix (Phase 3; regenerate with `UPDATE_UI_STATE_MATRIX=1 npx vitest run tests/governance/ui-state-matrix.test.ts`) | Current (generated) |
 
 ## Registries and traceability

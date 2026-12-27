@@ -1,9 +1,9 @@
 ---
 id: UI-JOURNEY-01
 title: Onboarding and first activity
-status: Draft
+status: Approved
 owner: Product owner
-reviewed: 2026-12-25
+reviewed: 2026-12-27
 commit: fecf317
 features: [F-01, F-04, F-08, F-17, F-19]
 adrs: [0007, 0011]
