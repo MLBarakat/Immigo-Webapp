@@ -1,10 +1,11 @@
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Footer } from '../Footer';
 
 describe('Footer Component (LEG-01 Disclaimers)', () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   it('renders non-affiliation legal disclaimer and action links', () => {
@@ -74,5 +75,56 @@ describe('Footer Component (LEG-01 Disclaimers)', () => {
     fireEvent.click(closeBtn);
 
     expect(screen.queryByRole('dialog', { name: /Privacy Policy/i })).toBeNull();
+  });
+
+  it('animates the overflowing disclaimer marquee on focus when motion is allowed', () => {
+    const scrollWidth = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500);
+    const clientWidth = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    try {
+      render(<Footer />);
+      const disclaimer = screen.getByText(/ImmiGO is not affiliated with USCIS/i)
+        .parentElement as HTMLElement;
+
+      fireEvent.focus(disclaimer);
+
+      const span = disclaimer.querySelector('span') as HTMLElement;
+      expect(span.style.transform).toBe('translateX(-80%)');
+      expect(span.style.transition).toBe('transform 20s linear');
+    } finally {
+      scrollWidth.mockRestore();
+      clientWidth.mockRestore();
+    }
+  });
+
+  it('does not run the disclaimer marquee under prefers-reduced-motion', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    );
+    const scrollWidth = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500);
+    const clientWidth = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    try {
+      render(<Footer />);
+      const disclaimer = screen.getByText(/ImmiGO is not affiliated with USCIS/i)
+        .parentElement as HTMLElement;
+
+      fireEvent.focus(disclaimer);
+
+      const span = disclaimer.querySelector('span') as HTMLElement;
+      expect(span.style.transform).toBe('translateX(0%)');
+      expect(span.style.transition).toBe('none');
+    } finally {
+      scrollWidth.mockRestore();
+      clientWidth.mockRestore();
+    }
   });
 });

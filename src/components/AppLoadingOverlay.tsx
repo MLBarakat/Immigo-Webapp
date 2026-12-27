@@ -16,7 +16,7 @@ const AppLoadingOverlay: React.FC<AppLoadingOverlayProps> = ({ isLoading }) => {
     const bars = Array.from({ length: 5 });
 
     return (
-        <div className="fixed inset-0 bg-gray-900 bg-opacity-80 backdrop-blur-sm flex flex-col items-center justify-center z-modal transition-opacity duration-300">
+        <div role="status" aria-busy="true" aria-live="polite" className="fixed inset-0 bg-gray-900 bg-opacity-80 backdrop-blur-sm flex flex-col items-center justify-center z-modal transition-opacity duration-300">
             <div className="text-white text-2xl font-bold mb-4">{t('loading.title')}</div>
             
             {/* Waveform Animation */}

@@ -11,6 +11,12 @@ export const Footer: React.FC = () => {
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [isDisclaimerFocused, setIsDisclaimerFocused] = useState(false);
   const [disclaimerOverflows, setDisclaimerOverflows] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
   // Distance (as % of the full text width) needed to scroll the entire
   // disclaimer through the visible container.
   const [marqueeDistance, setMarqueeDistance] = useState(0);
@@ -34,7 +40,20 @@ export const Footer: React.FC = () => {
   // Keep marquee direction consistent regardless of language.
   const sign = '-';
 
-  const isMarqueeActive = isDisclaimerFocused && disclaimerOverflows && marqueeDistance > 0;
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+    query.addEventListener?.('change', handleChange);
+    return () => query.removeEventListener?.('change', handleChange);
+  }, []);
+
+  const isMarqueeActive =
+    isDisclaimerFocused && disclaimerOverflows && marqueeDistance > 0 && !prefersReducedMotion;
 
   const handleDisclaimerFocus = () => setIsDisclaimerFocused(true);
   const handleDisclaimerBlur = () => setIsDisclaimerFocused(false);
@@ -64,9 +83,11 @@ export const Footer: React.FC = () => {
               transform: isMarqueeActive
                 ? `translateX(${sign}${marqueeDistance}%)`
                 : 'translateX(0%)',
-              transition: isMarqueeActive
-                ? 'transform 20s linear'
-                : 'transform 0.4s ease-out',
+              transition: prefersReducedMotion
+                ? 'none'
+                : isMarqueeActive
+                  ? 'transform 20s linear'
+                  : 'transform 0.4s ease-out',
             }}
           >
             {disclaimerText}

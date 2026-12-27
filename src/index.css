@@ -323,11 +323,42 @@ html[data-font-size="extra-large"] {
   display: none;
 }
 
-/* Respect the reduced-motion preference for Tailwind's pulse loop (status
-   dots, loading skeletons, the mic button). The state is still shown by colour
-   and text; only the looping animation stops. */
+/* Plan §8.2 / Q9: global reduced-motion policy. Under reduce, looping/entrance
+   animations stop and transitions collapse to the instant motion token, while
+   state remains visible by colour, text and ARIA. This covers Tailwind
+   animate-* utilities (pulse, spin, scale-in), voice-status SVG animations,
+   the Footer marquee, modal entrances and inline wave animations. */
 @media (prefers-reduced-motion: reduce) {
-  .animate-pulse {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: var(--motion-duration-instant, 0ms) !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-pulse,
+  .animate-spin,
+  .animate-bounce,
+  .animate-ping,
+  .animate-scale-in,
+  .liquid-wave,
+  .waveform-bar,
+  .gravity-particle,
+  .intro-hourglass,
+  .orb,
+  .intro-orb,
+  .orb-surface,
+  .intro-error,
+  .scanline,
+  .scan-target.is-glitching > * {
+    animation: none !important;
+  }
+
+  .status-enter,
+  .status-enter-active {
+    opacity: 1;
+    transform: none;
   }
 }

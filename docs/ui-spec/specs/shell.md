@@ -18,8 +18,6 @@ snapshots: []
 supersedes: null
 open_questions:
   - "Header icon buttons are p-2 with 24 px icons (~40 px), below the 44 px preferred target (Q9); decide whether to raise them (visible change, gated)."
-  - "AppLoadingOverlay has no role/status/aria-busy and no reduced-motion rule; confirm the intended semantics before Phase 3/4."
-  - "Footer disclaimer marquee is a focus-triggered scroll; confirm the reduced-motion treatment."
 ---
 
 # Application shell
@@ -32,7 +30,7 @@ open_questions:
 
 - `Header` (`header`): leading logo (`alt=app.logoAlt`) + `ImmiGOLabel`; desktop nav (`hidden md:flex`) with `LanguageSelector`, `FontSizeSelector`, notifications bell (badge count, `9+` max, `aria-label` unread count), Help & Support, Invite friends, Application settings, account button (initials, `w-9 h-9`), sign out (red). Mobile nav (`md:hidden`): notifications bell + hamburger `aria-label=header.openMenu` that opens `MobileMenuOverlay`. Every icon-only button has `aria-label` and/or `title`.
 - `Footer` (`footer`): deep-navy bar with the disclaimer (focus/hover marquee only when the text overflows), copyright year, Terms and Privacy buttons that open `TermsModal` / `PrivacyModal`.
-- `AppLoadingOverlay`: returns `null` when not loading; otherwise `fixed inset-0` dark translucent layer with title, 5-bar waveform animation and hint text.
+- `AppLoadingOverlay`: returns `null` when not loading; otherwise `role="status" aria-live="polite" aria-busy="true"` fixed layer with title, 5-bar waveform animation and hint text.
 - `AccountDeletedPage`: full-page `main`, `dir` from the Arabic language check, centered `max-w-md` card with check icon, title, body and two actions (create account → primary, sign in → secondary). Shown after account deletion.
 - `AuthPage` frame: full-page auth form (details in `forms-settings.md`).
 
@@ -85,9 +83,9 @@ Header uses `bg-star-white dark:bg-gray-800`; footer is deep navy in both themes
 ## Accessibility
 
 - Landmarks: `header`, `footer`, `main`; buttons have accessible names; logo has alt text.
-- Live/label checks: notification count label; loading overlay currently lacks live semantics (open question).
+- Live/label checks: notification count label; loading overlay exposes `role="status"`, `aria-live="polite"` and `aria-busy="true"`.
 - Touch targets: header buttons ~40 px, mobile menu rows `p-3` (~48 px); 44 px preference not fully met in the header (open question).
-- Reduced motion: footer marquee is JS-driven and not yet `motion-reduce` guarded (open question).
+- Reduced motion: global `prefers-reduced-motion: reduce` CSS stops the loading overlay wave and other animations; the footer marquee reads `matchMedia` and does not start its transform (unit-tested). A pause control remains open (plan N-12).
 
 ## Copy keys
 

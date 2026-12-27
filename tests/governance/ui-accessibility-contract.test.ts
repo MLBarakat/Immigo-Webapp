@@ -163,7 +163,38 @@ describe('Phase 4 accessibility contract', () => {
 
     const cssSource = readFileSync(cssPath, 'utf8');
     expect(cssSource).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(cssSource).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.animate-pulse\s*\{/);
+    const reducedMotionBlock =
+      /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*)\}\s*$/.exec(cssSource)?.[1] ?? '';
+    for (const phrase of [
+      'animation: none !important',
+      'transition-duration: var(--motion-duration-instant',
+      '.animate-pulse',
+      '.animate-spin',
+      '.animate-scale-in',
+      '.liquid-wave',
+      '.waveform-bar',
+      '.gravity-particle',
+      '.intro-error',
+      '.status-enter-active',
+      'opacity: 1',
+      'transform: none',
+    ]) {
+      expect(reducedMotionBlock, `reduced motion block contains ${phrase}`).toContain(phrase);
+    }
+    const footerSource = readFileSync(resolve(root, 'src/components/Footer.tsx'), 'utf8');
+    expect(footerSource, 'Footer reads the reduced-motion preference').toContain(
+      'prefers-reduced-motion: reduce',
+    );
+    expect(footerSource, 'Footer disables the marquee transition under reduce').toContain(
+      'transition: prefersReducedMotion',
+    );
+    const loadingOverlayPath = resolve(root, 'src/components/AppLoadingOverlay.tsx');
+    expect(existsSync(loadingOverlayPath), 'AppLoadingOverlay.tsx must exist').toBe(true);
+    const loadingOverlaySource = readFileSync(loadingOverlayPath, 'utf8');
+    expect(loadingOverlaySource, 'AppLoadingOverlay exposes status').toContain('role="status"');
+    expect(loadingOverlaySource, 'AppLoadingOverlay exposes aria-busy').toContain(
+      'aria-busy="true"',
+    );
 
     const focusTrapSource = readFileSync(resolve(root, 'src/hooks/useFocusTrap.ts'), 'utf8');
     expect(focusTrapSource).toContain('openTraps');

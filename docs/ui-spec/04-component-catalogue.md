@@ -39,7 +39,7 @@ Totals: 98 files — 16 shared, 77 feature-local, 5 private.
 | `src/components/AccountDeletedPage.tsx` | AccountDeletedPage | — | 1 | — | feature-local | yes | yes |
 | `src/components/AccountSettingsPage.tsx` | AccountSettingsPage | AccountSettingsPageProps | 1 | F-11 | feature-local | yes | yes |
 | `src/components/AnimatedStatusButton.tsx` | AnimatedStatusButton | AnimatedStatusButtonProps | 2 | — | feature-local | yes | yes |
-| `src/components/AppLoadingOverlay.tsx` | default | — | 0 | F-16 | private | yes | no |
+| `src/components/AppLoadingOverlay.tsx` | default | — | 0 | F-16 | private | yes | yes |
 | `src/components/ApplicationSettingsModal.tsx` | ApplicationSettingsModal | ApplicationSettingsModalProps | 1 | F-08 | feature-local | yes | yes |
 | `src/components/AudioDeviceSettings.tsx` | AudioDeviceSettings | AudioDeviceSettingsProps | 1 | — | feature-local | no | no |
 | `src/components/AuthPage.tsx` | AuthPage | { startInSignUp?: boolean } | 1 | F-01 | feature-local | yes | yes |
