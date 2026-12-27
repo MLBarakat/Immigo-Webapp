@@ -183,6 +183,20 @@ No journey spec status was changed. No test, source file, or registry entry was 
 
 **Open / not done:** manual accessibility checklist (keyboard-only, NVDA, VoiceOver, 200% zoom, forced-colors) not run; focus-not-obscured not measured; wider target-size scan not automated; LanguageSelector menu keys, settings radiogroup arrows, global reduced-motion coverage, Backspace combobox behavior and per-modal Escape checks remain open questions; root `docs/CONSTITUTION.md` §1.5 WCAG 2.2 AA edit is governance-sensitive and unapproved.
 
+## 5-line plan — Unit P4-content-rules (2026-12-26, docs/tests only)
+
+- Feature ID: F-10 (supports plan §8.4 Content and microcopy, GAP-13); no behavior change.
+- Behavior: extend docs/GLOSSARY.md (do not replace) with content/microcopy rules — sentence case, button verb rules, error message shape (what happened · what is preserved · what to do), empty-state shape, reading-level target, banned/retired terms, locale length budgets per component. Report gated copy findings as open questions; do not silently fix copy.
+- Files: `docs/GLOSSARY.md` (extended), `tests/governance/ui-content-rules.test.ts` (new), `package.json` (verify:governance), `docs/ui-spec/PROGRESS.md`, receipt.
+- Tests: new governance test (10 tests) red then green; wired into `verify:governance`; existing `src/i18n/__tests__/retiredTerms.test.ts` (12 tests) already gates retired terms across all four locales.
+- Risk: none user-visible; docs-only; any copy change (error-shape rewrite, verb-led labels, length-budget-driven shortening) stays gated by §19.2.
+
+**Red evidence kept (2026-12-26):** `npx vitest run tests/governance/ui-content-rules.test.ts` → 7 failed: sentence case, button verb rules, error shape ("what happened"/"what is preserved"/"what to do"), empty-state shape, reading-level target, banned/retired terms, and locale length-budget rules were all absent from `docs/GLOSSARY.md`. No assertion weakened.
+
+**Green evidence (2026-12-26):** `npx vitest run tests/governance/ui-content-rules.test.ts` → 10 passed. `npm run verify:governance` → exit 0: design tokens current, component catalogue current (98 files), traceability index current (18 specs / 161 scenarios), feature registry OK, skipped-test check OK, agent-document check OK; 8 governance files / 40 tests passed. `npm run typecheck:test` clean, `npm run lint` clean. Full `npm run verify` test suite: 210 test files / 1960 tests passed (1 file / 3 tests pre-existing skipped).
+
+**Open / not done:** copy fixes (error-shape rewrite, verb-led labels, length-budget-driven shortening) are gated findings, not implemented; measuring locale clipping against rendered es-ES / fr-FR / ar-SA UI is a gated visual change; any glossary term add/remove/rename needs a C2 proposal and all four locales updated together.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.
