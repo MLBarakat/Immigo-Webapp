@@ -230,6 +230,27 @@ Owner approved all authored UI specs on 2026-12-27 ("Approved, complete all rema
 - Tests: `npm run ui:traceability` regenerated the index (18 specs, 161 scenarios); `npm run verify:governance` passed 8 files / 43 tests with the `Approved` assertions.
 - Not done / unchanged: `docs/features.json` `uiSpecs` linkage was not changed (protected registry; owner approval not specifically recorded for that edit; 12 warnings remain). Manual accessibility checklist and gated copy/footer/pause/E2E items remain open as reported in the previous receipt.
 
+## Session close-out (2026-12-27): Phase 1B, Phase 5a, Phase 5b
+
+Commits on `dev` (local only; not pushed):
+
+| Commit | Unit |
+|---|---|
+| `ef9f86d` | Phase 1B `Button` primitive + `CardActionGrid` migration (N-01) |
+| `b794776` | Phase 5a visual baseline gate, PR visual jobs, `UI-VISUAL-01` doc |
+| `22d0242` | Phase 5b dev-only UI gallery (`/gallery.html`) |
+| `88ea7c3` | Phase 5b quality-budget first measurements (§9.3) |
+| `c9f822d` | Gallery uses the identity icon registry (icon ratchet fix) |
+
+**Final verification (2026-12-27):**
+
+- `npm run verify` first run: governance (10 files / 60 tests), `db:verify`, `docs:db:check`, lint, `typecheck:test` and coverage passed (216 test files passed / 1 skipped; 2017 tests passed / 3 pre-existing skipped; overall 78.93% statements). `test:perf` failed at 50.86 ms vs 50 ms on the loaded machine; the build step did not run because of that failure.
+- `npm run test:perf` rerun on the idle machine: 1 passed (1.9 s). `npm run build`: exit 0; `dist` has no `gallery.html`.
+- `npm run verify:governance` on the final tree: exit 0 (10 files, 60 tests).
+- Focused suites earlier in the session: `Button` 12, `CardActionGrid` 3, card-action ratchet 4, iconRegistry 6, `ui-visual-gate` 10, `ui-gallery` 7; Playwright card geometry `CRD-36`–`CRD-45` 21 passed; gallery dev render check passed; quality-budget measurement 1 passed (1.3 m).
+
+**Phase 5 exit criteria (§9.4) status:** gallery covers contract families 1–4 for non-portal components; tiered gate documented and PR smoke visual job + baseline-change script merged; first budget measurements recorded. **Not met / open:** the PR visual jobs were not watched in GitHub Actions; targeted and nightly gallery tiers and gallery baselines are not wired; portal overlays, full panels/composer, live payload cards and charts are not in the gallery; thresholds are not set (two-week window); the manual accessibility checklist and gated copy findings from Phase 4 remain open.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.
