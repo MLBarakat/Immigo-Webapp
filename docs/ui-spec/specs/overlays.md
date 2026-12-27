@@ -18,7 +18,6 @@ snapshots: []
 supersedes: null
 open_questions:
   - "Modal scrims vary (bg-black/60, bg-black/50, bg-deep-navy/45, bg-black/40 in help); confirm one scrim value or keep per-overlay values."
-  - "Modal close X buttons are mostly p-2 (~40 px) while 44 px is the preferred target; decide whether the overlay contract raises them (visible change, gated)."
   - "Most overlays use `dir={isArabic ? 'rtl' : 'ltr'}` inline; align with the Phase 4 direction contract."
   - "Body scroll locking exists for HelpPopover mobile sheet but not for all modals; confirm whether every modal locks scroll."
 ---
@@ -99,8 +98,8 @@ Several components set `dir` inline based on `i18n.language === 'ar-SA'`; `HelpP
 
 - Focus trap, initial focus, focus restore, `aria-modal`, labelled title, Escape where implemented.
 - Close buttons carry `aria-label`; icon-only controls have labels.
-- Touch targets: many header X buttons are `p-2` with 24 px icons (~40 px); the D4 44×44 rule applies to card frames, not yet to every modal X (open question).
-- `AppLoadingOverlay` currently has no `role="status"`/`aria-busy` or reduced-motion rule for its animation (open question).
+- Touch targets: modal/drawer close X buttons use `min-h-11 min-w-11` (44 px, raised 2026-12-27); the D4 44×44 rule also applies to card frames.
+- `AppLoadingOverlay` exposes `role="status"`, `aria-live="polite"` and `aria-busy="true"`; the global reduced-motion rule stops its wave animation.
 
 ## Copy keys
 

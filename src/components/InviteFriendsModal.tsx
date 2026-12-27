@@ -215,7 +215,7 @@ export function InviteFriendsModal({ isOpen, onClose }: InviteFriendsModalProps)
             type="button"
             onClick={handleClose}
             aria-label={t('invite.close')}
-            className="rounded-full p-2 text-immigo-gray-600 hover:bg-immigo-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-immigo-gray-600 hover:bg-immigo-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
           >
             <X className="h-5 w-5" />
           </button>

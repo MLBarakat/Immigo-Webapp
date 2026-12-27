@@ -17,7 +17,7 @@ scenarios: [AUTH-01, AUTH-02, AUTH-03, MOD-01, MOD-02, MOD-03, MOD-09, RGT-07, R
 snapshots: []
 supersedes: null
 open_questions:
-  - "Focus chips and some controls use min-h-8 (~32 px), below the 44 px preference but above the 24 px floor (Q9); confirm whether 32 px is allowed for chips."
+  - "Combobox search input uses min-h-8 (~32 px) and listbox options min-h-10 (~40 px), above the 24 px floor but below the 44 px preference (Q9); chips were raised to min-h-11. Confirm whether remaining controls need raising (gated)."
   - "AccountSettingsPage can render as a modal or a full page; confirm which entry points use each presentation."
   - "AuthPage uses physical `left`/`right` icons for inputs; confirm alignment under the Phase 4 direction contract."
 ---
@@ -49,7 +49,7 @@ Blue/gray palettes (`bg-art-blue-600`, `text-immigo-gray-600`, `border-immigo-gr
 - Settings modal: `max-w-2xl`, `max-h-[85vh]` desktop; full height mobile; body scrolls (`main overflow-y-auto`).
 - Account modal: `max-w-4xl`, `max-h-[90vh]`; body scrolls.
 - Auth page: full-page form; no modal.
-- Combobox input and chips `min-h-8` (32 px); listbox option rows are full-width buttons.
+- Combobox input `min-h-8` (32 px); removable chips `min-h-11` (44 px); listbox option rows are full-width buttons with `min-h-10` (40 px).
 - Password strength: bar `h-1.5`, 5 equal segments.
 
 ## States
@@ -92,7 +92,7 @@ Application settings has dark pairs on surfaces and rows; auth page and account 
 - Focus trap in modals; focus restore.
 - Combobox implements the ARIA combobox list pattern (expanded/controls/activedescendant, listbox, options).
 - Password strength is announced through a polite live region with icon + text, never colour alone.
-- Touch targets: primary buttons are large; chips/compact controls are 32 px (open question against 44 px preference).
+- Touch targets: primary buttons are large; FocusAreaCombobox chips are 44 px (`min-h-11`); the search input stays 32 px and listbox options 40 px (open question against 44 px preference).
 
 ## Copy keys
 

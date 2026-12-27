@@ -117,7 +117,7 @@ export function FocusAreaCombobox({
               aria-label={t('focusAreas.remove', { label: chip.label })}
               onClick={() => removeChip(chip.id)}
               disabled={disabled}
-              className="flex min-h-8 items-center gap-1.5 rounded-full border border-immigo-gray-300 bg-immigo-gray-50 px-2.5 py-1 text-xs text-deep-navy hover:bg-immigo-gray-100 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700"
+              className="flex min-h-11 items-center gap-1.5 rounded-full border border-immigo-gray-300 bg-immigo-gray-50 px-2.5 py-1 text-xs text-deep-navy hover:bg-immigo-gray-100 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700"
             >
               <span className="text-deep-navy dark:text-gray-300">{chip.label}</span>
               <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

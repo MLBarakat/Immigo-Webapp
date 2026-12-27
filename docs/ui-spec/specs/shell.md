@@ -16,8 +16,7 @@ sources:
 scenarios: [AUTH-04, HDR-01, HDR-02, HDR-03, HDR-04, LGL-01, MOB-01, THM-01, A11Y-02]
 snapshots: []
 supersedes: null
-open_questions:
-  - "Header icon buttons are p-2 with 24 px icons (~40 px), below the 44 px preferred target (Q9); decide whether to raise them (visible change, gated)."
+open_questions: []
 ---
 
 # Application shell
@@ -44,7 +43,7 @@ Header authenticated (desktop/mobile nav); footer on all main screens; deleted p
 
 ## Geometry
 
-- Header: full-width flex row, `p-4`, bottom 2 px border; logo 40×40; icon buttons `p-2` (~40 px), account button 36×36.
+- Header: full-width flex row, `p-4`, bottom 2 px border; logo 40×40; icon buttons `min-h-11 min-w-11` with `p-2` (44 px), account button 44×44 (`h-11 w-11`).
 - Footer: `py-2 px-3 sm:px-4`, inner `max-w-5xl`; disclaimer `flex-1 min-w-0 truncate`, copyright and legal buttons `shrink-0`.
 - Loading overlay: full viewport, centered column, waveform bar container `h-10`.
 - Account-deleted card: `max-w-md`, `p-8`; buttons full width in a column.
@@ -84,7 +83,7 @@ Header uses `bg-star-white dark:bg-gray-800`; footer is deep navy in both themes
 
 - Landmarks: `header`, `footer`, `main`; buttons have accessible names; logo has alt text.
 - Live/label checks: notification count label; loading overlay exposes `role="status"`, `aria-live="polite"` and `aria-busy="true"`.
-- Touch targets: header buttons ~40 px, mobile menu rows `p-3` (~48 px); 44 px preference not fully met in the header (open question).
+- Touch targets: header icon buttons and account avatar are 44 px; mobile menu rows `p-3` (~48 px); 44 px preference met in the header.
 - Reduced motion: global `prefers-reduced-motion: reduce` CSS stops the loading overlay wave and other animations; the footer marquee reads `matchMedia` and does not start its transform (unit-tested). A pause control remains open (plan N-12).
 
 ## Copy keys

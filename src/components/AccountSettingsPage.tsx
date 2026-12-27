@@ -350,13 +350,13 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop, onOpenSubscript
           className={`${headerClasses} ${isDesktop ? 'cursor-grab active:cursor-grabbing touch-none select-none' : ''}`}
         >
           {!isDesktop && (
-            <button onClick={onNavigateBack} aria-label={t('account.close')} className="p-2 rounded-full hover:bg-immigo-gray-100 text-immigo-gray-600">
+            <button onClick={onNavigateBack} aria-label={t('account.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 text-immigo-gray-600">
               <ArrowLeft className={`w-6 h-6 ${isArabic ? 'rotate-180' : ''}`} />
             </button>
           )}
           <h1 id="account-settings-title" className={`font-bold text-deep-navy ${isDesktop ? 'text-2xl font-display' : `text-xl ${isArabic ? 'mr-4' : 'ml-4'} font-display`}`}>{t('account.title')}</h1>
           {isDesktop && (
-            <button onClick={onNavigateBack} aria-label={t('account.close')} className="p-2 rounded-full hover:bg-immigo-gray-100">
+            <button onClick={onNavigateBack} aria-label={t('account.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100">
               <X className="w-6 h-6 text-immigo-gray-600" />
             </button>
           )}

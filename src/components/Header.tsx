@@ -60,7 +60,7 @@ export function Header({
           <button
             onClick={onOpenNotifications}
             aria-label={t('header.openNotifications')}
-            className="relative p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+            className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
           >
             <Bell className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
             {notificationCount > 0 && (
@@ -78,7 +78,7 @@ export function Header({
             onClick={onOpenHelpSupport}
             aria-label={t('help.title')}
             title={t('help.title')}
-            className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
           >
             <LifeBuoy className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
           </button>
@@ -88,18 +88,18 @@ export function Header({
             onClick={onOpenInviteFriends}
             aria-label={t('invite.title')}
             title={t('invite.title')}
-            className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
           >
             <Gift className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
           </button>
         )}
-        <button onClick={onOpenAppSettings} aria-label={t('header.openSettings')} className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+        <button onClick={onOpenAppSettings} aria-label={t('header.openSettings')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
           <Settings className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
         </button>
-        <button onClick={onOpenAccountSettings} aria-label={t('header.openAccount')} className="w-9 h-9 bg-art-blue-600 text-star-white rounded-full flex items-center justify-center font-bold">
+        <button onClick={onOpenAccountSettings} aria-label={t('header.openAccount')} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-art-blue-600 text-star-white font-bold">
           {displayUser.initials}
         </button>
-        <button onClick={onSignOut} aria-label={t('header.signOut')} className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+        <button onClick={onSignOut} aria-label={t('header.signOut')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
           <LogOut className="w-6 h-6 text-art-red-600" />
         </button>
       </nav>
@@ -109,7 +109,7 @@ export function Header({
           <button
             onClick={onOpenNotifications}
             aria-label={t('header.openNotifications')}
-            className="relative p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+            className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
           >
             <Bell className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
             {notificationCount > 0 && (
@@ -122,7 +122,7 @@ export function Header({
             )}
           </button>
         )}
-        <button onClick={onToggleMobileMenu} aria-label={t('header.openMenu')} className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+        <button onClick={onToggleMobileMenu} aria-label={t('header.openMenu')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
           <Menu className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
         </button>
       </div>

@@ -178,7 +178,7 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
             type="button"
             onClick={handleClose}
             aria-label={t('help.close')}
-            className="rounded-full p-2 text-immigo-gray-600 hover:bg-immigo-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-immigo-gray-600 hover:bg-immigo-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
           >
             <span aria-hidden="true" className="text-2xl leading-none">&times;</span>
           </button>

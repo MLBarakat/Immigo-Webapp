@@ -22,7 +22,7 @@ function renderHeader(extra: Partial<React.ComponentProps<typeof Header>> = {}) 
   // The desktop actions live in the header's own <nav>; the mobile cluster has
   // its own bell and the selectors render their own navigation landmarks.
   const nav = container.querySelector('header > nav') as HTMLElement;
-  return { props, nav: within(nav) };
+  return { props, nav: within(nav), container };
 }
 
 describe('Header desktop actions', () => {
@@ -57,5 +57,27 @@ describe('Header desktop actions', () => {
     const { nav } = renderHeader({ onOpenNotifications: vi.fn(), notificationCount: 0 });
     const bell = nav.getByRole('button', { name: /open notifications/i });
     expect(bell.querySelector('span')).toBeNull();
+  });
+
+  it('gives every header icon button and the account avatar a 44 px target', () => {
+    const { container } = renderHeader({
+      onOpenNotifications: vi.fn(),
+      onOpenHelpSupport: vi.fn(),
+      onOpenInviteFriends: vi.fn(),
+    });
+    const headerButtons = Array.from(
+      container.querySelectorAll('header > nav > button, header > div > button'),
+    );
+    expect(headerButtons).toHaveLength(8);
+    for (const button of headerButtons) {
+      const classes = button.className.split(/\s+/);
+      const has44Target =
+        (classes.includes('min-h-11') && classes.includes('min-w-11')) ||
+        (classes.includes('h-11') && classes.includes('w-11'));
+      expect(
+        has44Target,
+        `${button.getAttribute('aria-label')} should be 44 px: ${button.className}`,
+      ).toBe(true);
+    }
   });
 });

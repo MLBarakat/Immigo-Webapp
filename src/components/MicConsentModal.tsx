@@ -41,7 +41,7 @@ export const MicConsentModal: React.FC<MicConsentModalProps> = ({ onAccept, onCa
             </div>
             <h2 id="mic-consent-title" className="text-xl font-bold text-deep-navy font-display">{t('workspace.voice.consentTitle')}</h2>
           </div>
-          <button onClick={onCancel} aria-label={t('workspace.voice.cancel')} className="p-2 rounded-full hover:bg-immigo-gray-100 transition-colors">
+          <button onClick={onCancel} aria-label={t('workspace.voice.cancel')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 transition-colors">
             <X className="w-6 h-6 text-immigo-gray-600" />
           </button>
         </header>

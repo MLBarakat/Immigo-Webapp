@@ -182,7 +182,7 @@ Panel layout state: `{ v: 1, desktop: {...}, mobile: {...} }`, byte limit 4096. 
 - Sticky: panel top header and opt-in section headers (`top-0`, `z-panelHeader`), inside the panel scroll container only.
 - Floating status island: `absolute inset-x-0 top-0 z-island`, pointer-events-none, overlays the chat (not the card) and slides up when hidden.
 - Safe area: `env(safe-area-inset-bottom)` padding on the composer container, `InterviewReportContent`, `HelpPopover` mobile sheet and `OnboardingShell` footer. Top/left/right safe-area insets are not handled (open question).
-- Touch targets: 44 px preferred, 24 px floor (Q9). Known gaps listed in component contracts (header icon buttons, compact chips, modal close X).
+- Touch targets: 44 px preferred, 24 px floor (Q9). Header icon buttons, account avatar, modal close X and FocusAreaCombobox chips are 44 px; remaining compact controls are listed in component contracts.
 
 ## Z-layers
 

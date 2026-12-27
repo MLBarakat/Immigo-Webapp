@@ -45,7 +45,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
               {t('subscription.title')}
             </h2>
           </div>
-          <button onClick={onClose} aria-label={t('subscription.close')} className="p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+          <button onClick={onClose} aria-label={t('subscription.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
             <X className="w-5 h-5 text-immigo-gray-600 dark:text-gray-300" />
           </button>
         </header>

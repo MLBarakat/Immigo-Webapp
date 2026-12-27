@@ -33,7 +33,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({ onClose }) => {
             <h2 id="terms-title" className="text-2xl font-bold text-deep-navy font-display">{t('footer.termsTitle')}</h2>
             <p className="text-sm text-immigo-gray-600">{t('footer.lastUpdated', { date: formattedDate })}</p>
           </div>
-          <button onClick={onClose} aria-label={`${t('close')} ${t('footer.termsTitle')}`} className="p-2 rounded-full hover:bg-immigo-gray-100 transition-colors">
+          <button onClick={onClose} aria-label={`${t('close')} ${t('footer.termsTitle')}`} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 transition-colors">
             <X className="w-6 h-6 text-immigo-gray-600" />
           </button>
         </header>

@@ -64,6 +64,14 @@ describe('FocusAreaCombobox', () => {
     expect(container.contains(chip)).toBe(true);
   });
 
+  it('gives removable chips at least a 44 px target height', () => {
+    renderCombobox({ selectedIds: ['symbols'], allFocusAreas: false });
+
+    const chip = screen.getByRole('button', { name: 'Remove Symbols' });
+    expect(chip.className).toContain('min-h-11');
+    expect(chip.className).not.toContain('min-h-8');
+  });
+
   it('returns to All when the last chosen focus area is cleared', () => {
     const { onChange } = renderCombobox({ selectedIds: ['symbols'], allFocusAreas: false });
     fireEvent.focus(screen.getByRole('combobox'));

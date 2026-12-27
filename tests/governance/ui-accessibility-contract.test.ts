@@ -361,4 +361,53 @@ describe('Phase 4 accessibility contract', () => {
       expect(checklistSection, `checklist mentions ${item}`).toContain(item);
     }
   });
+
+  it('gives header icon buttons, the account avatar, modal close controls and combobox chips 44 px targets', () => {
+    const headerSource = readFileSync(resolve(root, 'src/components/Header.tsx'), 'utf8');
+    const headerButtons = headerSource.match(/<button\b[^>]*>/g) ?? [];
+    expect(headerButtons.length, 'Header renders all icon buttons').toBe(8);
+    for (const tag of headerButtons) {
+      const classes = /className="([^"]*)"/.exec(tag)?.[1] ?? '';
+      const has44Target =
+        (classes.includes('min-h-11') && classes.includes('min-w-11')) ||
+        (classes.includes('h-11') && classes.includes('w-11'));
+      expect(
+        has44Target,
+        `Header button has a 44 px class: ${tag.replace(/\s+/g, ' ')}`,
+      ).toBe(true);
+    }
+
+    const closeTargets: Array<{ file: string; label: RegExp }> = [
+      { file: 'ApplicationSettingsModal.tsx', label: /aria-label=\{t\('close'\)\}/ },
+      { file: 'HelpSupportModal.tsx', label: /aria-label=\{t\('help\.close'\)\}/ },
+      { file: 'InviteFriendsModal.tsx', label: /aria-label=\{t\('invite\.close'\)\}/ },
+      { file: 'NotificationsPanel.tsx', label: /aria-label=\{t\('notifications\.close'\)\}/ },
+      { file: 'MicConsentModal.tsx', label: /aria-label=\{t\('workspace\.voice\.cancel'\)\}/ },
+      { file: 'PrivacyModal.tsx', label: /aria-label=\{`/ },
+      { file: 'TermsModal.tsx', label: /aria-label=\{`/ },
+      { file: 'SubscriptionModal.tsx', label: /aria-label=\{t\('subscription\.close'\)\}/ },
+      { file: 'MobileMenuOverlay.tsx', label: /aria-label=\{t\('menu\.close'\)\}/ },
+      { file: 'AccountSettingsPage.tsx', label: /aria-label=\{t\('account\.close'\)\}/ },
+    ];
+    for (const { file, label } of closeTargets) {
+      const source = readFileSync(resolve(root, `src/components/${file}`), 'utf8');
+      const matches = (source.match(/<button\b[^>]*>/g) ?? []).filter((tag) => label.test(tag));
+      expect(matches.length, `${file} has a close button`).toBeGreaterThan(0);
+      for (const tag of matches) {
+        const classes = /className="([^"]*)"/.exec(tag)?.[1] ?? '';
+        expect(classes, `${file} close button has min-h-11`).toContain('min-h-11');
+        expect(classes, `${file} close button has min-w-11`).toContain('min-w-11');
+      }
+    }
+
+    const comboboxSource = readFileSync(
+      resolve(root, 'src/components/FocusAreaCombobox.tsx'),
+      'utf8',
+    );
+    const chipClasses =
+      /aria-label=\{t\('focusAreas\.remove'[\s\S]*?className="([^"]+)"/.exec(comboboxSource)?.[1] ??
+      '';
+    expect(chipClasses, 'FocusAreaCombobox chip has min-h-11').toContain('min-h-11');
+    expect(chipClasses, 'FocusAreaCombobox chip no longer uses min-h-8').not.toContain('min-h-8');
+  });
 });
