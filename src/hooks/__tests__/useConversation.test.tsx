@@ -1205,6 +1205,37 @@ describe('Orchestration Hook Runtime Validation: useConversation', () => {
       expect(mockAudioInstance.pause).not.toHaveBeenCalled();
     });
 
+    describe('interim bubble while Polly speaks', () => {
+      it('hides echo and noise instead of showing it as the learner speaking', async () => {
+        const { result, rerender } = await startNarratedSession(FIRST_TURN);
+        mockDispatch.mockClear();
+
+        for (const heard of ["Let's begin. How can people", 'Thank you.']) {
+          (useWhisper as any).mockReturnValue(whisperReturn({ displayTranscript: heard, currentState: 'SPECULATIVE' }));
+          rerender();
+          expect(result.current.interimTranscript).toBe('');
+        }
+
+        expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SET_INTERIM_TRANSCRIPT' }));
+        expect(mockDispatch).toHaveBeenCalledWith({ type: 'CLEAR_INTERIM_TRANSCRIPT' });
+      });
+
+      it('still shows speech that could be a real interruption', async () => {
+        const { result, rerender } = await startNarratedSession(FIRST_TURN);
+        mockDispatch.mockClear();
+
+        (useWhisper as any).mockReturnValue(whisperReturn({
+          displayTranscript: 'Wait I already know this one', currentState: 'SPECULATIVE',
+        }));
+        rerender();
+
+        expect(result.current.interimTranscript).toBe('Wait I already know this one');
+        expect(mockDispatch).toHaveBeenCalledWith({
+          type: 'SET_INTERIM_TRANSCRIPT', payload: 'Wait I already know this one',
+        });
+      });
+    });
+
     it('does not cut its own voice for an unstable interim hypothesis of its own words', async () => {
       const { rerender } = await startNarratedSession(FIRST_TURN);
 

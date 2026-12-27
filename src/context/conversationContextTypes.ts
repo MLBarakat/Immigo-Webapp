@@ -145,6 +145,7 @@ export type ConversationAction =
   | { type: 'END_SESSION' }
   | { type: 'SET_TRANSCRIPT'; payload: string }
   | { type: 'SET_INTERIM_TRANSCRIPT'; payload: string }
+  | { type: 'CLEAR_INTERIM_TRANSCRIPT' }
   | { type: 'CLEAR_CONVERSATION' }
   | { type: 'TICK_SESSION_TIMER' }
   | { type: 'SET_LANGUAGE'; payload: string }
@@ -260,6 +261,9 @@ export const conversationReducer = (state: ConversationState, action: Conversati
 
     case 'SET_TRANSCRIPT':
       return { ...state, transcript: action.payload, appStatus: 'listening' };
+
+    case 'CLEAR_INTERIM_TRANSCRIPT':
+      return state.interimTranscript ? { ...state, interimTranscript: '' } : state;
 
     case 'SET_INTERIM_TRANSCRIPT':
       return action.payload.trim()

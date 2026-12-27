@@ -1199,6 +1199,11 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     latestConversationHistoryRef.current = conversationState.conversationHistory;
   }, [conversationState.conversationHistory]);
 
+  // While Polly is speaking, the recognizer mostly hears Polly herself (echo) or
+  // hallucinated filler (noise). Showing that as the learner's "speaking" bubble
+  // is misleading, so only text that could be a real interruption is surfaced.
+  const [isInterimEchoOrNoise, setIsInterimEchoOrNoise] = useState(false);
+
   // Sync live interim transcript modifications to viewport UI
   useEffect(() => {
     const transcript = displayTranscript.trim();
@@ -1206,8 +1211,19 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
       if (!transcript) pendingTranscriptClearRef.current = false;
       return;
     }
+    let hide = false;
+    if (transcript && isAssistantAudioActiveRef.current) {
+      const evidence = currentState === 'SPECULATIVE' || currentState === 'VERIFYING' ? 'interim' : 'committed';
+      const verdict = classifyPlaybackSpeech(transcript, recentPollyTextsRef.current, evidence, echoCancellationActive ?? null);
+      hide = verdict === 'echo' || verdict === 'noise';
+    }
+    setIsInterimEchoOrNoise(hide);
+    if (hide) {
+      dispatch({ type: 'CLEAR_INTERIM_TRANSCRIPT' });
+      return;
+    }
     dispatch({ type: 'SET_INTERIM_TRANSCRIPT', payload: displayTranscript });
-  }, [displayTranscript, dispatch]);
+  }, [displayTranscript, currentState, echoCancellationActive, dispatch]);
 
   useEffect(() => {
     if (!userId) {
@@ -3709,7 +3725,7 @@ export function useConversation({ apiClient, userId, voiceId, simulationMode = '
     submitFocusOnboarding,
     isAudioRetryPending,
     currentState,
-    interimTranscript: conversationState.interimTranscript || displayTranscript,
+    interimTranscript: isInterimEchoOrNoise ? '' : conversationState.interimTranscript || displayTranscript,
     finalTranscript,
     isModelLoading,
     isVadReady,
