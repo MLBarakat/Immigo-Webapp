@@ -41,7 +41,7 @@
 - Inline per-locale maps or dictionaries in source files are forbidden. Read localized copy from the locale JSON through `t()` on the client or the typed server catalog (`amplify/functions/transcript/turn/server-copy.ts`) in Lambda code.
 - Every new or changed locale key must exist in all four locales before merge.
 - Exceptions: logs, internal error strings that are never rendered to a user, LLM prompts, USCIS exam content, and legal document bodies may stay in code.
-- Preserve semantic HTML, labels, keyboard access, visible focus, focus traps, reduced-motion behavior, and touch-sized controls.
+- Preserve semantic HTML, labels, keyboard access, visible focus, focus traps, reduced-motion behavior, and touch-sized controls. Target WCAG 2.2 AA (Web Content Accessibility Guidelines 2.2, Level AA) across all learner-facing surfaces in all four locales and both themes; touch targets 44 px preferred, 24 px floor.
 
 ### 1.6 Privacy and secrets
 
