@@ -161,6 +161,9 @@ export function FocusAreaCombobox({
                 setQuery('');
                 setActiveIndex(-1);
                 setOpen(false);
+              } else if (event.key === 'Backspace' && query === '' && chips.length > 0) {
+                event.preventDefault();
+                removeChip(chips[chips.length - 1].id);
               }
             }}
             className="min-h-8 w-full rounded-md border-0 bg-transparent py-1 pe-1 ps-8 text-sm text-deep-navy placeholder:text-immigo-gray-400 focus:outline-none focus:ring-0 disabled:opacity-60 dark:text-white"

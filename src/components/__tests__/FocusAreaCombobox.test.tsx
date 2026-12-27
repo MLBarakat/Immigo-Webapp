@@ -110,4 +110,47 @@ describe('FocusAreaCombobox', () => {
       allFocusAreas: false,
     });
   });
+
+  it('removes the last chip with Backspace when the search is empty', () => {
+    const { onChange } = renderCombobox({
+      selectedIds: ['symbols', 'rights-and-responsibilities'],
+      allFocusAreas: false,
+    });
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+
+    fireEvent.keyDown(input, { key: 'Backspace' });
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      selectedIds: ['symbols'],
+      allFocusAreas: false,
+    });
+  });
+
+  it('does not remove a chip with Backspace when the search is non-empty', () => {
+    const { onChange } = renderCombobox({
+      selectedIds: ['symbols'],
+      allFocusAreas: false,
+    });
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'h' } });
+
+    fireEvent.keyDown(input, { key: 'Backspace' });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('does nothing with Backspace when there are no chips', () => {
+    const { onChange } = renderCombobox({
+      selectedIds: [],
+      allFocusAreas: false,
+    });
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+
+    fireEvent.keyDown(input, { key: 'Backspace' });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

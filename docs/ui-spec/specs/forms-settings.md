@@ -67,7 +67,7 @@ Blue/gray palettes (`bg-art-blue-600`, `text-immigo-gray-600`, `border-immigo-gr
 ## Interaction and keyboard
 
 - Native form submit (Enter in fields) on auth/account forms; buttons are native buttons.
-- Combobox: ArrowUp/ArrowDown move the active option, Enter selects, Escape closes the list, Backspace in an empty search may remove the last chip (as implemented in `FocusAreaCombobox`), clicking an option selects it, chip remove buttons are focusable.
+- Combobox: ArrowUp/ArrowDown move the active option, Enter selects, Escape closes the list, Backspace in an empty search removes the last selected chip (implemented in `FocusAreaCombobox`), clicking an option selects it, chip remove buttons are focusable.
 - Modal keyboard: Escape closes application/account settings; focus trap per `useFocusTrap` (topmost trap only).
 - Visibility toggles: buttons with `aria-label` (`show`/`hide`) and `aria-controls`.
 - Switches and radios: `role="switch"`/`role="radio"` with `aria-checked`, native button activation.
