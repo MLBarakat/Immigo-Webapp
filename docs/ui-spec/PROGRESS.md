@@ -44,7 +44,8 @@
 | Phase 5a visual gate (CI, baseline policy, visual QA doc) | done (no visible change; receipt) | `scripts/check-visual-baseline-change.mjs`; `ui-agent.yml` `visual-baseline-policy` + `visual-smoke` jobs with pinned `mcr.microsoft.com/playwright:v1.65.2-jammy`; `tests/governance/ui-visual-gate.test.ts` (10 tests, wired into `verify:governance`); visual test titles carry `VIS-01 (UI-VISUAL-01 v1)`; `docs/ui-spec/07-visual-qa.md` (`UI-VISUAL-01`, Draft); traceability 20 specs / 161 scenarios; `npm run verify:governance` exit 0 (9 files / 53 tests). Receipt `docs/receipts/2026-12-27-Phase5a-visual-gate-receipt.md`. CI run not watched yet. |
 | Phase 5b dev-only UI gallery (§9.1) | done (no visible change; receipt) | `gallery.html` → `src/gallery/main.tsx` → `GalleryApp.tsx`; controls for theme, locale, direction, content length and state; covers contract families 1–4 (cards, composer/activity, panels, non-portal overlays); excluded from `dist` and coverage. `tests/governance/ui-gallery.test.ts` (7 tests) wired into `verify:governance`. Dev render check: 5 sections, 5 controls, locale/theme/direction work, no errors. Receipt `docs/receipts/2026-12-27-Phase5b-ui-gallery-receipt.md`. Portal overlays, full panels/composer, live cards and charts not in the gallery yet. |
 | Phase 5b quality-budget measurements (§9.3) | done (first run; no thresholds; receipt) | `tests/e2e/performance.spec.ts` measurement test records CLS/INP/LCP/long tasks and resource weight on desktop 1440×900, tablet 768×1024 and phone 390×844 against a local production preview; 1 passed (1.3m). First run: LCP 1133–1362 ms, CLS 0.0001–0.0715, INP 112–184 ms, app shell JS 2.45 MB, ONNX wasm 12.94 MB, total 15.76 MB. Table and repeat commands in `07-visual-qa.md`; receipt `docs/receipts/2026-12-27-Phase5b-quality-budget-measurements-receipt.md`. Thresholds wait two weeks of measurements. |
-| Phase 4-code, 6 | next / not started | Phase 5 exit criteria status: gate wired, baseline-change script merged, gallery built (non-portal coverage), first budget measurements recorded; targeted/nightly gallery tiers and visual CI run still unverified. |
+| Phase 6 agent enforcement (§10) | partial (playbook + addendum; receipt) | `AGENTS.md` `## UI change addendum` + `### UI change receipt additions`; `.agents/skills/ui-spec-conformance/SKILL.md`; `check-agent-docs.mjs` now fails when the addendum, skill pointer or skill file is missing (red then green); skill index and `docs/ui-spec/README.md` updated. `npm run verify:governance` exit 0 (10 files / 60 tests). Receipt `docs/receipts/2026-12-27-Phase6-agent-enforcement-receipt.md`. Pilot real UI change with the new receipt still open. |
+| Phase 4-code | next / not started | Phase 5 exit criteria status: gate wired, baseline-change script merged, gallery built (non-portal coverage), first budget measurements recorded; targeted/nightly gallery tiers and visual CI run still unverified. |
 
 ## 5-line plans (per work unit)
 
@@ -250,6 +251,22 @@ Commits on `dev` (local only; not pushed):
 - Focused suites earlier in the session: `Button` 12, `CardActionGrid` 3, card-action ratchet 4, iconRegistry 6, `ui-visual-gate` 10, `ui-gallery` 7; Playwright card geometry `CRD-36`–`CRD-45` 21 passed; gallery dev render check passed; quality-budget measurement 1 passed (1.3 m).
 
 **Phase 5 exit criteria (§9.4) status:** gallery covers contract families 1–4 for non-portal components; tiered gate documented and PR smoke visual job + baseline-change script merged; first budget measurements recorded. **Not met / open:** the PR visual jobs were not watched in GitHub Actions; targeted and nightly gallery tiers and gallery baselines are not wired; portal overlays, full panels/composer, live payload cards and charts are not in the gallery; thresholds are not set (two-week window); the manual accessibility checklist and gated copy findings from Phase 4 remain open.
+
+## Phase 6 unit — agent enforcement (2026-12-27, docs/governance only)
+
+5-line plan:
+
+- Feature ID: n/a (governance; supports all UI features).
+- Behavior: none user-visible; adds the UI addendum to `AGENTS.md`, the `ui-spec-conformance` playbook, and a governance check for both.
+- Files: `AGENTS.md`, `.agents/skills/ui-spec-conformance/SKILL.md`, `.agents/skills/README.md`, `docs/ui-spec/README.md`, `scripts/check-agent-docs.mjs`, `PROGRESS.md`, decision log, receipt.
+- Tests: `node scripts/check-agent-docs.mjs` (three new checks, red then green) inside `npm run verify:governance`.
+- Risk: none user-visible; no runtime code, spec status, test, registry or baseline changed.
+
+**Red evidence kept (2026-12-27):** after the new checks were added and before the addendum/skill existed, `node scripts/check-agent-docs.mjs` exit 1: `AGENTS.md must include the UI change addendum`; `AGENTS.md must point to .agents/skills/ui-spec-conformance/SKILL.md`; `Missing required UI conformance skill: .agents/skills/ui-spec-conformance/SKILL.md`.
+
+**Green evidence (2026-12-27):** `node scripts/check-agent-docs.mjs` OK; `npm run verify:governance` exit 0 (tokens, catalogue 99 files, traceability 20 specs / 161 scenarios, feature registry 19 / 271 mappings, skipped tests, agent docs; 10 governance files / 60 tests passed).
+
+**Exit criteria (§10.3):** playbook merged (local commit) — met; `check-agent-docs.mjs` verifies the addendum and skill — met; one real UI change completed end-to-end with the new receipt as a pilot — **not yet**, waits for the next approved visible UI change.
 
 ## Constraints reminder
 

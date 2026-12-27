@@ -117,6 +117,22 @@ Risk / rollback:
 Docs updated:
 ```
 
+## UI change addendum
+
+This addendum applies to every change covered by `docs/ui-spec/`. It follows plan §10.1 and adds rules; it does not weaken the contract above.
+
+- **Plan additions:** state the change class (C1 conformance, C2 proposal, C3 design-system change), the UI spec IDs, the scenario IDs, and the components reused from `docs/ui-spec/04-component-catalogue.md`.
+- **Read order for UI work:** this file → `docs/CONSTITUTION.md` → `docs/ui-spec/00-ui-constitution.md` → the Approved spec(s) → `src/styles/tokens.json` → the feature entry in `docs/features.json` → the relevant ADR → the protecting tests.
+- **No approved decision, no change:** if a visual, copy, icon, motion or responsive decision is not in an Approved spec, stop and write a C2 proposal; do not choose. No token, variant or shared component without a C3.
+- **Impact gate:** a visible change needs the owner's approval (plan §19.2); pixel-identical changes need before/after screenshot or geometry proof in the receipt.
+- **Evidence:** run `npm run verify`, the relevant `test:ui:*` project, locale/RTL and theme specs, and the visual tier for the component; attach screenshots and the baseline-review outcome.
+- **Hard prohibitions:** arbitrary values where a token exists; forked components; baseline updates without an approved spec change or C3 note; global RTL flip; new dependencies; weakened tests.
+- **Playbook:** `.agents/skills/ui-spec-conformance/SKILL.md` extends `styling-ui-ux-a11y`, `ui-test-planning` and `ui-test-generation`.
+
+### UI change receipt additions
+
+Append the UI addendum from plan §10.2 to the change receipt above: UI spec IDs and versions; component contracts followed; viewports, themes and locales run; before/after screenshots; baseline review outcome; automated and manual a11y results; ratchet deltas; deviations and approved exceptions; untested combinations.
+
 ## Where to go deeper
 
 - `docs/CONSTITUTION.md` — invariants and governance.

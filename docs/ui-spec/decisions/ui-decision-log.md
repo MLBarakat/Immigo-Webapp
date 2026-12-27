@@ -137,6 +137,15 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; test and docs only.
 - **Success measure:** measurement test passes (1 passed, 1.3m); first numbers recorded in the receipt; no threshold in code.
 
+## 2026-12-27 — Phase 6 agent enforcement: UI addendum and `ui-spec-conformance` playbook (§10)
+
+- **Problem:** UI rules (change class, spec/scenario IDs, approved-spec stop rule, visual tier, UI receipt fields) were spread across the plan, the UI constitution and several skills; no single playbook or governance check enforced them.
+- **Decision:** add `## UI change addendum` and `### UI change receipt additions` to `AGENTS.md` (plan §10.1–10.2); add `.agents/skills/ui-spec-conformance/SKILL.md` that extends `styling-ui-ux-a11y`, `ui-test-planning` and `ui-test-generation`; make `scripts/check-agent-docs.mjs` fail when the addendum marker, the skill pointer in `AGENTS.md`, or the skill file is missing. No new dependency, no runtime change.
+- **Owner:** Product owner (plan §10 and Q2 approved in §19.1).
+- **Date:** 2026-12-27.
+- **a11y/i18n impact:** none; docs, skill and governance script only.
+- **Success measure:** red check fails with three errors before the files exist; after the change `node scripts/check-agent-docs.mjs` is OK and `npm run verify:governance` passes (10 files / 60 tests). The pilot requirement (one real UI change with the new receipt) remains open.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

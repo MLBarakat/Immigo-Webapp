@@ -88,3 +88,4 @@ open_questions: []
 - Scenarios: `tests/ui-agent/ui-acceptance.json`; checked by `tests/ui-agent/scripts/check-ui-traceability.mjs`. Schema: `tests/ui-agent/schemas/ui-acceptance.schema.json` (optional `uiSpec` and `component` per scenario). Generated index: `docs/ui-spec/06-traceability-index.md` (`npm run ui:traceability`).
 - Snapshots: `tests/ui-agent/specs/visual/__screenshots__/`.
 - Receipts: `docs/receipts/` with the AGENTS.md change receipt plus the UI addendum from plan §10.2.
+- Playbook: `.agents/skills/ui-spec-conformance/SKILL.md` (Phase 6) extends `styling-ui-ux-a11y`, `ui-test-planning` and `ui-test-generation`. The `AGENTS.md` UI change addendum carries the same rules.

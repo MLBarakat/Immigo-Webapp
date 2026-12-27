@@ -56,6 +56,7 @@ If a skill conflicts with `AGENTS.md`, `docs/CONSTITUTION.md`, or the code, stop
 |---|---|
 | [`react-vite-frontend`](react-vite-frontend/SKILL.md) | Changing components, hooks, contexts, or Vite config |
 | [`styling-ui-ux-a11y`](styling-ui-ux-a11y/SKILL.md) | Changing layout, Tailwind, responsive behavior, RTL, or a11y |
+| [`ui-spec-conformance`](ui-spec-conformance/SKILL.md) | Any UI change governed by `docs/ui-spec` (change class, spec IDs, visual tier, UI receipt) |
 | [`technical-documentation`](technical-documentation/SKILL.md) | Writing docs, ADRs, TSDoc, or runbooks |
 | [`codebase-understanding`](codebase-understanding/SKILL.md) | Explaining how something works or where it lives |
 | [`pattern-based-generation`](pattern-based-generation/SKILL.md) | Scaffolding a new structure from a working example |

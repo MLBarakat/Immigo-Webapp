@@ -59,6 +59,15 @@ if (existsSync(agentsPath)) {
   for (const reference of ['docs/CONSTITUTION.md', 'docs/features.json', 'docs/TESTING.md', 'npm run verify']) {
     if (!agents.includes(reference)) fail(`AGENTS.md must reference ${reference}`);
   }
+  // Phase 6 (plan §10.1): the UI addendum and its playbook must exist and stay linked.
+  if (!agents.includes('UI change addendum')) fail('AGENTS.md must include the UI change addendum');
+  if (!agents.includes('.agents/skills/ui-spec-conformance/SKILL.md')) {
+    fail('AGENTS.md must point to .agents/skills/ui-spec-conformance/SKILL.md');
+  }
+}
+
+if (!existsSync(resolve(root, '.agents/skills/ui-spec-conformance/SKILL.md'))) {
+  fail('Missing required UI conformance skill: .agents/skills/ui-spec-conformance/SKILL.md');
 }
 
 const adrDirectory = resolve(root, 'docs/adr');
