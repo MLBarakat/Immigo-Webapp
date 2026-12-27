@@ -201,6 +201,14 @@ describe('Phase 4 accessibility contract', () => {
     expect(focusTrapSource).toContain('lastPressedControl');
     expect(focusTrapSource).toContain('previousFocusRef');
 
+    const authPageSource = readFileSync(resolve(root, 'src/components/AuthPage.tsx'), 'utf8');
+    expect(authPageSource, 'AuthPage sign-up full name has autoComplete="name"').toContain(
+      'autoComplete="name"',
+    );
+    expect(authPageSource, 'AuthPage email autocomplete switches by mode').toContain(
+      "autoComplete={isLogin ? 'username' : 'email'}",
+    );
+
     const radioKeysSource = readFileSync(
       resolve(root, 'src/components/onboarding/radioGroupKeys.ts'),
       'utf8',

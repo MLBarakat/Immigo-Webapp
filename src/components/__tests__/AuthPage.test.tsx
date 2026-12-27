@@ -1,8 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthPage } from '../AuthPage';
 import { AuthContext } from '../../context/authContextTypes';
 import type { AuthContextType } from '../../context/authContextTypes';
+
+afterEach(() => {
+  cleanup();
+});
 
 const auth: AuthContextType = {
   session: null,
@@ -35,5 +39,22 @@ describe('AuthPage registration location', () => {
     const stateSelect = screen.getByTestId('auth-location-state') as HTMLSelectElement;
     expect(stateSelect.required).toBe(true);
     expect(stateSelect.options).toHaveLength(51); // Placeholder plus all states.
+  });
+});
+
+describe('AuthPage autocomplete hints', () => {
+  it('uses mode-appropriate autocomplete attributes for name, email and password', () => {
+    render(<AuthContext.Provider value={auth}><AuthPage /></AuthContext.Provider>);
+
+    const email = () => screen.getByTestId('auth-email');
+    const password = () => screen.getByTestId('auth-password');
+    expect(email().getAttribute('autocomplete')).toBe('username');
+    expect(password().getAttribute('autocomplete')).toBe('current-password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
+
+    expect(screen.getByTestId('auth-fullname').getAttribute('autocomplete')).toBe('name');
+    expect(email().getAttribute('autocomplete')).toBe('email');
+    expect(password().getAttribute('autocomplete')).toBe('new-password');
   });
 });
