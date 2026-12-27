@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ArrowLeft,
-  CalendarDays,
-  Play,
-  Settings2,
-  X,
-} from 'lucide-react';
+import { IDENTITY_ICONS } from '../constants/iconRegistry';
 import { Button, type ButtonVariant } from '../components/ui/Button';
 import { CardFrame } from '../components/cards/CardFrame';
 import { CardActionGrid } from '../components/cards/CardActionGrid';
@@ -275,7 +269,7 @@ export function GalleryApp(): JSX.Element {
                 subtitle={t('workspace.center.subtitle')}
                 dir={resolvedDirection}
                 tone="brief"
-                icon={Play}
+                icon={IDENTITY_ICONS['card.dailyBrief']}
                 dismiss={{ label: t('common:close'), onDismiss: noop }}
                 details={<p>{bodyText}</p>}
                 footer={<CardActionGrid actions={cardActions} />}
@@ -291,7 +285,7 @@ export function GalleryApp(): JSX.Element {
                 title={t('workspace.center.title')}
                 dir={resolvedDirection}
                 tone="resume"
-                icon={CalendarDays}
+                icon={IDENTITY_ICONS['card.resume']}
                 footer={(
                   <CardActionGrid
                     actions={cardActions.slice(0, 3)}
@@ -309,7 +303,7 @@ export function GalleryApp(): JSX.Element {
                 title={t('workspace.activity.inProgressTitle', { mode: t('workspace.activity.modeStudy') })}
                 dir={resolvedDirection}
                 tone="report"
-                icon={Settings2}
+                icon={IDENTITY_ICONS['right.controls']}
               >
                 <p>{bodyText}</p>
               </CardFrame>
@@ -434,10 +428,8 @@ export function GalleryApp(): JSX.Element {
         </Section>
       </main>
 
-      <footer className="mt-8 flex items-center gap-2 text-xs text-immigo-gray-500">
-        <ArrowLeft size={14} aria-hidden="true" />
-        <X size={14} aria-hidden="true" />
-        <span>Dev-only gallery. See docs/ui-spec/07-visual-qa.md.</span>
+      <footer className="mt-8 text-xs text-immigo-gray-500">
+        Dev-only gallery. See docs/ui-spec/07-visual-qa.md.
       </footer>
     </div>
   );
