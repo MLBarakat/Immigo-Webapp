@@ -246,13 +246,35 @@ describe('Phase 4 accessibility contract', () => {
     ]) {
       expect(keyboardText, `keyboard table covers ${component}`).toContain(component);
     }
-    expect(doc, 'records the LanguageSelector arrow/Escape gap').toMatch(
-      /LanguageSelector[\s\S]{0,500}(no|not|missing)[^\n]*(Arrow|Escape|menu)/i,
+    const languageSelectorRow = keyboard.find((row) =>
+      row.cells[0]?.includes('LanguageSelector'),
+    );
+    expect(languageSelectorRow, 'keyboard table has a LanguageSelector row').toBeTruthy();
+    const languageSelectorRowText = languageSelectorRow?.cells.join(' | ') ?? '';
+    for (const key of ['ArrowUp', 'ArrowDown', 'Home', 'End', 'Escape', 'roving']) {
+      expect(
+        languageSelectorRowText,
+        `LanguageSelector row records implemented ${key} behavior`,
+      ).toContain(key);
+    }
+    const languageSelectorSource = readFileSync(
+      resolve(root, 'src/components/LanguageSelector.tsx'),
+      'utf8',
+    );
+    for (const key of ["'ArrowDown'", "'ArrowUp'", "'Home'", "'End'", "'Escape'", 'tabIndex']) {
+      expect(languageSelectorSource, `LanguageSelector handles ${key}`).toContain(key);
+    }
+    const comboboxSource = readFileSync(
+      resolve(root, 'src/components/FocusAreaCombobox.tsx'),
+      'utf8',
+    );
+    expect(comboboxSource, 'FocusAreaCombobox handles Backspace chip removal').toContain(
+      "event.key === 'Backspace'",
     );
     expect(doc, 'records the settings radiogroup arrow gap').toMatch(
       /(ApplicationSettingsModal|radiogroup)[\s\S]{0,500}(no|not|missing)[^\n]*arrow/i,
     );
-    expect(doc, 'records the FocusAreaCombobox Backspace disagreement').toMatch(
+    expect(doc, 'records the FocusAreaCombobox Backspace behavior').toMatch(
       /FocusAreaCombobox[\s\S]{0,700}Backspace/i,
     );
   });

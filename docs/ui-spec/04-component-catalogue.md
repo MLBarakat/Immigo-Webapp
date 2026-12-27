@@ -57,7 +57,7 @@ Totals: 98 files — 15 shared, 78 feature-local, 5 private.
 | `src/components/HelpSupportModal.tsx` | HelpSupportModal | HelpSupportModalProps | 1 | — | feature-local | yes | yes |
 | `src/components/ImmiGOLabel.tsx` | ImmiGOLabel | ImmiGOLabelProps | 3 | — | shared | yes | no |
 | `src/components/InviteFriendsModal.tsx` | InviteFriendsModal | InviteFriendsModalProps | 1 | — | feature-local | yes | no |
-| `src/components/LanguageSelector.tsx` | LanguageSelector | LanguageSelectorProps | 2 | F-09 | feature-local | yes | no |
+| `src/components/LanguageSelector.tsx` | LanguageSelector | LanguageSelectorProps | 2 | F-09 | feature-local | yes | yes |
 | `src/components/LeftPanel.tsx` | LeftPanel | LeftPanelProps | 1 | F-06, F-08 | feature-local | yes | yes |
 | `src/components/MicConsentModal.tsx` | MicConsentModal | MicConsentModalProps | 2 | — | feature-local | yes | no |
 | `src/components/MobileMenuOverlay.tsx` | MobileMenuOverlay | MobileMenuOverlayProps | 1 | F-10 | feature-local | yes | yes |
