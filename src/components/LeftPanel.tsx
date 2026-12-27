@@ -251,7 +251,7 @@ export function LeftPanel({
 
       <div
         data-testid="panel-scroll"
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3 scroll-pt-12"
       >
         <PanelStack>
         {/* ── Section 1: Performance and Exports ── */}

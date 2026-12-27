@@ -579,7 +579,7 @@ export function RightPanel({
 
       <div
         data-testid="panel-scroll"
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3 scroll-pt-12"
       >
         <PanelStack>
         {/* ── W-5: Recommended next step (engine on only). D-02 forbids any

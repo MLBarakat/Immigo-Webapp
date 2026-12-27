@@ -10,20 +10,56 @@ const en = (key: string) => catalogText('en-US', 'common', key);
 interface FocusStop {
   label: string;
   hasIndicator: boolean;
+  obscuredBy: string | null;
 }
 
-/** Describes the focused element and whether the browser draws a visible focus indicator on it. */
+/**
+ * Describes the focused element, whether the browser draws a visible focus
+ * indicator on it, and whether its center lies under a visible sticky header
+ * or the show-state status island (WCAG 2.2 Focus Not Obscured).
+ */
 async function focusStop(page: Page): Promise<FocusStop> {
   return page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;
-    if (!el || el === document.body) return { label: '<body>', hasIndicator: true };
+    if (!el || el === document.body) return { label: '<body>', hasIndicator: true, obscuredBy: null };
     const style = getComputedStyle(el);
     const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
     const shadow = style.boxShadow !== 'none' && style.boxShadow !== '';
     const ring = el.matches(':focus-visible') && (outline || shadow);
     const name = (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 50);
     const testId = el.getAttribute('data-testid');
-    return { label: `${el.tagName.toLowerCase()}:${name}${testId ? `[${testId}]` : ''}`, hasIndicator: ring };
+    const label = `${el.tagName.toLowerCase()}:${name}${testId ? `[${testId}]` : ''}`;
+
+    const rect = el.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    let obscuredBy: string | null = null;
+    if (rect.width > 0 && rect.height > 0) {
+      const overlays: Array<{ element: HTMLElement; name: string }> = [];
+      for (const sticky of Array.from(document.querySelectorAll<HTMLElement>('.sticky'))) {
+        if (getComputedStyle(sticky).position === 'sticky') {
+          overlays.push({ element: sticky, name: sticky.getAttribute('data-testid') || 'sticky-header' });
+        }
+      }
+      const islandWrapper = document.querySelector<HTMLElement>('[data-testid="app-status-island-wrapper"][data-visible="true"]');
+      if (islandWrapper) {
+        for (const part of Array.from(islandWrapper.querySelectorAll<HTMLElement>('[data-testid="app-status-island"], [data-testid="standard-interview-timer"]'))) {
+          overlays.push({ element: part, name: 'status-island' });
+        }
+      }
+      for (const { element: overlay, name } of overlays) {
+        if (overlay.contains(el)) continue;
+        const overlayStyle = getComputedStyle(overlay);
+        if (overlayStyle.display === 'none' || overlayStyle.visibility === 'hidden' || parseFloat(overlayStyle.opacity) === 0) continue;
+        const box = overlay.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) continue;
+        if (centerX >= box.left && centerX <= box.right && centerY >= box.top && centerY <= box.bottom) {
+          obscuredBy = name;
+          break;
+        }
+      }
+    }
+    return { label, hasIndicator: ring, obscuredBy };
   });
 }
 
@@ -51,6 +87,11 @@ test.describe('feature: accessibility', () => {
 
     const noIndicator = stops.filter((stop) => !stop.hasIndicator).map((stop) => stop.label);
     expect(noIndicator, 'every focus stop must draw a visible indicator').toEqual([]);
+
+    const obscured = stops
+      .filter((stop) => stop.obscuredBy)
+      .map((stop) => `${stop.label} under ${stop.obscuredBy}`);
+    expect(obscured, 'no focused control may be hidden under sticky headers or the status island').toEqual([]);
 
     // No trap: the same control never keeps focus across consecutive Tab presses.
     for (let i = 3; i < labels.length; i += 1) {

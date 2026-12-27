@@ -18,7 +18,6 @@ supersedes: null
 open_questions:
   - "Panel open defaults per device and height bucket live in src/utils/layout.ts; confirm the table in 03-layout-and-responsive.md is the requirement (plan §12 Q3)."
   - "HelpPopover positions by measuring the DOM; confirm flip/shift rules and the 768 px popover/sheet switch."
-  - "Panel header and help trigger use min-h-[44px] / h-11 w-11; confirm the taller sticky header overlap rule."
 ---
 
 # Panel primitives
@@ -47,7 +46,7 @@ Section vs subsection surfaces; optional `help`; optional `stickyHeader` (`stick
 ## Geometry
 
 - Toggle row `min-h-[44px]`; help trigger 44×44; desktop popover 288 px wide (`w-72`, `max-w-sm`); mobile sheet full width, max 70 vh with `env(safe-area-inset-bottom)` padding.
-- Panel scroll owner: the panel scroll container; `PanelStack` only lays out its children. Sticky header only when requested.
+- Panel scroll owner: the panel scroll container; `PanelStack` only lays out its children. Sticky header only when requested. The scroller reserves `scroll-pt-12` (48 px) so focused content scrolls clear of the 44 px sticky header; the mobile report header is outside its scroll container and does not overlap it.
 - Help popover is fixed-position; it flips above/below and shifts left/right to stay inside the visible viewport.
 
 ## States

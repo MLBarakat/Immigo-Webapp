@@ -418,4 +418,24 @@ describe('Phase 4 accessibility contract', () => {
     expect(chipClasses, 'FocusAreaCombobox chip has min-h-11').toContain('min-h-11');
     expect(chipClasses, 'FocusAreaCombobox chip no longer uses min-h-8').not.toContain('min-h-8');
   });
+
+  it('prevents sticky headers and the status island from obscuring focused controls', () => {
+    const leftPanelSource = readFileSync(resolve(root, 'src/components/LeftPanel.tsx'), 'utf8');
+    const rightPanelSource = readFileSync(resolve(root, 'src/components/RightPanel.tsx'), 'utf8');
+    const historySource = readFileSync(
+      resolve(root, 'src/components/ConversationHistory.tsx'),
+      'utf8',
+    );
+    expect(leftPanelSource, 'LeftPanel scroller reserves space below sticky sections').toContain(
+      'scroll-pt-12',
+    );
+    expect(rightPanelSource, 'RightPanel scroller reserves space below sticky sections').toContain(
+      'scroll-pt-12',
+    );
+    expect(historySource, 'ConversationHistory reserves space below the status island').toContain(
+      'scroll-pt-20',
+    );
+    expect(doc, 'contract records panel scroll padding').toContain('scroll-pt-12');
+    expect(doc, 'contract records status-island scroll padding').toContain('scroll-pt-20');
+  });
 });

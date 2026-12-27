@@ -521,4 +521,17 @@ describe('ConversationHistory', () => {
 
     expect(log.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 600, behavior: 'smooth' }));
   });
+
+  it('reserves scroll padding below the floating status island for focused messages', () => {
+    render(
+      <ConversationHistory
+        messages={[message('first', '2025-01-01T12:00:00.000Z')]}
+        displayUser={displayUser}
+        interimTranscript=""
+      />
+    );
+
+    const log = screen.getByRole('log');
+    expect(log.className).toContain('scroll-pt-20');
+  });
 });

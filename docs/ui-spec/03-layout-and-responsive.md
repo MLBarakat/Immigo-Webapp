@@ -180,7 +180,9 @@ Panel layout state: `{ v: 1, desktop: {...}, mobile: {...} }`, byte limit 4096. 
 ## Sticky and safe-area handling
 
 - Sticky: panel top header and opt-in section headers (`top-0`, `z-panelHeader`), inside the panel scroll container only.
+- Focus scroll padding: both panel scroll containers use `scroll-pt-12` (48 px), clearing the 44 px sticky section header; the conversation log uses `scroll-pt-20` (80 px), clearing the status island plus interview timer.
 - Floating status island: `absolute inset-x-0 top-0 z-island`, pointer-events-none, overlays the chat (not the card) and slides up when hidden.
+- ProgressReportViewer mobile header is `sticky top-0 z-panelHeader`, but is a sibling of the report scroll container (`flex-1 overflow-y-auto`), so it does not overlay scrolling report content.
 - Safe area: `env(safe-area-inset-bottom)` padding on the composer container, `InterviewReportContent`, `HelpPopover` mobile sheet and `OnboardingShell` footer. Top/left/right safe-area insets are not handled (open question).
 - Touch targets: 44 px preferred, 24 px floor (Q9). Header icon buttons, account avatar, modal close X and FocusAreaCombobox chips are 44 px; remaining compact controls are listed in component contracts.
 

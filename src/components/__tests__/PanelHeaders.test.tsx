@@ -423,4 +423,28 @@ describe('workspace panel headers', () => {
     expect(setIntervalSpy.mock.calls.some(([, ms]) => ms === 60_000)).toBe(true);
     setIntervalSpy.mockRestore();
   });
+
+  it('reserves scroll padding below sticky section headers in both panel scrollers', () => {
+    const leftView = render(<LeftPanel {...leftPanelProps} />);
+    expect(leftView.getByTestId('panel-scroll').className).toContain('scroll-pt-12');
+    leftView.unmount();
+
+    const rightView = render(
+      <RightPanel
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+        simulationMode="standard"
+        onSimulationModeChange={vi.fn()}
+        testVersion="2020"
+        onTestVersionChange={vi.fn()}
+        includeEnglishSimulation={false}
+        onIncludeEnglishSimulationChange={vi.fn()}
+        onClearSession={vi.fn()}
+        onDownloadTranscript={vi.fn()}
+        conversationLength={0}
+        appStatus="idle"
+      />
+    );
+    expect(rightView.getByTestId('panel-scroll').className).toContain('scroll-pt-12');
+  });
 });

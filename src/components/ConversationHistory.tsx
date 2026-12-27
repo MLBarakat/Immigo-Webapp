@@ -138,7 +138,7 @@ export function ConversationHistory({
     <div className="relative h-full min-h-0">
       <div
         ref={conversationRef}
-        className="h-full min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 pt-14 pb-5 space-y-5 sm:px-6"
+        className="h-full min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 pt-14 pb-5 space-y-5 sm:px-6 scroll-pt-20"
         role="log"
         data-testid="conversation-history-log"
         aria-label={t('workspace.center.conversationAria')}
