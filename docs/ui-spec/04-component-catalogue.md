@@ -32,7 +32,7 @@ Generated from `src/components/**` and `docs/features.json` by `scripts/generate
 - `has-spec`: the file path or base name appears in a doc under `docs/ui-spec/`.
 - `has-test`: a test file imports the file.
 
-Totals: 98 files — 15 shared, 78 feature-local, 5 private.
+Totals: 98 files — 16 shared, 77 feature-local, 5 private.
 
 | File | Exports | Props type | Importers | Owning feature | Classification | Has spec | Has test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ Totals: 98 files — 15 shared, 78 feature-local, 5 private.
 | `src/components/onboarding/icons/index.ts` | ONBOARDING_ICON_IDS, OnboardingIconId, OnboardingIconProps, ONBOARDING_ICONS, OnboardingIcon, OnboardingIconComponentProps | — | 4 | F-17 | shared | yes | yes |
 | `src/components/onboarding/icons/registry.ts` | ONBOARDING_ICONS | — | 2 | — | feature-local | yes | no |
 | `src/components/onboarding/optionConfig.ts` | WELCOME_BENEFITS, REQUIRED_QUESTIONS, OPTIONAL_QUESTIONS, MODE_OPTIONS, ONBOARDING_OPTIONS, REQUIRED_ANSWER_COUNT, countRequiredAnswers | LearningGoalAnswers | 9 | F-17 | shared | no | yes |
-| `src/components/onboarding/radioGroupKeys.ts` | handleRadioGroupKeys | KeyboardEvent<HTMLElement> | 2 | — | feature-local | yes | no |
+| `src/components/onboarding/radioGroupKeys.ts` | handleRadioGroupKeys | KeyboardEvent<HTMLElement> | 3 | — | shared | yes | no |
 | `src/components/panels/PanelDisclosure.tsx` | PanelDisclosure | PanelDisclosureProps | 4 | — | shared | yes | no |
 | `src/components/panels/PanelLayoutProvider.tsx` | PanelLayoutProvider | { value: PanelLayoutValue; children: ReactNode } | 3 | — | shared | yes | yes |
 | `src/components/panels/PanelSection.tsx` | PanelSection | PanelSectionProps | 1 | — | feature-local | yes | yes |

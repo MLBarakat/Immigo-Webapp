@@ -271,9 +271,26 @@ describe('Phase 4 accessibility contract', () => {
     expect(comboboxSource, 'FocusAreaCombobox handles Backspace chip removal').toContain(
       "event.key === 'Backspace'",
     );
-    expect(doc, 'records the settings radiogroup arrow gap').toMatch(
-      /(ApplicationSettingsModal|radiogroup)[\s\S]{0,500}(no|not|missing)[^\n]*arrow/i,
+    const settingsSource = readFileSync(
+      resolve(root, 'src/components/ApplicationSettingsModal.tsx'),
+      'utf8',
     );
+    expect(settingsSource, 'ApplicationSettingsModal reuses radioGroupKeys').toContain(
+      'handleRadioGroupKeys(event, isArabic)',
+    );
+    expect(settingsSource, 'ApplicationSettingsModal uses roving tabindex').toContain(
+      'tabIndex=',
+    );
+    const settingsRow = keyboard.find((row) =>
+      row.cells[0]?.includes('ApplicationSettingsModal'),
+    );
+    expect(settingsRow, 'keyboard table has an ApplicationSettingsModal row').toBeTruthy();
+    const settingsRowText = settingsRow?.cells.join(' | ') ?? '';
+    for (const phrase of ['radioGroupKeys', 'ArrowLeft', 'Home', 'roving']) {
+      expect(settingsRowText, `ApplicationSettingsModal row records ${phrase}`).toContain(
+        phrase,
+      );
+    }
     expect(doc, 'records the FocusAreaCombobox Backspace behavior').toMatch(
       /FocusAreaCombobox[\s\S]{0,700}Backspace/i,
     );
