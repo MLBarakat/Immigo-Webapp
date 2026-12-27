@@ -13,6 +13,7 @@ on:
       - 'amplify/**'
       - 'supabase/**'
       - 'tests/ui-agent/**'
+      - 'scripts/check-visual-baseline-change.mjs'
       - 'tests/e2e/global-setup.ts'
       - 'playwright.config.ts'
       - 'package.json'
@@ -28,6 +29,97 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  visual-baseline-policy:
+    name: Visual baseline change policy (plan §9.2, D7)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      VISUAL_BASE_REF: origin/${{ github.base_ref }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fetch base branch
+        run: git fetch origin ${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}
+
+      - name: Check screenshot baseline change policy
+        run: node scripts/check-visual-baseline-change.mjs
+
+  visual-smoke:
+    name: Visual smoke tier (pinned Docker Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      CI: true
+      VITE_E2E: true
+      PW_VISUAL_WS: ws://127.0.0.1:3100/
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+
+      - name: Start local Supabase and apply migrations
+        run: |
+          supabase start
+          supabase db reset
+          eval "$(supabase status -o env | sed 's/^/export /')"
+          {
+            echo "VITE_SUPABASE_URL=$API_URL"
+            echo "VITE_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+
+      - name: Start pinned Playwright server
+        run: |
+          docker run -d --rm --name pw-visual -p 3100:3100 --ipc=host \
+            mcr.microsoft.com/playwright:v1.65.2-jammy \
+            npx -y playwright@1.65.2 run-server --port 3100 --host 0.0.0.0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3100/ >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          echo "Pinned Playwright server did not start" >&2
+          exit 1
+
+      - name: Run visual smoke tier
+        run: npx playwright test --project=ui-visual --workers=1 --reporter=line
+
+      - name: Stop pinned Playwright server
+        if: always()
+        run: |
+          if docker ps --format '{{.Names}}' | grep -q '^pw-visual$'; then
+            docker stop pw-visual
+          fi
+
   ui-smoke:
     name: Smoke tier (Chromium desktop and phone) and traceability
     runs-on: ubuntu-latest

@@ -1,0 +1,103 @@
+---
+id: UI-VISUAL-01
+title: Visual QA, gallery and quality budgets
+status: Draft
+owner: Product owner
+reviewed: 2026-12-27
+commit: ef9f86d
+features: [F-18, F-19]
+adrs: [0009]
+sources: []
+scenarios: [VIS-01]
+snapshots:
+  - desktop-arabic-dark-daily-brief-ui-visual.png
+  - desktop-dark-daily-brief-ui-visual.png
+  - desktop-dark-mode-picker-ui-visual.png
+  - desktop-light-account-settings-ui-visual.png
+  - desktop-light-auth-sign-in-ui-visual.png
+  - desktop-light-auth-sign-up-ui-visual.png
+  - desktop-light-daily-brief-ui-visual.png
+  - desktop-light-mode-picker-ui-visual.png
+  - desktop-light-notifications-ui-visual.png
+  - phone-light-chat-brief-ui-visual.png
+  - phone-light-controls-ui-visual.png
+  - phone-light-library-ui-visual.png
+supersedes: null
+open_questions:
+  - The gallery route (plan §9.1) is not built yet; targeted and nightly gallery tiers wait for it.
+  - Quality-budget thresholds need two weeks of measurements before they are committed (plan §9.3).
+  - Firefox stays best-effort nightly per Q8; no `ui-firefox` project exists yet.
+---
+
+# Visual QA, gallery and quality budgets (Phase 5, plan §9)
+
+This file records the visual QA gate as it exists in the repo. It is **Draft** pending owner review; it does not approve any visual change. Where the plan and this file disagree, `docs/CONSTITUTION.md`, `AGENTS.md` and the approved plan §19 win.
+
+## 1. Current state
+
+| Item | State |
+|---|---|
+| Visual test project | `ui-visual` in `playwright.config.ts` (Chromium, 1440×900, tolerance `maxDiffPixelRatio: 0.01`) |
+| Visual scenarios | `VIS-01` (`tests/ui-agent/specs/visual/visual.spec.ts`), 12 baselines under `tests/ui-agent/specs/visual/__screenshots__/visual.spec.ts/` |
+| Pinned renderer | `mcr.microsoft.com/playwright:v1.65.2-jammy`; the image tag must equal the installed `@playwright/test` version |
+| PR gate | `.github/workflows/ui-agent.yml` runs the smoke visual job and the baseline-change check |
+| Nightly | `.github/workflows/ui-agent-nightly.yml` runs `ui-desktop`, `ui-mobile`, `ui-webkit` (no visual job yet) |
+| Visual QA authority | This file (`UI-VISUAL-01`); the baseline images are approved artifacts |
+| Snapshot naming | Each visual test title carries the scenario ID, spec ID and spec version (`VIS-01` · `UI-VISUAL-01 v1`) |
+
+The `ui-visual` project refuses to run without `PW_VISUAL_WS`. Local commands are in `tests/ui-agent/README.md`.
+
+## 2. Tiered visual gate (plan §9.2)
+
+| Tier | When | Scope | Browser | Status |
+|---|---|---|---|---|
+| Smoke | every PR | the 5 existing `ui-visual` tests | Chromium in the pinned Docker image | wired in `ui-agent.yml` (`visual-smoke` job) |
+| Targeted | PR touching a component with a contract | gallery snapshots of that component × {light, dark} × {en, ar} × {desktop, phone} | Chromium in the pinned image | waits for the gallery (§4) |
+| Nightly | schedule | full gallery and journeys across the viewport matrix | Chromium + WebKit | waits for the gallery; `ui-webkit` full tier runs nightly |
+| Release | tag or manual | everything, including 200 % zoom and forced-colors | per the owner's support policy (Q8: Chromium + WebKit blocking; Firefox best-effort nightly) | manual runbook; no `ui-firefox` project yet |
+
+The PR workflow runs two visual jobs:
+
+- `visual-baseline-policy` runs `node scripts/check-visual-baseline-change.mjs` with the PR labels and body.
+- `visual-smoke` starts local Supabase, starts the pinned container `mcr.microsoft.com/playwright:v1.65.2-jammy` as a Playwright server on port 3100, and runs `npx playwright test --project=ui-visual --workers=1` with `PW_VISUAL_WS=ws://127.0.0.1:3100/`.
+
+**Not yet proven in CI:** the workflow edits passed local script checks only; no GitHub Actions run was watched. The first PR run must be reviewed. If the job fails, fix the job, not the baseline.
+
+## 3. Baseline approval protocol (D7)
+
+A baseline change is approved only when all three hold:
+
+1. **Linked spec change or C3 note.** The PR changes a file under `docs/ui-spec/` or its body contains a `C3` note.
+2. **Human reviewer.** A person reviews every changed image; an agent never approves its own baseline.
+3. **PR label `visual-change`.**
+
+`scripts/check-visual-baseline-change.mjs` enforces (1) and (3) for any changed file under `__screenshots__/` with an image extension. It exits 1 and names the missing item. The script reads `--changed-files`, `--labels`, `--note`, or the env vars `VISUAL_CHANGED_FILES`, `PR_LABELS`, `PR_BODY`; without an explicit list it runs `git diff --name-only <base>...HEAD`.
+
+Snapshot changes never go through `--update-snapshots` without an approved spec change. The old images stay in git history for rollback.
+
+## 4. UI gallery (plan §9.1, dev-only)
+
+Per Q8 the gallery is a **custom dev-only route**, not Storybook. It must:
+
+- not ship in `dist` (production build keeps `index.html` as its only entry);
+- render each shared component from its **real source**, not copies;
+- provide controls for theme (light/dark), locale (`en-US`, `ar-SA`, `es-ES`, `fr-FR`), direction, content length and state;
+- have no runtime dependency added.
+
+**Status:** not built yet. It will cover contract components 1–4 (card system, composer/activity, panel primitives, overlays) when built. Until it exists, no targeted or nightly gallery tier can run.
+
+## 5. Quality budgets (plan §9.3, GAP-22)
+
+Measure first, then set thresholds. The one-time measurement task covers three device classes (desktop, tablet, phone) and records:
+
+- **CLS** (layout shift), **INP** (interaction latency), **LCP** (largest content paint), long-task total;
+- JS bundle size, split into the app shell and lazy voice assets (the app ships transformers/ONNX/VAD);
+- image weight.
+
+`tests/e2e/performance.spec.ts` is the existing harness; extend it rather than adding a parallel suite. Thresholds are committed only after two weeks of measurements. Measurements are recorded in a dated receipt; none are recorded yet.
+
+## 6. Related tests
+
+- `tests/governance/ui-visual-gate.test.ts` — baseline protocol script, pinned image version, PR job wiring, snapshot naming, this doc.
+- `tests/ui-agent/specs/visual/visual.spec.ts` — `VIS-01` baselines.
+- `npm run verify:governance` runs the governance test with the other UI ratchets.

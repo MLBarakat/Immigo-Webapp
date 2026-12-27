@@ -55,7 +55,9 @@ PW_VISUAL_WS=ws://127.0.0.1:3100/ npx playwright test --project=ui-visual --work
 docker stop pw-visual
 ```
 
-Update baselines only for an intended visual change, and review every changed image before committing.
+Update baselines only for an intended visual change, and review every changed image before committing. The PR must carry the `visual-change` label and either a linked change under `docs/ui-spec/` or a `C3` note in the PR body; `node scripts/check-visual-baseline-change.mjs` enforces this (plan §9.2, D7; see `docs/ui-spec/07-visual-qa.md`).
+
+On pull requests `.github/workflows/ui-agent.yml` runs the policy check (`visual-baseline-policy`) and the smoke visual tier (`visual-smoke`) with the same pinned image and local Supabase.
 
 ## Accessibility and locale specs
 
@@ -82,7 +84,7 @@ Phase 0–2 scenarios are passing. Phase 3 adds the remaining modals, settings, 
 - **Nightly:** `.github/workflows/ui-agent-nightly.yml` runs the full `ui-desktop` + `ui-mobile` tier and the `ui-webkit` project (desktop Safari engine) as two jobs, each with `--retries=1` and a `summarize-run` report artifact (30 days).
 - **WebKit scope:** `ui-webkit` skips CTR-03, CTR-04, CTR-08, CTR-17, MOD-04 and MOD-06 (`grepInvert` in `playwright.config.ts`) because their setup is Chromium-only; they still run on `ui-desktop` and `ui-mobile`.
 - **WebKit locally:** `npx playwright install webkit`, then `npx playwright test --project=ui-webkit --workers=1`.
-- **Visual baselines** are not in CI: they are Chromium-only and rendered in the pinned Docker image (see the visual section).
+- **Visual baselines:** the PR workflow runs the policy check and the 5 `ui-visual` smoke tests in the pinned Docker image (see the visual section and `docs/ui-spec/07-visual-qa.md`). Nightly and targeted gallery tiers are not wired yet.
 - **Legacy E2E workflows** now pass `--project=chromium`, because a bare `playwright test` also selects the UI projects, which have their own workflows.
 - **PERF-01:** a signed-in reload must reach an interactive workspace within `UI_PERF_INTERACTIVE_BUDGET_MS` (default 8000 ms; first measurements 1.5–2.6 s). The measured time is attached to the test.
 - **`npm run test:perf`** keeps its 50 ms `computePlan` p95 budget. It can fail on a heavily loaded machine; rerun it on a quiet one before treating it as a regression.

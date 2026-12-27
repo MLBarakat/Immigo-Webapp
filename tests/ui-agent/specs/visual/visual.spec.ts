@@ -31,7 +31,7 @@ const shot = (page: Page, name: string) => expect(page).toHaveScreenshot(name, {
 test.describe('visual: desktop light', () => {
   test.use({ persona: 'P03-struggling', uiTheme: 'light' });
 
-  test('VIS-01 desktop light: daily brief, mode picker, notifications, account settings', async ({ page }) => {
+  test('VIS-01 (UI-VISUAL-01 v1) desktop light: daily brief, mode picker, notifications, account settings', async ({ page }) => {
     await expect(page.getByTestId('daily-brief-card')).toBeVisible({ timeout: 30000 });
     await settle(page);
     await shot(page, 'desktop-light-daily-brief.png');
@@ -53,7 +53,7 @@ test.describe('visual: desktop light', () => {
 test.describe('visual: desktop dark', () => {
   test.use({ persona: 'P03-struggling', uiTheme: 'dark' });
 
-  test('VIS-01 desktop dark: daily brief and mode picker', async ({ page }) => {
+  test('VIS-01 (UI-VISUAL-01 v1) desktop dark: daily brief and mode picker', async ({ page }) => {
     await expect(page.getByTestId('daily-brief-card')).toBeVisible({ timeout: 30000 });
     await settle(page);
     await shot(page, 'desktop-dark-daily-brief.png');
@@ -65,7 +65,7 @@ test.describe('visual: desktop dark', () => {
 test.describe('visual: Arabic dark', () => {
   test.use({ persona: 'P11-arabic', uiTheme: 'dark' });
 
-  test('VIS-01 Arabic dark: daily brief', async ({ page }) => {
+  test('VIS-01 (UI-VISUAL-01 v1) Arabic dark: daily brief', async ({ page }) => {
     await expect(page.getByTestId('daily-brief-card')).toBeVisible({ timeout: 30000 });
     await settle(page);
     await shot(page, 'desktop-arabic-dark-daily-brief.png');
@@ -75,7 +75,7 @@ test.describe('visual: Arabic dark', () => {
 test.describe('visual: phone', () => {
   test.use({ persona: 'P03-struggling', uiTheme: 'light', viewport: { width: 390, height: 844 } });
 
-  test('VIS-01 phone light: chat, library and controls', async ({ page }) => {
+  test('VIS-01 (UI-VISUAL-01 v1) phone light: chat, library and controls', async ({ page }) => {
     const nav = page.getByRole('navigation', { name: 'Workspace navigation' });
     await expect(page.getByTestId('daily-brief-card')).toBeVisible({ timeout: 30000 });
     await settle(page);
@@ -94,7 +94,7 @@ test.describe('visual: phone', () => {
 test.describe('visual: auth page', () => {
   test.use({ persona: 'P00-anon', uiTheme: 'light' });
 
-  test('VIS-01 desktop light: sign-in and sign-up pages', async ({ page }) => {
+  test('VIS-01 (UI-VISUAL-01 v1) desktop light: sign-in and sign-up pages', async ({ page }) => {
     await expect(page.getByTestId('auth-email')).toBeVisible({ timeout: 30000 });
     // The auth footer holds the Sign Up link, so only fonts and the caret are settled here.
     await page.evaluate(() => document.fonts.ready);

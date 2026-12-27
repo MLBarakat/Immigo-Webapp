@@ -30,6 +30,7 @@ Generated from UI spec front matter and `tests/ui-agent/ui-acceptance.json` by `
 | UI-GEO-01 | Layout and responsive geometry | Approved | CRD-01, CRD-02, CRD-30, CRD-31, CRD-32, CRD-35, MOB-01, MOB-02, MOB-03, MOB-04, LFT-07, CTR-10, A11Y-04 | 0 | — | no snapshots |
 | UI-CATALOGUE-01 | Component catalogue | Draft | — | 0 | — | no scenarios; no snapshots |
 | UI-A11Y-01 | Accessibility contract | Approved | A11Y-01, A11Y-02, A11Y-03, A11Y-04, HDR-09, LFT-07, RGT-07, MOD-01, MOD-04, MOD-07, MOD-08, CTR-11, CRD-13, CRD-26, CRD-27, CRD-28, CRD-33, CRD-34, CRD-36, CRD-37, CRD-38, CRD-39, CRD-40, CRD-41, CRD-42, CRD-43, CRD-44, CRD-45, MOB-03, HDR-04, ONB-02, ONB-04 | 4 | — | no snapshots |
+| UI-VISUAL-01 | Visual QA, gallery and quality budgets | Draft | VIS-01 | 1 | desktop-arabic-dark-daily-brief-ui-visual.png, desktop-dark-daily-brief-ui-visual.png, desktop-dark-mode-picker-ui-visual.png, desktop-light-account-settings-ui-visual.png, desktop-light-auth-sign-in-ui-visual.png, desktop-light-auth-sign-up-ui-visual.png, desktop-light-daily-brief-ui-visual.png, desktop-light-mode-picker-ui-visual.png, desktop-light-notifications-ui-visual.png, phone-light-chat-brief-ui-visual.png, phone-light-controls-ui-visual.png, phone-light-library-ui-visual.png | — |
 | UI-JOURNEY-01 | Onboarding and first activity | Approved | ONB-01, ONB-02, ONB-03, ONB-04, AUTH-01, AUTH-03, CRD-16, CRD-19, FST-01, PRC-01 | 0 | — | no snapshots |
 | UI-JOURNEY-02 | Interview | Approved | INT-01, INT-02, INT-03, INT-04, INT-05, INT-06, INT-07, INT-08, INT-09, INT-10, INT-11, INT-12, INT-13, INT-14, INT-15, INT-16, INT-17, INT-18, INT-19, CRD-06, CRD-07, CRD-08, CRD-09, CRD-28, CRD-31, CRD-32, CRD-39, CRD-40, CRD-43, CTR-11, CTR-12 | 0 | — | no snapshots |
 | UI-JOURNEY-03 | Practice and Study | Approved | PRC-01, PRC-02, PRC-03, PRC-04, PRC-05, PRC-06, CRD-10, CRD-11, CRD-12, CRD-14, CRD-22, CRD-23, CRD-24, CRD-25, CRD-41, CTR-11, CTR-12, INT-10 | 0 | — | no snapshots |
@@ -49,7 +50,7 @@ Specs with no scenarios: UI-TOKENS-01, UI-CATALOGUE-01, UI-MATRIX-01.
 
 ## Scenarios
 
-Total scenarios: 161. Linked by `uiSpec`: 8. Unlinked: 153. Optional `component` set: 0.
+Total scenarios: 161. Linked by `uiSpec`: 9. Unlinked: 152. Optional `component` set: 0.
 
 ### Behaviour and visual assertions (kept separate, GAP-15)
 
@@ -148,7 +149,6 @@ Total scenarios: 161. Linked by `uiSpec`: 8. Unlinked: 153. Optional `component`
 - I18N-02 — ar-SA layout mirrored, never ar-AR
 - I18N-03 — Long French/Spanish strings do not truncate
 - THM-01 — Light and dark render all key screens legibly
-- VIS-01 — Screenshot baselines of key screens in matrix
 - RES-01 — Network offline during answer
 - RES-02 — Recommendations endpoint 500
 - RES-03 — Slow recommendations do not break or shift the layout

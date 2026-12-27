@@ -109,6 +109,15 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** Native `<button>` with required type; disabled/busy semantics; 44 px minimum both sizes; decorative spinner under reduced-motion policy; no copy/locale changes. No visible pixel/geometry change in card actions.
 - **Success measure:** 12 `Button` unit tests red then green; existing `CardActionGrid` (3) and `CardActionConformance` (22) tests green; ratchet baselines lowered; card geometry Playwright (`CRD-36`-`CRD-45`) green; full `npm run verify` green.
 
+## 2026-12-27 — Phase 5a visual gate and baseline approval protocol (§9.2, D7, N-13)
+
+- **Problem:** visual baselines ran in no workflow, so a screenshot change could land without review; the plan requires a PR visual job, a `visual-change` label protocol and snapshot names that trace to a spec.
+- **Decision:** add `scripts/check-visual-baseline-change.mjs` (requires the `visual-change` label and a `docs/ui-spec/` change or a `C3` note when `__screenshots__` images change); add the `visual-baseline-policy` and `visual-smoke` jobs to `.github/workflows/ui-agent.yml` using the pinned Playwright image; put `VIS-01 (UI-VISUAL-01 v1)` in each visual test title; write `docs/ui-spec/07-visual-qa.md` (Draft `UI-VISUAL-01`) with the four tiers, D7 protocol, gallery rule and budget plan.
+- **Owner:** Product owner (Q2/Q8 approved in §19.1; plan N-13).
+- **Date:** 2026-12-27.
+- **a11y/i18n impact:** none; no product code changed.
+- **Success measure:** `tests/governance/ui-visual-gate.test.ts` 10 passed; workflow YAML parses; `verify:governance` exit 0.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

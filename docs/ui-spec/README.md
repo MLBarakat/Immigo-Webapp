@@ -75,6 +75,7 @@ open_questions: []
 | `04-component-catalogue.md` | Generated component inventory and `App.tsx` ownership mapping (Phase 2; `npm run ui:inventory`) | Current (generated) |
 | `05-accessibility-contract.md` | Accessibility contract: WCAG 2.2 AA target, focus model, keyboard tables, overlay taxonomy, reduced-motion policy, manual checklist and gated gaps (Phase 4, `UI-A11Y-01`) | Approved (2026-12-27) |
 | `06-traceability-index.md` | Generated spec → scenarios → snapshots index (Phase 2; `npm run ui:traceability`) | Current (generated) |
+| `07-visual-qa.md` | Visual QA, tiered gate, baseline approval protocol, gallery and quality budgets (Phase 5, `UI-VISUAL-01`) | Draft (owner review) |
 | `specs/README.md` | Component contracts index (Phase 2) | Approved (2026-12-27) |
 | `specs/*.md` | Seven component contracts (card system, composer/activity, panels, overlays, forms/settings, analytics/reports, shell) are Approved (2026-12-27); `specs/primitives.md` is the Phase 1B shared-primitives contract (Draft pending owner review) | Approved / Draft (primitives) |
 | `journeys/README.md` | Journey specs index and the §7.2 rules (Phase 3) | Approved (2026-12-27) |

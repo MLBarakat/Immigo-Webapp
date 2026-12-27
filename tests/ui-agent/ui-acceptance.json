@@ -1720,7 +1720,8 @@
       ],
       "expect": "12 baselines (including the sign-in and sign-up pages) rendered in the pinned Playwright Docker image match within 1% of pixels",
       "status": "passing",
-      "spec": "specs/visual/visual.spec.ts"
+      "spec": "specs/visual/visual.spec.ts",
+      "uiSpec": "UI-VISUAL-01"
     },
     {
       "id": "RES-01",
