@@ -36,8 +36,8 @@ export function PanelSubsection({
       help={help}
       stickyHeader={stickyHeader}
       testIdPrefix="panel-subsection"
-      surfaceClassName={`shrink-0 rounded-xl border border-immigo-gray-200 bg-star-white p-2.5 data-[open=false]:py-0 dark:border-gray-700 dark:bg-gray-800 ${className ?? ''}`}
-      headerSurfaceClassName="rounded-t-xl bg-star-white dark:bg-gray-800"
+      surfaceClassName={`shrink-0 rounded-xl border border-border-subtle bg-surface-raised p-2.5 data-[open=false]:py-0 ${className ?? ''}`}
+      headerSurfaceClassName="rounded-t-xl bg-surface-raised"
       titleClassName="text-xs font-semibold text-deep-navy dark:text-gray-100"
       iconClassName="h-3.5 w-3.5 text-art-blue-600 dark:text-art-blue-200"
       bodyClassName="mt-1 flex flex-col gap-2"

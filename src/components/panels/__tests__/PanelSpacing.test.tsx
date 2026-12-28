@@ -81,7 +81,7 @@ describe('panel spacing contract (T1.2)', () => {
     const subsection = getByTestId('panel-subsection-left.sessionAnalytics');
     expect(subsection.className).toContain('rounded-xl');
     expect(subsection.className).toContain('border');
-    expect(subsection.className).toContain('bg-star-white');
+    expect(subsection.className).toContain('bg-surface-raised');
     expect(subsection.className).toContain('p-2.5');
   });
 });

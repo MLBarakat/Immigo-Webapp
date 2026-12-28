@@ -84,7 +84,7 @@ export function buildReportFactsSections(
         ].map((tile) => (
           <div
             key={tile.key}
-            className="rounded-lg border border-immigo-gray-200 bg-immigo-gray-50 p-2 text-center dark:border-gray-700 dark:bg-gray-800"
+            className="rounded-lg border border-border-subtle bg-immigo-gray-50 p-2 text-center dark:bg-gray-800"
           >
             <dt className="text-[10px] text-immigo-gray-600 dark:text-gray-400">{tile.label}</dt>
             <dd className="m-0 text-sm font-extrabold text-deep-navy dark:text-gray-100">
@@ -360,7 +360,7 @@ export function buildReportFactsSections(
                   {area.title}
                 </span>
                 {area.strongDelta7d !== null && area.strongDelta7d !== 0 && (
-                  <span className="text-[10px] text-immigo-gray-600 dark:text-gray-300">
+                  <span className="text-[10px] text-text-secondary">
                     {area.strongDelta7d > 0 ? '▲' : '▼'} {Math.abs(area.strongDelta7d)}
                   </span>
                 )}
@@ -398,7 +398,7 @@ export function buildReportFactsSections(
             </li>
           ))}
           <li>
-            <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-[10px] text-immigo-gray-600 dark:text-gray-300">
+            <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-[10px] text-text-secondary">
               {[
                 ['strong', t('labels.strong'), STATUS_STRONG],
                 ['learning', t('labels.learning'), STATUS_LEARNING],
@@ -476,7 +476,7 @@ export function buildReportFactsSections(
                 {simulations.mostMissed.map((miss) => (
                   <span
                     key={miss.categoryId}
-                    className="rounded-lg bg-immigo-gray-100 px-2 py-0.5 text-[10px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200"
+                    className="rounded-lg bg-surface-subtle px-2 py-0.5 text-[10px] text-immigo-gray-700 dark:text-gray-200"
                   >
                     {t('labels.missedChip', {
                       title: miss.title,
@@ -488,7 +488,7 @@ export function buildReportFactsSections(
               </div>
             </div>
           )}
-          <p className="m-0 mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">
+          <p className="m-0 mt-1 text-[10px] text-text-muted">
             {t('summary.weekAnswered', {
               week: latestLabel,
               answered: latest.correct,
@@ -614,7 +614,7 @@ export function buildReportFactsSections(
               className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                 result.passed
                   ? 'bg-art-blue-50 text-status-strong dark:bg-art-blue-900/30'
-                  : 'bg-immigo-gray-100 text-status-review dark:bg-gray-700'
+                  : 'bg-surface-subtle text-status-review'
               }`}
             >
               {result.passed ? '✓' : '✗'} {result.label} ·{' '}

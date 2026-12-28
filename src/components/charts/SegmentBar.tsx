@@ -117,7 +117,7 @@ export function SegmentBar({
         )}
       </div>
       {legend && visible.length > 0 && (
-        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-immigo-gray-600 dark:text-gray-300">
+        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-text-secondary">
           {visible.map((segment) => (
             <li key={segment.key} className="inline-flex items-center gap-1">
               <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 rounded-sm bg-current ${segment.colorClass}`} />
@@ -135,7 +135,7 @@ export function SegmentBar({
             <thead>
               <tr>
                 {tableRows.headings.map((heading) => (
-                  <th key={heading} scope="col" className="border-b border-immigo-gray-200 px-1 py-0.5 text-start font-semibold dark:border-gray-700">
+                  <th key={heading} scope="col" className="border-b border-border-subtle px-1 py-0.5 text-start font-semibold">
                     {heading}
                   </th>
                 ))}
@@ -145,7 +145,7 @@ export function SegmentBar({
               {tableRows.rows.map((row) => (
                 <tr key={row.join('|')}>
                   {row.map((cell, index) => (
-                    <td key={`${index}-${cell}`} className="border-b border-immigo-gray-200 px-1 py-0.5 dark:border-gray-700">
+                    <td key={`${index}-${cell}`} className="border-b border-border-subtle px-1 py-0.5">
                       {cell}
                     </td>
                   ))}

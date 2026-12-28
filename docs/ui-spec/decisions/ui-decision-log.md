@@ -244,6 +244,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
 - **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 539/565; focused modal/settings/activity suites 12 files / 79 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-modals-settings-receipt.md`.
 
+## 2026-12-28 — Token migration: charts, reports and panels to semantic tokens
+
+- **Problem:** after the modals/settings migration the token ratchet carried 539 palette utilities and 565 `dark:` overrides; the charts, reports and panels components use exact palette/`immigo-gray` pairs that duplicate semantic token values in both themes.
+- **Options:** leave the baseline; migrate only exact light+dark pairs to semantic tokens (pixel-identical); migrate mismatched tone pairs (visible color change, owner-gated).
+- **Decision:** migrate the 23 exact pairs in `ProgressCharts`, `SegmentBar`, `PanelSubsection`, `PanelStack`, `ReportFactsView` and `reportFactsSections` to semantic token utilities (`bg-surface-raised`, `bg-surface-subtle`, `border-border-subtle`, `border-border-strong`, `text-text-secondary`, `text-text-muted`) and lower the baseline `palette` 539 → 516 and `dark` 565 → 542. Non-exact pairs (`bg-immigo-gray-50 dark:bg-gray-800`, `dark:border-gray-600`, `text-immigo-gray-700 dark:text-gray-300`), alpha variants and palette pairs (art-blue, art-red, emerald) are left unchanged. `PanelSection.test.tsx` and `PanelSpacing.test.tsx` assertions were updated from `bg-star-white` to `bg-surface-raised` (behavior unchanged).
+- **Owner:** Product owner (owner approved the next-steps list on 2026-12-28 including token migration; exact-value swap under §19.2's non-gated class).
+- **Date:** 2026-12-28.
+- **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
+- **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 516/542; focused charts/reports/panels suites 8 files / 43 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-charts-reports-panels-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

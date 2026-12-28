@@ -87,7 +87,7 @@ export function ReportFactsView({
 
       {narrative.missed && (
         <section data-report-section="missed-questions" className="break-inside-avoid">
-          <details className="rounded-lg border border-immigo-gray-200 p-2 dark:border-gray-700">
+          <details className="rounded-lg border border-border-subtle p-2">
             <summary className="cursor-pointer text-xs font-semibold text-deep-navy dark:text-gray-100">
               {copy('headings.missed')}
             </summary>

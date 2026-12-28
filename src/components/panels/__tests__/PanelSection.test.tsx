@@ -221,7 +221,7 @@ describe('PanelSubsection (T-1.12 surfaces)', () => {
     expect(toggle.closest('h3')).not.toBeNull();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('Study items')).toBeNull();
-    expect(screen.getByTestId('panel-subsection-left.studyBank').className).toContain('bg-star-white');
+    expect(screen.getByTestId('panel-subsection-left.studyBank').className).toContain('bg-surface-raised');
   });
 
   it('a collapsed subsection also reserves only its header strip (E-1.1)', () => {

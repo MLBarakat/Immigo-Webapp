@@ -87,7 +87,7 @@ export function ChartFrame({
                     <th
                       key={heading}
                       scope="col"
-                      className="border-b border-immigo-gray-200 px-1 py-0.5 text-start font-semibold dark:border-gray-700"
+                      className="border-b border-border-subtle px-1 py-0.5 text-start font-semibold"
                     >
                       {heading}
                     </th>
@@ -100,7 +100,7 @@ export function ChartFrame({
                     {row.map((cell, cellIndex) => (
                       <td
                         key={`${cellIndex}-${cell}`}
-                        className="border-b border-immigo-gray-200 px-1 py-0.5 dark:border-gray-700"
+                        className="border-b border-border-subtle px-1 py-0.5"
                       >
                         {cell}
                       </td>
@@ -440,7 +440,7 @@ export function DayColumns({
         <Tooltip text={active ? days.find((day) => day.key === active)?.tooltip ?? null : null} />
       </div>
       {legend && legend.length > 0 && (
-        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-immigo-gray-600 dark:text-gray-300">
+        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-text-secondary">
           {legend.map((entry) => (
             <li key={entry.key} className="inline-flex items-center gap-1">
               <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 rounded-sm ${entry.colorClass}`} />
@@ -498,11 +498,11 @@ export function GoalRing({
         className="mt-1 flex h-[76px] w-[76px] items-center justify-center rounded-full dark:bg-gray-700"
         style={{ background: ring }}
       >
-        <div className="flex h-[60px] w-[60px] flex-col items-center justify-center rounded-full bg-star-white text-center dark:bg-gray-800">
+        <div className="flex h-[60px] w-[60px] flex-col items-center justify-center rounded-full bg-surface-raised text-center">
           <span className="text-[15px] font-extrabold leading-none text-deep-navy dark:text-gray-100">
             {value}
           </span>
-          <span className="mt-0.5 text-[9px] text-immigo-gray-600 dark:text-gray-300">{centerLabel}</span>
+          <span className="mt-0.5 text-[9px] text-text-secondary">{centerLabel}</span>
         </div>
       </div>
     </ChartFrame>
@@ -758,7 +758,7 @@ export function StackedWeeks({
         </svg>
         <Tooltip text={active ? weeks.find((week) => week.key === active)?.tooltip ?? null : null} />
       </div>
-      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-immigo-gray-600 dark:text-gray-300">
+      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-text-secondary">
         {legend.map((entry) => (
           <li key={entry.key} className="inline-flex items-center gap-1">
             <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 rounded-sm ${entry.colorClass}`} />
@@ -950,7 +950,7 @@ export function ActivityDots({
               className={`h-3.5 w-3.5 rounded-full border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 ${
                 day.active
                   ? 'border-art-blue-700 bg-art-blue-600 dark:border-art-blue-200 dark:bg-art-blue-300'
-                  : 'border-immigo-gray-300 bg-immigo-gray-100 dark:border-gray-600 dark:bg-gray-700'
+                  : 'border-border-strong bg-surface-subtle'
               } ${day.isToday ? 'ring-2 ring-art-blue-400 ring-offset-1 dark:ring-art-blue-200 dark:ring-offset-gray-800' : ''}`}
               onMouseEnter={() => setActive(day.key)}
               onMouseLeave={() => setActive(null)}
@@ -990,7 +990,7 @@ export function UnlockBar({
           style={{ transform: `scaleX(${ratio})` }}
         />
       </div>
-      <p className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">{ariaLabel}</p>
+      <p className="mt-1 text-[10px] text-text-muted">{ariaLabel}</p>
     </div>
   );
 }

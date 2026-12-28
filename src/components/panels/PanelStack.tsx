@@ -19,7 +19,7 @@ export function PanelStack({ children }: { children: ReactNode }): JSX.Element {
             <div
               role="separator"
               aria-hidden="true"
-              className="my-3 shrink-0 border-t border-immigo-gray-200 dark:border-gray-700"
+              className="my-3 shrink-0 border-t border-border-subtle"
             />
           )}
           {child}
