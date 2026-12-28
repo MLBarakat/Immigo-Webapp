@@ -18,7 +18,6 @@ const RATCHETED_A11Y_RULES = {
   'jsx-a11y/no-noninteractive-element-interactions': 'off',
   'jsx-a11y/label-has-associated-control': 'off',
   'jsx-a11y/no-static-element-interactions': 'off',
-  'jsx-a11y/no-redundant-roles': 'off',
 };
 
 export default tseslint.config(

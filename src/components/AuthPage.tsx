@@ -129,13 +129,13 @@ export function AuthPage({ startInSignUp = false }: { startInSignUp?: boolean } 
               <div className="relative">
                 <label htmlFor="full-name" className="sr-only">{t('auth.fullName')}</label>
                 <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-immigo-gray-400" aria-hidden="true" />
-                <input id="full-name" data-testid="auth-fullname" type="text" autoComplete="name" placeholder={t('auth.fullName')} value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full py-3 pl-12 pr-4 border border-immigo-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-art-blue-500 transition-shadow" required />
+                <input id="full-name" data-testid="auth-fullname" type="text" autoComplete="name" placeholder={t('auth.fullName')} value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full py-3 ps-12 pe-4 border border-immigo-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-art-blue-500 transition-shadow" required />
               </div>
             )}
             <div className="relative">
               <label htmlFor="email" className="sr-only">{t('auth.email')}</label>
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-immigo-gray-400" aria-hidden="true" />
-              <input id="email" data-testid="auth-email" type="email" autoComplete={isLogin ? 'username' : 'email'} placeholder={t('auth.email')} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full py-3 pl-12 pr-4 border border-immigo-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-art-blue-500 transition-shadow" required />
+              <input id="email" data-testid="auth-email" type="email" autoComplete={isLogin ? 'username' : 'email'} placeholder={t('auth.email')} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full py-3 ps-12 pe-4 border border-immigo-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-art-blue-500 transition-shadow" required />
             </div>
             <div>
               <div className="relative">
@@ -149,7 +149,7 @@ export function AuthPage({ startInSignUp = false }: { startInSignUp?: boolean } 
                   placeholder={t('auth.password')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full py-3 pl-12 pr-12 border border-immigo-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-art-blue-500 transition-shadow"
+                  className="w-full py-3 ps-12 pe-12 border border-immigo-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-art-blue-500 transition-shadow"
                   required
                 />
                 <button
@@ -171,7 +171,7 @@ export function AuthPage({ startInSignUp = false }: { startInSignUp?: boolean } 
                 <div className="relative">
                   <label htmlFor="language" className="sr-only">{t('auth.primaryLanguage')}</label>
                   <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-immigo-gray-400" aria-hidden="true" />
-                  <select id="language" value={language} onChange={(e) => handleLanguageChange(e.target.value)} className="w-full py-3 pl-12 pr-4 border border-immigo-gray-300 rounded-lg appearance-none bg-white focus:outline-none focus:ring-2 focus:ring-art-blue-500 transition-shadow">
+                  <select id="language" value={language} onChange={(e) => handleLanguageChange(e.target.value)} className="w-full py-3 ps-12 pe-4 border border-immigo-gray-300 rounded-lg appearance-none bg-white focus:outline-none focus:ring-2 focus:ring-art-blue-500 transition-shadow">
                     {SUPPORTED_LANGUAGES.map((lang: Language) => (
                       <option key={lang.code} value={lang.code}>{lang.name}</option>
                     ))}
@@ -220,7 +220,7 @@ export function AuthPage({ startInSignUp = false }: { startInSignUp?: boolean } 
 
             {error && (
               <div role="alert" className="flex items-center text-art-red-600 text-sm p-3 bg-art-red-50 rounded-lg">
-                <AlertCircle className="w-5 h-5 mr-2 flex-shrink-0" />
+                <AlertCircle className="w-5 h-5 me-2 flex-shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -233,7 +233,7 @@ export function AuthPage({ startInSignUp = false }: { startInSignUp?: boolean } 
           <footer className="text-center mt-8">
             <p className="text-sm text-immigo-gray-600">
               {isLogin ? t('auth.noAccount') : t('auth.haveAccount')}
-              <button type="button" onClick={() => { setIsLogin(!isLogin); setError(null); }} className="font-bold text-art-blue-600 hover:underline ml-1 focus:outline-none">
+              <button type="button" onClick={() => { setIsLogin(!isLogin); setError(null); }} className="font-bold text-art-blue-600 hover:underline ms-1 focus:outline-none">
                 {isLogin ? t('auth.signUp') : t('auth.login')}
               </button>
             </p>

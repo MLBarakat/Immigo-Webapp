@@ -81,7 +81,7 @@ function MobileMenuContent({ onClose, onOpenAppSettings, onOpenAccountSettings, 
           <button type="button" onClick={() => handleAction(onManageSubscription)} className={`w-full flex items-center p-3 ${isArabic ? 'space-x-reverse space-x-3' : 'space-x-3'} ${isArabic ? 'text-right' : 'text-left'} rounded-lg hover:bg-immigo-gray-200`}>
             <CreditCard className="w-6 h-6 flex-shrink-0 text-immigo-gray-700" />
             <span className={`flex-1 font-semibold text-deep-navy ${isArabic ? 'text-right' : 'text-left'}`}>{t('menu.manageSubscription')}</span>
-            <span className={`flex-shrink-0 rounded-full bg-art-blue-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-art-blue-700 ring-1 ring-inset ring-art-blue-200 dark:bg-art-blue-900/40 dark:text-art-blue-200 dark:ring-art-blue-800 ${isArabic ? 'mr-auto' : 'ml-auto'}`}>
+            <span className={`flex-shrink-0 rounded-full bg-art-blue-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-art-blue-700 ring-1 ring-inset ring-art-blue-200 dark:bg-art-blue-900/40 dark:text-art-blue-200 dark:ring-art-blue-800 ms-auto`}>
               {t('menu.freePlan')}
             </span>
           </button>

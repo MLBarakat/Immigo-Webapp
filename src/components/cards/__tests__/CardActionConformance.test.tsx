@@ -61,7 +61,7 @@ const gridAction = (overrides: Partial<CardAction> = {}): CardAction => ({
 function actionButtons(card: HTMLElement): HTMLButtonElement[] {
   return Array.from(card.querySelectorAll('button')).filter((button) => {
     if (button.closest('header')) return false;
-    // ReasonChips render a disabled <button role="button">, not an action (D6).
+    // ReasonChips render a disabled <button>, not an action (D6).
     if (button.getAttribute('role') === 'button') return false;
     return true;
   });

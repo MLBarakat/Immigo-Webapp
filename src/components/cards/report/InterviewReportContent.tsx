@@ -208,7 +208,6 @@ export function InterviewReportContent({
   return (
     <section
       tabIndex={-1}
-      role="region"
       aria-labelledby="exam-review-title"
       aria-busy={isLoading || decisionSaving || saving || continuing}
       dir={direction}

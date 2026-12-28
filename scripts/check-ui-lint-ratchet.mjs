@@ -3,7 +3,7 @@
  * Phase 6 lint ratchet (plan §18.3 N-09).
  *
  * eslint.config.js enables the jsx-a11y recommended rules that pass today.
- * The seven rules with existing violations stay off there and are counted
+ * The rules with existing violations stay off there and are counted
  * here against tests/governance/ui-lint-baseline.json, together with the
  * banned-pattern counts (<button> without an explicit type, window.confirm,
  * window.alert, physical direction classes). A count may not rise. Lower the

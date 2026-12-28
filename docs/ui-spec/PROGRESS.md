@@ -328,6 +328,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining ratchet baseline:** jsx-a11y 33 across 7 rules, `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 23; visible or behavior/RTL-affecting fixes remain gated by §19.2.
 
+## Lint ratchet burn-down - redundant roles and LTR-equivalent logical direction utilities (2026-12-28, lint/governance only)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects all UI features); change class C1; UI spec IDs `UI-A11Y-01`, `UI-DIR-01`, `UI-CARD-01` (all v1, Approved); scenarios: existing component suites; components reused: none new.
+- Behavior: none visible. Removes two redundant `role` attributes whose implicit roles are unchanged (`<button role="button">` in `ReasonChips`; `<section aria-labelledby role="region">` in `InterviewReportContent`) and promotes `jsx-a11y/no-redundant-roles` into the main ESLint config. Converts 21 physical direction utilities to logical equivalents only where the direction context resolves identically in every locale: `AuthPage` (inherits LTR, 10 matches), `CenterPanel` error banners (inherit LTR, 4), `ConversationHub` (no dir ancestor, 3), `AccountSettingsPage` mobile heading and `MobileMenuOverlay` plan badge (conditionals keyed to the same `isArabic` flag that sets `dir`; replaced with `ms-4` / `ms-auto`, 4). No copy, theme, locale, a11y-tree or RTL change.
+- Files: `src/components/{AuthPage,CenterPanel,ConversationHub,MobileMenuOverlay,AccountSettingsPage}.tsx`, `src/components/cards/ReasonChips.tsx`, `src/components/cards/report/InterviewReportContent.tsx`, `src/components/cards/__tests__/CardActionConformance.test.tsx` (comment only), `eslint.config.js`, `scripts/check-ui-lint-ratchet.mjs` (comment only), `tests/governance/ui-lint-baseline.json`, `PROGRESS.md`, decision log, receipt.
+- Tests: lowered baseline first -> red `check-ui-lint-ratchet.mjs` (2 `no-redundant-roles`, 23 physical); then edits; `check-ui-lint-ratchet.mjs`, a11y ESLint scan, `npm run lint`, `npm run typecheck:test`, focused component tests, full `npx vitest run src/components` (66 files / 537 tests), `npm run verify:governance`.
+- Risk: low; rollback is the commit. Remaining physical-direction baseline is 2 (`ChatInput.tsx` `pr-14` on the RTL textarea; `Button.tsx` spinner `border-r-transparent`) because converting either would change RTL rendering; those and the remaining jsx-a11y/`windowConfirm` items stay gated.
+
+**Red evidence kept (2026-12-28):** after lowering the baseline (`no-redundant-roles` 2 -> 0, `physicalDirectionClass` 23 -> 2) and before source edits, `node scripts/check-ui-lint-ratchet.mjs` exited 1: `jsx-a11y/no-redundant-roles: 2 exceeds baseline 0`; `physicalDirectionClass: 23 exceeds baseline 2`. After source edits, the first run exited 1 with `jsx-a11y rule set changed: baseline [... no-redundant-roles ...], found [...]`; resolved by removing `jsx-a11y/no-redundant-roles` from `tests/governance/ui-lint-baseline.json` and from `RATCHETED_A11Y_RULES` in `eslint.config.js` so the main lint enforces it.
+
+**Green evidence (2026-12-28):** `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 6; buttonNoType 0/0; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 2/2).` `npm run lint` -> exit 0 (now includes `no-redundant-roles`). `npm run typecheck:test` -> exit 0. Focused 9 files / 107 tests passed; `npx vitest run src/components` -> 66 files / 537 tests passed. `npm run verify:governance` -> exit 0 (20 specs / 161 scenarios, 10 governance files / 60 tests). Receipt `docs/receipts/2026-12-28-lint-ratchet-redundant-roles-and-logical-utilities-receipt.md`.
+
+**Remaining ratchet baseline:** jsx-a11y 31 across 6 rules (`interactive-supports-focus` 7, `no-noninteractive-tabindex` 1, `click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`src/components/ChatInput.tsx:44`, `src/components/ui/Button.tsx:64`).
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

@@ -184,6 +184,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; same roles, labels and focus order; explicit `type` is the jsx-a11y / HTML conformance fix. No locale or direction change.
 - **Success measure:** `node scripts/check-ui-lint-ratchet.mjs` reports `buttonNoType 0/0`; `npm run lint`, `npm run typecheck:test`, `npx vitest run src/components` (66 files / 537 tests) and `npm run verify:governance` exit 0; receipt `docs/receipts/2026-12-28-lint-ratchet-button-type-receipt.md`.
 
+## 2026-12-28 — Lint ratchet burn-down: redundant roles and logical direction utilities
+
+- **Problem:** the lint ratchet carried two `jsx-a11y/no-redundant-roles` findings and 23 physical direction utility matches. Most physical matches resolve identically to logical utilities under the current direction contract; the rest would change rendered RTL or behavior.
+- **Options:** convert all 23 (visible RTL changes, gated); convert only the direction-context-equivalent 21 plus remove two redundant roles (behavior- and a11y-tree-identical); leave the baseline untouched.
+- **Decision:** remove `role="button"` from `ReasonChips`'s native `<button>` and `role="region"` from `InterviewReportContent`'s labelled `<section>`; promote `jsx-a11y/no-redundant-roles` into `eslint.config.js` and delete it from the ratchet baseline. Convert 21 physical utilities to logical equivalents in `AuthPage`, `CenterPanel`, `ConversationHub`, `AccountSettingsPage` and `MobileMenuOverlay` where the direction context makes the computed margins/padding/border identical in every locale. Leave `ChatInput.tsx` `pr-14` (RTL textarea) and `Button.tsx` spinner `border-r-transparent` in the baseline because converting them changes RTL rendering.
+- **Owner:** Product owner (owner approved the next-steps list on 2026-12-28 including lint ratchet burn-down; this unit is pixel-identical / implicit-role-identical under §19.2).
+- **Date:** 2026-12-28.
+- **a11y/i18n impact:** none. Implicit roles unchanged (`button`, labelled `section` -> `region`); logical utilities resolve to the same physical sides in every supported locale; no copy or direction change.
+- **Success measure:** `node scripts/check-ui-lint-ratchet.mjs` reports `jsx-a11y rules 6` and `physicalDirectionClass 2/2`; `npm run lint` enforces `no-redundant-roles`; `npm run verify:governance` exit 0; `npx vitest run src/components` 66 files / 537 tests passed; receipt `docs/receipts/2026-12-28-lint-ratchet-redundant-roles-and-logical-utilities-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |
