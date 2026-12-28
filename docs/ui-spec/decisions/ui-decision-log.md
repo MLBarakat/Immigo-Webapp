@@ -204,6 +204,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
 - **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 789/815; focused analytics 5 files / 33 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-analytics-receipt.md`.
 
+## 2026-12-28 — Token migration: report card components to semantic tokens
+
+- **Problem:** after the analytics migration the token ratchet carried 789 palette utilities and 815 `dark:` overrides; the four report card components (`cards/report`) use exact palette/`immigo-gray` pairs that duplicate semantic token values in both themes.
+- **Options:** leave the baseline; migrate only exact light+dark pairs to semantic tokens (pixel-identical); migrate mismatched tone pairs (visible color change, owner-gated).
+- **Decision:** migrate the 34 exact pairs in `ReportScorecard`, `ReportDecision`, `ReportOutcomes` and `InterviewReportContent` to semantic token utilities (`bg-surface-raised`, `bg-surface-subtle` hover, `border-border-subtle`, `text-text-secondary`, `text-text-muted`) and lower the baseline `palette` 789 → 755 and `dark` 815 → 781. Non-exact pairs (`text-immigo-gray-600 dark:text-gray-400`, `bg-star-white dark:bg-gray-900`, `bg-white/70`, `dark:bg-black/20`, emerald/rose/amber/blue palette pairs) are left unchanged.
+- **Owner:** Product owner (owner approved the next-steps list on 2026-12-28 including token migration; exact-value swap under §19.2's non-gated class).
+- **Date:** 2026-12-28.
+- **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
+- **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 755/781; focused report card suites 4 files / 54 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-report-cards-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

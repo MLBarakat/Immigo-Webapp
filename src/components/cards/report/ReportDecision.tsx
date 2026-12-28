@@ -92,17 +92,17 @@ export function ReportDecision({
   const focusReady = allFocusAreas || selectedFocusIds.length > 0;
 
   return (
-    <section aria-labelledby="exam-next-step-title" className="space-y-4 border-t border-immigo-gray-200 pt-5 dark:border-gray-700">
+    <section aria-labelledby="exam-next-step-title" className="space-y-4 border-t border-border-subtle pt-5">
       <div>
         <h3 id="exam-next-step-title" className="font-semibold text-deep-navy dark:text-white">
           {t('workspace.examReview.nextTitle')}
         </h3>
-        <p className="mt-1 text-sm text-immigo-gray-600 dark:text-gray-300">
+        <p className="mt-1 text-sm text-text-secondary">
           {review.feedback.recommendationReason}
         </p>
         {(review.missedFocusAreas?.length ?? 0) > 0 && (
           <div className="mt-2">
-            <p className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
+            <p className="text-xs font-semibold text-text-secondary">
               {t('workspace.examReview.basedOnThisInterview')}
             </p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
@@ -114,7 +114,7 @@ export function ReportDecision({
             </ul>
           </div>
         )}
-        <p className="mt-2 text-xs text-immigo-gray-500 dark:text-gray-400">
+        <p className="mt-2 text-xs text-text-muted">
           {t('workspace.examReview.immutableChoiceNotice')}
         </p>
       </div>
@@ -154,7 +154,7 @@ export function ReportDecision({
       ) : (
         <>
           {pendingChoice ? (
-            <div className="space-y-3 rounded-2xl border border-art-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-gray-800">
+            <div className="space-y-3 rounded-2xl border border-art-blue-200 bg-surface-raised p-4 dark:border-blue-900">
               <p className="font-semibold text-deep-navy dark:text-white">
                 {t(choices.find(item => item.choice === pendingChoice)?.titleKey ?? '')}
               </p>
@@ -211,7 +211,7 @@ export function ReportDecision({
                   </div>
                 </div>
               )}
-              <p className="text-xs text-immigo-gray-600 dark:text-gray-300">
+              <p className="text-xs text-text-secondary">
                 {t(onConfirmChoiceFor(pendingChoice))}
               </p>
               {(decisionError || localError) && (
@@ -246,7 +246,7 @@ export function ReportDecision({
                   type="button"
                   key={choice}
                   onClick={() => onChoose(choice)}
-                  className="group min-h-16 rounded-2xl border border-immigo-gray-200 bg-white p-4 text-start transition hover:border-art-blue-400 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-700 dark:hover:bg-blue-950/40"
+                  className="group min-h-16 rounded-2xl border border-border-subtle bg-surface-raised p-4 text-start transition hover:border-art-blue-400 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600 dark:hover:border-blue-700 dark:hover:bg-blue-950/40"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-deep-navy dark:text-white">{t(titleKey)}</span>
@@ -259,7 +259,7 @@ export function ReportDecision({
                       <ArrowRight className="h-4 w-4 shrink-0 text-art-blue-600 transition group-hover:translate-x-0.5 rtl:rotate-180" aria-hidden="true" />
                     </span>
                   </span>
-                  <span className="mt-1 block text-xs leading-relaxed text-immigo-gray-600 dark:text-gray-300">{t(descriptionKey)}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-text-secondary">{t(descriptionKey)}</span>
                 </button>
               ))}
             </div>

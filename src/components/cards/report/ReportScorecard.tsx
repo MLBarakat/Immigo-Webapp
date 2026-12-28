@@ -52,8 +52,8 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
         {t('workspace.examReview.scoreBreakdown')}
       </h3>
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-immigo-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-          <p className="text-xs font-semibold uppercase tracking-wide text-immigo-gray-500 dark:text-gray-400">
+        <div className="rounded-2xl border border-border-subtle bg-surface-raised p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
             {t('workspace.examReview.accuracy')}
           </p>
           <p className="mt-1 text-3xl font-bold text-art-blue-700 dark:text-blue-300">
@@ -72,7 +72,7 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
               style={{ width: `${scorecard.civics.accuracyPercent}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-immigo-gray-500 dark:text-gray-400">
+          <p className="mt-2 text-xs text-text-muted">
             {t('workspace.examReview.accuracyDefinition')}
           </p>
         </div>
@@ -115,13 +115,13 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
             ? t('workspace.examReview.resultReached', { passAt })
             : t('workspace.examReview.resultNotReached', { passAt })}
         </p>
-        <p className="mt-1 text-xs text-immigo-gray-600 dark:text-gray-300">
+        <p className="mt-1 text-xs text-text-secondary">
           {t('workspace.examReview.passingThreshold', { passAt })}
         </p>
       </div>
 
       {history && history.length > 0 && (
-        <div className="mt-3 rounded-2xl border border-immigo-gray-200 p-4 dark:border-gray-700">
+        <div className="mt-3 rounded-2xl border border-border-subtle p-4">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-semibold text-deep-navy dark:text-white">
               {t('workspace.examReview.last5Title')}
@@ -141,13 +141,13 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
               <caption className="sr-only">{t('workspace.examReview.last5Title')}</caption>
               <thead>
                 <tr>
-                  <th scope="col" className="py-1 text-start font-medium text-immigo-gray-600 dark:text-gray-300">
+                  <th scope="col" className="py-1 text-start font-medium text-text-secondary">
                     {t('workspace.examReview.historyDate')}
                   </th>
-                  <th scope="col" className="py-1 text-start font-medium text-immigo-gray-600 dark:text-gray-300">
+                  <th scope="col" className="py-1 text-start font-medium text-text-secondary">
                     {t('workspace.examReview.historyCorrect')}
                   </th>
-                  <th scope="col" className="py-1 text-start font-medium text-immigo-gray-600 dark:text-gray-300">
+                  <th scope="col" className="py-1 text-start font-medium text-text-secondary">
                     {t('workspace.examReview.historyPassed')}
                   </th>
                 </tr>
@@ -182,7 +182,7 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
               <ul className="space-y-1.5" aria-label={t('workspace.examReview.last5Title')}>
                 {history.map((entry, index) => (
                     <li key={`${index}-${entry.completedAt}`} className="flex items-center gap-2">
-                      <span className="w-24 shrink-0 truncate text-xs text-immigo-gray-600 dark:text-gray-300">
+                      <span className="w-24 shrink-0 truncate text-xs text-text-secondary">
                         {dateLabel(entry.completedAt)}
                         {entry.isCurrent && (
                           <span className="ms-1 font-semibold text-art-blue-700 dark:text-blue-300">
@@ -211,7 +211,7 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
 
       {scorecard.english.included && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-immigo-gray-200 p-3 text-sm dark:border-gray-700">
+          <div className="rounded-xl border border-border-subtle p-3 text-sm">
             {t('workspace.examReview.englishStatus', {
               section: t('workspace.examReview.readingPractice'),
               status: englishStatus(scorecard.english.readingOutcome),
@@ -222,7 +222,7 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
               </span>
             )}
           </div>
-          <div className="rounded-xl border border-immigo-gray-200 p-3 text-sm dark:border-gray-700">
+          <div className="rounded-xl border border-border-subtle p-3 text-sm">
             {t('workspace.examReview.englishStatus', {
               section: t('workspace.examReview.writingPractice'),
               status: englishStatus(scorecard.english.writingOutcome),
@@ -236,7 +236,7 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
         </div>
       )}
       {(review.missedFocusAreas?.length ?? 0) > 0 && (
-        <div className="mt-3 rounded-2xl border border-immigo-gray-200 p-4 dark:border-gray-700">
+        <div className="mt-3 rounded-2xl border border-border-subtle p-4">
           <h4 className="font-semibold text-deep-navy dark:text-white">{t('workspace.examReview.missedFocusTitle')}</h4>
           <p className="mt-1 text-xs text-immigo-gray-600 dark:text-gray-400">{t('workspace.examReview.missedFocusFootnote')}</p>
           <ul className="mt-3 space-y-2">
@@ -247,7 +247,7 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
                 <li key={area.categoryId} className="space-y-1">
                   <div className="flex items-center gap-3">
                     <span className="min-w-0 flex-1 text-sm font-medium text-deep-navy dark:text-white">{area.title}</span>
-                    <span className="text-xs text-immigo-gray-600 dark:text-gray-300">
+                    <span className="text-xs text-text-secondary">
                       {t('workspace.examReview.missedOfAsked', { missed: area.missed, asked: area.asked })}
                     </span>
                   </div>
@@ -266,7 +266,7 @@ export function ReportScorecard({ review }: ReportScorecardProps): JSX.Element {
           </ul>
         </div>
       )}
-      <p className="mt-2 text-xs text-immigo-gray-500 dark:text-gray-400">
+      <p className="mt-2 text-xs text-text-muted">
         {t('workspace.examReview.scoreDisclaimer')}
       </p>
     </section>

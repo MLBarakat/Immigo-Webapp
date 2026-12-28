@@ -32,16 +32,16 @@ export function ReportOutcomes({ outcomes, focusTitles, onExpand }: ReportOutcom
           setExpanded(event.currentTarget.open);
           if (event.currentTarget.open) onExpand?.();
         }}
-        className="overflow-hidden rounded-2xl border border-immigo-gray-200 dark:border-gray-700"
+        className="overflow-hidden rounded-2xl border border-border-subtle"
       >
         <summary id="exam-questions-title" className="flex min-h-12 cursor-pointer list-none items-center gap-2 p-4 font-semibold text-deep-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-art-blue-600 dark:text-white">
           <CircleHelp className="h-5 w-5 text-art-blue-600 dark:text-blue-300" aria-hidden="true" />
           <span>{t('workspace.examReview.questionByQuestion')}</span>
-          <span className="ms-auto text-xs font-normal text-immigo-gray-500 dark:text-gray-400">
+          <span className="ms-auto text-xs font-normal text-text-muted">
             {outcomes.length}
           </span>
         </summary>
-        <ol className="space-y-3 border-t border-immigo-gray-200 p-4 dark:border-gray-700">
+        <ol className="space-y-3 border-t border-border-subtle p-4">
           {outcomes.map((outcome, index) => (
             <li key={`${index}-${outcome.question}`} className={`rounded-xl border p-4 ${outcomeClass(outcome.verdict)}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -56,7 +56,7 @@ export function ReportOutcomes({ outcomes, focusTitles, onExpand }: ReportOutcom
                 </p>
               )}
               {outcome.focusCategoryId && focusTitles?.[outcome.focusCategoryId] && (
-                <p className="mt-1.5 text-xs text-immigo-gray-600 dark:text-gray-300">
+                <p className="mt-1.5 text-xs text-text-secondary">
                   <span className="font-semibold">{t('workspace.examReview.focusAreaLabel')}: </span>
                   {focusTitles[outcome.focusCategoryId]}
                 </p>
@@ -79,7 +79,7 @@ export function ReportOutcomes({ outcomes, focusTitles, onExpand }: ReportOutcom
             </li>
           ))}
           {outcomes.length === 0 && (
-            <li className="text-sm text-immigo-gray-600 dark:text-gray-300">
+            <li className="text-sm text-text-secondary">
               {t('workspace.examReview.noQuestionOutcomes')}
             </li>
           )}

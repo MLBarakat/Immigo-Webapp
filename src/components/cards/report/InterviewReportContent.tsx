@@ -217,7 +217,7 @@ export function InterviewReportContent({
       className="flex min-h-0 max-h-full w-full flex-col rounded-2xl bg-star-white text-start shadow-sm dark:bg-gray-900 overscroll-contain pb-[env(safe-area-inset-bottom)]"
       data-testid="interview-report-card"
     >
-      <header className="flex flex-shrink-0 items-center justify-between border-b border-immigo-gray-200 bg-gradient-to-r from-blue-50 to-white p-4 dark:border-gray-700 dark:from-blue-950/40 dark:to-gray-900 sm:p-6">
+      <header className="flex flex-shrink-0 items-center justify-between border-b border-border-subtle bg-gradient-to-r from-blue-50 to-white p-4 dark:from-blue-950/40 dark:to-gray-900 sm:p-6">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-art-blue-100 text-art-blue-700 dark:bg-blue-900/60 dark:text-blue-200">
             <Sparkles className="h-6 w-6" aria-hidden="true" />
@@ -231,7 +231,7 @@ export function InterviewReportContent({
             >
               {t('workspace.examReview.title')}
             </h2>
-            <p className="mt-0.5 text-sm text-immigo-gray-600 dark:text-gray-300">
+            <p className="mt-0.5 text-sm text-text-secondary">
               {t('workspace.examReview.subtitle')}
             </p>
           </div>
@@ -241,7 +241,7 @@ export function InterviewReportContent({
           onClick={() => close()}
           disabled={saving || decisionSaving}
           aria-label={t('workspace.examReview.close')}
-          className="ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-immigo-gray-600 transition hover:bg-immigo-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          className="ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-secondary transition hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art-blue-600"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -249,7 +249,7 @@ export function InterviewReportContent({
 
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 p-4 sm:space-y-6 sm:p-7">
         {isLoading ? (
-          <div className="flex min-h-56 flex-col items-center justify-center text-center text-immigo-gray-600 dark:text-gray-300" role="status">
+          <div className="flex min-h-56 flex-col items-center justify-center text-center text-text-secondary" role="status">
             <Loader2 className="mb-4 h-10 w-10 animate-spin text-art-blue-600" aria-hidden="true" />
             <p className="font-semibold">{t('workspace.examReview.loadingTitle')}</p>
             <p className="mt-1 text-sm">{t('workspace.examReview.loadingBody')}</p>

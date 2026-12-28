@@ -360,6 +360,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining token baseline:** `palette` 789, `dark` 815, `arb` 96, `inline` 8, `rawZ` 3, `rawColor.total` 115. Remaining pair candidates across other components stay for later C1 units; non-exact tone mismatches need owner decision (C2/C3) before any token change.
 
+## Token migration - report card components to semantic tokens (2026-12-28, C1 pixel-identical)
+
+5-line plan:
+
+- Feature ID: n/a (design-token ratchet, plan §5.3; protects all UI features); change class C1 (conformance); UI spec IDs `UI-TOKENS-01` (Draft generated doc), `UI-CARD-01` v1 (Approved), `UI-ANALYTICS-01` v1 (Approved), `UI-GEO-01` v1 (Approved), `UI-A11Y-01` v1 (Approved); scenarios: existing report card suites (`ReportDetails`, `InterviewReportCard`, `CardActionConformance`, `CardHost`) under `UI-CARD-01` / `UI-ANALYTICS-01`; components reused: `ReportScorecard`, `ReportDecision`, `ReportOutcomes`, `InterviewReportContent` unchanged, semantic token utilities only.
+- Behavior: none visible. Replaces 34 exact light+dark color pairs across the four report card components with semantic token utilities whose computed RGB is identical in both themes: `bg-white dark:bg-gray-800` -> `bg-surface-raised` (2) plus `bg-star-white dark:bg-gray-800` -> `bg-surface-raised` (1), `border-immigo-gray-200 dark:border-gray-700` -> `border-border-subtle` (10), `text-immigo-gray-600 dark:text-gray-300` -> `text-text-secondary` (15), `text-immigo-gray-500 dark:text-gray-400` -> `text-text-muted` (5), `hover:bg-immigo-gray-100 dark:hover:bg-gray-700` -> `hover:bg-surface-subtle` (1). Mismatched tones (e.g. `text-immigo-gray-600 dark:text-gray-400`, `bg-star-white dark:bg-gray-900`, `bg-white/70`), alpha variants, hover palette pairs and all emerald/rose/amber/blue palette pairs are left unchanged. No layout, copy, state, focus, theme, locale, RTL or accessibility-tree change.
+- Files: `src/components/cards/report/{ReportScorecard,ReportDecision,ReportOutcomes,InterviewReportContent}.tsx`, `tests/governance/ui-token-baseline.json`, `PROGRESS.md`, decision log, receipt.
+- Tests: lowered `ui-token-baseline.json` first (`palette` 789 -> 755, `dark` 815 -> 781) -> red `ui-token-ratchet.test.ts`; then migration -> green token ratchet, focused report card suites, full `npx vitest run src/components`, `npm run lint`, `npm run typecheck:test`, `npm run verify:governance`, `npm run build`.
+- Risk: low; each swap is value-identical in light and dark (verified against `src/styles/tokens.json` and `src/index.css` CSS vars), so no rendered change; rollback is the commit.
+
+**Red evidence kept (2026-12-28):** with baseline lowered to `palette 755` / `dark 781` before source edits, `npx vitest run tests/governance/ui-token-ratchet.test.ts` exited 1: `palette: 789 exceeds baseline 755`; `dark: 815 exceeds baseline 781` (2 failed / 5 passed).
+
+**Green evidence (2026-12-28):** `npx vitest run tests/governance/ui-token-ratchet.test.ts` -> 7 passed; measured totals exactly `palette 755`, `dark 781` (34 palette + 34 dark removed). Focused `npx vitest run src/components/cards/report/__tests__/ReportDetails.test.tsx src/components/cards/__tests__/{InterviewReportCard,CardActionConformance,CardHost}.test.tsx` -> 4 files / 54 tests passed. Full `npx vitest run src/components` -> 66 files / 537 tests passed. `npm run lint` -> exit 0. `npm run typecheck:test` -> exit 0. `npm run verify:governance` -> exit 0 (20 specs / 161 scenarios; 19 features / 271 mappings with 12 pre-existing `uiSpecs` warnings; UI lint ratchet OK 189 files, jsx-a11y rules 6, physicalDirectionClass 2/2; 10 governance files / 60 tests). `npm run build` -> exit 0. Receipt `docs/receipts/2026-12-28-token-migration-report-cards-receipt.md`.
+
+**Remaining token baseline:** `palette` 755, `dark` 781, `arb` 96, `inline` 8, `rawZ` 3, `rawColor.total` 115. Remaining exact pair candidates in top-level `cards/` (50 pairs) and other components stay for later C1 units; non-exact tone mismatches need owner decision (C2/C3) before any token change.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.
