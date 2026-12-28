@@ -107,3 +107,7 @@ Low. If the tokens were wrong, the card surface, subtitle or X icon color would 
 | Playbook merged | Met (`51cf59d`) |
 | `check-agent-docs.mjs` verifies the addendum and the skill | Met (`51cf59d`, `npm run verify:governance`) |
 | One real UI change completed end-to-end with the new receipt as a pilot | Met by this unit (C1, pixel-identical) |
+
+## §16 consistency coverage report
+
+The full table with layer ticks per surface group is in `docs/ui-spec/PROGRESS.md` (section "§16 consistency coverage report", 2026-12-27). Short form: the card system has layers 1, 2, 3 and 5 and lacks layer 4 (visual baselines need the pinned Docker image). Contracts 2–4 have layers 1 (partial), 2 and 5 (Draft) and lack layers 3 and 4. So no target surface group has all five layers yet.
