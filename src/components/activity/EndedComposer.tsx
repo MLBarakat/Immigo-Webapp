@@ -29,7 +29,7 @@ export function EndedComposer({ situation }: { situation: EndedComposerSituation
     <div
       data-testid="ended-composer"
       data-situation={situation}
-      className="flex items-center gap-2.5 rounded-xl border border-dashed border-immigo-gray-200 bg-immigo-gray-100 px-3.5 py-3 text-[13px] text-immigo-gray-600 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300"
+      className="flex items-center gap-2.5 rounded-xl border border-dashed border-immigo-gray-200 bg-surface-subtle px-3.5 py-3 text-[13px] text-text-secondary dark:border-gray-600"
     >
       <Lock aria-hidden="true" size={18} className="shrink-0" />
       <span>{t(SITUATION_KEYS[situation])}</span>

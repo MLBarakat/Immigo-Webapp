@@ -30,8 +30,8 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'bg-art-blue-600 text-star-white hover:bg-art-blue-700 border-transparent',
-  secondary: 'bg-star-white text-art-blue-700 border-art-blue-200 hover:bg-art-blue-50 dark:bg-gray-800 dark:text-art-blue-200 dark:border-art-blue-700 dark:hover:bg-gray-700',
-  tertiary: 'bg-immigo-gray-100 text-immigo-gray-700 border-immigo-gray-200 hover:bg-immigo-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600 dark:hover:bg-gray-600',
+  secondary: 'bg-surface-raised text-art-blue-700 border-art-blue-200 hover:bg-art-blue-50 dark:text-art-blue-200 dark:border-art-blue-700 dark:hover:bg-gray-700',
+  tertiary: 'bg-surface-subtle text-immigo-gray-700 border-immigo-gray-200 hover:bg-immigo-gray-200 dark:text-gray-100 dark:border-gray-600 dark:hover:bg-gray-600',
   destructive: 'bg-status-review text-star-white hover:opacity-90 border-transparent',
 };
 

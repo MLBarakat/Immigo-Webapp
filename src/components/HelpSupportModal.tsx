@@ -161,10 +161,10 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
         aria-modal="true"
         aria-labelledby="help-support-title"
         dir={isArabic ? 'rtl' : 'ltr'}
-        className="flex h-full w-full max-w-3xl flex-col overflow-hidden bg-star-white outline-none dark:bg-gray-800 sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:shadow-2xl"
+        className="flex h-full w-full max-w-3xl flex-col overflow-hidden bg-surface-raised outline-none sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:shadow-2xl"
         onClick={event => event.stopPropagation()}
       >
-        <header className="flex items-center justify-between border-b border-immigo-gray-200 p-4 dark:border-gray-700 sm:p-6">
+        <header className="flex items-center justify-between border-b border-border-subtle p-4 sm:p-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-art-blue-100 text-art-blue-700 dark:bg-art-blue-900/40 dark:text-art-blue-200">
               <LifeBuoy className="h-5 w-5" />
@@ -178,7 +178,7 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
             type="button"
             onClick={handleClose}
             aria-label={t('help.close')}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-immigo-gray-600 hover:bg-immigo-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-text-secondary hover:bg-surface-subtle"
           >
             <span aria-hidden="true" className="text-2xl leading-none">&times;</span>
           </button>
@@ -187,9 +187,9 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
         <div className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
           <section aria-labelledby="help-faq-title">
             <h3 id="help-faq-title" className="mb-3 text-lg font-bold text-deep-navy dark:text-gray-100">{t('help.faqTitle')}</h3>
-            <div className="divide-y divide-immigo-gray-200 overflow-hidden rounded-xl border border-immigo-gray-200 dark:divide-gray-700 dark:border-gray-700">
+            <div className="divide-y divide-immigo-gray-200 overflow-hidden rounded-xl border border-border-subtle dark:divide-gray-700">
               {FAQ_KEYS.map(key => (
-                <details key={key} className="group bg-star-white dark:bg-gray-800">
+                <details key={key} className="group bg-surface-raised">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 text-sm font-semibold text-deep-navy hover:bg-immigo-gray-50 dark:text-gray-100 dark:hover:bg-gray-700/50 [&::-webkit-details-marker]:hidden">
                     <span>{t(`help.faq.${key}Title`)}</span>
                     <ChevronDown className="h-4 w-4 flex-shrink-0 text-immigo-gray-600 transition-transform group-open:rotate-180 dark:text-gray-400" />
@@ -202,7 +202,7 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
             </div>
           </section>
 
-          <section aria-labelledby="help-contact-title" className="rounded-xl border border-immigo-gray-200 bg-immigo-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+          <section aria-labelledby="help-contact-title" className="rounded-xl border border-border-subtle bg-immigo-gray-50 p-4 dark:bg-gray-900/40">
             <h3 id="help-contact-title" className="flex items-center gap-2 text-lg font-bold text-deep-navy dark:text-gray-100">
               <Mail className="h-5 w-5 text-art-blue-600" /> {t('help.contactTitle')}
             </h3>
@@ -217,7 +217,7 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
               <button
                 type="button"
                 onClick={() => { void handleCopySupportEmail(); }}
-                className="inline-flex items-center gap-2 rounded-lg border border-immigo-gray-300 px-3 py-2 text-sm font-semibold text-deep-navy hover:bg-immigo-gray-100 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700"
+                className="inline-flex items-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-semibold text-deep-navy hover:bg-surface-subtle dark:text-gray-100"
               >
                 {emailCopied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
                 {emailCopied ? t('help.emailCopied') : t('help.copyEmail')}
@@ -271,7 +271,7 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
                           onClick={() => setCategory(option.value)}
                           className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${selected
                             ? 'border-art-blue-600 bg-art-blue-600 text-white'
-                            : 'border-immigo-gray-300 bg-star-white text-deep-navy hover:bg-immigo-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700'}`}
+                            : 'border-border-strong bg-surface-raised text-deep-navy hover:bg-surface-subtle dark:text-gray-100'}`}
                         >
                           <Icon className="h-4 w-4" /> {t(`help.${option.key}`)}
                         </button>
@@ -290,7 +290,7 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
                     required
                     dir="auto"
                     placeholder={t('help.messagePlaceholder')}
-                    className="w-full rounded-xl border-2 border-immigo-gray-300 bg-star-white p-3 text-sm text-deep-navy outline-none focus:border-art-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                    className="w-full rounded-xl border-2 border-border-strong bg-star-white p-3 text-sm text-deep-navy outline-none focus:border-art-blue-500 dark:bg-gray-700 dark:text-gray-100"
                   />
                   <span className="mt-1 flex justify-between text-xs text-immigo-gray-600 dark:text-gray-400">
                     <span>{t('help.messageHint', { count: message.length, max: MAX_MESSAGE_LENGTH })}</span>
@@ -307,11 +307,11 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
                     placeholder={t('help.emailPlaceholder')}
                     autoComplete="email"
                     dir="ltr"
-                    className="w-full rounded-xl border-2 border-immigo-gray-300 bg-star-white p-3 text-sm text-deep-navy outline-none focus:border-art-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                    className="w-full rounded-xl border-2 border-border-strong bg-star-white p-3 text-sm text-deep-navy outline-none focus:border-art-blue-500 dark:bg-gray-700 dark:text-gray-100"
                   />
                 </label>
 
-                <label className="flex items-start gap-3 rounded-xl border border-immigo-gray-200 bg-immigo-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900/40">
+                <label className="flex items-start gap-3 rounded-xl border border-border-subtle bg-immigo-gray-50 p-3 dark:bg-gray-900/40">
                   <input
                     type="checkbox"
                     checked={includeDiagnostics}

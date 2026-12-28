@@ -234,6 +234,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
 - **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 631/657; focused shell/panel/overlay suites 12 files / 156 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-shell-panels-receipt.md`.
 
+## 2026-12-28 — Token migration: modals, overlays and settings to semantic tokens
+
+- **Problem:** after the shell/panel migration the token ratchet carried 631 palette utilities and 657 `dark:` overrides; the modal, overlay, settings, activity and primitive components use exact palette/`immigo-gray` pairs that duplicate semantic token values in both themes.
+- **Options:** leave the baseline; migrate only exact light+dark pairs to semantic tokens (pixel-identical); migrate mismatched tone pairs (visible color change, owner-gated).
+- **Decision:** migrate the 92 exact pairs in `ApplicationSettingsModal`, `NotificationsPanel`, `HelpSupportModal`, `AudioDeviceSettings`, `InviteFriendsModal`, `FocusAreaCombobox`, `SubscriptionModal`, `ActivityExitDialog`, `EndedComposer`, `EnglishStageActions`, `Button` and `FontSizeSelector` to semantic token utilities (`bg-surface-raised`, `bg-surface-subtle`, `hover:bg-surface-subtle`, `border-border-subtle`, `border-border-strong`, `text-text-secondary`, `text-text-muted`) and lower the baseline `palette` 631 → 539 and `dark` 657 → 565. Non-exact pairs (`bg-star-white dark:bg-gray-700`, `bg-star-white dark:bg-gray-900`, `bg-immigo-gray-50 dark:bg-gray-800`, `hover:bg-immigo-gray-50 dark:hover:bg-gray-700`, `border-immigo-gray-200 dark:border-gray-600`, `dark:border-gray-600`, `text-immigo-gray-600/700 dark:text-gray-400`, `text-immigo-gray-700 dark:text-gray-300`), alpha variants and palette pairs are left unchanged. `Button.test.tsx` variant class assertions were updated from the old palette classes to `bg-surface-raised` / `bg-surface-subtle` (behavior unchanged).
+- **Owner:** Product owner (owner approved the next-steps list on 2026-12-28 including token migration; exact-value swap under §19.2's non-gated class).
+- **Date:** 2026-12-28.
+- **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
+- **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 539/565; focused modal/settings/activity suites 12 files / 79 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-modals-settings-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

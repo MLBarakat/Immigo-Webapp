@@ -33,7 +33,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
         role="dialog"
         aria-modal="true"
         aria-labelledby="subscription-title"
-        className="bg-star-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 outline-none"
+        className="bg-surface-raised rounded-2xl shadow-2xl w-full max-w-md p-6 outline-none"
         onClick={e => e.stopPropagation()}
       >
         <header className="flex items-center justify-between gap-3">
@@ -45,13 +45,13 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
               {t('subscription.title')}
             </h2>
           </div>
-          <button type="button" onClick={onClose} aria-label={t('subscription.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
-            <X className="w-5 h-5 text-immigo-gray-600 dark:text-gray-300" />
+          <button type="button" onClick={onClose} aria-label={t('subscription.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-surface-subtle">
+            <X className="w-5 h-5 text-text-secondary" />
           </button>
         </header>
 
-        <p className="mt-4 text-sm text-immigo-gray-600 dark:text-gray-300">{t('subscription.description')}</p>
-        <p className="mt-4 inline-flex rounded-full bg-immigo-gray-100 dark:bg-gray-700 px-3 py-1 text-sm font-semibold text-immigo-gray-600 dark:text-gray-300">
+        <p className="mt-4 text-sm text-text-secondary">{t('subscription.description')}</p>
+        <p className="mt-4 inline-flex rounded-full bg-surface-subtle px-3 py-1 text-sm font-semibold text-text-secondary">
           {t('subscription.unavailable')}
         </p>
       </div>

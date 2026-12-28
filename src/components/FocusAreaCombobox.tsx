@@ -107,7 +107,7 @@ export function FocusAreaCombobox({
       </label>
       <div
         data-testid="focus-area-input"
-        className="rounded-xl border border-immigo-gray-300 bg-white p-2 focus-within:border-art-blue-600 focus-within:ring-2 focus-within:ring-art-blue-200 dark:border-gray-600 dark:bg-gray-900 dark:focus-within:ring-blue-900"
+        className="rounded-xl border border-border-strong bg-white p-2 focus-within:border-art-blue-600 focus-within:ring-2 focus-within:ring-art-blue-200 dark:bg-gray-900 dark:focus-within:ring-blue-900"
       >
         <div className="mb-1.5 flex flex-wrap gap-1.5">
           {chips.map((chip) => (
@@ -117,7 +117,7 @@ export function FocusAreaCombobox({
               aria-label={t('focusAreas.remove', { label: chip.label })}
               onClick={() => removeChip(chip.id)}
               disabled={disabled}
-              className="flex min-h-11 items-center gap-1.5 rounded-full border border-immigo-gray-300 bg-immigo-gray-50 px-2.5 py-1 text-xs text-deep-navy hover:bg-immigo-gray-100 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700"
+              className="flex min-h-11 items-center gap-1.5 rounded-full border border-border-strong bg-immigo-gray-50 px-2.5 py-1 text-xs text-deep-navy hover:bg-surface-subtle disabled:opacity-60 dark:bg-gray-800 dark:text-white"
             >
               <span className="text-deep-navy dark:text-gray-300">{chip.label}</span>
               <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -172,9 +172,9 @@ export function FocusAreaCombobox({
       </div>
 
       {allFocusAreas ? (
-        <p className="text-xs text-immigo-gray-500 dark:text-gray-400">{allLabel}</p>
+        <p className="text-xs text-text-muted">{allLabel}</p>
       ) : (
-        <p className="text-xs text-immigo-gray-500 dark:text-gray-400">
+        <p className="text-xs text-text-muted">
           {limitLabel(selectedIds.length)}
         </p>
       )}
@@ -185,7 +185,7 @@ export function FocusAreaCombobox({
           role="listbox"
           aria-labelledby={labelId}
           aria-multiselectable="true"
-          className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-immigo-gray-200 bg-white p-1.5 shadow-sm dark:border-gray-700 dark:bg-gray-900"
+          className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-border-subtle bg-white p-1.5 shadow-sm dark:bg-gray-900"
         >
           {options.map((option) => (
             <li
@@ -222,7 +222,7 @@ export function FocusAreaCombobox({
             </li>
           ))}
           {filtered.length === 0 && (
-            <li className="px-2.5 py-2 text-sm text-immigo-gray-500 dark:text-gray-400">{noResultsLabel}</li>
+            <li className="px-2.5 py-2 text-sm text-text-muted">{noResultsLabel}</li>
           )}
         </ul>
       )}

@@ -223,7 +223,7 @@ export function AudioDeviceSettings({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-immigo-gray-200 bg-immigo-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+    <div className="space-y-4 rounded-xl border border-border-subtle bg-immigo-gray-50 p-4 dark:bg-gray-900/40">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-art-blue-100 text-art-blue-700 dark:bg-art-blue-900/40 dark:text-art-blue-200">
           <Headphones className="h-5 w-5" />
@@ -246,7 +246,7 @@ export function AudioDeviceSettings({
           onClick={() => { void refreshDevices(); }}
           aria-label={t('audio.refresh')}
           title={t('audio.refresh')}
-          className="ms-auto flex-shrink-0 rounded-full p-2 text-immigo-gray-600 hover:bg-immigo-gray-200 dark:text-gray-300 dark:hover:bg-gray-700"
+          className="ms-auto flex-shrink-0 rounded-full p-2 text-text-secondary hover:bg-immigo-gray-200 dark:hover:bg-gray-700"
         >
           <RefreshCw className="h-4 w-4" />
         </button>
@@ -259,7 +259,7 @@ export function AudioDeviceSettings({
       )}
 
       {(permission !== 'denied' && (permission === 'unknown' || labelsMissing)) && (
-        <div className="rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800">
+        <div className="rounded-lg border border-border-subtle bg-surface-raised p-3">
           <p className="text-sm font-semibold text-deep-navy dark:text-gray-100">{t('audio.permissionTitle')}</p>
           <p className="mt-1 text-xs text-immigo-gray-600 dark:text-gray-400">{t('audio.permissionDescription')}</p>
           <button
@@ -281,7 +281,7 @@ export function AudioDeviceSettings({
           <select
             value={inputValue}
             onChange={(event) => onInputDeviceChange(event.target.value || null)}
-            className="w-full rounded-lg border-2 border-immigo-gray-300 bg-star-white p-2 text-sm text-deep-navy dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+            className="w-full rounded-lg border-2 border-border-strong bg-star-white p-2 text-sm text-deep-navy dark:bg-gray-700 dark:text-gray-100"
           >
             <option value="">{t('audio.systemDefault')}</option>
             {inputDevices.map((device, index) => (
@@ -307,7 +307,7 @@ export function AudioDeviceSettings({
             value={outputValue}
             onChange={(event) => onOutputDeviceChange(event.target.value || null)}
             disabled={!outputSelectionSupported}
-            className="w-full rounded-lg border-2 border-immigo-gray-300 bg-star-white p-2 text-sm text-deep-navy disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+            className="w-full rounded-lg border-2 border-border-strong bg-star-white p-2 text-sm text-deep-navy disabled:cursor-not-allowed disabled:opacity-60 dark:bg-gray-700 dark:text-gray-100"
           >
             <option value="">{t('audio.systemDefault')}</option>
             {outputDevices.map((device, index) => (
@@ -332,7 +332,7 @@ export function AudioDeviceSettings({
         </p>
       )}
 
-      <div className="rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800">
+      <div className="rounded-lg border border-border-subtle bg-surface-raised p-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -376,7 +376,7 @@ export function AudioDeviceSettings({
         )}
       </div>
 
-      <div className="rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800">
+      <div className="rounded-lg border border-border-subtle bg-surface-raised p-3">
         <button
           type="button"
           onClick={() => { void handleSpeakerTest(); }}

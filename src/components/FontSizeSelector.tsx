@@ -30,7 +30,7 @@ export const FontSizeSelector: React.FC<FontSizeSelectorProps> = ({ currentFontS
   };
 
   return (
-    <div className="flex items-center gap-1 bg-immigo-gray-100 dark:bg-gray-700 rounded-lg p-1">
+    <div className="flex items-center gap-1 bg-surface-subtle rounded-lg p-1">
       <button
         type="button"
         onClick={decreaseFontSize}

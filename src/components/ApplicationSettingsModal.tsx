@@ -57,7 +57,7 @@ const SettingRow: React.FC<{ title: string; description: string; children: React
   <div className="flex items-center justify-between">
     <div>
       <h3 className="font-semibold text-deep-navy dark:text-gray-100">{title}</h3>
-      <p className="text-sm text-immigo-gray-600 dark:text-gray-300">{description}</p>
+      <p className="text-sm text-text-secondary">{description}</p>
     </div>
     {children}
   </div>
@@ -164,13 +164,13 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
 
   return (
     <div className={`fixed inset-0 bg-black bg-opacity-60 flex ${isDesktop ? 'items-center justify-center' : 'items-start'} z-modal p-4`}>
-      <div ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="application-settings-title" dir={isArabic ? 'rtl' : 'ltr'} className={`bg-star-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full ${isDesktop ? 'max-w-2xl' : 'max-h-full h-full'} flex flex-col ${isDesktop ? 'max-h-[85vh] overflow-hidden' : ''} outline-none`}>
+      <div ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="application-settings-title" dir={isArabic ? 'rtl' : 'ltr'} className={`bg-surface-raised rounded-2xl shadow-2xl w-full ${isDesktop ? 'max-w-2xl' : 'max-h-full h-full'} flex flex-col ${isDesktop ? 'max-h-[85vh] overflow-hidden' : ''} outline-none`}>
         <header
           onPointerDown={isDesktop ? handlePointerDown : undefined}
           onPointerMove={isDesktop ? handlePointerMove : undefined}
           onPointerUp={isDesktop ? handlePointerUp : undefined}
           onPointerCancel={isDesktop ? handlePointerUp : undefined}
-          className={`flex items-start justify-between gap-4 p-6 border-b border-immigo-gray-200 dark:border-gray-700 ${isDesktop ? 'cursor-grab active:cursor-grabbing touch-none select-none' : ''}`}
+          className={`flex items-start justify-between gap-4 p-6 border-b border-border-subtle ${isDesktop ? 'cursor-grab active:cursor-grabbing touch-none select-none' : ''}`}
         >
           <div className="min-w-0">
             <h2 id="application-settings-title" className="text-2xl font-bold text-deep-navy dark:text-gray-100 font-display">{t('title')}</h2>
@@ -179,8 +179,8 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
               {!error && saving ? <span role="status" className="text-immigo-gray-500">{t('saving')}</span> : null}
             </div>
           </div>
-          <button type="button" onClick={handleClose} aria-label={t('close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
-            <X className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+          <button type="button" onClick={handleClose} aria-label={t('close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-surface-subtle">
+            <X className="w-6 h-6 text-text-secondary" />
           </button>
         </header>
 
@@ -196,11 +196,11 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
             </div>
           </SettingRow>
 
-          <hr className="border-immigo-gray-200 dark:border-gray-700" />
+          <hr className="border-border-subtle" />
 
           {!isDesktop && (
             <>
-              <hr className="border-immigo-gray-200 dark:border-gray-700" />
+              <hr className="border-border-subtle" />
               <SettingRow title={t('language.title')} description={t('language.description')}>
                 <LanguageSelector
                   currentLanguageCode={draft.language}
@@ -208,7 +208,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
                 />
               </SettingRow>
 
-              <hr className="border-immigo-gray-200 dark:border-gray-700" />
+              <hr className="border-border-subtle" />
               <SettingRow title={t('font.title')} description={t('font.description')}>
                 <div role="radiogroup" aria-label={t('font.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} className="flex items-center gap-1 p-1 bg-immigo-gray-200 dark:bg-gray-700 rounded-lg">
                   {FONT_SIZES.map(size => {
@@ -235,14 +235,14 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
             </>
           )}
 
-          <hr className="border-immigo-gray-200 dark:border-gray-700" />
+          <hr className="border-border-subtle" />
 
           <SettingRow title={t('voice.title')} description={t('voice.description')}>
             <select
               aria-label={t('voice.title')}
               value={draft.ai_voice_id}
               onChange={(e) => handleVoiceChange(e.target.value)}
-              className="bg-immigo-gray-100 dark:bg-gray-700 dark:text-gray-100 border-2 border-immigo-gray-300 dark:border-gray-600 p-2 rounded-lg text-sm"
+              className="bg-surface-subtle dark:text-gray-100 border-2 border-border-strong p-2 rounded-lg text-sm"
             >
               {availableVoices.map((voice) => (
                 <option key={voice.id} value={voice.id}>
@@ -252,13 +252,13 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
             </select>
           </SettingRow>
 
-          <hr className="border-immigo-gray-200 dark:border-gray-700" />
+          <hr className="border-border-subtle" />
 
           <SettingRow title={t('feedback.title')} description={t('feedback.description')}>
             <Toggle ariaLabel={t('feedback.toggle')} checked={!!draft.live_feedback_enabled} onChange={(v: boolean) => applyChanges({ live_feedback_enabled: v })} />
           </SettingRow>
 
-          <hr className="border-immigo-gray-200 dark:border-gray-700" />
+          <hr className="border-border-subtle" />
 
           <SettingRow title={t('mic.title')} description={t('mic.description')}>
             <div role="radiogroup" aria-label={t('mic.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} className="flex items-center gap-2 p-1 bg-immigo-gray-200 rounded-lg">
@@ -267,12 +267,12 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
             </div>
           </SettingRow>
 
-          <hr className="border-immigo-gray-200 dark:border-gray-700" />
+          <hr className="border-border-subtle" />
 
           <div className="space-y-3">
             <div>
               <h3 className="font-semibold text-deep-navy dark:text-gray-100">{t('audio.title')}</h3>
-              <p className="text-sm text-immigo-gray-600 dark:text-gray-300">{t('audio.description')}</p>
+              <p className="text-sm text-text-secondary">{t('audio.description')}</p>
             </div>
             <AudioDeviceSettings
               inputDeviceId={draft.input_device_id}
@@ -283,7 +283,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
             />
           </div>
 
-          <hr className="border-immigo-gray-200 dark:border-gray-700" />
+          <hr className="border-border-subtle" />
 
           <SettingRow title={t('bargeIn.title')} description={t('bargeIn.description')}>
             <div role="radiogroup" aria-label={t('bargeIn.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} className="flex items-center gap-2 p-1 bg-immigo-gray-200 rounded-lg">
@@ -293,14 +293,14 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
             </div>
           </SettingRow>
 
-          <hr className="border-immigo-gray-200 dark:border-gray-700" />
+          <hr className="border-border-subtle" />
 
           <SettingRow title={t('progress.title')} description={t('progress.description')}>
             <select
               aria-label={t('progress.title')}
               value={draft.progress_report_frequency}
               onChange={(e) => applyChanges({ progress_report_frequency: e.target.value as UserSettings['progress_report_frequency'] })}
-              className="bg-immigo-gray-100 dark:bg-gray-700 dark:text-gray-100 border-2 border-immigo-gray-300 dark:border-gray-600 p-2 rounded-lg text-sm"
+              className="bg-surface-subtle dark:text-gray-100 border-2 border-border-strong p-2 rounded-lg text-sm"
             >
               <option value="after_session">{t('progress.afterSession')}</option>
               <option value="daily">{t('progress.daily')}</option>
@@ -311,7 +311,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
 
           {isDesktop && (
             <>
-              <hr className="border-immigo-gray-200 dark:border-gray-700" />
+              <hr className="border-border-subtle" />
 
               <SettingRow title={t('subscription.title')} description={t('subscription.description')}>
                 <span className="text-sm text-immigo-gray-500">{t('subscription.unavailable')}</span>

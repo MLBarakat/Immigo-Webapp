@@ -13,11 +13,10 @@ const VARIANT_CLASSES: ReadonlyArray<{ variant: ButtonVariant; classes: string[]
   {
     variant: 'secondary',
     classes: [
-      'bg-star-white',
+      'bg-surface-raised',
       'text-art-blue-700',
       'border-art-blue-200',
       'hover:bg-art-blue-50',
-      'dark:bg-gray-800',
       'dark:text-art-blue-200',
       'dark:border-art-blue-700',
       'dark:hover:bg-gray-700',
@@ -26,11 +25,10 @@ const VARIANT_CLASSES: ReadonlyArray<{ variant: ButtonVariant; classes: string[]
   {
     variant: 'tertiary',
     classes: [
-      'bg-immigo-gray-100',
+      'bg-surface-subtle',
       'text-immigo-gray-700',
       'border-immigo-gray-200',
       'hover:bg-immigo-gray-200',
-      'dark:bg-gray-700',
       'dark:text-gray-100',
       'dark:border-gray-600',
       'dark:hover:bg-gray-600',

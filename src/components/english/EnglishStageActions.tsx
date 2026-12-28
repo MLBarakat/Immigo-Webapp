@@ -94,7 +94,7 @@ export function EnglishStageActions({
 
   return (
     <div className="mt-2 space-y-2">
-      <p className="text-sm text-immigo-gray-600 dark:text-gray-300">
+      <p className="text-sm text-text-secondary">
         {t(`workspace.cards.englishStage.instruction${isReading ? 'Reading' : 'Writing'}`)}
       </p>
       {buttons.length > 0 && (
@@ -108,7 +108,7 @@ export function EnglishStageActions({
               className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                 button.variant === 'primary'
                   ? 'bg-art-blue-600 text-white hover:bg-art-blue-700 dark:hover:bg-art-blue-700'
-                  : 'border border-immigo-gray-300 text-deep-navy hover:bg-immigo-gray-50 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
+                  : 'border border-border-strong text-deep-navy hover:bg-immigo-gray-50 dark:text-white dark:hover:bg-gray-700'
               }`}
             >
               {button.icon}

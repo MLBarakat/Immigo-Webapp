@@ -185,8 +185,8 @@ export function InviteFriendsModal({ isOpen, onClose }: InviteFriendsModalProps)
     { id: 'x', label: t('invite.twitter'), icon: Twitter, className: 'bg-black text-white hover:bg-gray-800' },
     { id: 'linkedin', label: t('invite.linkedin'), icon: Linkedin, className: 'bg-[#0A66C2] text-white hover:bg-[#084f96]' },
     { id: 'telegram', label: t('invite.telegram'), icon: Send, className: 'bg-[#229ED9] text-white hover:bg-[#1b86b8]' },
-    { id: 'email', label: t('invite.email'), icon: Mail, className: 'bg-immigo-gray-100 text-deep-navy hover:bg-immigo-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600' },
-    { id: 'sms', label: t('invite.sms'), icon: MessageSquare, className: 'bg-immigo-gray-100 text-deep-navy hover:bg-immigo-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600' },
+    { id: 'email', label: t('invite.email'), icon: Mail, className: 'bg-surface-subtle text-deep-navy hover:bg-immigo-gray-200 dark:text-gray-100 dark:hover:bg-gray-600' },
+    { id: 'sms', label: t('invite.sms'), icon: MessageSquare, className: 'bg-surface-subtle text-deep-navy hover:bg-immigo-gray-200 dark:text-gray-100 dark:hover:bg-gray-600' },
   ];
 
   return (
@@ -198,10 +198,10 @@ export function InviteFriendsModal({ isOpen, onClose }: InviteFriendsModalProps)
         aria-modal="true"
         aria-labelledby="invite-friends-title"
         dir={isArabic ? 'rtl' : 'ltr'}
-        className="flex h-full w-full max-w-lg flex-col overflow-hidden bg-star-white outline-none dark:bg-gray-800 sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:shadow-2xl"
+        className="flex h-full w-full max-w-lg flex-col overflow-hidden bg-surface-raised outline-none sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:shadow-2xl"
         onClick={event => event.stopPropagation()}
       >
-        <header className="flex items-start justify-between border-b border-immigo-gray-200 p-4 dark:border-gray-700 sm:p-6">
+        <header className="flex items-start justify-between border-b border-border-subtle p-4 sm:p-6">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-art-blue-100 text-art-blue-700 dark:bg-art-blue-900/40 dark:text-art-blue-200">
               <Gift className="h-5 w-5" />
@@ -215,14 +215,14 @@ export function InviteFriendsModal({ isOpen, onClose }: InviteFriendsModalProps)
             type="button"
             onClick={handleClose}
             aria-label={t('invite.close')}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-immigo-gray-600 hover:bg-immigo-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-text-secondary hover:bg-surface-subtle"
           >
             <X className="h-5 w-5" />
           </button>
         </header>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
-          <div className="rounded-xl border border-immigo-gray-200 bg-immigo-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+          <div className="rounded-xl border border-border-subtle bg-immigo-gray-50 p-4 dark:bg-gray-900/40">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm font-semibold text-deep-navy dark:text-gray-100">{t('invite.linkLabel')}</span>
               <span className="rounded-full bg-art-blue-100 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-art-blue-800 dark:bg-art-blue-900/40 dark:text-art-blue-200">
@@ -237,7 +237,7 @@ export function InviteFriendsModal({ isOpen, onClose }: InviteFriendsModalProps)
                 onFocus={event => event.currentTarget.select()}
                 aria-label={t('invite.linkLabel')}
                 dir="ltr"
-                className="min-w-0 flex-1 rounded-lg border border-immigo-gray-300 bg-star-white px-3 py-2 text-sm text-deep-navy dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                className="min-w-0 flex-1 rounded-lg border border-border-strong bg-surface-raised px-3 py-2 text-sm text-deep-navy dark:text-gray-100"
               />
               <button
                 type="button"

@@ -41,7 +41,7 @@ Totals: 99 files — 20 shared, 76 feature-local, 3 private.
 | `src/components/AnimatedStatusButton.tsx` | AnimatedStatusButton | AnimatedStatusButtonProps | 2 | — | feature-local | yes | yes |
 | `src/components/AppLoadingOverlay.tsx` | default | — | 1 | F-16 | feature-local | yes | yes |
 | `src/components/ApplicationSettingsModal.tsx` | ApplicationSettingsModal | ApplicationSettingsModalProps | 1 | F-08 | feature-local | yes | yes |
-| `src/components/AudioDeviceSettings.tsx` | AudioDeviceSettings | AudioDeviceSettingsProps | 1 | — | feature-local | no | no |
+| `src/components/AudioDeviceSettings.tsx` | AudioDeviceSettings | AudioDeviceSettingsProps | 1 | — | feature-local | yes | no |
 | `src/components/AuthPage.tsx` | AuthPage | { startInSignUp?: boolean } | 1 | F-01 | feature-local | yes | yes |
 | `src/components/CenterPanel.tsx` | CenterPanel | CenterPanelProps | 1 | F-04, F-10, F-17, F-19 | feature-local | yes | yes |
 | `src/components/ChatInput.tsx` | ChatInput | ChatInputProps | 1 | — | feature-local | yes | yes |
@@ -102,7 +102,7 @@ Totals: 99 files — 20 shared, 76 feature-local, 3 private.
 | `src/components/cards/report/ReportSummary.tsx` | ReportSummary | ReportSummaryProps | 1 | F-04 | feature-local | no | yes |
 | `src/components/charts/ProgressCharts.tsx` | ChartFrame, ScoreBars, DayColumns, GoalRing, WeekGoalBars, StackedWeeks, TrendLine, ActivityDots, UnlockBar | ChartFrameProps; ScoreBarsProps; DayColumnsProps; GoalRingProps; WeekGoalBarsProps; StackedWeeksProps; TrendLineProps; ActivityDotsProps; { value: number; max: number; ariaLabel: string; testId?: string; } | 3 | F-08 | shared | yes | yes |
 | `src/components/charts/SegmentBar.tsx` | SegmentBar | SegmentBarProps | 2 | F-06 | feature-local | yes | yes |
-| `src/components/english/EnglishStageActions.tsx` | EnglishStageActions | EnglishStageActionsProps | 1 | F-17 | feature-local | no | yes |
+| `src/components/english/EnglishStageActions.tsx` | EnglishStageActions | EnglishStageActionsProps | 1 | F-17 | feature-local | yes | yes |
 | `src/components/help/HelpPopover.tsx` | HelpPopover | HelpPopoverProps | 3 | F-10 | shared | yes | yes |
 | `src/components/help/helpPopoverRegistry.ts` | registerHelpPopover, closeAllHelpPopovers | Closer | 3 | — | shared | yes | yes |
 | `src/components/help/helpPositioning.ts` | computePopoverPlacement, transformOriginFor | AnchorRect; PopoverPlacement | 1 | — | feature-local | yes | yes |

@@ -58,12 +58,12 @@ export function ActivityExitDialog({
         aria-labelledby="activity-exit-title"
         aria-describedby="activity-exit-body"
         data-testid="activity-exit-dialog"
-        className="w-full max-w-[420px] rounded-2xl bg-star-white p-4 shadow-2xl dark:bg-gray-800"
+        className="w-full max-w-[420px] rounded-2xl bg-surface-raised p-4 shadow-2xl"
       >
         <h2 id="activity-exit-title" className="m-0 text-base font-bold text-deep-navy dark:text-gray-100">
           {title}
         </h2>
-        <p id="activity-exit-body" className="mt-1.5 text-[13px] leading-relaxed text-immigo-gray-600 dark:text-gray-300">
+        <p id="activity-exit-body" className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
           {body}
         </p>
         <div className="mt-4">
