@@ -97,7 +97,7 @@ export function CardFrame({
       data-testid={id}
       data-card-tier={tier}
       data-card-view={view}
-      className={`relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border bg-star-white shadow-xl dark:bg-gray-800 ${border}`}
+      className={`relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border bg-surface-raised shadow-xl ${border}`}
     >
       <header className={`flex flex-none items-start gap-2.5 ${compact ? 'px-3 pt-3' : 'px-4 pt-4'} ${compact ? 'pb-0' : 'pb-1'}`}>
         {Icon && (
@@ -123,7 +123,7 @@ export function CardFrame({
             {title}
           </h2>
           {subtitle && !compact && (
-            <p className="mt-0.5 text-[12px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+            <p className="mt-0.5 text-[12px] leading-snug text-text-secondary">
               {subtitle}
             </p>
           )}
@@ -131,7 +131,7 @@ export function CardFrame({
         {dismiss && (
           <button
             type="button"
-            className="-me-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-immigo-gray-500 transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:text-gray-400 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300"
+            className="-me-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-art-red-50 hover:text-art-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 dark:hover:bg-art-red-900/20 dark:hover:text-art-red-300"
             aria-label={dismiss.label}
             title={dismiss.label}
             onClick={dismiss.onDismiss}

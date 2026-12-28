@@ -17,7 +17,7 @@ describe('CardFrame stage shell', () => {
     expect(card.getAttribute('aria-modal')).toBe('false');
     expect(card.getAttribute('aria-labelledby')).toBe('test-card-title');
     expect(card.className).toContain('min-h-0');
-    expect(card.className).toContain('bg-star-white');
+    expect(card.className).toContain('bg-surface-raised');
 
     const heading = screen.getByRole('heading', { name: 'Practice' });
     expect(heading.getAttribute('data-card-heading')).not.toBeNull();

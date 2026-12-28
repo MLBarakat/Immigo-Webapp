@@ -155,6 +155,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none now; the rules prevent new violations. Fixing existing ones changes behavior and stays gated by §19.2.
 - **Success measure:** ratchet red on zero baseline, green on current counts; `npm run lint` exit 0 with the 27 rules enabled.
 
+## 2026-12-27 — Phase 6 pilot: card surface token migration (C1)
+
+- **Problem:** Phase 6 exit criterion §10.3 needed one real UI change through the new playbook and receipt; `CardFrame` still used brand variables and default palette classes where semantic tokens now exist.
+- **Options:** (a) wait for an owner-approved visible change; (b) migrate three roles whose semantic token values already equal the current classes, proving pixel identity.
+- **Decision:** (b). Card background `bg-star-white dark:bg-gray-800` → `bg-surface-raised`; subtitle `text-immigo-gray-600 dark:text-gray-300` → `text-text-secondary`; dismiss icon `text-immigo-gray-500 dark:text-gray-400` → `text-text-muted`. All three are exactly equal in both themes (brand variables `--star-white`, `--immigo-gray-500/600` already flip to the same dark values). Brand-toned borders, eyebrow and title stay on the brand palette.
+- **Owner:** Product owner (plan §5.5 order, Q10 token conformance; no impact note needed because the change is pixel-identical, §19.2).
+- **Date:** 2026-12-27.
+- **a11y/i18n impact:** none; same elements, roles, labels and focus order; light/dark and en-US/ar-SA rendered equal.
+- **Success measure:** token ratchet falls to `dark` 856 / `palette` 830; before/after screenshots differ by at most 2/255 on font edges; receipt records the proof.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |
