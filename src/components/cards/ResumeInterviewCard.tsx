@@ -187,7 +187,7 @@ export function ResumeInterviewCard({
         <p>{t('workspace.cards.confirmStartNew')}</p>
       ) : (
         <>
-          <p className="text-xs text-immigo-gray-500 dark:text-gray-400">
+          <p className="text-xs text-text-muted">
             {t('workspace.cards.resumeWaitingSubtitle', { version, paused })}
           </p>
 
@@ -239,7 +239,7 @@ export function ResumeInterviewCard({
                   return <i key={index} className={`block aspect-square rounded-full ${color}`} />;
                 })}
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">
+              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-text-secondary">
                 <span><span className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-status-strong" aria-hidden="true" />{t('workspace.cards.legendCorrect')}</span>
                 <span><span className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-status-learning" aria-hidden="true" />{t('workspace.cards.legendPartial')}</span>
                 <span><span className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-status-review" aria-hidden="true" />{t('workspace.cards.legendIncorrect')}</span>
@@ -248,7 +248,7 @@ export function ResumeInterviewCard({
             </div>
           )}
 
-          <p data-p="3" className="text-[12.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+          <p data-p="3" className="text-[12.5px] leading-snug text-text-secondary">
             {t(payload.includeEnglish ?? payload.exam.include_english_simulation
               ? 'workspace.cards.englishIncluded'
               : 'workspace.cards.englishNotIncluded')}
@@ -256,7 +256,7 @@ export function ResumeInterviewCard({
           </p>
 
           {payload.versionDiffers && version && (
-            <p data-p="3" className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200">
+            <p data-p="3" className="rounded-xl bg-surface-subtle px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:text-gray-200">
               {t('workspace.cards.versionMismatch', { version })}
             </p>
           )}
@@ -271,7 +271,7 @@ export function ResumeInterviewCard({
             {payload.recommendation?.reasons && <ReasonChips reasons={payload.recommendation.reasons} />}
           </section>
 
-          <p data-p="3" className="text-[11px] leading-snug text-immigo-gray-500 dark:text-gray-400">
+          <p data-p="3" className="text-[11px] leading-snug text-text-muted">
             {t('workspace.cards.resumeFootnote')}
           </p>
         </>

@@ -121,18 +121,18 @@ export function DailyBriefCard({
       </p>
     </div>
   ) : yesterday.kind === 'interview_paused' ? (
-    <div className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
+    <div className="rounded-xl bg-surface-subtle px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
       <b>{t('workspace.cards.briefYesterday')}:</b>{' '}
       {t('workspace.cards.briefYesterdayPaused', { count: yesterday.answered })}
     </div>
   ) : yesterday.kind === 'practice' ? (
-    <div className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
+    <div className="rounded-xl bg-surface-subtle px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
       <b>{t('workspace.cards.briefYesterday')}:</b>{' '}
       {t('workspace.cards.briefYesterdayPractice', { answered: yesterday.answered, correct: yesterday.correct })}
       {yesterdayStrong(yesterday)}
     </div>
   ) : (
-    <div className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
+    <div className="rounded-xl bg-surface-subtle px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:text-gray-200" data-testid="brief-yesterday">
       <b>{t('workspace.cards.briefYesterday')}:</b>{' '}
       {t('workspace.cards.briefYesterdayStudy', { answered: yesterday.answered })}
     </div>
@@ -159,7 +159,7 @@ export function DailyBriefCard({
 
   const prioritiesBlock = (
     <section data-testid="brief-priorities" className="space-y-1">
-      <h3 className="text-[11px] font-bold uppercase tracking-wide text-immigo-gray-600 dark:text-gray-300">
+      <h3 className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">
         {t('workspace.cards.briefPriorities')}
       </h3>
       <ul className="space-y-1">
@@ -184,7 +184,7 @@ export function DailyBriefCard({
           );
         })}
         {dueCount === 0 && priorities.length === 0 && (
-          <li className="text-xs text-immigo-gray-500 dark:text-gray-400">{t('workspace.cards.briefNoPriorities')}</li>
+          <li className="text-xs text-text-muted">{t('workspace.cards.briefNoPriorities')}</li>
         )}
       </ul>
     </section>
@@ -201,7 +201,7 @@ export function DailyBriefCard({
     <p
       data-p="2"
       data-testid="brief-come-back"
-      className="rounded-xl bg-immigo-gray-100 px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200"
+      className="rounded-xl bg-surface-subtle px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:text-gray-200"
     >
       {t('workspace.cards.setSizing.comeBack', {
         count: payload.comeBack.count,
@@ -303,7 +303,7 @@ export function DailyBriefCard({
         <p data-p="3" className="whitespace-pre-wrap">{payload.coachNote}</p>
       )}
       {payload.degraded && (
-        <p data-p="3" className="text-xs text-immigo-gray-500 dark:text-gray-400">
+        <p data-p="3" className="text-xs text-text-muted">
           {t('workspace.cards.degraded')}
         </p>
       )}
@@ -317,7 +317,7 @@ export function DailyBriefCard({
       {recommendationBlock}
       {reasonChips.length > 0 && (
         <details data-p="3" className="text-xs">
-          <summary className="min-h-9 cursor-pointer text-immigo-gray-600 dark:text-gray-300">
+          <summary className="min-h-9 cursor-pointer text-text-secondary">
             {t('workspace.right.whyRecommendation')}
           </summary>
           <ReasonChips reasons={reasonChips} />

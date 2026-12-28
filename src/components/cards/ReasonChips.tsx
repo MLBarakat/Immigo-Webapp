@@ -15,7 +15,7 @@ export function ReasonChip({ code, params }: ReasonChipProps): JSX.Element | nul
     <button
       type="button"
       aria-label={t(key, safeReasonParams(params))}
-      className="inline-flex items-center gap-1.5 rounded-md border border-immigo-gray-200 bg-star-white px-3 py-1.5 text-xs text-immigo-gray-600 hover:bg-immigo-gray-100 focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 disabled:opacity-60"
+      className="inline-flex items-center gap-1.5 rounded-md border border-immigo-gray-200 bg-surface-raised px-3 py-1.5 text-xs text-immigo-gray-600 hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:border-gray-600 dark:text-gray-200 disabled:opacity-60"
       disabled
     >
       {t(key, safeReasonParams(params))}

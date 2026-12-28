@@ -96,7 +96,7 @@ Totals: 99 files — 20 shared, 76 feature-local, 3 private.
 | `src/components/cards/cardStageContext.ts` | DEFAULT_CARD_STAGE_STATE, CardStageContext, useCardStageState | — | 2 | — | feature-local | yes | yes |
 | `src/components/cards/report/InterviewReportContent.tsx` | InterviewReportContent | InterviewReportContentProps | 1 | F-04, F-17 | feature-local | yes | no |
 | `src/components/cards/report/ReportDecision.tsx` | ReportDecision | ReportDecisionProps | 1 | F-04 | feature-local | yes | yes |
-| `src/components/cards/report/ReportOutcomes.tsx` | ReportOutcomes | ReportOutcomesProps | 1 | F-04 | feature-local | no | yes |
+| `src/components/cards/report/ReportOutcomes.tsx` | ReportOutcomes | ReportOutcomesProps | 1 | F-04 | feature-local | yes | yes |
 | `src/components/cards/report/ReportScorecard.tsx` | ReportScorecard | ReportScorecardProps | 1 | F-04 | feature-local | yes | yes |
 | `src/components/cards/report/ReportStrengths.tsx` | ReportStrengths | ReportStrengthsProps | 1 | — | feature-local | no | no |
 | `src/components/cards/report/ReportSummary.tsx` | ReportSummary | ReportSummaryProps | 1 | F-04 | feature-local | no | yes |

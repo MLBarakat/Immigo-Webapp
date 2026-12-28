@@ -20,7 +20,7 @@ export function CardSkeleton({
       role={label ? 'status' : undefined}
       aria-busy={label ? true : undefined}
       aria-label={label}
-      className={`animate-pulse rounded-2xl border border-art-blue-100 bg-star-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 ${minHeight}`}
+      className={`animate-pulse rounded-2xl border border-art-blue-100 bg-surface-raised p-4 shadow-sm dark:border-gray-700 ${minHeight}`}
     >
       {children}
     </div>

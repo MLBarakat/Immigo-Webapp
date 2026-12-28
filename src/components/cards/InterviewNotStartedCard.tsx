@@ -135,30 +135,30 @@ export function InterviewNotStartedCard({
         </>
       )}
     >
-      <p className="text-xs text-immigo-gray-500 dark:text-gray-400">{t('workspace.cards.notStartedSubtitle')}</p>
+      <p className="text-xs text-text-muted">{t('workspace.cards.notStartedSubtitle')}</p>
 
       <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-2">
-        <div className="min-w-0 rounded-xl bg-immigo-gray-100 p-2.5 dark:bg-gray-700">
+        <div className="min-w-0 rounded-xl bg-surface-subtle p-2.5">
           <p className="text-lg font-extrabold leading-none text-deep-navy dark:text-white">
             {payload.simulationsThisWeek ?? notMeasured}
           </p>
-          <p className="mt-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">{t('workspace.cards.simulationsThisWeek')}</p>
+          <p className="mt-1 text-[11.5px] text-text-secondary">{t('workspace.cards.simulationsThisWeek')}</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-immigo-gray-100 p-2.5 dark:bg-gray-700">
+        <div className="min-w-0 rounded-xl bg-surface-subtle p-2.5">
           <p className="text-lg font-extrabold leading-none text-deep-navy dark:text-white">
             {payload.passedThisWeek !== null && payload.simulationsThisWeek !== null
               ? t('workspace.cards.passedThisWeek', { passed: payload.passedThisWeek, total: payload.simulationsThisWeek })
               : notMeasured}
           </p>
-          <p className="mt-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">{t('workspace.cards.briefPassed')}</p>
+          <p className="mt-1 text-[11.5px] text-text-secondary">{t('workspace.cards.briefPassed')}</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-immigo-gray-100 p-2.5 dark:bg-gray-700">
+        <div className="min-w-0 rounded-xl bg-surface-subtle p-2.5">
           <p className="text-lg font-extrabold leading-none text-deep-navy dark:text-white">
             {payload.weeklyAnswered !== null && payload.weeklyTarget !== null
               ? `${payload.weeklyAnswered} / ${payload.weeklyTarget}`
               : notMeasured}
           </p>
-          <p className="mt-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">{t('workspace.cards.weeklyGoal')}</p>
+          <p className="mt-1 text-[11.5px] text-text-secondary">{t('workspace.cards.weeklyGoal')}</p>
         </div>
       </div>
 

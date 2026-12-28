@@ -312,7 +312,7 @@ export function SessionSummaryCard({
       footer={footer}
     >
       {payload.interrupted && (
-        <p data-p="2" className="rounded-xl bg-immigo-gray-100 px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200">
+        <p data-p="2" className="rounded-xl bg-surface-subtle px-3.5 py-2.5 text-[12.5px] text-immigo-gray-700 dark:text-gray-200">
           {t('workspace.cards.sessionInterrupted')}
         </p>
       )}
@@ -322,31 +322,31 @@ export function SessionSummaryCard({
       ) : (
         <>
           <div data-p="2" className="grid grid-cols-3 gap-2 max-sm:grid-cols-2">
-            <div className="min-w-0 rounded-xl bg-immigo-gray-100 p-2.5 dark:bg-gray-700">
+            <div className="min-w-0 rounded-xl bg-surface-subtle p-2.5">
               <p className="text-lg font-extrabold leading-none text-deep-navy dark:text-white">{payload.answered}</p>
-              <p className="mt-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">{t('workspace.cards.sessionAnswered')}</p>
+              <p className="mt-1 text-[11.5px] text-text-secondary">{t('workspace.cards.sessionAnswered')}</p>
             </div>
-            <div className="min-w-0 rounded-xl bg-immigo-gray-100 p-2.5 dark:bg-gray-700">
+            <div className="min-w-0 rounded-xl bg-surface-subtle p-2.5">
               <p className="text-lg font-extrabold leading-none text-deep-navy dark:text-white">{payload.correct}</p>
-              <p className="mt-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">{t('workspace.cards.sessionCorrect')}</p>
-              <p className="mt-0.5 text-[10.5px] text-immigo-gray-500 dark:text-gray-400">{pct(payload.correct)}</p>
+              <p className="mt-1 text-[11.5px] text-text-secondary">{t('workspace.cards.sessionCorrect')}</p>
+              <p className="mt-0.5 text-[10.5px] text-text-muted">{pct(payload.correct)}</p>
             </div>
             {payload.mode === 'study' && payload.questionsStudied !== null ? (
-              <div className="min-w-0 rounded-xl bg-immigo-gray-100 p-2.5 dark:bg-gray-700">
+              <div className="min-w-0 rounded-xl bg-surface-subtle p-2.5">
                 <p className="text-lg font-extrabold leading-none text-deep-navy dark:text-white">{payload.questionsStudied}</p>
-                <p className="mt-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">{t('workspace.cards.sessionQuestionsStudied')}</p>
+                <p className="mt-1 text-[11.5px] text-text-secondary">{t('workspace.cards.sessionQuestionsStudied')}</p>
                 {payload.position && (
-                  <p className="mt-0.5 text-[10.5px] text-immigo-gray-500 dark:text-gray-400">
+                  <p className="mt-0.5 text-[10.5px] text-text-muted">
                     {payload.position.index} / {payload.position.total}
                   </p>
                 )}
               </div>
             ) : payload.firstTry ? (
-              <div className="min-w-0 rounded-xl bg-immigo-gray-100 p-2.5 dark:bg-gray-700">
+              <div className="min-w-0 rounded-xl bg-surface-subtle p-2.5">
                 <p className="text-lg font-extrabold leading-none text-deep-navy dark:text-white">{payload.firstTry.clean}</p>
-                <p className="mt-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">{t('workspace.cards.sessionFirstTry')}</p>
+                <p className="mt-1 text-[11.5px] text-text-secondary">{t('workspace.cards.sessionFirstTry')}</p>
                 {payload.firstTry.eligible < 30 && (
-                  <p className="mt-0.5 text-[10.5px] text-immigo-gray-500 dark:text-gray-400">
+                  <p className="mt-0.5 text-[10.5px] text-text-muted">
                     {t('workspace.cards.sessionEarlyEstimate', { count: payload.firstTry.eligible })}
                   </p>
                 )}
@@ -360,7 +360,7 @@ export function SessionSummaryCard({
               <i className="block h-full bg-status-learning" style={{ width: pct(payload.partial) }} />
               <i className="block h-full bg-status-review" style={{ width: pct(payload.incorrect) }} />
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-immigo-gray-600 dark:text-gray-300">
+            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-text-secondary">
               <span><span className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-status-strong" aria-hidden="true" />{payload.correct} {t('workspace.cards.legendCorrect').toLowerCase()}</span>
               <span><span className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-status-learning" aria-hidden="true" />{payload.partial} {t('workspace.cards.legendPartial').toLowerCase()}</span>
               <span><span className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-status-review" aria-hidden="true" />{payload.incorrect} {t('workspace.cards.legendIncorrect').toLowerCase()}</span>
@@ -368,7 +368,7 @@ export function SessionSummaryCard({
           </div>
 
           {(focusLabel || payload.dueCount !== null) && (
-            <p data-p="3" className="text-[12.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+            <p data-p="3" className="text-[12.5px] leading-snug text-text-secondary">
               {focusLabel && <><span>{t('workspace.cards.sessionFocusAreas') ?? 'Focus areas:'} </span><b className="text-immigo-gray-700 dark:text-gray-100">{focusLabel}</b></>}
               {payload.dueCount !== null && payload.dueCount > 0 && (
                 <span>{focusLabel ? ' · ' : ''}{t('workspace.cards.sessionDueReviews', { count: payload.dueCount })}</span>
@@ -388,7 +388,7 @@ export function SessionSummaryCard({
       )}
 
       {payload.setPlan && (
-        <p data-p="2" data-testid="summary-set-plan" className="text-[12.5px] text-immigo-gray-600 dark:text-gray-300">
+        <p data-p="2" data-testid="summary-set-plan" className="text-[12.5px] text-text-secondary">
           {t('workspace.cards.setSizing.nextSetLine', {
             count: payload.setPlan.size,
             minutes: payload.setPlan.estMinutes,
@@ -400,7 +400,7 @@ export function SessionSummaryCard({
         <p
           data-p="2"
           data-testid="summary-come-back"
-          className="rounded-xl bg-immigo-gray-100 px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200"
+          className="rounded-xl bg-surface-subtle px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:text-gray-200"
         >
           {t('workspace.cards.setSizing.comeBack', {
             count: payload.comeBack.count,
@@ -412,7 +412,7 @@ export function SessionSummaryCard({
         <p
           data-p="2"
           data-testid="summary-tomorrow"
-          className="rounded-xl bg-immigo-gray-100 px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200"
+          className="rounded-xl bg-surface-subtle px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:text-gray-200"
         >
           {t('workspace.cards.setSizing.options.tomorrow', {
             due: payload.tomorrow.due,

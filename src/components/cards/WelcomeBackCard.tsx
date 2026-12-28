@@ -215,7 +215,7 @@ export function WelcomeBackCard({
 
       {saved && primary && (
         <>
-          <p data-p="3" className="text-[11px] font-bold uppercase tracking-wide text-immigo-gray-600 dark:text-gray-300">
+          <p data-p="3" className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">
             {t('workspace.cards.welcomeSavedStep')}
           </p>
           <section data-p="2" className="rounded-xl bg-art-blue-50 p-3 dark:bg-art-blue-900/20">
@@ -230,7 +230,7 @@ export function WelcomeBackCard({
                 {saved.missed.map(miss => (
                   <span
                     key={miss.title}
-                    className="inline-flex rounded-full border border-immigo-gray-200 bg-star-white px-2 py-0.5 text-[11.5px] text-immigo-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                    className="inline-flex rounded-full border border-immigo-gray-200 bg-surface-raised px-2 py-0.5 text-[11.5px] text-text-secondary dark:border-gray-600"
                   >
                     {miss.title} · {miss.count}
                   </span>
@@ -257,13 +257,13 @@ export function WelcomeBackCard({
       {(payload.dueCount !== null || payload.strongDelta !== null) && (
         <div data-p="2" className="flex flex-col gap-1.5">
           {payload.dueCount !== null && payload.dueCount > 0 && (
-            <p className="flex min-h-11 items-center gap-2.5 rounded-lg bg-immigo-gray-100 px-3 text-[13px] dark:bg-gray-700">
+            <p className="flex min-h-11 items-center gap-2.5 rounded-lg bg-surface-subtle px-3 text-[13px]">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-status-review" />
               {t('workspace.cards.welcomeDue', { count: payload.dueCount })}
             </p>
           )}
           {payload.strongDelta !== null && payload.strongDelta > 0 && (
-            <p className="flex min-h-11 items-center gap-2.5 rounded-lg bg-immigo-gray-100 px-3 text-[13px] dark:bg-gray-700">
+            <p className="flex min-h-11 items-center gap-2.5 rounded-lg bg-surface-subtle px-3 text-[13px]">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-status-strong" />
               {t('workspace.cards.welcomeStrongDelta', { count: payload.strongDelta })}
             </p>
@@ -275,7 +275,7 @@ export function WelcomeBackCard({
         <p
           data-p="2"
           data-testid="welcome-come-back"
-          className="rounded-xl bg-immigo-gray-100 px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200"
+          className="rounded-xl bg-surface-subtle px-3.5 py-2 text-[12.5px] text-immigo-gray-700 dark:text-gray-200"
         >
           {t('workspace.cards.setSizing.comeBack', {
             count: payload.comeBack.count,

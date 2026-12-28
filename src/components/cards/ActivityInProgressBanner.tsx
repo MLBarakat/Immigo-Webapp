@@ -42,9 +42,9 @@ export function ActivityInProgressBanner({
       icon={Play}
     >
       {payload.focusCategoryIds.length > 0 && (
-        <p className="text-xs text-immigo-gray-500 dark:text-gray-400">{payload.focusCategoryIds.join(', ')}</p>
+        <p className="text-xs text-text-muted">{payload.focusCategoryIds.join(', ')}</p>
       )}
-      <p className="text-[12.5px] text-immigo-gray-600 dark:text-gray-300">
+      <p className="text-[12.5px] text-text-secondary">
         <b className="text-immigo-gray-700 dark:text-gray-100">
           {t('workspace.activity.sessionAnsweredCount', { count: payload.answered })}
         </b>

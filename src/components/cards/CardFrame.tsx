@@ -45,7 +45,7 @@ const TONE_CLASSES: Record<
     border: 'border-art-blue-200 dark:border-gray-600',
     eyebrow: 'text-art-blue-700 dark:text-art-blue-200',
     title: 'text-deep-navy dark:text-white',
-    icon: 'bg-immigo-gray-100 text-immigo-gray-600 dark:bg-gray-700 dark:text-gray-300',
+    icon: 'bg-surface-subtle text-text-secondary',
   },
 };
 

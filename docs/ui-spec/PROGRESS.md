@@ -376,6 +376,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining token baseline:** `palette` 755, `dark` 781, `arb` 96, `inline` 8, `rawZ` 3, `rawColor.total` 115. Remaining exact pair candidates in top-level `cards/` (50 pairs) and other components stay for later C1 units; non-exact tone mismatches need owner decision (C2/C3) before any token change.
 
+## Token migration - top-level card components to semantic tokens (2026-12-28, C1 pixel-identical)
+
+5-line plan:
+
+- Feature ID: n/a (design-token ratchet, plan §5.3; protects all UI features); change class C1 (conformance); UI spec IDs `UI-TOKENS-01` (Draft generated doc), `UI-CARD-01` v1 (Approved), `UI-GEO-01` v1 (Approved), `UI-A11Y-01` v1 (Approved); scenarios: `UI-CARD-01` (`CRD-01`, `CRD-02`, `CRD-03`, `CRD-05` to `CRD-10`, `CRD-13` to `CRD-16`, `CRD-26`, `CRD-30`, `CRD-36` to `CRD-45`) exercised through the existing cards suites; components reused: `ActivityInProgressBanner`, `CardFrame`, `CardSkeleton`, `DailyBriefCard`, `InterviewNotStartedCard`, `ReasonChips`, `ResumeInterviewCard`, `SessionSummaryCard`, `WelcomeBackCard` unchanged, semantic token utilities only.
+- Behavior: none visible. Replaces 50 exact light+dark color pairs across the nine top-level card components with semantic token utilities whose computed RGB is identical in both themes: `bg-star-white dark:bg-gray-800` -> `bg-surface-raised` (3), `bg-immigo-gray-100 dark:bg-gray-700` -> `bg-surface-subtle` (19), `hover:bg-immigo-gray-100 dark:hover:bg-gray-700` -> `hover:bg-surface-subtle` (1), `text-immigo-gray-600 dark:text-gray-300` -> `text-text-secondary` (18), `text-immigo-gray-500 dark:text-gray-400` -> `text-text-muted` (9). Non-exact pairs (`text-immigo-gray-600 dark:text-gray-200`, `text-immigo-gray-700 dark:text-gray-200`, `border-immigo-gray-200 dark:border-gray-600`, `dark:border-gray-700`, `bg-star-white dark:bg-gray-900`), alpha variants (`text-star-white/80`, `bg-white/70`) and palette pairs are left unchanged. No layout, copy, state, focus, theme, locale, RTL or accessibility-tree change.
+- Files: `src/components/cards/{ActivityInProgressBanner,CardFrame,CardSkeleton,DailyBriefCard,InterviewNotStartedCard,ReasonChips,ResumeInterviewCard,SessionSummaryCard,WelcomeBackCard}.tsx`, `tests/governance/ui-token-baseline.json`, `docs/ui-spec/04-component-catalogue.md` (regenerated), `PROGRESS.md`, decision log, receipt.
+- Tests: lowered `ui-token-baseline.json` first (`palette` 755 -> 705, `dark` 781 -> 731) -> red `ui-token-ratchet.test.ts`; then migration -> green token ratchet, focused cards suites, full `npx vitest run src/components`, `npm run lint`, `npm run typecheck:test`, `npm run verify:governance`, `npm run build`.
+- Risk: low; each swap is value-identical in light and dark (verified against `src/styles/tokens.json` and `src/index.css` CSS vars), so no rendered change; rollback is the commit.
+
+**Red evidence kept (2026-12-28):** with baseline lowered to `palette 705` / `dark 731` before source edits, `npx vitest run tests/governance/ui-token-ratchet.test.ts` exited 1: `palette: 755 exceeds baseline 705`; `dark: 781 exceeds baseline 731` (2 failed / 5 passed).
+
+**Green evidence (2026-12-28):** `npx vitest run tests/governance/ui-token-ratchet.test.ts` -> 7 passed; measured totals exactly `palette 705`, `dark 731` (50 palette + 50 dark removed). Focused `npx vitest run src/components/cards` -> 14 files / 118 tests passed. Full `npx vitest run src/components` -> 66 files / 537 tests passed. `npm run lint` -> exit 0. `npm run typecheck:test` -> exit 0. `npm run verify:governance` -> exit 0 (20 specs / 161 scenarios; 19 features / 271 mappings with 12 pre-existing `uiSpecs` warnings; UI lint ratchet OK 189 files, jsx-a11y rules 6, physicalDirectionClass 2/2; 10 governance files / 60 tests). `npm run build` -> exit 0 (built in 36.70s). Receipt `docs/receipts/2026-12-28-token-migration-cards-receipt.md`. The component catalogue was regenerated (`ReportOutcomes.tsx` has-spec `no` -> `yes`) because the report-cards decision-log entry cites its name, per the generator's `has-spec` base-name rule.
+
+**Remaining token baseline:** `palette` 705, `dark` 731, `arb` 96, `inline` 8, `rawZ` 3, `rawColor.total` 115. Remaining exact pair candidates in other components stay for later C1 units; non-exact tone mismatches need owner decision (C2/C3) before any token change.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.
