@@ -165,6 +165,15 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; same elements, roles, labels and focus order; light/dark and en-US/ar-SA rendered equal.
 - **Success measure:** token ratchet falls to `dark` 856 / `palette` 830; before/after screenshots differ by at most 2/255 on font edges; receipt records the proof.
 
+## 2026-12-28 — Phase 6 close-out and §16 report correction (docs only)
+
+- **Problem:** Phase 6's three §10.3 exit criteria were all met by `51cf59d` (addendum/playbook/governance check), `ab629e2` (pilot card token migration) and `b588afd` (receipt addendum), but the status table still labeled Phase 6 `partial`, several `PROGRESS.md` rows still called approved specs Draft, and the §16 coverage report still listed contracts 2–4 as Draft.
+- **Decision:** Correct the current-position statuses and §16 report to match the 2026-12-27 owner approvals (`2f84f28`); mark Phase 6 `done (exit criteria met; receipts)` and Phase 4-code `partial` with its open items. No code, test, spec status, registry or baseline changed.
+- **Owner:** Product owner (owner asked to assess Phase 6 and approved the next steps on 2026-12-28).
+- **Date:** 2026-12-28.
+- **a11y/i18n impact:** none; docs only.
+- **Success measure:** `node scripts/check-agent-docs.mjs` OK; `npm run verify:governance` exit 0; receipt `docs/receipts/2026-12-28-Phase6-closeout-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |
