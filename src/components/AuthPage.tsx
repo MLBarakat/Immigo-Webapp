@@ -233,7 +233,7 @@ export function AuthPage({ startInSignUp = false }: { startInSignUp?: boolean } 
           <footer className="text-center mt-8">
             <p className="text-sm text-immigo-gray-600">
               {isLogin ? t('auth.noAccount') : t('auth.haveAccount')}
-              <button onClick={() => { setIsLogin(!isLogin); setError(null); }} className="font-bold text-art-blue-600 hover:underline ml-1 focus:outline-none">
+              <button type="button" onClick={() => { setIsLogin(!isLogin); setError(null); }} className="font-bold text-art-blue-600 hover:underline ml-1 focus:outline-none">
                 {isLogin ? t('auth.signUp') : t('auth.login')}
               </button>
             </p>

@@ -41,7 +41,7 @@ export const MicConsentModal: React.FC<MicConsentModalProps> = ({ onAccept, onCa
             </div>
             <h2 id="mic-consent-title" className="text-xl font-bold text-deep-navy font-display">{t('workspace.voice.consentTitle')}</h2>
           </div>
-          <button onClick={onCancel} aria-label={t('workspace.voice.cancel')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 transition-colors">
+          <button type="button" onClick={onCancel} aria-label={t('workspace.voice.cancel')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 transition-colors">
             <X className="w-6 h-6 text-immigo-gray-600" />
           </button>
         </header>
@@ -58,13 +58,13 @@ export const MicConsentModal: React.FC<MicConsentModalProps> = ({ onAccept, onCa
         </main>
 
         <footer className="p-6 border-t border-immigo-gray-200 flex justify-end gap-3 flex-shrink-0">
-          <button
+          <button type="button"
             onClick={onCancel}
             className="px-5 py-2 bg-immigo-gray-100 text-immigo-gray-700 font-semibold rounded-lg hover:bg-immigo-gray-200 transition-colors"
           >
             {t('workspace.voice.cancel')}
           </button>
-          <button
+          <button type="button"
             onClick={onAccept}
             data-testid="mic-consent-accept"
             className="px-5 py-2 bg-art-blue-600 text-star-white font-bold rounded-lg shadow-md hover:bg-art-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-art-blue-500 transition-transform transform hover:scale-105"

@@ -391,14 +391,14 @@ export function CenterPanel({
       {errorMessage && (
         <div className="mx-4 mt-14 p-3 bg-art-red-50 border-l-4 border-art-red-600 rounded text-sm text-art-red-800 flex justify-between items-center shrink-0 sm:mx-6" role="alert">
           <p className="font-medium">{errorMessage}</p>
-          <button onClick={onClearError} className="text-xs underline hover:text-art-red-900 cursor-pointer ml-4 shrink-0">{t('workspace.center.dismiss')}</button>
+          <button type="button" onClick={onClearError} className="text-xs underline hover:text-art-red-900 cursor-pointer ml-4 shrink-0">{t('workspace.center.dismiss')}</button>
         </div>
       )}
       {transitionError && (
         <div className="mx-4 mt-14 p-3 bg-violet-50 border-l-4 border-violet-600 rounded text-sm text-violet-800 flex justify-between items-center shrink-0 sm:mx-6" role="alert">
           <p className="font-medium">{transitionError}</p>
           {onClearTransitionError && (
-            <button onClick={onClearTransitionError} className="text-xs underline hover:text-violet-900 cursor-pointer ml-4 shrink-0">{t('workspace.center.dismiss')}</button>
+            <button type="button" onClick={onClearTransitionError} className="text-xs underline hover:text-violet-900 cursor-pointer ml-4 shrink-0">{t('workspace.center.dismiss')}</button>
           )}
         </div>
       )}
@@ -511,7 +511,7 @@ export function CenterPanel({
               />
 
               <div className="absolute top-1/2 end-1.5 flex -translate-y-1/2 items-center gap-1.5">
-                <button
+                <button type="button"
                   onClick={handleSend}
                   disabled={isEmpty || !inputUnlocked || isVoiceSessionActive || appStatus === 'preparing' || appStatus === 'processing'}
                   className="w-11 h-11 flex items-center justify-center rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shrink-0 shadow-sm hover:shadow-md active:scale-95"

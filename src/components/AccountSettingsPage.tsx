@@ -272,7 +272,7 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop, onOpenSubscript
               <div className="text-art-red-700 text-sm p-3 bg-art-red-50 rounded-lg">{deleteError}</div>
             )}
             {!confirmDelete ? (
-              <button
+              <button type="button"
                 onClick={() => setConfirmDelete(true)}
                 className="px-4 py-2 bg-art-red-600 text-white rounded-md font-semibold hover:bg-art-red-700"
               >
@@ -300,14 +300,14 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop, onOpenSubscript
                   />
                 </label>
                 <div className="flex gap-3">
-                  <button
+                  <button type="button"
                     onClick={handleDeleteAccount}
                     disabled={deleting || deleteTyped.trim() !== 'DELETE'}
                     className="px-4 py-2 bg-art-red-600 text-white rounded-md font-semibold hover:bg-art-red-700 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {deleting ? t('account.delete.deleting') : t('account.delete.yes')}
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => { setConfirmDelete(false); setDeleteError(null); setDeleteTyped(''); }}
                     disabled={deleting}
                     className="px-4 py-2 bg-immigo-gray-100 text-immigo-gray-700 rounded-md font-semibold hover:bg-immigo-gray-200 disabled:opacity-60"
@@ -350,13 +350,13 @@ export const AccountSettingsPage = ({ onNavigateBack, isDesktop, onOpenSubscript
           className={`${headerClasses} ${isDesktop ? 'cursor-grab active:cursor-grabbing touch-none select-none' : ''}`}
         >
           {!isDesktop && (
-            <button onClick={onNavigateBack} aria-label={t('account.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 text-immigo-gray-600">
+            <button type="button" onClick={onNavigateBack} aria-label={t('account.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 text-immigo-gray-600">
               <ArrowLeft className={`w-6 h-6 ${isArabic ? 'rotate-180' : ''}`} />
             </button>
           )}
           <h1 id="account-settings-title" className={`font-bold text-deep-navy ${isDesktop ? 'text-2xl font-display' : `text-xl ${isArabic ? 'mr-4' : 'ml-4'} font-display`}`}>{t('account.title')}</h1>
           {isDesktop && (
-            <button onClick={onNavigateBack} aria-label={t('account.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100">
+            <button type="button" onClick={onNavigateBack} aria-label={t('account.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100">
               <X className="w-6 h-6 text-immigo-gray-600" />
             </button>
           )}

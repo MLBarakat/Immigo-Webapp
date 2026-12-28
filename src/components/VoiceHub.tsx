@@ -154,7 +154,7 @@ export function VoiceHub({
           onFocus={() => setShowLoadingProgress(true)}
           onBlur={() => setShowLoadingProgress(false)}
         >
-          <button
+          <button type="button"
             onClick={handleButtonClick}
             onMouseEnter={() => setShowLoadingProgress(true)}
             onMouseLeave={() => setShowLoadingProgress(false)}

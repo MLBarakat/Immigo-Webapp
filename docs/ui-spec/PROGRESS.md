@@ -312,6 +312,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Green evidence (2026-12-28):** `node scripts/check-agent-docs.mjs` -> Agent-document and workflow check OK; `npm run verify:governance` -> exit 0 (design tokens/catalogue/traceability up to date: 20 specs / 161 scenarios; feature registry 19 / 271 mappings with 12 pre-existing uiSpecs warnings; skipped tests and agent docs OK; UI lint ratchet OK 189 files; 10 governance files / 60 tests passed). Receipt `docs/receipts/2026-12-28-Phase6-closeout-receipt.md`.
 
+## Lint ratchet burn-down - explicit `type="button"` on the 50 matches (2026-12-28, lint/governance only)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects all UI features); change class C1 (conformance), UI spec IDs `UI-A11Y-01` (v1, Approved) and `UI-CARD-01` (v1, Approved); scenarios: existing component suites, no behavior change; components reused: native `<button>` attributes only, no component or token added.
+- Behavior: none user-visible. Adds explicit `type="button"` to the 49 untyped `<button>` elements in 16 files and fixes one JSDoc mention in `PanelDisclosure.tsx`. Every touched button is rendered outside a `<form>` (only `AccountSettingsPage`, `AuthPage` and `HelpSupportModal` contain forms, and their untyped buttons are outside them), so no button gains or loses submit behavior; `src/index.css` has no selector keyed on `type`, so no visual change. `buttonNoType` baseline lowered 50 -> 0. No accessibility-tree, copy, layout, theme, locale or RTL change.
+- Files: `src/components/{AccountSettingsPage,ApplicationSettingsModal,AuthPage,CenterPanel,ChatInput,ConversationHub,Header,LeftPanel,MicConsentModal,MobileMenuOverlay,PrivacyModal,RightPanel,SubscriptionModal,TermsModal,VoiceHub}.tsx`, `src/ErrorBoundary.tsx`, `src/components/panels/PanelDisclosure.tsx`, `tests/governance/ui-lint-baseline.json`, `PROGRESS.md`, decision log, receipt.
+- Tests: `node scripts/check-ui-lint-ratchet.mjs` (red on a temporarily reverted button against baseline 0, green after), `npm run lint`, `npm run typecheck:test`, `npx vitest run src/components`, `npm run verify:governance`.
+- Risk: low; behavior-preserving attribute addition on non-form buttons; rollback is the commit.
+
+**Red evidence kept (2026-12-28):** with `buttonNoType` baseline set to 0 and one migrated button (`src/ErrorBoundary.tsx`) temporarily reverted to `<button ...>`, `node scripts/check-ui-lint-ratchet.mjs` exited 1: `UI lint ratchet check failed: - buttonNoType: 1 exceeds baseline 0. Add type="button" or record an approved C3 note.` Restored the button -> ratchet OK.
+
+**Green evidence (2026-12-28):** `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 7; buttonNoType 0/0; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 23/23).` `npm run lint` -> exit 0. `npm run typecheck:test` -> exit 0. `npx vitest run src/components` -> 66 files / 537 tests passed. `npm run verify:governance` -> exit 0 (20 specs / 161 scenarios, registry 19 / 271 mappings with 12 pre-existing warnings, 10 governance files / 60 tests). Receipt `docs/receipts/2026-12-28-lint-ratchet-button-type-receipt.md`.
+
+**Remaining ratchet baseline:** jsx-a11y 33 across 7 rules, `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 23; visible or behavior/RTL-affecting fixes remain gated by §19.2.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

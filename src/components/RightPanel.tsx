@@ -529,7 +529,7 @@ export function RightPanel({
         className="flex flex-col items-center gap-5 py-4 bg-star-white dark:bg-gray-800 border-l border-immigo-gray-200 dark:border-gray-700 shrink-0 transition-all duration-300"
         style={{ width: '56px' }}
       >
-        <button
+        <button type="button"
           onClick={onToggleCollapse}
           className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-immigo-gray-100 text-immigo-gray-600 transition-colors"
           aria-label={t('workspace.right.expand')}
@@ -562,7 +562,7 @@ export function RightPanel({
       {/* The mobile tab bar already names this workspace, so only desktop keeps the panel title. */}
       {!isMobile && (
         <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-panelHeader ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
-          <button
+          <button type="button"
             onClick={onToggleCollapse}
             className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-immigo-gray-100 text-immigo-gray-500 transition-colors"
             aria-label={t('workspace.right.collapse')}
@@ -1045,13 +1045,13 @@ export function RightPanel({
                 </div>
                 <p className="text-[11px] text-art-red-600">{t('workspace.right.clearConfirmMessage')}</p>
                 <div className="flex gap-2">
-                  <button
+                  <button type="button"
                     onClick={handleClearConfirm}
                     className="flex-1 rounded-lg bg-art-red-600 py-1.5 text-xs font-bold text-star-white transition-colors hover:bg-art-red-700"
                   >
                     {t('workspace.right.confirmClear')}
                   </button>
-                  <button
+                  <button type="button"
                     onClick={cancelClear}
                     className="flex-1 rounded-lg border border-immigo-gray-300 py-1.5 text-xs font-bold text-immigo-gray-600 transition-colors hover:bg-immigo-gray-100"
                   >
@@ -1060,7 +1060,7 @@ export function RightPanel({
                 </div>
               </div>
             ) : (
-              <button
+              <button type="button"
                 ref={clearButtonRef}
                 onClick={handleClearRequest}
                 disabled={conversationLength === 0 || isRequestInFlight}
@@ -1071,7 +1071,7 @@ export function RightPanel({
               </button>
             )}
 
-            <button
+            <button type="button"
               onClick={onDownloadTranscript}
               disabled={conversationLength === 0}
               className="flex w-full items-center gap-3 rounded-xl border-2 border-immigo-gray-200 px-3 py-2 text-sm font-semibold text-immigo-gray-700 transition-all duration-150 hover:border-immigo-gray-300 hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-40"

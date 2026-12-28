@@ -62,13 +62,13 @@ export function ConversationHub({
   return (
       <div className="flex flex-col justify-between w-full h-full bg-star-white rounded-lg shadow-md p-6">
           <div className="flex flex-col space-y-2">
-              <button onClick={onGetFeedback} disabled={isFeedbackDisabled || isButtonDisabled} className="flex items-center justify-center p-3 rounded-lg bg-art-blue-50 hover:bg-art-blue-100 text-sm font-medium text-art-blue-600 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button type="button" onClick={onGetFeedback} disabled={isFeedbackDisabled || isButtonDisabled} className="flex items-center justify-center p-3 rounded-lg bg-art-blue-50 hover:bg-art-blue-100 text-sm font-medium text-art-blue-600 disabled:opacity-50 disabled:cursor-not-allowed">
                   <Sparkles className="w-4 h-4 mr-2" /> {t('hub.getFeedback')}
               </button>
-              <button onClick={onDownloadTranscript} disabled={isButtonDisabled} className="flex items-center justify-center p-3 rounded-lg bg-immigo-gray-100 hover:bg-immigo-gray-200 text-sm font-medium text-immigo-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button type="button" onClick={onDownloadTranscript} disabled={isButtonDisabled} className="flex items-center justify-center p-3 rounded-lg bg-immigo-gray-100 hover:bg-immigo-gray-200 text-sm font-medium text-immigo-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <Download className="w-4 h-4 mr-2" /> {t('downloadScript')}
               </button>
-              <button onClick={onClearConversation} disabled={isButtonDisabled} className="flex items-center justify-center p-3 rounded-lg bg-immigo-gray-100 hover:bg-immigo-gray-200 text-sm font-medium text-art-red-600 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button type="button" onClick={onClearConversation} disabled={isButtonDisabled} className="flex items-center justify-center p-3 rounded-lg bg-immigo-gray-100 hover:bg-immigo-gray-200 text-sm font-medium text-art-red-600 disabled:opacity-50 disabled:cursor-not-allowed">
                   <Trash2 className="w-4 h-4 mr-2" /> {t('clearConversation')}
               </button>
           </div>
@@ -78,7 +78,7 @@ export function ConversationHub({
                   setting up (mic permission pending/denied) so the user can
                   always cancel and retry. 'processing'/'speaking' are genuine
                   work states with no capture to stop, so only they disable it. */}
-              <button onClick={handleButtonClick} disabled={status === 'processing' || status === 'speaking'} className="w-32 h-32 flex items-center justify-center" aria-label={isSessionActive ? t('hub.stopSession') : t('hub.startSession')}>
+              <button type="button" onClick={handleButtonClick} disabled={status === 'processing' || status === 'speaking'} className="w-32 h-32 flex items-center justify-center" aria-label={isSessionActive ? t('hub.stopSession') : t('hub.startSession')}>
                   <AnimatedStatusButton status={status} />
               </button>
               <div className="text-center">

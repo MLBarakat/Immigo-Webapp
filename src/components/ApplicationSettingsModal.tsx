@@ -47,7 +47,7 @@ function buildDraft(settings: Partial<UserSettings>): UserSettings {
 }
 
 const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; ariaLabel: string }> = ({ checked, onChange, ariaLabel }) => (
-  <button role="switch" aria-checked={checked} aria-label={ariaLabel} onClick={() => onChange(!checked)}
+  <button type="button" role="switch" aria-checked={checked} aria-label={ariaLabel} onClick={() => onChange(!checked)}
     className={`w-12 h-6 rounded-full p-1 flex items-center transition-colors ${checked ? 'bg-art-blue-600 justify-end' : 'bg-immigo-gray-300 justify-start'}`}>
     <div className="w-4 h-4 bg-white rounded-full shadow-md" />
   </button>
@@ -179,7 +179,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
               {!error && saving ? <span role="status" className="text-immigo-gray-500">{t('saving')}</span> : null}
             </div>
           </div>
-          <button onClick={handleClose} aria-label={t('close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+          <button type="button" onClick={handleClose} aria-label={t('close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
             <X className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
           </button>
         </header>

@@ -198,7 +198,7 @@ export function LeftPanel({
         className="flex flex-col items-center gap-5 py-4 bg-star-white dark:bg-gray-800 border-r border-immigo-gray-200 dark:border-gray-700 shrink-0 transition-all duration-300"
         style={{ width: '56px' }}
       >
-        <button
+        <button type="button"
           onClick={onToggleCollapse}
           className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-immigo-gray-100 text-immigo-gray-600 transition-colors"
           aria-label={t('workspace.left.expand')}
@@ -238,7 +238,7 @@ export function LeftPanel({
             <LeftPanelIcon className="w-4 h-4 text-art-blue-600" aria-hidden="true" />
             <span className="text-sm font-bold text-deep-navy dark:text-gray-100 tracking-tight">{t('workspace.left.title')}</span>
           </div>
-          <button
+          <button type="button"
             onClick={onToggleCollapse}
             className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-immigo-gray-100 text-immigo-gray-500 transition-colors"
             aria-label={t('workspace.left.collapse')}

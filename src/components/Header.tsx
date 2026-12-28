@@ -57,7 +57,7 @@ export function Header({
           onFontSizeChange={(size) => onSettingChange('font_size', size)}
         />
         {onOpenNotifications && (
-          <button
+          <button type="button"
             onClick={onOpenNotifications}
             aria-label={t('header.openNotifications')}
             className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
@@ -74,7 +74,7 @@ export function Header({
           </button>
         )}
         {onOpenHelpSupport && (
-          <button
+          <button type="button"
             onClick={onOpenHelpSupport}
             aria-label={t('help.title')}
             title={t('help.title')}
@@ -84,7 +84,7 @@ export function Header({
           </button>
         )}
         {onOpenInviteFriends && (
-          <button
+          <button type="button"
             onClick={onOpenInviteFriends}
             aria-label={t('invite.title')}
             title={t('invite.title')}
@@ -93,20 +93,20 @@ export function Header({
             <Gift className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
           </button>
         )}
-        <button onClick={onOpenAppSettings} aria-label={t('header.openSettings')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+        <button type="button" onClick={onOpenAppSettings} aria-label={t('header.openSettings')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
           <Settings className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
         </button>
-        <button onClick={onOpenAccountSettings} aria-label={t('header.openAccount')} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-art-blue-600 text-star-white font-bold">
+        <button type="button" onClick={onOpenAccountSettings} aria-label={t('header.openAccount')} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-art-blue-600 text-star-white font-bold">
           {displayUser.initials}
         </button>
-        <button onClick={onSignOut} aria-label={t('header.signOut')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+        <button type="button" onClick={onSignOut} aria-label={t('header.signOut')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
           <LogOut className="w-6 h-6 text-art-red-600" />
         </button>
       </nav>
 
       <div className="md:hidden flex items-center gap-1">
         {onOpenNotifications && (
-          <button
+          <button type="button"
             onClick={onOpenNotifications}
             aria-label={t('header.openNotifications')}
             className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
@@ -122,7 +122,7 @@ export function Header({
             )}
           </button>
         )}
-        <button onClick={onToggleMobileMenu} aria-label={t('header.openMenu')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+        <button type="button" onClick={onToggleMobileMenu} aria-label={t('header.openMenu')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
           <Menu className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
         </button>
       </div>

@@ -174,6 +174,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; docs only.
 - **Success measure:** `node scripts/check-agent-docs.mjs` OK; `npm run verify:governance` exit 0; receipt `docs/receipts/2026-12-28-Phase6-closeout-receipt.md`.
 
+## 2026-12-28 — Lint ratchet burn-down: explicit `type="button"` on untyped buttons
+
+- **Problem:** the Phase 6 lint ratchet (`N-09`) carried `buttonNoType: 50` — 49 real `<button>` elements with no explicit `type` and one JSDoc mention. Untyped buttons default to `submit` inside a form, which is a latent bug class, and the ratchet baseline blocked progress toward a clean baseline.
+- **Options:** leave the baseline at 50 pending a gated change; add `type="button"` mechanically to every untyped button; change buttons to the shared `Button` primitive (larger visible refactor).
+- **Decision:** add `type="button"` to the 49 real buttons (all outside `<form>` elements, so no submit behavior changes) and correct the JSDoc mention; lower `buttonNoType` baseline 50 → 0. No visual, copy, keyboard, focus-order, theme, locale or RTL change. Remaining gated baseline stays at 33 jsx-a11y violations, 1 `window.confirm`, 23 physical direction classes.
+- **Owner:** Product owner (owner approved the next-steps list on 2026-12-28, including lint ratchet burn-down; this unit is behavior-preserving under §19.2's non-gated class).
+- **Date:** 2026-12-28.
+- **a11y/i18n impact:** none; same roles, labels and focus order; explicit `type` is the jsx-a11y / HTML conformance fix. No locale or direction change.
+- **Success measure:** `node scripts/check-ui-lint-ratchet.mjs` reports `buttonNoType 0/0`; `npm run lint`, `npm run typecheck:test`, `npx vitest run src/components` (66 files / 537 tests) and `npm run verify:governance` exit 0; receipt `docs/receipts/2026-12-28-lint-ratchet-button-type-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

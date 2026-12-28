@@ -33,7 +33,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
             <h2 id="privacy-title" className="text-2xl font-bold text-deep-navy font-display">{t('footer.privacyTitle')}</h2>
             <p className="text-sm text-immigo-gray-600">{t('footer.lastUpdated', { date: formattedDate })}</p>
           </div>
-          <button onClick={onClose} aria-label={`${t('close')} ${t('footer.privacyTitle')}`} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 transition-colors">
+          <button type="button" onClick={onClose} aria-label={`${t('close')} ${t('footer.privacyTitle')}`} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 transition-colors">
             <X className="w-6 h-6 text-immigo-gray-600" />
           </button>
         </header>
@@ -48,7 +48,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
         </main>
 
         <footer className="p-6 border-t border-immigo-gray-200 flex justify-end flex-shrink-0">
-          <button
+          <button type="button"
             onClick={onClose}
             className="px-6 py-2 bg-art-blue-600 text-star-white font-bold rounded-lg shadow-md hover:bg-art-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-art-blue-500 transition-transform transform hover:scale-105"
           >

@@ -34,7 +34,7 @@ export interface PanelDisclosureProps {
 /**
  * Shared disclosure used by PanelSection and PanelSubsection.
  *
- * Structure: <section> → header <div> holding <h2|h3><button aria-expanded>…</button></h2> and,
+ * Structure: <section> → header <div> holding <h2|h3><button type="button" aria-expanded>…</button></h2> and,
  * as a sibling, the help trigger. Clicking help never toggles. Body content is mounted only while open.
  */
 export function PanelDisclosure({

@@ -50,7 +50,7 @@ export function ChatInput({ onSendMessage, disabled }: ChatInputProps): JSX.Elem
           aria-label={disabled ? t('chatInput.disabledAriaLabel') : t('chatInput.ariaLabel')}
           aria-disabled={disabled}
         />
-        <button
+        <button type="button"
           onClick={handleSendMessage}
           className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150"
           aria-label={t('workspace.center.send')}

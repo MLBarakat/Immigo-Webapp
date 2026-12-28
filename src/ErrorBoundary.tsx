@@ -26,7 +26,7 @@ function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
         </details>
       )}
 
-      <button 
+      <button type="button" 
         onClick={resetErrorBoundary} 
         style={{ marginTop: '20px', padding: '10px 20px', cursor: 'pointer', border: '1px solid #D8000C', backgroundColor: '#D8000C', color: 'white' }}
       >
