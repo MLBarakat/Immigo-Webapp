@@ -93,10 +93,10 @@ export function CategoryMastery({
   if (engineOff || categories.length === 0) {
     return (
       <div dir={direction} data-testid="mastery-section">
-        <h3 data-testid="mastery-header" className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
+        <h3 data-testid="mastery-header" className="text-xs font-semibold text-text-secondary">
           {header}
         </h3>
-        <p data-testid="mastery-empty-message" className="mt-1 text-[11px] text-immigo-gray-500 dark:text-gray-400">
+        <p data-testid="mastery-empty-message" className="mt-1 text-[11px] text-text-muted">
           {engineOff ? labels.engineOff : labels.buildingEvidence}
         </p>
       </div>
@@ -136,7 +136,7 @@ export function CategoryMastery({
         summary={`${ladderLine(totals, labels)} · ${totalSeen} ${labels.seen} / ${totalPool}`}
         segments={segments}
       />
-      <p className="mt-1 text-[10.5px] text-immigo-gray-600 dark:text-gray-300">
+      <p className="mt-1 text-[10.5px] text-text-secondary">
         {totalSeen} / {totalPool} {labels.seen}
         {totalDue > 0 && ` · ${totalDue} ${labels.dueToday}`}
       </p>
@@ -147,7 +147,7 @@ export function CategoryMastery({
     <div dir={direction} data-testid="mastery-section">
       {totalsBlock}
       {degraded && (
-        <p data-testid="mastery-degraded-note" className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">
+        <p data-testid="mastery-degraded-note" className="mt-1 text-[10px] text-text-muted">
           {labels.degraded}
         </p>
       )}
@@ -184,7 +184,7 @@ export function CategoryMastery({
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-[10.5px] text-immigo-gray-600 dark:text-gray-300">
+                <p className="mt-0.5 text-[10.5px] text-text-secondary">
                   {ladderLine(counts, labels)} · {row.seen}/{row.poolSize} {labels.seen}
                 </p>
                 <SegmentBar

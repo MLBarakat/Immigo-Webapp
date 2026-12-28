@@ -34,7 +34,7 @@ const WEEK_LENGTH = 7;
 
 /** 0 = no answers, 3 = the busiest day. */
 const INTENSITY_CLASS: readonly string[] = [
-  'border-immigo-gray-200 bg-immigo-gray-100 dark:border-gray-600 dark:bg-gray-700',
+  'border-immigo-gray-200 bg-surface-subtle dark:border-gray-600',
   'border-art-blue-200 bg-art-blue-100 dark:border-art-blue-900 dark:bg-art-blue-900/40',
   'border-art-blue-400 bg-art-blue-300 dark:border-art-blue-700 dark:bg-art-blue-700',
   'border-art-blue-700 bg-art-blue-600 dark:border-art-blue-300 dark:bg-art-blue-300',
@@ -92,7 +92,7 @@ export function ActivityCalendar({
   const today = parseDateOnly(accountDate);
   if (!today || !days || days.length === 0) {
     return (
-      <p data-testid="activity-empty" className="mt-1 text-[10.5px] text-immigo-gray-500 dark:text-gray-400">
+      <p data-testid="activity-empty" className="mt-1 text-[10.5px] text-text-muted">
         {labels.empty}
       </p>
     );
@@ -157,7 +157,7 @@ export function ActivityCalendar({
           <span
             key={letter.key}
             aria-hidden="true"
-            className="text-center text-[9.5px] font-bold text-immigo-gray-500 dark:text-gray-400"
+            className="text-center text-[9.5px] font-bold text-text-muted"
           >
             {letter.label}
           </span>
@@ -177,7 +177,7 @@ export function ActivityCalendar({
           />
         ))}
       </div>
-      <div className="mt-1 flex flex-wrap items-center justify-end gap-1 text-[10px] text-immigo-gray-600 dark:text-gray-300">
+      <div className="mt-1 flex flex-wrap items-center justify-end gap-1 text-[10px] text-text-secondary">
         <span>{labels.legendLess}</span>
         {[0, 1, 2, 3].map((intensity) => (
           <span

@@ -194,6 +194,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none. Implicit roles unchanged (`button`, labelled `section` -> `region`); logical utilities resolve to the same physical sides in every supported locale; no copy or direction change.
 - **Success measure:** `node scripts/check-ui-lint-ratchet.mjs` reports `jsx-a11y rules 6` and `physicalDirectionClass 2/2`; `npm run lint` enforces `no-redundant-roles`; `npm run verify:governance` exit 0; `npx vitest run src/components` 66 files / 537 tests passed; receipt `docs/receipts/2026-12-28-lint-ratchet-redundant-roles-and-logical-utilities-receipt.md`.
 
+## 2026-12-28 — Token migration: analytics components to semantic tokens
+
+- **Problem:** the Phase 1 token ratchet still carries 830 palette utilities and 856 `dark:` overrides; the analytics components use exact palette/`immigo-gray` pairs that duplicate semantic token values in both themes.
+- **Options:** leave the baseline; migrate only exact light+dark pairs to semantic tokens (pixel-identical); migrate mismatched tone pairs (visible color change, owner-gated).
+- **Decision:** migrate the 41 exact pairs in `MetricTile`, `CategoryMastery`, `ActivityCalendar`, `SessionAnalytics` and `ProgressPanel` to semantic token utilities (`bg-surface-raised`, `bg-surface-subtle`, `border-border-subtle`, `text-text-secondary`, `text-text-muted`) and lower the baseline `palette` 830 → 789 and `dark` 856 → 815. Pairs whose light or dark value differs from any semantic token (for example `text-immigo-gray-600 dark:text-gray-400`, `bg-immigo-gray-200 dark:bg-gray-700`, hover `bg-immigo-gray-50 dark:hover:bg-gray-700`) are left unchanged.
+- **Owner:** Product owner (owner approved the next-steps list on 2026-12-28 including token migration; exact-value swap under §19.2's non-gated class).
+- **Date:** 2026-12-28.
+- **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
+- **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 789/815; focused analytics 5 files / 33 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-analytics-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

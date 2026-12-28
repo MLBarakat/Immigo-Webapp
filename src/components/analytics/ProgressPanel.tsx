@@ -149,7 +149,7 @@ export function ProgressPanel({
       type="button"
       data-testid={props.testId}
       onClick={() => scrollToBlock(props.blockId)}
-      className="flex min-w-[88px] flex-1 basis-[calc(33.333%-0.5rem)] flex-col gap-1.5 rounded-lg border border-immigo-gray-200 bg-star-white p-2.5 text-start hover:bg-immigo-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500"
+      className="flex min-w-[88px] flex-1 basis-[calc(33.333%-0.5rem)] flex-col gap-1.5 rounded-lg border border-border-subtle bg-surface-raised p-2.5 text-start hover:bg-immigo-gray-50 dark:hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500"
     >
       <span className="text-xs font-semibold text-deep-navy dark:text-gray-100">
         {props.value}
@@ -164,7 +164,7 @@ export function ProgressPanel({
   return (
     <div data-testid="progress-panel" dir={direction}>
       {plan.degraded && (
-        <p data-testid="progress-degraded" className="text-[11px] text-immigo-gray-500 dark:text-gray-400">
+        <p data-testid="progress-degraded" className="text-[11px] text-text-muted">
           {t('workspace.progress.degraded')}
         </p>
       )}
@@ -201,7 +201,7 @@ export function ProgressPanel({
       <section
         id="progress-block-simulations"
         tabIndex={-1} data-progress-block="simulations"
-        className="mt-4 shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800"
+        className="mt-4 shrink-0 rounded-lg border border-border-subtle bg-surface-raised p-3"
       >
         <div className="flex items-center justify-between gap-2 mb-1">
           <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
@@ -304,7 +304,7 @@ export function ProgressPanel({
                   {simsData.mostMissed.slice(0, 4).map((miss) => (
                     <span
                       key={miss.categoryId}
-                      className="rounded-lg bg-immigo-gray-100 px-2 py-0.5 text-[10px] text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200"
+                      className="rounded-lg bg-surface-subtle px-2 py-0.5 text-[10px] text-immigo-gray-700 dark:text-gray-200"
                     >
                       {t('workspace.progress.simulations.missedChip', {
                         title: miss.title,
@@ -328,7 +328,7 @@ export function ProgressPanel({
       <section
         id="progress-block-reviews"
         tabIndex={-1} data-progress-block="reviews"
-        className="mt-4 shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800"
+        className="mt-4 shrink-0 rounded-lg border border-border-subtle bg-surface-raised p-3"
       >
         <div className="flex items-center justify-between gap-2 mb-1">
           <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
@@ -414,7 +414,7 @@ export function ProgressPanel({
                 },
               ]}
             />
-            <p className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-[10px] text-text-muted">
               {t('workspace.progress.reviews.scheduledFootnote')}
             </p>
           </>
@@ -425,7 +425,7 @@ export function ProgressPanel({
       <section
         id="progress-block-goal"
         tabIndex={-1} data-progress-block="goal"
-        className="mt-4 shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800"
+        className="mt-4 shrink-0 rounded-lg border border-border-subtle bg-surface-raised p-3"
       >
         <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
           {t('workspace.progress.sections.weeklyGoal')}
@@ -509,7 +509,7 @@ export function ProgressPanel({
       <section
         id="progress-block-journey"
         tabIndex={-1} data-progress-block="journey"
-        className="mt-4 shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800"
+        className="mt-4 shrink-0 rounded-lg border border-border-subtle bg-surface-raised p-3"
       >
         <div className="flex items-center justify-between gap-2 mb-1">
           <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
@@ -609,7 +609,7 @@ export function ProgressPanel({
       <section
         id="progress-block-firstTry"
         tabIndex={-1} data-progress-block="firstTry"
-        className="mt-4 shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800"
+        className="mt-4 shrink-0 rounded-lg border border-border-subtle bg-surface-raised p-3"
       >
         <div className="flex items-center justify-between gap-2 mb-1">
           <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">
@@ -682,7 +682,7 @@ export function ProgressPanel({
                 }}
               />
             )}
-            <p className="mt-1 text-[10px] text-immigo-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-[10px] text-text-muted">
               {t('workspace.progress.firstTry.footnote', { eligible: firstTryEligible })}
               {firstTryEarly ? t('workspace.progress.firstTry.footnoteReliable') : ''}
             </p>
@@ -694,7 +694,7 @@ export function ProgressPanel({
       <section
         id="progress-block-activity"
         tabIndex={-1} data-progress-block="activity"
-        className="mt-4 shrink-0 rounded-lg border border-immigo-gray-200 bg-star-white p-3 dark:border-gray-700 dark:bg-gray-800"
+        className="mt-4 shrink-0 rounded-lg border border-border-subtle bg-surface-raised p-3"
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-semibold text-deep-navy dark:text-gray-100">

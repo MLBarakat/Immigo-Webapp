@@ -62,11 +62,11 @@ export function SessionAnalytics({
       </div>
 
       <section aria-label={labels.todayAnswers} data-testid="today-answers">
-        <h3 className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">
+        <h3 className="text-xs font-semibold text-text-secondary">
           {labels.todayAnswers}
         </h3>
         {answeredToday === 0 ? (
-          <p className="mt-1 text-[11px] text-immigo-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-[11px] text-text-muted">
             {labels.notMeasured}
           </p>
         ) : (
@@ -82,28 +82,28 @@ export function SessionAnalytics({
               ]}
               legend={false}
             />
-            <p className="mt-1 text-[11px] text-immigo-gray-600 dark:text-gray-300">
+            <p className="mt-1 text-[11px] text-text-secondary">
               {correct} {labels.correct} · {partial} {labels.partial} · {incorrect} {labels.incorrect}
             </p>
           </>
         )}
       </section>
 
-      <section aria-label={labels.englishPractice} className="rounded-lg border border-immigo-gray-200 bg-star-white p-2.5 dark:border-gray-700 dark:bg-gray-800">
-        <h3 className="text-xs font-semibold text-immigo-gray-600 dark:text-gray-300">{labels.englishPractice}</h3>
+      <section aria-label={labels.englishPractice} className="rounded-lg border border-border-subtle bg-surface-raised p-2.5">
+        <h3 className="text-xs font-semibold text-text-secondary">{labels.englishPractice}</h3>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {(['reading', 'writing'] as const).map((section) => {
             const data = evaluation.english[section];
             const confidence = confidenceLabel(data.attempts, labels);
             return (
               <div key={section} className="min-w-0">
-                <p className="text-[10px] font-medium text-immigo-gray-500 dark:text-gray-400">
+                <p className="text-[10px] font-medium text-text-muted">
                   {section === 'reading' ? labels.readingAloud : labels.writing}
                 </p>
                 <p className="mt-0.5 text-sm font-bold leading-tight text-deep-navy dark:text-gray-100">
                   {data.accuracyPct === null ? labels.notMeasured : `${data.accuracyPct}%`}
                 </p>
-                <p className="mt-0.5 text-[10px] text-immigo-gray-500 dark:text-gray-400">
+                <p className="mt-0.5 text-[10px] text-text-muted">
                   {[confidence, data.uncertain > 0 ? `${data.uncertain} ${labels.unclear}` : undefined]
                     .filter(Boolean)
                     .join(' · ')}
@@ -113,7 +113,7 @@ export function SessionAnalytics({
           })}
         </div>
         {evaluation.english.reading.attempts + evaluation.english.writing.attempts === 0 && (
-          <p className="mt-2 text-[10px] text-immigo-gray-500 dark:text-gray-400">{labels.englishHint}</p>
+          <p className="mt-2 text-[10px] text-text-muted">{labels.englishHint}</p>
         )}
       </section>
 

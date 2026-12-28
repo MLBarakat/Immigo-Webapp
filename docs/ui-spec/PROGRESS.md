@@ -344,6 +344,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining ratchet baseline:** jsx-a11y 31 across 6 rules (`interactive-supports-focus` 7, `no-noninteractive-tabindex` 1, `click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`src/components/ChatInput.tsx:44`, `src/components/ui/Button.tsx:64`).
 
+## Token migration - analytics components to semantic tokens (2026-12-28, C1 pixel-identical)
+
+5-line plan:
+
+- Feature ID: n/a (design-token ratchet, plan §5.3; protects all UI features); change class C1 (conformance); UI spec IDs `UI-TOKENS-01` (Draft generated doc), `UI-ANALYTICS-01` v1 (Approved), `UI-GEO-01` v1 (Approved), `UI-A11Y-01` v1 (Approved); scenarios: existing analytics component suites; components reused: `MetricTile`, `CategoryMastery`, `ActivityCalendar`, `SessionAnalytics`, `ProgressPanel` unchanged, semantic token utilities only.
+- Behavior: none visible. Replaces 41 exact light+dark color pairs with semantic token utilities whose computed RGB is identical in both themes: `bg-star-white dark:bg-gray-800` → `bg-surface-raised` (9), `bg-immigo-gray-100 dark:bg-gray-700` → `bg-surface-subtle` (2), `border-immigo-gray-200 dark:border-gray-700` → `border-border-subtle` (9), `text-immigo-gray-600 dark:text-gray-300` → `text-text-secondary` (8), `text-immigo-gray-500 dark:text-gray-400` → `text-text-muted` (13). Mismatched pairs and state pairs that are not exact in both themes are left unchanged. No layout, copy, state, focus, theme, locale, RTL or accessibility-tree change.
+- Files: `src/components/analytics/{MetricTile,CategoryMastery,ActivityCalendar,SessionAnalytics,ProgressPanel}.tsx`, `tests/governance/ui-token-baseline.json`, `PROGRESS.md`, decision log, receipt.
+- Tests: lowered `ui-token-baseline.json` first (`palette` 830 -> 789, `dark` 856 -> 815) -> red `ui-token-ratchet.test.ts`; then migration -> green token ratchet, focused analytics suites, full `npx vitest run src/components`, `npm run lint`, `npm run typecheck:test`, `npm run verify:governance`, `npm run build`.
+- Risk: low; each swap is value-identical in light and dark (verified against `src/styles/tokens.json` and `src/index.css` CSS vars), so no rendered change; rollback is the commit.
+
+**Red evidence kept (2026-12-28):** with baseline lowered to `palette 789` / `dark 815` before source edits, `npx vitest run tests/governance/ui-token-ratchet.test.ts` exited 1: `palette: 830 exceeds baseline 789`; `dark: 856 exceeds baseline 815` (2 failed / 5 passed).
+
+**Green evidence (2026-12-28):** `npx vitest run tests/governance/ui-token-ratchet.test.ts` -> 7 passed; measured totals exactly `palette 789`, `dark 815` (41 palette + 41 dark removed). Focused `npx vitest run src/components/analytics/__tests__` -> 5 files / 33 tests passed. Full `npx vitest run src/components` -> 66 files / 537 tests passed. `npm run lint` -> exit 0. `npm run typecheck:test` -> exit 0. `npm run build` -> exit 0. `npm run verify:governance` -> exit 0 (20 specs / 161 scenarios; 19 features / 271 mappings with 12 pre-existing `uiSpecs` warnings; UI lint ratchet OK 189 files, jsx-a11y rules 6, physicalDirectionClass 2/2; 10 governance files / 60 tests). Receipt `docs/receipts/2026-12-28-token-migration-analytics-receipt.md`.
+
+**Remaining token baseline:** `palette` 789, `dark` 815, `arb` 96, `inline` 8, `rawZ` 3, `rawColor.total` 115. Remaining pair candidates across other components stay for later C1 units; non-exact tone mismatches need owner decision (C2/C3) before any token change.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.
