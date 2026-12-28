@@ -41,7 +41,7 @@ export function Header({
   const { t } = useTranslation();
 
   return (
-    <header className="flex items-center justify-between p-4 bg-star-white dark:bg-gray-800 shadow-sm border-b-2 border-immigo-gray-300 dark:border-gray-700">
+    <header className="flex items-center justify-between p-4 bg-surface-raised shadow-sm border-b-2 border-immigo-gray-300 dark:border-gray-700">
       <div className="flex items-center gap-1">
         <img src={ImmigoLogo} alt={t('app.logoAlt')} className="h-10 w-10 object-contain" />
         <ImmiGOLabel className="flex items-baseline font-sans font-bold text-3xl select-none" />
@@ -60,9 +60,9 @@ export function Header({
           <button type="button"
             onClick={onOpenNotifications}
             aria-label={t('header.openNotifications')}
-            className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+            className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-surface-subtle"
           >
-            <Bell className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+            <Bell className="w-6 h-6 text-text-secondary" />
             {notificationCount > 0 && (
               <span
                 className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-art-red-600 px-1 text-[10px] font-bold leading-none text-white"
@@ -78,9 +78,9 @@ export function Header({
             onClick={onOpenHelpSupport}
             aria-label={t('help.title')}
             title={t('help.title')}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-surface-subtle"
           >
-            <LifeBuoy className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+            <LifeBuoy className="w-6 h-6 text-text-secondary" />
           </button>
         )}
         {onOpenInviteFriends && (
@@ -88,18 +88,18 @@ export function Header({
             onClick={onOpenInviteFriends}
             aria-label={t('invite.title')}
             title={t('invite.title')}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-surface-subtle"
           >
-            <Gift className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+            <Gift className="w-6 h-6 text-text-secondary" />
           </button>
         )}
-        <button type="button" onClick={onOpenAppSettings} aria-label={t('header.openSettings')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
-          <Settings className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+        <button type="button" onClick={onOpenAppSettings} aria-label={t('header.openSettings')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-surface-subtle">
+          <Settings className="w-6 h-6 text-text-secondary" />
         </button>
         <button type="button" onClick={onOpenAccountSettings} aria-label={t('header.openAccount')} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-art-blue-600 text-star-white font-bold">
           {displayUser.initials}
         </button>
-        <button type="button" onClick={onSignOut} aria-label={t('header.signOut')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
+        <button type="button" onClick={onSignOut} aria-label={t('header.signOut')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-surface-subtle">
           <LogOut className="w-6 h-6 text-art-red-600" />
         </button>
       </nav>
@@ -109,9 +109,9 @@ export function Header({
           <button type="button"
             onClick={onOpenNotifications}
             aria-label={t('header.openNotifications')}
-            className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700"
+            className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-surface-subtle"
           >
-            <Bell className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+            <Bell className="w-6 h-6 text-text-secondary" />
             {notificationCount > 0 && (
               <span
                 className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-art-red-600 px-1 text-[10px] font-bold leading-none text-white"
@@ -122,8 +122,8 @@ export function Header({
             )}
           </button>
         )}
-        <button type="button" onClick={onToggleMobileMenu} aria-label={t('header.openMenu')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-immigo-gray-100 dark:hover:bg-gray-700">
-          <Menu className="w-6 h-6 text-immigo-gray-600 dark:text-gray-300" />
+        <button type="button" onClick={onToggleMobileMenu} aria-label={t('header.openMenu')} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full hover:bg-surface-subtle">
+          <Menu className="w-6 h-6 text-text-secondary" />
         </button>
       </div>
     </header>

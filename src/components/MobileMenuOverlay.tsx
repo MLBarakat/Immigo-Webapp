@@ -96,7 +96,7 @@ function MobileMenuContent({ onClose, onOpenAppSettings, onOpenAccountSettings, 
             <span className="font-semibold text-deep-navy">{t('menu.inviteFriends')}</span>
           </button>
 
-          <div role="separator" className="mx-3 mt-3 border-t border-immigo-gray-200 dark:border-gray-700" />
+          <div role="separator" className="mx-3 mt-3 border-t border-border-subtle" />
         </nav>
 
         <footer className="p-4">

@@ -95,10 +95,10 @@ interface CenterPanelProps {
 }
 
 const STATUS_COLORS: Record<AppStatus, string> = {
-  idle: 'text-immigo-gray-600 dark:text-gray-300',
+  idle: 'text-text-secondary',
   // 'connecting' = session starting, mic not confirmed. Renders as idle so a
   // consent/permission prompt never looks like "Thinking".
-  connecting: 'text-immigo-gray-600 dark:text-gray-300',
+  connecting: 'text-text-secondary',
   listening: 'text-emerald-700 dark:text-emerald-300',
   processing: 'text-amber-700 dark:text-amber-300',
   speaking: 'text-art-blue-700 dark:text-art-blue-200',
@@ -309,7 +309,7 @@ export function CenterPanel({
   const isEmpty = !message.trim();
 
   return (
-    <main className="relative flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-immigo-gray-50 dark:bg-gray-900">
+    <main className="relative flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-surface-canvas">
       {/* Floating status island — overlays the conversation so chat bubbles can scroll behind it. */}
       <div
         data-testid="app-status-island-wrapper"
@@ -378,7 +378,7 @@ export function CenterPanel({
         <button
           type="button"
           onClick={onToggleFocus}
-          className="absolute end-4 top-3 z-island hidden items-center gap-1.5 rounded-full border border-white/60 bg-white/50 px-3 py-1.5 text-xs font-semibold text-immigo-gray-600 shadow-sm ring-1 ring-inset ring-white/40 backdrop-blur-xl transition-colors hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:border-white/10 dark:bg-gray-900/50 dark:text-gray-300 dark:ring-white/10 dark:hover:bg-gray-800/70 sm:end-6 md:flex"
+          className="absolute end-4 top-3 z-island hidden items-center gap-1.5 rounded-full border border-white/60 bg-white/50 px-3 py-1.5 text-xs font-semibold text-text-secondary shadow-sm ring-1 ring-inset ring-white/40 backdrop-blur-xl transition-colors hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-art-blue-500 dark:border-white/10 dark:bg-gray-900/50 dark:ring-white/10 dark:hover:bg-gray-800/70 sm:end-6 md:flex"
           aria-label={t(isFocusMode ? 'workspace.center.exitFocusAria' : 'workspace.center.enterFocusAria')}
           title={t('workspace.center.focusTitle')}
         >
@@ -459,17 +459,17 @@ export function CenterPanel({
       {/* Input Area. While Practice/Study onboarding is pending, the card
           replaces the composer so no text or voice turn can skip the choice. */}
       {showEndedComposer && endedSituation ? (
-        <div className="shrink-0 border-t border-immigo-gray-200 bg-star-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+        <div className="shrink-0 border-t border-border-subtle bg-surface-raised px-4 py-3">
           <EndedComposer situation={endedSituation} />
           {activityState === 'ending' && (
-            <p role="status" className="mt-2 text-xs text-immigo-gray-500 dark:text-gray-400">
+            <p role="status" className="mt-2 text-xs text-text-muted">
               {t('workspace.activity.pausing')}
             </p>
           )}
         </div>
       ) : (
       <div
-        className="shrink-0 bg-star-white dark:bg-gray-800 border-t border-immigo-gray-200 dark:border-gray-700 pb-[env(safe-area-inset-bottom)]"
+        className="shrink-0 bg-surface-raised border-t border-border-subtle pb-[env(safe-area-inset-bottom)]"
         onPointerDown={revealStatusIsland}
         onFocusCapture={revealStatusIsland}
       >
@@ -485,7 +485,7 @@ export function CenterPanel({
             </p>
           )}
           <div className="relative">
-            <div className="relative min-h-[68px] rounded-xl border-2 border-immigo-gray-200 dark:border-gray-600 bg-star-white dark:bg-gray-800 transition-colors duration-150 focus-within:border-art-blue-500">
+            <div className="relative min-h-[68px] rounded-xl border-2 border-immigo-gray-200 dark:border-gray-600 bg-surface-raised transition-colors duration-150 focus-within:border-art-blue-500">
               {exitVisible && (
                 <div className="absolute top-1/2 start-1.5 -translate-y-1/2">
                   <ActivityExitButton

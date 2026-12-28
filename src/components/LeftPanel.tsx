@@ -195,7 +195,7 @@ export function LeftPanel({
   if (isCollapsed) {
     return (
       <aside
-        className="flex flex-col items-center gap-5 py-4 bg-star-white dark:bg-gray-800 border-r border-immigo-gray-200 dark:border-gray-700 shrink-0 transition-all duration-300"
+        className="flex flex-col items-center gap-5 py-4 bg-surface-raised border-r border-border-subtle shrink-0 transition-all duration-300"
         style={{ width: '56px' }}
       >
         <button type="button"
@@ -226,14 +226,14 @@ export function LeftPanel({
 
   return (
     <aside
-      className="flex flex-col bg-star-white dark:bg-gray-800 border-r border-immigo-gray-200 dark:border-gray-700 overflow-hidden transition-all duration-300"
+      className="flex flex-col bg-surface-raised border-r border-border-subtle overflow-hidden transition-all duration-300"
       style={isMobile
         ? { width: '100%', minWidth: 0, maxWidth: 'none' }
         : { width: '23%', minWidth: 'clamp(200px, 23vw, 420px)', maxWidth: 'none', flexBasis: '23%', flexShrink: 1 }}
     >
       {/* The mobile tab bar already names this workspace, so only desktop keeps the panel title. */}
       {!isMobile && (
-        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-panelHeader ${isRtl ? 'flex-row-reverse' : ''}`}>
+        <div className={`flex items-center justify-between px-4 py-3 border-b border-border-subtle bg-surface-raised sticky top-0 z-panelHeader ${isRtl ? 'flex-row-reverse' : ''}`}>
           <div className={`flex items-center gap-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
             <LeftPanelIcon className="w-4 h-4 text-art-blue-600" aria-hidden="true" />
             <span className="text-sm font-bold text-deep-navy dark:text-gray-100 tracking-tight">{t('workspace.left.title')}</span>

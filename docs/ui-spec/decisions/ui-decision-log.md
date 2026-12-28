@@ -224,6 +224,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
 - **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 705/731; focused cards suites 14 files / 118 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-cards-receipt.md`.
 
+## 2026-12-28 — Token migration: shell and panel components to semantic tokens
+
+- **Problem:** after the top-level card migration the token ratchet carried 705 palette utilities and 731 `dark:` overrides; the app shell and panel components (`App`, `Header`, `LeftPanel`, `CenterPanel`, `RightPanel`, `ConversationHistory`, `MobileMenuOverlay`, `help/HelpPopover`) use exact palette/`immigo-gray` pairs that duplicate semantic token values in both themes.
+- **Options:** leave the baseline; migrate only exact light+dark pairs to semantic tokens (pixel-identical); migrate mismatched tone pairs (visible color change, owner-gated).
+- **Decision:** migrate the 74 exact pairs in `App`, `CenterPanel`, `ConversationHistory`, `Header`, `LeftPanel`, `MobileMenuOverlay`, `RightPanel` and `HelpPopover` to semantic token utilities (`bg-surface-raised`, `bg-surface-subtle`, `hover:bg-surface-subtle`, `bg-surface-canvas`, `border-border-subtle`, `border-border-strong`, `text-text-secondary`, `text-text-muted`) and lower the baseline `palette` 705 → 631 and `dark` 731 → 657. Non-exact pairs (`bg-immigo-gray-50/60 dark:bg-gray-900/40`, `hover:bg-immigo-gray-50 dark:hover:bg-gray-700`, `border-immigo-gray-200 dark:border-gray-600`, `border-immigo-gray-300 dark:border-gray-700`, `text-immigo-gray-500 dark:text-gray-300`, `bg-star-white dark:bg-gray-900`), alpha variants and palette pairs are left unchanged.
+- **Owner:** Product owner (owner approved the next-steps list on 2026-12-28 including token migration; exact-value swap under §19.2's non-gated class).
+- **Date:** 2026-12-28.
+- **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
+- **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 631/657; focused shell/panel/overlay suites 12 files / 156 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-shell-panels-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

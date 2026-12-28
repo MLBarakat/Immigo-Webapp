@@ -261,7 +261,7 @@ export function ConversationHistory({
                             aria-label={action.kind === 'ready' ? action.ariaLabel : undefined}
                             className={`${action.kind === 'ready' ? 'w-full ' : ''}${
                               action.variant === 'secondary'
-                                ? 'inline-flex items-center justify-center gap-2 rounded-lg border border-immigo-gray-300 px-4 py-2 text-sm font-semibold text-deep-navy transition hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700'
+                                ? 'inline-flex items-center justify-center gap-2 rounded-lg border border-border-strong px-4 py-2 text-sm font-semibold text-deep-navy transition hover:bg-immigo-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white dark:hover:bg-gray-700'
                                 : 'inline-flex items-center justify-center gap-2 rounded-lg bg-art-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-art-blue-700 disabled:cursor-not-allowed disabled:opacity-60'
                             }`}
                           >
@@ -275,7 +275,7 @@ export function ConversationHistory({
                               aria-label={`Dismiss ${action.label}`}
                               data-testid="dismiss-recommended-action"
                               onClick={() => onDismissMessageAction(msg.id, action)}
-                              className="rounded-lg border border-immigo-gray-200 px-2 py-2 text-sm text-immigo-gray-500 transition hover:bg-immigo-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+                              className="rounded-lg border border-border-subtle px-2 py-2 text-sm text-immigo-gray-500 transition hover:bg-immigo-gray-50 dark:text-gray-300 dark:hover:bg-gray-700"
                             >
                               ×
                             </button>

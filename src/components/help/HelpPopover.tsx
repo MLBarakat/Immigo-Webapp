@@ -81,7 +81,7 @@ function HelpBody({
           {options.map((option) => (
             <div key={option.label} className="ms-1.5 space-y-0.5">
               <p className={`${textClass} text-deep-navy dark:text-gray-100`}>{option.label}</p>
-              <p className="text-[10px] text-immigo-gray-500 dark:text-gray-400">{option.meaning}</p>
+              <p className="text-[10px] text-text-muted">{option.meaning}</p>
             </div>
           ))}
         </>
@@ -95,7 +95,7 @@ function HelpBody({
       {goodToKnow && (
         <>
           <p className={headingClass}>{labels.goodToKnow}</p>
-          <p className={`${textClass} text-immigo-gray-500 dark:text-gray-400`}>{goodToKnow}</p>
+          <p className={`${textClass} text-text-muted`}>{goodToKnow}</p>
         </>
       )}
     </>
@@ -224,7 +224,7 @@ export function HelpPopover({ label, title, children, structured }: HelpPopoverP
       onClick={() => setOpen((value) => !value)}
       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-art-blue-600"
     >
-      <span className="flex h-7 w-7 items-center justify-center rounded-full text-immigo-gray-500 hover:bg-immigo-gray-100 hover:text-art-blue-600 dark:text-gray-400 dark:hover:bg-gray-700">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full text-text-muted hover:bg-surface-subtle hover:text-art-blue-600">
         <CircleHelp className="h-4 w-4" aria-hidden="true" />
       </span>
     </button>
@@ -238,7 +238,7 @@ export function HelpPopover({ label, title, children, structured }: HelpPopoverP
       aria-label={title}
       data-help-popover=""
       dir={direction}
-      className="fixed z-popover mt-2 w-72 max-w-sm rounded-xl border border-immigo-gray-200 bg-star-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+      className="fixed z-popover mt-2 w-72 max-w-sm rounded-xl border border-border-subtle bg-surface-raised p-3 shadow-lg"
     >
       <div className="mb-1 flex items-center justify-between gap-2">
         <h3 className="text-xs font-bold text-deep-navy dark:text-gray-100">{title}</h3>
@@ -246,12 +246,12 @@ export function HelpPopover({ label, title, children, structured }: HelpPopoverP
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-      <div className="max-h-[60vh] space-y-1.5 overflow-y-auto text-[11px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+      <div className="max-h-[60vh] space-y-1.5 overflow-y-auto text-[11px] leading-snug text-text-secondary">
         <HelpBody
           structured={structured}
           labels={labels}
           textClass="text-[11px] leading-snug"
-          headingClass="mt-1 text-[10px] font-semibold uppercase tracking-wider text-immigo-gray-500 dark:text-gray-400"
+          headingClass="mt-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted"
         >
           {children}
         </HelpBody>
@@ -269,7 +269,7 @@ export function HelpPopover({ label, title, children, structured }: HelpPopoverP
       data-help-popover=""
       dir={direction}
       onClick={(event) => event.stopPropagation()}
-      className="max-h-[70vh] w-full overflow-y-auto rounded-t-2xl bg-star-white p-4 pb-[env(safe-area-inset-bottom)] shadow-xl dark:bg-gray-800"
+      className="max-h-[70vh] w-full overflow-y-auto rounded-t-2xl bg-surface-raised p-4 pb-[env(safe-area-inset-bottom)] shadow-xl"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-deep-navy dark:text-gray-100">{title}</h3>
@@ -277,12 +277,12 @@ export function HelpPopover({ label, title, children, structured }: HelpPopoverP
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="space-y-2 text-xs leading-snug text-immigo-gray-600 dark:text-gray-300">
+      <div className="space-y-2 text-xs leading-snug text-text-secondary">
         <HelpBody
           structured={structured}
           labels={labels}
           textClass="text-xs leading-snug"
-          headingClass="mt-1 text-[10px] font-semibold uppercase tracking-wider text-immigo-gray-500 dark:text-gray-400"
+          headingClass="mt-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted"
         >
           {children}
         </HelpBody>

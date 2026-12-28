@@ -1883,7 +1883,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   if (!isDesktop) {
     return (
       <PanelLayoutProvider value={panelLayout}>
-      <div className="flex flex-col h-dvh w-full bg-immigo-gray-50 dark:bg-gray-900 text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
+      <div className="flex flex-col h-dvh w-full bg-surface-canvas text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
         {welcomeModal}
         {speakConsentModal}
         {exitDialog}
@@ -2112,7 +2112,7 @@ function ConversationWorkspace({ apiClientInstance }: ConversationWorkspaceProps
   // ── Desktop three-panel layout ──
   return (
     <PanelLayoutProvider value={panelLayout}>
-    <div className="flex flex-col h-dvh w-full bg-immigo-gray-50 dark:bg-gray-900 text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
+    <div className="flex flex-col h-dvh w-full bg-surface-canvas text-deep-navy dark:text-gray-100 font-sans antialiased overflow-hidden">
 
       {/* Modals / Overlays */}
       {welcomeModal}
@@ -2402,7 +2402,7 @@ function AppContent() {
   if (sessionReplacementPending) {
     return (
       <div className="fixed inset-0 z-critical flex items-center justify-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-labelledby="session-replaced-title">
-        <div ref={sessionReplacedRef} tabIndex={-1} dir={isArabic ? 'rtl' : 'ltr'} className="w-full max-w-md rounded-2xl bg-star-white p-6 shadow-2xl outline-none dark:bg-gray-800">
+        <div ref={sessionReplacedRef} tabIndex={-1} dir={isArabic ? 'rtl' : 'ltr'} className="w-full max-w-md rounded-2xl bg-surface-raised p-6 shadow-2xl outline-none">
           <h2 id="session-replaced-title" className="text-lg font-bold text-deep-navy dark:text-gray-100">
             {t('auth.sessionReplaced.title')}
           </h2>

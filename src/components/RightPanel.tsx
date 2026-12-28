@@ -526,7 +526,7 @@ export function RightPanel({
   if (isCollapsed) {
     return (
       <aside
-        className="flex flex-col items-center gap-5 py-4 bg-star-white dark:bg-gray-800 border-l border-immigo-gray-200 dark:border-gray-700 shrink-0 transition-all duration-300"
+        className="flex flex-col items-center gap-5 py-4 bg-surface-raised border-l border-border-subtle shrink-0 transition-all duration-300"
         style={{ width: '56px' }}
       >
         <button type="button"
@@ -554,14 +554,14 @@ export function RightPanel({
 
   return (
     <aside
-      className="flex flex-col bg-star-white dark:bg-gray-800 border-l border-immigo-gray-200 dark:border-gray-700 overflow-hidden transition-all duration-300"
+      className="flex flex-col bg-surface-raised border-l border-border-subtle overflow-hidden transition-all duration-300"
       style={isMobile
         ? { width: '100%', minWidth: 0, maxWidth: 'none' }
         : { width: '23%', minWidth: 'clamp(200px, 23vw, 420px)', maxWidth: 'none', flexBasis: '23%', flexShrink: 1 }}
     >
       {/* The mobile tab bar already names this workspace, so only desktop keeps the panel title. */}
       {!isMobile && (
-        <div className={`flex items-center justify-between px-4 py-3 border-b border-immigo-gray-200 dark:border-gray-700 bg-star-white dark:bg-gray-800 sticky top-0 z-panelHeader ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
+        <div className={`flex items-center justify-between px-4 py-3 border-b border-border-subtle bg-surface-raised sticky top-0 z-panelHeader ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
           <button type="button"
             onClick={onToggleCollapse}
             className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-immigo-gray-100 text-immigo-gray-500 transition-colors"
@@ -591,7 +591,7 @@ export function RightPanel({
           <PanelSection layoutKey="right.recommendedNextStep" title={t('workspace.right.recommendedNextStep')} iconKey="right.recommendedNextStep" help={helpRecommendedNextStep}>
             <div data-testid="recommended-next-step" className="flex flex-col gap-2">
               {recommendationPanel.degraded && (
-                <p className="text-[10px] text-immigo-gray-500 dark:text-gray-400">{t('workspace.cards.degraded')}</p>
+                <p className="text-[10px] text-text-muted">{t('workspace.cards.degraded')}</p>
               )}
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-art-blue-700 dark:text-art-blue-200">
@@ -608,25 +608,25 @@ export function RightPanel({
                   </span>
                 )}
                 {focusNames?.map((name) => (
-                  <span key={name} data-testid="recommendation-focus-chip" className="rounded-full bg-immigo-gray-100 px-2 py-0.5 text-[10px] font-semibold text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                  <span key={name} data-testid="recommendation-focus-chip" className="rounded-full bg-surface-subtle px-2 py-0.5 text-[10px] font-semibold text-immigo-gray-700 dark:text-gray-200">
                     {name}
                   </span>
                 ))}
                 {nextSet && (
-                  <span data-testid="recommendation-time" className="rounded-full bg-immigo-gray-100 px-2 py-0.5 text-[10px] font-semibold text-immigo-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                  <span data-testid="recommendation-time" className="rounded-full bg-surface-subtle px-2 py-0.5 text-[10px] font-semibold text-immigo-gray-700 dark:text-gray-200">
                     {t('workspace.right.nextStep.minutes', { count: nextSet.estMinutes })}
                   </span>
                 )}
               </div>
               {oneLineReasonText && (
-                <p data-testid="recommendation-reason" className="text-[11px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+                <p data-testid="recommendation-reason" className="text-[11px] leading-snug text-text-secondary">
                   {oneLineReasonText}
                 </p>
               )}
               <div
                 data-testid="recommendation-preview"
                 data-preview-keys={previewPatchKeys}
-                className="rounded-lg border border-immigo-gray-200 bg-immigo-gray-50/60 p-2.5 dark:border-gray-700 dark:bg-gray-900/40"
+                className="rounded-lg border border-border-subtle bg-immigo-gray-50/60 p-2.5 dark:bg-gray-900/40"
               >
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-immigo-gray-600 dark:text-gray-400">
                   {t('workspace.right.nextStep.savedWhenStart')}
@@ -635,19 +635,19 @@ export function RightPanel({
                   <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px]">
                     {previewRows.map((row) => (
                       <div key={row.key} className="contents" data-setting={row.key}>
-                        <dt className="font-semibold text-immigo-gray-600 dark:text-gray-300">{row.label}</dt>
+                        <dt className="font-semibold text-text-secondary">{row.label}</dt>
                         <dd className="min-w-0 text-deep-navy dark:text-gray-100">{row.value}</dd>
                       </div>
                     ))}
                   </dl>
                 ) : (
-                  <p className="mt-1 text-[11px] text-immigo-gray-600 dark:text-gray-300">
+                  <p className="mt-1 text-[11px] text-text-secondary">
                     {t('workspace.right.nextStep.noChanges')}
                   </p>
                 )}
                 {nextSet && (
                   <div data-preview-source="nextSet" data-setting="set_size" className="mt-1 flex items-baseline justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-immigo-gray-600 dark:text-gray-300">
+                    <span className="font-semibold text-text-secondary">
                       {t('workspace.right.nextStep.setSizeLabel')}
                     </span>
                     <span className="text-deep-navy dark:text-gray-100">
@@ -694,7 +694,7 @@ export function RightPanel({
                           data-testid="recommendation-secondary"
                           disabled={recommendationBusy || !onAcceptRecommendedAction}
                           onClick={() => { void runRecommendation(action); }}
-                          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-immigo-gray-200 px-2.5 py-2 text-start text-[11px] font-semibold text-deep-navy hover:bg-immigo-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 disabled:opacity-60 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-700"
+                          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-border-subtle px-2.5 py-2 text-start text-[11px] font-semibold text-deep-navy hover:bg-immigo-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-art-blue-500 disabled:opacity-60 dark:text-gray-100 dark:hover:bg-gray-700"
                         >
                           <span className="min-w-0">{secondaryLabel(action)}</span>
                           {isRtl ? <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -745,7 +745,7 @@ export function RightPanel({
                         <span className={`block text-xs font-semibold ${isSelected ? 'text-art-blue-700' : 'text-deep-navy dark:text-gray-100'}`}>
                           {mode.label}
                         </span>
-                        <span className="mt-0.5 block text-xs text-immigo-gray-500 dark:text-gray-400">{mode.description}</span>
+                        <span className="mt-0.5 block text-xs text-text-muted">{mode.description}</span>
                       </div>
                       <input
                         type="radio"
@@ -857,7 +857,7 @@ export function RightPanel({
                     ) : (
                       <div className="flex min-h-10 items-center gap-2 rounded-lg bg-star-white/70 px-2.5 py-2 text-[11px] dark:bg-gray-700/40">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[10px] font-semibold text-immigo-gray-500 dark:text-gray-400">
+                          <p className="truncate text-[10px] font-semibold text-text-muted">
                             {t(question.shortKey)}
                           </p>
                           <p className="truncate text-[11px] font-semibold text-deep-navy dark:text-gray-100">
@@ -893,7 +893,7 @@ export function RightPanel({
             help={helpGoals}
           >
             <PanelSubsection layoutKey="right.focusAreas" title={t('workspace.right.focusAreasTitle')} iconKey="right.focusAreas">
-              <p className="text-[11px] text-immigo-gray-500 dark:text-gray-400">{t('workspace.right.learningGoalsDescription')}</p>
+              <p className="text-[11px] text-text-muted">{t('workspace.right.learningGoalsDescription')}</p>
               <FocusAreaCombobox
                 categories={focusCategories}
                 selectedIds={selectedFocusIds}
@@ -920,7 +920,7 @@ export function RightPanel({
                     {t('workspace.right.weeklyExplain.suggestedValue', { count: weeklyExplainTarget })}
                   </p>
                   {pacingExplain ? (
-                    <p data-testid="weekly-goal-why" className="text-[10.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+                    <p data-testid="weekly-goal-why" className="text-[10.5px] leading-snug text-text-secondary">
                       {pacingExplain.usedDefault || pacingExplain.dailyTarget === null
                         ? t('workspace.right.weeklyExplain.whyDefault', {
                             count: pacingExplain.weeklyTarget,
@@ -932,12 +932,12 @@ export function RightPanel({
                           })}
                     </p>
                   ) : (
-                    <p className="text-[10.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+                    <p className="text-[10.5px] leading-snug text-text-secondary">
                       {t('workspace.right.weeklyGoalRecommended', { count: weeklyExplainTarget })}
                     </p>
                   )}
                   {todayProgress && (
-                    <p data-testid="weekly-goal-today" className="text-[10.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+                    <p data-testid="weekly-goal-today" className="text-[10.5px] leading-snug text-text-secondary">
                       {todaySets !== null && todaySets > 0
                         ? t('workspace.right.weeklyExplain.todaySets', {
                             count: todaySets,
@@ -952,7 +952,7 @@ export function RightPanel({
                   )}
                   {pacingExplain && (
                     <details data-testid="weekly-goal-how" className="mt-1">
-                      <summary className="cursor-pointer text-[10.5px] font-semibold text-immigo-gray-600 underline underline-offset-2 dark:text-gray-300">
+                      <summary className="cursor-pointer text-[10.5px] font-semibold text-text-secondary underline underline-offset-2">
                         {t('workspace.right.weeklyExplain.how')}
                       </summary>
                       <ol className="mt-1.5 space-y-1.5">
@@ -960,7 +960,7 @@ export function RightPanel({
                           <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-art-blue-100 text-[9px] font-bold text-art-blue-700 dark:bg-art-blue-900/40 dark:text-art-blue-200">1</span>
                           <div className="min-w-0">
                             <p className="text-[10.5px] font-semibold text-deep-navy dark:text-gray-100">{t('workspace.right.weeklyExplain.step1')}</p>
-                            <p className="text-[10.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+                            <p className="text-[10.5px] leading-snug text-text-secondary">
                               {t('workspace.right.weeklyExplain.step1Body', {
                                 unseen: pacingExplain.unseen,
                                 weak: pacingExplain.weak,
@@ -974,7 +974,7 @@ export function RightPanel({
                           <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-art-blue-100 text-[9px] font-bold text-art-blue-700 dark:bg-art-blue-900/40 dark:text-art-blue-200">2</span>
                           <div className="min-w-0">
                             <p className="text-[10.5px] font-semibold text-deep-navy dark:text-gray-100">{t('workspace.right.weeklyExplain.step2')}</p>
-                            <p className="text-[10.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+                            <p className="text-[10.5px] leading-snug text-text-secondary">
                               {timeframeLabel && pacingExplain.studyDays !== null
                                 ? t('workspace.right.weeklyExplain.step2Body', {
                                     window: timeframeLabel,
@@ -989,7 +989,7 @@ export function RightPanel({
                             <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-art-blue-100 text-[9px] font-bold text-art-blue-700 dark:bg-art-blue-900/40 dark:text-art-blue-200">3</span>
                             <div className="min-w-0">
                               <p className="text-[10.5px] font-semibold text-deep-navy dark:text-gray-100">{t('workspace.right.weeklyExplain.step3')}</p>
-                              <p className="text-[10.5px] leading-snug text-immigo-gray-600 dark:text-gray-300">
+                              <p className="text-[10.5px] leading-snug text-text-secondary">
                                 {t('workspace.right.weeklyExplain.step3Body', {
                                   workload: pacingExplain.workload,
                                   days: pacingExplain.studyDays,
@@ -1001,7 +1001,7 @@ export function RightPanel({
                           </li>
                         )}
                       </ol>
-                      <p className="mt-1.5 text-[10px] leading-snug text-immigo-gray-500 dark:text-gray-400">
+                      <p className="mt-1.5 text-[10px] leading-snug text-text-muted">
                         {t('workspace.right.weeklyExplain.footnote')}
                       </p>
                     </details>
@@ -1022,7 +1022,7 @@ export function RightPanel({
                   onChange={event => setWeeklyTarget(event.target.value)}
                   onBlur={() => { void commitWeeklyTarget(); }}
                   placeholder={proposedWeeklyTarget ? String(proposedWeeklyTarget) : t('workspace.right.weeklyTargetPlaceholder')}
-                  className="w-full rounded-lg border border-immigo-gray-300 bg-white px-2 py-1.5 text-[11px] text-deep-navy focus:border-art-blue-600 focus:outline-none focus:ring-2 focus:ring-art-blue-200 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                  className="w-full rounded-lg border border-border-strong bg-white px-2 py-1.5 text-[11px] text-deep-navy focus:border-art-blue-600 focus:outline-none focus:ring-2 focus:ring-art-blue-200 dark:bg-gray-900 dark:text-white"
                 />
               </label>
               {goalsSaveError && (
