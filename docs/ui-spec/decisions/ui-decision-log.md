@@ -294,6 +294,17 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; no markup, accessible name, announcement, copy, focus, layout, theme, locale or RTL change. Both inputs already expose their visible label text.
 - **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 1); `npm run typecheck:test`, full `src/components` suite, `npm run verify:governance` (10 governance files / 60 tests) and `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-label-depth-receipt.md`.
 
+## 2026-12-29 — Lint ratchet burn-down: `no-static-element-interactions` (backdrop role and CardStage Escape listener)
+
+- **Problem:** `jsx-a11y/no-static-element-interactions` counted 2 violations at `ActivityExitDialog.tsx:48` (dimmed backdrop `<div onMouseDown>` that cancels when the click target is the backdrop) and `CardStage.tsx:101` (`<section onKeyDown>` that dismisses an open card on Escape when `onDismiss` is provided).
+- **Options:** leave the baseline; add `role="presentation"` to the decorative backdrop and move the same Escape logic to a native `keydown` listener on the same stage element (recommended, behavior-preserving); add an interactive role/keyboard support that changes semantics or announcements.
+- **Decision (owner approved option 1 on 2026-12-29):** add `role="presentation"` to the `ActivityExitDialog` backdrop while keeping the same `onMouseDown` target check and busy guard; replace `CardStage`'s inline JSX `onKeyDown` with a native `keydown` listener attached to the same `<section>` ref via `useEffect` (same guarded callback: only Escape, only while open, only when `onDismiss` exists; `preventDefault` + `stopPropagation` + `onDismiss`). Remove the `no-static-element-interactions` override from `eslint.config.js` so the recommended rule enforces, and remove the rule from `tests/governance/ui-lint-baseline.json` (jsx-a11y baseline 2 → 0; rules 1 → 0).
+- **Owner:** Product owner (approved option 1 on 2026-12-29).
+- **Date:** 2026-12-29.
+- **a11y/i18n impact:** none; same backdrop click cancellation (unless busy), same Escape dismissal scope and timing, same focus/layout/announcements, no copy, theme, locale or RTL change. The backdrop was already decorative; `role="presentation"` makes that explicit.
+- **UI specs:** `UI-OVERLAY-01`, `UI-COMPOSER-01`, `UI-CARD-01`, `UI-A11Y-01` (all v1, Approved); scenarios `MOD-08`, `CTR-11`, `CTR-12`, `CRD-42`, `A11Y-01`.
+- **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 0); `npm run typecheck:test`, focused `ActivitySurfaces`/`CardStage` (2 files / 19 tests), full `src/components` suite, `npm run verify:governance` (10 governance files / 60 tests) and `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-static-interactions-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

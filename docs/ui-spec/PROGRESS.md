@@ -504,6 +504,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining ratchet baseline:** jsx-a11y 2 across 1 rule (`no-static-element-interactions` 2: `activity/ActivityExitDialog.tsx:48`, `cards/CardStage.tsx:101`), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
 
+## Lint ratchet burn-down - no-static-element-interactions (backdrop role and CardStage Escape listener) (2026-12-29, behavior-preserving)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects all UI features); change class C1 (conformance), UI spec IDs `UI-OVERLAY-01`, `UI-COMPOSER-01`, `UI-CARD-01` and `UI-A11Y-01` (all v1, Approved); scenarios `MOD-08`, `CTR-11`, `CTR-12`, `CRD-42`, `A11Y-01`, exercised through the existing activity/card-stage suites; components reused: `ActivityExitDialog`, `CardStage` unchanged visually, no component or token added.
+- Behavior: none user-visible. Add `role="presentation"` to the exit dialog's dimmed backdrop (same pattern as the other overlays), keeping the same `onMouseDown` target check and busy guard. Move `CardStage`'s same guarded Escape handler from JSX `onKeyDown` to a native `keydown` listener on the same stage `<section>` ref (same approach as the Interview report card in the previous item). Backdrop clicks still cancel unless busy; Escape still dismisses only when `onDismiss` is provided; focus, layout, announcements, theme, locale and RTL unchanged.
+- Files: `src/components/activity/ActivityExitDialog.tsx`, `src/components/cards/CardStage.tsx`, `eslint.config.js` (remove the last ratchet override so the recommended `no-static-element-interactions` rule enforces), `tests/governance/ui-lint-baseline.json` (remove the rule; jsx-a11y baseline now empty), `PROGRESS.md`, decision log, receipt.
+- Tests: `npx eslint src` (red at the two listed sites, green after edits), `node scripts/check-ui-lint-ratchet.mjs`, `npm run typecheck:test`, focused `ActivitySurfaces` + `CardStage` suites (2 files / 19 tests), full `npx vitest run src/components`, `npm run verify:governance`, `npm run build`.
+- Risk: low; behavior-preserving handler and role changes covered by existing tests; rollback is the commit.
+
+**Red evidence kept (2026-12-29):** with `no-static-element-interactions` enforced and still counted in the baseline, `npx eslint src` failed with 2 errors: `ActivityExitDialog.tsx:48:5` and `CardStage.tsx:101:7` ("Avoid non-native interactive elements..."). After the edits and removing the rule from the baseline, `npx eslint src` exits 0 and the ratchet reports `jsx-a11y rules 0`.
+
+**Green evidence (2026-12-29):** `npx eslint src` -> exit 0; `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 0; buttonNoType 0/0; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 2/2).`; `npm run typecheck:test` -> exit 0; focused `npx vitest run src/components/activity/__tests__/ActivitySurfaces.test.tsx src/components/cards/__tests__/CardStage.test.tsx` -> 2 files / 19 tests passed; `npm run verify:governance` -> exit 0 (10 governance files / 60 tests); full `npx vitest run src/components` and `npm run build` recorded in receipt. Receipt `docs/receipts/2026-12-29-lint-ratchet-static-interactions-receipt.md`.
+
+**Remaining ratchet baseline:** jsx-a11y 0 across 0 rules; `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

@@ -46,6 +46,7 @@ export function ActivityExitDialog({
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 z-modal flex items-center justify-center bg-deep-navy/45 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onCancel();

@@ -4,7 +4,6 @@ import {
   useRef,
 } from 'react';
 import type {
-  KeyboardEvent,
   ReactNode,
   RefObject,
 } from 'react';
@@ -85,12 +84,19 @@ export function CardStage({
     hadCardRef.current = isOpen;
   }, [cardKey, composerRef, isOpen]);
 
-  const handleKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
     if (!isOpen || event.key !== 'Escape' || !onDismiss) return;
     event.preventDefault();
     event.stopPropagation();
     onDismiss();
   }, [isOpen, onDismiss]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    stage.addEventListener('keydown', handleKeyDown);
+    return () => stage.removeEventListener('keydown', handleKeyDown);
+  }, [handleKeyDown]);
 
   // Every open card blurs the chat behind it, centred or filling the stage, so
   // no card leaves a readable chat showing around its edges.
@@ -104,7 +110,6 @@ export function CardStage({
         data-mode={isOpen ? state.mode : 'none'}
         data-tier={state.tier}
         data-overflow={isOpen ? String(fit.overflow) : 'false'}
-        onKeyDown={handleKeyDown}
         className="card-stage relative flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div
