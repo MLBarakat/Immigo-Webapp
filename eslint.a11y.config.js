@@ -11,6 +11,14 @@ export default [
   {
     files: ['**/*.{ts,tsx}'],
     plugins: { 'jsx-a11y': jsxA11y },
-    rules: jsxA11y.flatConfigs.recommended.rules,
+    rules: {
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // Keep the approved focusable-<p> exception from eslint.config.js
+      // (Footer disclaimer, UI-SHELL-01).
+      'jsx-a11y/no-noninteractive-tabindex': [
+        'error',
+        { tags: ['p'], roles: ['tabpanel'], allowExpressionValues: true },
+      ],
+    },
   },
 ];

@@ -454,7 +454,23 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Green evidence (2026-12-29):** `npx eslint src` -> exit 0 with `interactive-supports-focus` enabled (0 violations). `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 5; buttonNoType 0/0; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 2/2).` `npm run typecheck:test` -> exit 0. `npx vitest run src/components` -> 66 files / 537 tests passed. `npm run verify:governance` -> exit 0. `npm run build` -> exit 0. Receipt `docs/receipts/2026-12-29-lint-ratchet-interactive-supports-focus-receipt.md`.
 
-**Remaining ratchet baseline:** jsx-a11y 31 across 5 rules (`no-noninteractive-tabindex` 1, `click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
+**Remaining ratchet baseline:** jsx-a11y 24 across 5 rules (`no-noninteractive-tabindex` 1, `click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
+
+## Lint ratchet burn-down - no-noninteractive-tabindex (Footer disclaimer exception) (2026-12-29, lint/config only)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects all UI features); change class C1 (conformance), UI spec IDs `UI-A11Y-01` (v1, Approved) and `UI-SHELL-01` (v1, Approved); scenarios `LGL-01`, `A11Y-02`, existing Footer tests; components reused: `Footer` unchanged, no component or token added.
+- Behavior: none user-visible. Keeps the Footer disclaimer `<p tabIndex={0}>` focusable and its focus/hover marquee intact per `UI-SHELL-01`; instead of removing the deliberate keyboard affordance, configures `jsx-a11y/no-noninteractive-tabindex` with `tags: ['p']` (owner-approved 2026-12-29, option 1) so a focusable `<p>` passes while any other non-interactive element with positive tabindex still fails. No change to markup, styles, announcements, copy, theme, locale or RTL.
+- Files: `eslint.config.js` (enable rule with `<p>` exception), `eslint.a11y.config.js` (keep same exception for the ratchet scan), `tests/governance/ui-lint-baseline.json` (remove rule), `PROGRESS.md`, decision log, receipt.
+- Tests: `npx eslint src` (red at `Footer.tsx:66`, green with the `<p>` exception), `node scripts/check-ui-lint-ratchet.mjs`, `npm run typecheck:test`, `npx vitest run src/components/__tests__/Footer.test.tsx`, full `npx vitest run src/components`, `npm run verify:governance`, `npm run build`.
+- Risk: low; exception is narrowly scoped to `<p>` elements and documented in both lint configs; rollback is the commit.
+
+**Red evidence kept (2026-12-29):** enabling `jsx-a11y/no-noninteractive-tabindex` at `error` with default options and running `npx eslint src` failed at `Footer.tsx:66:11` (`tabIndex` should only be declared on interactive elements). After adding the documented `tags: ['p']` exception and removing the rule from the baseline -> green.
+
+**Green evidence (2026-12-29):** `npx eslint src` -> exit 0; `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 4; buttonNoType 0/0; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 2/2).`; `npm run typecheck:test` -> exit 0; `npx vitest run src/components/__tests__/Footer.test.tsx` -> 8 passed; `npm run verify:governance` -> exit 0 (10 governance files / 60 tests); full `npx vitest run src/components` and `npm run build` recorded in receipt. Receipt `docs/receipts/2026-12-29-lint-ratchet-footer-disclaimer-tabindex-receipt.md`.
+
+**Remaining ratchet baseline:** jsx-a11y 23 across 4 rules (`click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
 
 ## Constraints reminder
 

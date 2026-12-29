@@ -67,5 +67,5 @@ Low. Roll back with `git revert` of this commit.
 
 ## Remaining ratchet baseline
 
-- jsx-a11y 31 across 5 rules: `no-noninteractive-tabindex` 1, `click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3.
+- jsx-a11y 24 across 5 rules: `no-noninteractive-tabindex` 1, `click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3.
 - `windowConfirm` 1 (`RightPanel.tsx:520`); `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`).

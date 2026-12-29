@@ -264,6 +264,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** positive for keyboard users (containers are now Tab-reachable, arrow keys move between options as before). No change to labels, roles, announcements, focus styling, layout, theme, locale or RTL.
 - **Success measure:** `npx eslint src` exit 0 with the rule enabled; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 5); `npm run typecheck:test`, `npx vitest run src/components` (66 files / 537 tests), `npm run verify:governance`, `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-interactive-supports-focus-receipt.md`.
 
+## 2026-12-29 — Lint ratchet burn-down: `no-noninteractive-tabindex` (Footer disclaimer exception)
+
+- **Problem:** `jsx-a11y/no-noninteractive-tabindex` counted 1 violation at `Footer.tsx:66`, where the disclaimer `<p tabIndex={0}>` is intentionally keyboard-focusable so its marquee can reveal clipped text on focus (required by the approved `UI-SHELL-01` spec and protected by `Footer.test.tsx`).
+- **Options:** keep behavior with a documented lint exception for focusable `<p>` (recommended); remove focusability (accessibility regression + spec change); convert the disclaimer to a real button with a keyboard action (larger scope, changes announcement).
+- **Decision (owner approved option 1 on 2026-12-29):** keep the footer markup and behavior unchanged; enable `jsx-a11y/no-noninteractive-tabindex` at `error` with `{ tags: ['p'], roles: ['tabpanel'], allowExpressionValues: true }` in `eslint.config.js` and keep the same option in `eslint.a11y.config.js`; remove the rule from the ratchet baseline (jsx-a11y rules 5 → 4). Every non-`<p>` non-interactive element with a positive `tabIndex` still fails.
+- **Owner:** Product owner (approved option 1 on 2026-12-29).
+- **Date:** 2026-12-29.
+- **a11y/i18n impact:** none; no markup, AT announcement, copy, layout, theme, locale or RTL change. Keyboard focusability of the footer disclaimer is preserved.
+- **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 4); `npm run typecheck:test`, `Footer.test.tsx` (8 tests), full `src/components` suite, `npm run verify:governance`, `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-footer-disclaimer-tabindex-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

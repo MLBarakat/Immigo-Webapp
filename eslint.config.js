@@ -13,7 +13,13 @@ import tseslint from 'typescript-eslint';
  */
 const RATCHETED_A11Y_RULES = {
   'jsx-a11y/interactive-supports-focus': 'error',
-  'jsx-a11y/no-noninteractive-tabindex': 'off',
+  // Footer disclaimer: the focusable <p> is intentional (owner-approved
+  // 2026-12-29; UI-SHELL-01) so keyboard users can start the marquee to read
+  // the clipped text. Only <p> is exempt; every other element still fails.
+  'jsx-a11y/no-noninteractive-tabindex': [
+    'error',
+    { tags: ['p'], roles: ['tabpanel'], allowExpressionValues: true },
+  ],
   'jsx-a11y/click-events-have-key-events': 'off',
   'jsx-a11y/no-noninteractive-element-interactions': 'off',
   'jsx-a11y/label-has-associated-control': 'off',
