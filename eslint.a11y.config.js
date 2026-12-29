@@ -19,6 +19,9 @@ export default [
         'error',
         { tags: ['p'], roles: ['tabpanel'], allowExpressionValues: true },
       ],
+      // Keep the approved depth-3 label text scan from eslint.config.js
+      // (nested wrapping labels).
+      'jsx-a11y/label-has-associated-control': ['error', { depth: 3 }],
     },
   },
 ];

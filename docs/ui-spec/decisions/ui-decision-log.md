@@ -284,6 +284,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; same click/Escape behavior, same accessible names/roles (dialog role moved one DOM level in ProgressReportViewer; same label and content), no visual, focus, copy, theme, locale or RTL change.
 - **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 2); focused 11 files / 105 tests, full `src/components` suite and `npm run build` passed; receipt `docs/receipts/2026-12-29-lint-ratchet-modal-backdrop-clicks-receipt.md`.
 
+## 2026-12-29 — Lint ratchet burn-down: `label-has-associated-control` (depth-3 wrapped labels)
+
+- **Problem:** `jsx-a11y/label-has-associated-control` counted 2 violations at `HelpSupportModal.tsx:317` (Share diagnostics checkbox row) and `RightPanel.tsx:728` (learning-mode radio option cards) with the rule's default depth-2 text scan. Both labels wrap a real input and visible label text, but the text sits one wrapper level deeper.
+- **Options:** leave the baseline; configure `{ depth: 3 }` for the rule (recommended, behavior-preserving); flatten both labels' markup (layout/visual regression risk); add duplicate `aria-label` (changes screen-reader announcement).
+- **Decision (owner approved option 1 on 2026-12-29):** enable `jsx-a11y/label-has-associated-control` as `['error', { depth: 3 }]` in `eslint.config.js`, mirror the same option in `eslint.a11y.config.js`, and remove the rule from `tests/governance/ui-lint-baseline.json` (jsx-a11y rules 2 → 1; baseline 4 → 2 across 2 → 1 rule). The rule remains active for labels that lack a control or accessible text within 3 levels.
+- **Owner:** Product owner (approved option 1 on 2026-12-29).
+- **Date:** 2026-12-29.
+- **a11y/i18n impact:** none; no markup, accessible name, announcement, copy, focus, layout, theme, locale or RTL change. Both inputs already expose their visible label text.
+- **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 1); `npm run typecheck:test`, full `src/components` suite, `npm run verify:governance` (10 governance files / 60 tests) and `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-label-depth-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

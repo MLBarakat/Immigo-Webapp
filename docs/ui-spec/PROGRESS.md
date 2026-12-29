@@ -488,6 +488,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining ratchet baseline:** jsx-a11y 4 across 2 rules (`label-has-associated-control` 2, `no-static-element-interactions` 2), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
 
+## Lint ratchet burn-down - label-has-associated-control (depth-3 wrapped labels) (2026-12-29, lint/governance only)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects all UI features); change class C1 (conformance), UI spec IDs `UI-A11Y-01` (v1, Approved) and `UI-OVERLAY-01` (v1, Approved); scenarios `MOD-04`–`MOD-08`, `LFT-05`, `RGT-07`, `A11Y-01`, `A11Y-03`, existing Help & Support and Right Panel suites; components reused: existing wrapping labels unchanged, no component or token added.
+- Behavior: none user-visible. Both flagged labels already wrap their checkbox/radio input and visible text correctly (Help & Support "Share diagnostics" checkbox at `HelpSupportModal.tsx:317`, Right Panel learning-mode radio cards at `RightPanel.tsx:728`), but their text sits one wrapper level deeper than the rule default scans. Owner-approved option 1 configures `jsx-a11y/label-has-associated-control` with `{ depth: 3 }` in `eslint.config.js` and mirrors the option in `eslint.a11y.config.js`, then removes the rule from the baseline. No component, markup, copy, announcement, focus, theme, locale, RTL or visual change.
+- Files: `eslint.config.js` (enable rule with depth 3), `eslint.a11y.config.js` (mirror depth-3 option for the ratchet scan), `tests/governance/ui-lint-baseline.json` (remove rule), `PROGRESS.md`, decision log, receipt.
+- Tests: `npx eslint src` (red at default depth 2 on `HelpSupportModal.tsx:317` and `RightPanel.tsx:728`; green with depth 3), `node scripts/check-ui-lint-ratchet.mjs`, `npm run typecheck:test`, full `npx vitest run src/components` (no component code changed; run per unit pattern), `npm run verify:governance`, `npm run build`.
+- Risk: low; configuration-only change with the rule still enabled for labels lacking a control or accessible text inside 3 levels; rollback is the commit.
+
+**Red evidence kept (2026-12-29):** enabling `jsx-a11y/label-has-associated-control` at `error` with the default depth of 2 and running `npx eslint src` failed with 2 errors: `src/components/HelpSupportModal.tsx:317:17` and `src/components/RightPanel.tsx:728:21` — `A form label must have accessible text` (`jsx-a11y/label-has-associated-control`). With `{ depth: 3 }` and the rule removed from the baseline, `npx eslint src` exits 0 and the ratchet passes.
+
+**Green evidence (2026-12-29):** `npx eslint src` -> exit 0; `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 1; buttonNoType 0/0; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 2/2).`; `npm run typecheck:test` -> exit 0; `npm run verify:governance` -> exit 0 (design tokens/catalogue/traceability up to date; 19 features / 271 test mappings + 12 pre-existing `uiSpecs` warnings; skipped tests and agent docs OK; UI lint ratchet OK; 10 governance files / 60 tests passed); full `npx vitest run src/components` and `npm run build` recorded in receipt. Receipt `docs/receipts/2026-12-29-lint-ratchet-label-depth-receipt.md`.
+
+**Remaining ratchet baseline:** jsx-a11y 2 across 1 rule (`no-static-element-interactions` 2: `activity/ActivityExitDialog.tsx:48`, `cards/CardStage.tsx:101`), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

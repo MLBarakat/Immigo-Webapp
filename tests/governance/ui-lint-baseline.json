@@ -1,6 +1,5 @@
 {
   "jsxA11y": {
-    "jsx-a11y/label-has-associated-control": 2,
     "jsx-a11y/no-static-element-interactions": 2
   },
   "buttonNoType": 0,

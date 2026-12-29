@@ -20,7 +20,10 @@ const RATCHETED_A11Y_RULES = {
     'error',
     { tags: ['p'], roles: ['tabpanel'], allowExpressionValues: true },
   ],
-  'jsx-a11y/label-has-associated-control': 'off',
+  // Both wrapping labels (Help & Support diagnostics checkbox, Right Panel
+  // learning-mode radio cards) expose their text one wrapper level deeper than
+  // the default depth of 2; owner-approved 2026-12-29 (option 1).
+  'jsx-a11y/label-has-associated-control': ['error', { depth: 3 }],
   'jsx-a11y/no-static-element-interactions': 'off',
 };
 
