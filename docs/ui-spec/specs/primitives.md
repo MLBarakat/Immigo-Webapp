@@ -59,7 +59,7 @@ Shared base: `flex items-center justify-center rounded-xl border font-bold leadi
 
 - `md`: `min-h-11 gap-1.5 px-2.5 py-2 text-center text-[13px]`
 - `lg`: `min-h-11 gap-2 px-4 py-3 text-center text-sm`
-- Busy spinner: `inline-block h-4 w-4 shrink-0 motion-safe:animate-spin rounded-full border-2 border-current border-r-transparent`
+- Busy spinner: `inline-block h-4 w-4 shrink-0 motion-safe:animate-spin rounded-full border-2 border-current border-e-transparent`
 
 Palette utilities are the existing `art-blue-*`, `immigo-gray-*`, `star-white`, `status-review` and `gray-*` classes; no raw hex or arbitrary color was added. The token ratchet totals are unchanged because the recipe moved from `CardActionGrid` to `Button`.
 

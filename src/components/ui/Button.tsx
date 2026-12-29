@@ -61,7 +61,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {busy && (
         <span
           aria-hidden="true"
-          className="inline-block h-4 w-4 shrink-0 motion-safe:animate-spin rounded-full border-2 border-current border-r-transparent"
+          className="inline-block h-4 w-4 shrink-0 motion-safe:animate-spin rounded-full border-2 border-current border-e-transparent"
         />
       )}
     </button>

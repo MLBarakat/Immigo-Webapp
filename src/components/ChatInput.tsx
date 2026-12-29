@@ -41,7 +41,7 @@ export function ChatInput({ onSendMessage, disabled }: ChatInputProps): JSX.Elem
         <textarea
           rows={2}
           dir={direction}
-          className="w-full p-3 pr-14 border-2 border-immigo-gray-300 rounded-lg resize-none focus:outline-none focus:border-art-blue-600 disabled:bg-immigo-gray-100 disabled:cursor-not-allowed text-base text-deep-navy placeholder-immigo-gray-400 sm:text-sm"
+          className="w-full p-3 pe-14 border-2 border-immigo-gray-300 rounded-lg resize-none focus:outline-none focus:border-art-blue-600 disabled:bg-immigo-gray-100 disabled:cursor-not-allowed text-base text-deep-navy placeholder-immigo-gray-400 sm:text-sm"
           placeholder={disabled ? t('chatInput.disabledPlaceholder') : t('chatInput.placeholder')}
           value={message}
           onChange={handleTextareaChange}
@@ -52,7 +52,7 @@ export function ChatInput({ onSendMessage, disabled }: ChatInputProps): JSX.Elem
         />
         <button type="button"
           onClick={handleSendMessage}
-          className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150"
+          className="absolute end-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-art-blue-600 text-star-white hover:bg-art-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150"
           aria-label={t('workspace.center.send')}
           disabled={isInputEmpty || disabled}
         >

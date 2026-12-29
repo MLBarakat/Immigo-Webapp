@@ -316,6 +316,17 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** positive for accessibility and i18n — replaces the browser popup (browser-localized buttons, no page heading/focus management) with the in-page group already translated in all 4 locales, with focus trap, visible heading and Escape cancel. Visible change: clicking Clear on the collapsed rail expands the Controls panel to show the existing confirmation; confirming clears as before. No new copy, colors, components or tokens; dark/RTL unaffected (existing group behavior).
 - **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 0; windowConfirm 0/0); `npm run typecheck:test`, focused `RightPanel`/`PanelHeaders`/`RtlOverlays` (3 files / 65 tests), full `src/components` suite, `npm run verify:governance` (10 governance files / 60 tests) and `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-window-confirm-receipt.md`.
 
+## 2026-12-29 — Lint ratchet burn-down: `physicalDirectionClass` (logical direction classes)
+
+- **Problem:** `physicalDirectionClass` counted 2: `ChatInput.tsx:44` `pr-14` (with a paired physical `right-3` send button on line 55) and `Button.tsx:64` `border-r-transparent` on the busy spinner. These do not mirror in RTL; `ChatInput` is rendered only in the dev gallery (`UI-COMPOSER-01` open question notes no production importer), while `Button` is production-wide.
+- **Options:** leave the baseline; switch to logical utilities (`pe-14` / `end-3`, `border-e-transparent`, recommended); keep physical classes with a C3 exception note.
+- **Decision (owner approved option 1 on 2026-12-29):** change `ChatInput` textarea `pr-14` → `pe-14` and paired send button `right-3` → `end-3`; change `Button` busy spinner `border-r-transparent` → `border-e-transparent`; lower `physicalDirectionClass` baseline 2 → 0. Added a `Button.test.tsx` assertion that the spinner uses `border-e-transparent` and not `border-r-transparent`. Updated the Draft `primitives.md` recipe and the `composer-activity.md` Geometry/Direction notes to reflect the logical classes. All tracked ratchet counts are now 0.
+- **Owner:** Product owner (approved option 1 on 2026-12-29).
+- **Date:** 2026-12-29.
+- **UI specs:** `UI-DIR-01` (v1, Approved), `UI-COMPOSER-01` (v1, Approved), `UI-PRIM-01` (Draft), `UI-A11Y-01` (v1, Approved); scenarios `I18N-02`, `I18N-03`, `I18N-04`, `CTR-01`, `CRD-42`, `A11Y-01` (exercised by focused suites; no browser E2E run for this item).
+- **a11y/i18n impact:** LTR rendering pixel-identical (`pe`/`end` resolve to right, `border-e` to right border). In RTL the gallery composer send button and padding move to the trailing (left) edge as the Direction contract requires, and the reduced-motion Button spinner gap mirrors; spinning animation visually unchanged. No copy, size, color, token or layout change.
+- **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 0; physicalDirectionClass 0/0); `npm run typecheck:test`, focused `Button`/`ui-direction-contract`/`ui-gallery` (3 files / 22 tests), full `src/components` suite, `npm run verify:governance` (10 governance files / 60 tests) and `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-physical-direction-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

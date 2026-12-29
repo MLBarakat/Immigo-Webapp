@@ -48,7 +48,7 @@ open_questions:
 
 ## Geometry
 
-- Composer: textarea 2 rows; send button sits inside the field on the trailing side (`right-3` currently — open question for RTL, see Direction).
+- Composer: textarea 2 rows; send button sits inside the field on the trailing side (`end-3` logical property; textarea reserves trailing space with `pe-14`).
 - Exit button 44×44. Paused notice buttons 44 px minimum; dismiss 44×44.
 - Exit dialog `max-w-[420px]` with `p-4`; actions are one equal 2-column row.
 - Safe area: composer container adds `pb-[env(safe-area-inset-bottom)]` (CenterPanel).
@@ -85,7 +85,7 @@ All controls pair `dark:` classes; the exit dialogue and paused notice use surfa
 ## Direction
 
 - Composer textarea uses `dir={direction}` from `useDirection()`.
-- Exit button tooltip uses `start-0` (direction-aware); send button currently uses physical `right-3` — flagged for the Direction contract (Phase 4 §8.3).
+- Exit button tooltip uses `start-0` (direction-aware); send button uses logical `end-3` and textarea reserves `pe-14` (owner-approved 2026-12-29, satisfying the Direction contract).
 
 ## Accessibility
 

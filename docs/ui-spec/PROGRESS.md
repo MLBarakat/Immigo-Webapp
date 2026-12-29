@@ -536,6 +536,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining ratchet baseline:** jsx-a11y 0 across 0 rules; `windowConfirm` 0; `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
 
+## Lint ratchet burn-down - physicalDirectionClass (logical direction classes) (2026-12-29, owner-approved RTL fix)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects all UI features); change class C1 (conformance), UI spec IDs `UI-DIR-01` (v1, Approved), `UI-COMPOSER-01` (v1, Approved), `UI-PRIM-01` (Draft) and `UI-A11Y-01` (v1, Approved); scenarios `I18N-02`, `I18N-03`, `I18N-04`, `CTR-01`, `CRD-42`, `A11Y-01` exercised through direction/gallery/Button suites; components reused: `ChatInput` (gallery-only) and `Button`; no component, copy or token added.
+- Behavior: none visible in LTR. `ChatInput` swaps `pr-14` -> `pe-14` and its paired send button `right-3` -> `end-3`; `Button` busy spinner swaps `border-r-transparent` -> `border-e-transparent`. In RTL the gallery composer send button and text padding mirror to the trailing (left) edge and the reduced-motion spinner gap mirrors; spinning spinner and all LTR rendering are unchanged.
+- Files: `src/components/ChatInput.tsx`, `src/components/ui/Button.tsx`, `src/components/ui/__tests__/Button.test.tsx` (spinner logical-class assertion), `tests/governance/ui-lint-baseline.json` (`physicalDirectionClass` 2 -> 0), `docs/ui-spec/specs/primitives.md` (Draft busy-spinner recipe), `docs/ui-spec/specs/composer-activity.md` (Geometry/Direction notes), `PROGRESS.md`, decision log, receipt.
+- Tests: lowered baseline first -> ratchet red; after edits `npx eslint src`, `node scripts/check-ui-lint-ratchet.mjs`, `npm run typecheck:test`, focused `Button.test.tsx` + `ui-direction-contract.test.ts` + `ui-gallery.test.ts`, full `npx vitest run src/components`, `npm run verify:governance`, `npm run build`.
+- Risk: low; logical utilities are value-identical in LTR and satisfy `UI-DIR-01`; rollback is the commit.
+
+**Red evidence kept (2026-12-29):** with the baseline lowered to `physicalDirectionClass: 0` before any source edits, `node scripts/check-ui-lint-ratchet.mjs` failed: `physicalDirectionClass: 2 exceeds baseline 0. Use logical properties (ms/me/ps/pe/start/end/text-start/text-end/border-s/border-e)...` (exit 1).
+
+**Green evidence (2026-12-29):** `npx eslint src` -> exit 0; `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 0; buttonNoType 0/0; windowConfirm 0/0; windowAlert 0/0; physicalDirectionClass 0/0).`; `npm run typecheck:test` -> exit 0; focused `Button.test.tsx` (12 tests), `ui-direction-contract.test.ts` (3 tests), `ui-gallery.test.ts` (7 tests) -> 3 files / 22 tests passed; `npm run verify:governance` -> exit 0 (10 governance files / 60 tests); full `npx vitest run src/components` and `npm run build` recorded in receipt. Receipt `docs/receipts/2026-12-29-lint-ratchet-physical-direction-receipt.md`.
+
+**Remaining ratchet baseline:** all tracked rules at 0 — jsx-a11y 0 across 0 rules, `buttonNoType` 0, `windowConfirm` 0, `windowAlert` 0, `physicalDirectionClass` 0. No ratcheted violations remain.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

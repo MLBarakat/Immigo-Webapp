@@ -150,6 +150,8 @@ describe('Button primitive', () => {
     expect(spinner?.className).toContain('motion-safe:animate-spin');
     expect(spinner?.className).toContain('rounded-full');
     expect(spinner?.className).toContain('border-current');
+    expect(spinner?.className).toContain('border-e-transparent');
+    expect(spinner?.className).not.toContain('border-r-transparent');
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
