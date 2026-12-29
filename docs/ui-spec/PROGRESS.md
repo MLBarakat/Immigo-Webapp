@@ -440,6 +440,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining token baseline:** `palette` 516, `dark` 542, `arb` 96, `inline` 8, `rawZ` 3, `rawColor.total` 115. All exact light+dark palette/`immigo-gray` pairs identified by the scanner across `src/` have now been migrated; only non-exact tone mismatches, alpha variants and palette pairs remain (owner-gated C2/C3). Token migration burn-down is complete.
 
+## Lint ratchet burn-down - interactive-supports-focus (radiogroup/menu focusability) (2026-12-29, lint/governance only)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects all UI features); change class C1 (conformance), UI spec IDs `UI-A11Y-01` (v1, Approved) and `UI-FORM-01` (v1, Approved); scenarios: existing settings/onboarding/language-selector suites, no behavior change; components reused: native `<div>` radiogroup/menu containers only, no component or token added.
+- Behavior: none user-visible for mouse/touch. Adds `tabIndex={0}` to 7 containers that act as keyboard option groups/menus but were not reachable by Tab: theme/font/mic-mode/barge-in radiogroups in `ApplicationSettingsModal.tsx` (4), the language menu in `LanguageSelector.tsx` (1), the learning-mode radiogroup in `onboarding/LearningModeStep.tsx` (1), and the profile-question radiogroup in `onboarding/ProfileQuestion.tsx` (1). Keyboard users now Tab to each container then arrow through options; screen readers and announced labels are unchanged; no colors, spacing, layout, theme, locale or RTL change.
+- Files: `src/components/ApplicationSettingsModal.tsx` (4), `src/components/LanguageSelector.tsx` (1), `src/components/onboarding/LearningModeStep.tsx` (1), `src/components/onboarding/ProfileQuestion.tsx` (1), `eslint.config.js` (enable rule), `tests/governance/ui-lint-baseline.json` (remove rule), `PROGRESS.md`, decision log, receipt.
+- Tests: `node scripts/check-ui-lint-ratchet.mjs` (red with rule enabled and baseline still counting, green after removing rule from baseline), `npm run lint`, `npm run typecheck:test`, `npx vitest run src/components`, `npm run verify:governance`.
+- Risk: low; adds keyboard reachability to containers that already announce their purpose via `aria-label`; rollback is the commit.
+
+**Red evidence kept (2026-12-29):** with `interactive-supports-focus` enabled in `eslint.config.js` and still counted in the baseline (7 allowed), `npx eslint src` failed on 7 radiogroup/menu containers; `node scripts/check-ui-lint-ratchet.mjs` also reported a rule-set mismatch until the rule was removed from the baseline. Removed the rule from `tests/governance/ui-lint-baseline.json` -> ratchet OK.
+
+**Green evidence (2026-12-29):** `npx eslint src` -> exit 0 with `interactive-supports-focus` enabled (0 violations). `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 5; buttonNoType 0/0; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 2/2).` `npm run typecheck:test` -> exit 0. `npx vitest run src/components` -> 66 files / 537 tests passed. `npm run verify:governance` -> exit 0. `npm run build` -> exit 0. Receipt `docs/receipts/2026-12-29-lint-ratchet-interactive-supports-focus-receipt.md`.
+
+**Remaining ratchet baseline:** jsx-a11y 31 across 5 rules (`no-noninteractive-tabindex` 1, `click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

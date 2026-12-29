@@ -1,6 +1,5 @@
 {
   "jsxA11y": {
-    "jsx-a11y/interactive-supports-focus": 7,
     "jsx-a11y/no-noninteractive-tabindex": 1,
     "jsx-a11y/click-events-have-key-events": 9,
     "jsx-a11y/no-noninteractive-element-interactions": 9,

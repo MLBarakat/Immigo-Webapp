@@ -135,6 +135,7 @@ export function LanguageSelector({
       {isOpen && (
         <div
           role="menu"
+          tabIndex={0}
           onKeyDown={event => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();

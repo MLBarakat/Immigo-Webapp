@@ -66,6 +66,7 @@ export function ProfileQuestion({
         role="radiogroup"
         aria-label={t(textKey)}
         onKeyDown={(event) => handleRadioGroupKeys(event, isRtl)}
+        tabIndex={0}
         className="grid grid-cols-2 gap-2.5"
       >
         {options.map((option, optionIndex) => {

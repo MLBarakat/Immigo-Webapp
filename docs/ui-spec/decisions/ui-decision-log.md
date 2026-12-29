@@ -254,6 +254,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none. Computed colors are identical in light and dark themes; no layout, copy, focus, state, locale or RTL change; accessibility tree unchanged.
 - **Success measure:** `ui-token-ratchet.test.ts` 7 passed with exact totals 516/542; focused charts/reports/panels suites 8 files / 43 tests and full components 66 files / 537 tests passed; `npm run lint`, `typecheck:test`, `build`, `verify:governance` exit 0; receipt `docs/receipts/2026-12-28-token-migration-charts-reports-panels-receipt.md`.
 
+## 2026-12-29 — Lint ratchet burn-down: `interactive-supports-focus` (radiogroup/menu focusability)
+
+- **Problem:** the jsx-a11y `interactive-supports-focus` rule was disabled in `eslint.config.js` and counted 7 violations in `tests/governance/ui-lint-baseline.json`. Seven `<div>` containers with `role="radiogroup"` or `role="menu"` and a keyboard handler had no `tabIndex`, so keyboard users could not Tab to them.
+- **Options:** leave the baseline; add `tabIndex={0}` to the 7 containers and enforce the rule at 0 (owner approved).
+- **Decision:** add `tabIndex={0}` to the 4 radiogroups in `ApplicationSettingsModal.tsx` (theme, font size, mic mode, barge-in), the language menu in `LanguageSelector.tsx`, the onboarding learning-mode radiogroup in `LearningModeStep.tsx`, and the onboarding profile-question radiogroup in `ProfileQuestion.tsx`. Enable `jsx-a11y/interactive-supports-focus` at `error` in `eslint.config.js` and remove it from the ratchet baseline (jsx-a11y rules 6 → 5).
+- **Owner:** Product owner (approved the §19.2 impact note on 2026-12-29: adds 7 keyboard tab stops; mouse/touch, screen-reader announcements and visuals unchanged).
+- **Date:** 2026-12-29.
+- **a11y/i18n impact:** positive for keyboard users (containers are now Tab-reachable, arrow keys move between options as before). No change to labels, roles, announcements, focus styling, layout, theme, locale or RTL.
+- **Success measure:** `npx eslint src` exit 0 with the rule enabled; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 5); `npm run typecheck:test`, `npx vitest run src/components` (66 files / 537 tests), `npm run verify:governance`, `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-interactive-supports-focus-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

@@ -186,7 +186,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
 
         <main className="p-8 overflow-y-auto space-y-6 flex-1">
           <SettingRow title={t('appearance.title')} description={t('appearance.description')}>
-            <div role="radiogroup" aria-label={t('appearance.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} className="flex items-center gap-2 p-1 bg-immigo-gray-200 dark:bg-gray-700 rounded-lg">
+            <div role="radiogroup" aria-label={t('appearance.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} tabIndex={0} className="flex items-center gap-2 p-1 bg-immigo-gray-200 dark:bg-gray-700 rounded-lg">
               {THEME_OPTION_VALUES.map(opt => (
                 <button key={opt} type="button" role="radio" aria-checked={draft.theme === opt} tabIndex={draft.theme === opt ? 0 : -1} onClick={() => applyChanges({ theme: opt })}
                   className={`px-3 py-1 rounded-md capitalize text-sm ${draft.theme === opt ? 'bg-star-white shadow font-semibold' : 'hover:bg-immigo-gray-300 dark:hover:bg-gray-600'}`}>
@@ -210,7 +210,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
 
               <hr className="border-border-subtle" />
               <SettingRow title={t('font.title')} description={t('font.description')}>
-                <div role="radiogroup" aria-label={t('font.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} className="flex items-center gap-1 p-1 bg-immigo-gray-200 dark:bg-gray-700 rounded-lg">
+                <div role="radiogroup" aria-label={t('font.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} tabIndex={0} className="flex items-center gap-1 p-1 bg-immigo-gray-200 dark:bg-gray-700 rounded-lg">
                   {FONT_SIZES.map(size => {
                     const isActive = normalizeFontSize(draft.font_size) === size;
                     return (
@@ -261,7 +261,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
           <hr className="border-border-subtle" />
 
           <SettingRow title={t('mic.title')} description={t('mic.description')}>
-            <div role="radiogroup" aria-label={t('mic.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} className="flex items-center gap-2 p-1 bg-immigo-gray-200 rounded-lg">
+            <div role="radiogroup" aria-label={t('mic.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} tabIndex={0} className="flex items-center gap-2 p-1 bg-immigo-gray-200 rounded-lg">
               <button type="button" role="radio" aria-checked={draft.mic_mode === 'voice_activity'} tabIndex={draft.mic_mode === 'voice_activity' ? 0 : -1} onClick={() => applyChanges({ mic_mode: 'voice_activity' })} className={`px-3 py-1 rounded-md text-sm ${draft.mic_mode === 'voice_activity' ? 'bg-star-white shadow font-semibold' : 'hover:bg-immigo-gray-300'}`}>{t('mic.voiceActivity')}</button>
               <button type="button" role="radio" aria-checked={draft.mic_mode === 'push_to_talk'} tabIndex={draft.mic_mode === 'push_to_talk' ? 0 : -1} onClick={() => applyChanges({ mic_mode: 'push_to_talk' })} className={`px-3 py-1 rounded-md text-sm ${draft.mic_mode === 'push_to_talk' ? 'bg-star-white shadow font-semibold' : 'hover:bg-immigo-gray-300'}`}>{t('mic.pushToTalk')}</button>
             </div>
@@ -286,7 +286,7 @@ export const ApplicationSettingsModal: React.FC<ApplicationSettingsModalProps> =
           <hr className="border-border-subtle" />
 
           <SettingRow title={t('bargeIn.title')} description={t('bargeIn.description')}>
-            <div role="radiogroup" aria-label={t('bargeIn.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} className="flex items-center gap-2 p-1 bg-immigo-gray-200 rounded-lg">
+            <div role="radiogroup" aria-label={t('bargeIn.title')} onKeyDown={(event) => handleRadioGroupKeys(event, isArabic)} tabIndex={0} className="flex items-center gap-2 p-1 bg-immigo-gray-200 rounded-lg">
               <button type="button" role="radio" aria-checked={draft.barge_in === 'relaxed'} tabIndex={draft.barge_in === 'relaxed' ? 0 : -1} onClick={() => applyChanges({ barge_in: 'relaxed' })} className={`px-3 py-1 rounded-md text-sm ${draft.barge_in === 'relaxed' ? 'bg-star-white shadow font-semibold' : 'hover:bg-immigo-gray-300'}`}>{t('bargeIn.relaxed')}</button>
               <button type="button" role="radio" aria-checked={draft.barge_in === 'balanced'} tabIndex={draft.barge_in === 'balanced' ? 0 : -1} onClick={() => applyChanges({ barge_in: 'balanced' })} className={`px-3 py-1 rounded-md text-sm ${draft.barge_in === 'balanced' ? 'bg-star-white shadow font-semibold' : 'hover:bg-immigo-gray-300'}`}>{t('bargeIn.balanced')}</button>
               <button type="button" role="radio" aria-checked={draft.barge_in === 'aggressive'} tabIndex={draft.barge_in === 'aggressive' ? 0 : -1} onClick={() => applyChanges({ barge_in: 'aggressive' })} className={`px-3 py-1 rounded-md text-sm ${draft.barge_in === 'aggressive' ? 'bg-star-white shadow font-semibold' : 'hover:bg-immigo-gray-300'}`}>{t('bargeIn.aggressive')}</button>

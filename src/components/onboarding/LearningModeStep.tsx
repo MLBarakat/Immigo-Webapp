@@ -103,7 +103,7 @@ export function LearningModeStep({
       {loading && <div role="status" aria-label={t('onboarding.mode.loading')} className="h-20 animate-pulse rounded-2xl bg-[#EEF2F8]" />}
       {loadError && <p role="alert" className="text-[0.88rem] font-semibold text-art-red-700">{t('onboarding.mode.loadError')}</p>}
 
-      <div role="radiogroup" aria-label={t('onboarding.mode.header')} onKeyDown={(event) => handleRadioGroupKeys(event, isRtl)} className="flex flex-col gap-2.5">
+      <div role="radiogroup" aria-label={t('onboarding.mode.header')} onKeyDown={(event) => handleRadioGroupKeys(event, isRtl)} tabIndex={0} className="flex flex-col gap-2.5">
         {MODE_OPTIONS.map((option) => {
           const mode = option.value;
           const isSelected = selectedMode === mode;

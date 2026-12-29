@@ -12,7 +12,7 @@ import tseslint from 'typescript-eslint';
  * tests/governance/ui-lint-baseline.json.
  */
 const RATCHETED_A11Y_RULES = {
-  'jsx-a11y/interactive-supports-focus': 'off',
+  'jsx-a11y/interactive-supports-focus': 'error',
   'jsx-a11y/no-noninteractive-tabindex': 'off',
   'jsx-a11y/click-events-have-key-events': 'off',
   'jsx-a11y/no-noninteractive-element-interactions': 'off',
