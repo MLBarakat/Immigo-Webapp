@@ -88,6 +88,7 @@ function chooseFocus(name: string) {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('RightPanel Learning Modes (T1.7)', () => {
@@ -697,5 +698,47 @@ describe('RightPanel learning profile (T1.17)', () => {
 
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByRole('radiogroup')).toBeTruthy();
+  });
+});
+
+describe('RightPanel collapsed clear confirmation', () => {
+  it('expands the panel and shows the inline clear confirmation instead of window.confirm', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const onToggleCollapse = vi.fn();
+    const onClearSession = vi.fn();
+    const { rerender, props } = renderPanel({
+      isCollapsed: true,
+      onToggleCollapse,
+      onClearSession,
+      conversationLength: 2,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Conversation' }));
+    expect(onToggleCollapse).toHaveBeenCalledTimes(1);
+    expect(onClearSession).not.toHaveBeenCalled();
+    expect(confirmSpy).not.toHaveBeenCalled();
+
+    rerender(<RightPanel {...props} isCollapsed={false} />);
+    expect(screen.getByText('Clear this conversation?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, clear' }));
+    expect(onClearSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Clear this conversation?')).toBeNull();
+  });
+
+  it('cancels the expanded confirmation and returns focus to Clear', () => {
+    const onClearSession = vi.fn();
+    const { rerender, props } = renderPanel({
+      isCollapsed: true,
+      onClearSession,
+      conversationLength: 2,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Conversation' }));
+    rerender(<RightPanel {...props} isCollapsed={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onClearSession).not.toHaveBeenCalled();
+    expect(screen.queryByText('Clear this conversation?')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Clear Conversation' }));
   });
 });

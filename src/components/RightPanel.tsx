@@ -177,6 +177,7 @@ export function RightPanel({
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const clearConfirmRef = useFocusTrap(showClearConfirm);
   const clearButtonRef = useRef<HTMLButtonElement | null>(null);
+  const shouldRestoreClearFocusRef = useRef(false);
   const [modeDecision, setModeDecision] = useState<{ type: 'resume' } | null>(null);
   const [modeDecisionError, setModeDecisionError] = useState(false);
   const [isApplyingModeDecision, setIsApplyingModeDecision] = useState(false);
@@ -498,8 +499,8 @@ export function RightPanel({
   };
 
   const cancelClear = () => {
+    shouldRestoreClearFocusRef.current = true;
     setShowClearConfirm(false);
-    clearButtonRef.current?.focus();
   };
 
   useEffect(() => {
@@ -511,15 +512,20 @@ export function RightPanel({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showClearConfirm]);
 
+  useEffect(() => {
+    if (showClearConfirm || !shouldRestoreClearFocusRef.current) return;
+    shouldRestoreClearFocusRef.current = false;
+    clearButtonRef.current?.focus();
+  }, [showClearConfirm]);
+
   const handleClearConfirm = () => {
     onClearSession();
     setShowClearConfirm(false);
   };
   const handleCollapsedClear = () => {
-    if (conversationLength > 0 && !isRequestInFlight
-      && window.confirm(t('workspace.right.clearConfirmMessage'))) {
-      onClearSession();
-    }
+    if (conversationLength === 0 || isRequestInFlight) return;
+    setShowClearConfirm(true);
+    onToggleCollapse();
   };
 
   // Collapsed rail

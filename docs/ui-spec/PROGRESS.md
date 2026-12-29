@@ -520,6 +520,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining ratchet baseline:** jsx-a11y 0 across 0 rules; `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
 
+## Lint ratchet burn-down - window.confirm replaced by inline clear confirmation on collapsed RightPanel (2026-12-29, owner-approved visible flow)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects F-01/F-10 UI); change class C1 (conformance), UI spec IDs `UI-OVERLAY-01` (v1, Approved) and `UI-A11Y-01` (v1, Approved); scenarios `LFT-05`, `A11Y-01`, existing RightPanel/RTL overlay suites; components reused: the existing `RightPanel` inline clear-confirmation `role="group"` and existing copy (`clearConfirmTitle`, `clearConfirmMessage`, `confirmClear`, `cancel`) in all 4 locales; no component, copy or token added.
+- Behavior (owner-approved option 1): clicking the Clear trash icon on the collapsed right rail now expands the RightPanel and opens the existing in-panel red confirmation group instead of the browser's native `window.confirm` popup. Confirming clears as before; Cancel/Escape closes the group and returns focus to the Clear button; the empty-conversation and request-in-flight disabled states are unchanged. Expanded panel behavior and copy are unchanged; the existing Cancel focus return now runs after the Clear button re-mounts.
+- Files: `src/components/RightPanel.tsx`, `tests/governance/ui-lint-baseline.json` (`windowConfirm` 1 -> 0), `src/components/__tests__/RightPanel.test.tsx` (2 tests added for collapsed clear flow and focus return), `PROGRESS.md`, decision log, receipt.
+- Tests: `npx vitest run src/components/__tests__/RightPanel.test.tsx -t "collapsed clear confirmation"` red before the fix; then `npx eslint src`, `node scripts/check-ui-lint-ratchet.mjs`, `npm run typecheck:test`, focused RightPanel + PanelHeaders + RtlOverlays suites, full `npx vitest run src/components`, `npm run verify:governance`, `npm run build`.
+- Risk: low; reuses the already-approved inline confirmation and copy, covered by new and existing tests; visible change is the panel expanding instead of a browser popup; rollback is the commit.
+
+**Red evidence kept (2026-12-29):** the 2 new tests in `RightPanel.test.tsx` failed before the fix: the collapsed Clear click did not call `onToggleCollapse` (it called `window.confirm`), and the expanded inline confirmation never appeared after expanding.
+
+**Green evidence (2026-12-29):** `npx eslint src` -> exit 0; `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 0; buttonNoType 0/0; windowConfirm 0/0; windowAlert 0/0; physicalDirectionClass 2/2).`; `npm run typecheck:test` -> exit 0; focused `RightPanel`, `PanelHeaders`, `RtlOverlays` -> 3 files / 65 tests passed; `npm run verify:governance` -> exit 0 (10 governance files / 60 tests); full `npx vitest run src/components` and `npm run build` recorded in receipt. Receipt `docs/receipts/2026-12-29-lint-ratchet-window-confirm-receipt.md`.
+
+**Remaining ratchet baseline:** jsx-a11y 0 across 0 rules; `windowConfirm` 0; `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

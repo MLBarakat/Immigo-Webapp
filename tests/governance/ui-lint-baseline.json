@@ -1,7 +1,7 @@
 {
   "jsxA11y": {},
   "buttonNoType": 0,
-  "windowConfirm": 1,
+  "windowConfirm": 0,
   "windowAlert": 0,
   "physicalDirectionClass": 2
 }

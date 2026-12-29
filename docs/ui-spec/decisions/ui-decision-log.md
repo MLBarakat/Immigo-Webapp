@@ -305,6 +305,17 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **UI specs:** `UI-OVERLAY-01`, `UI-COMPOSER-01`, `UI-CARD-01`, `UI-A11Y-01` (all v1, Approved); scenarios `MOD-08`, `CTR-11`, `CTR-12`, `CRD-42`, `A11Y-01`.
 - **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 0); `npm run typecheck:test`, focused `ActivitySurfaces`/`CardStage` (2 files / 19 tests), full `src/components` suite, `npm run verify:governance` (10 governance files / 60 tests) and `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-static-interactions-receipt.md`.
 
+## 2026-12-29 — Lint ratchet burn-down: `window.confirm` replaced by inline clear confirmation on collapsed RightPanel
+
+- **Problem:** `window.confirm` counted 1 at `RightPanel.tsx:520`, where the collapsed right rail's Clear trash icon opened the browser's native blocking confirm popup. The expanded panel already uses the approved inline `role="group"` confirmation with heading, message, "Yes, clear", "Cancel", focus trap and Escape.
+- **Options:** leave the baseline; reuse the existing inline confirmation by expanding the panel and focusing the Clear button on cancel (recommended); add a new modal confirmation dialog (deviates from `UI-OVERLAY-01`, which specifies clear confirmation as an inline group, not an overlay).
+- **Decision (owner approved option 1 on 2026-12-29):** in `RightPanel`, `handleCollapsedClear` now guards the same empty/in-flight conditions, sets `showClearConfirm(true)` and calls `onToggleCollapse()` so the panel expands and shows the existing inline confirmation. Added a small focus-restore effect so Cancel/Escape returns focus to the Clear button once it re-mounts (the old direct focus call ran while that button was unmounted). Lowered `windowConfirm` baseline 1 → 0. Added 2 tests in `RightPanel.test.tsx` covering expand + inline confirmation without `window.confirm`, confirm clearing, cancel and focus return.
+- **Owner:** Product owner (approved option 1 on 2026-12-29).
+- **Date:** 2026-12-29.
+- **UI specs:** `UI-OVERLAY-01` (v1, Approved), `UI-A11Y-01` (v1, Approved); scenarios `LFT-05`, `A11Y-01`.
+- **a11y/i18n impact:** positive for accessibility and i18n — replaces the browser popup (browser-localized buttons, no page heading/focus management) with the in-page group already translated in all 4 locales, with focus trap, visible heading and Escape cancel. Visible change: clicking Clear on the collapsed rail expands the Controls panel to show the existing confirmation; confirming clears as before. No new copy, colors, components or tokens; dark/RTL unaffected (existing group behavior).
+- **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 0; windowConfirm 0/0); `npm run typecheck:test`, focused `RightPanel`/`PanelHeaders`/`RtlOverlays` (3 files / 65 tests), full `src/components` suite, `npm run verify:governance` (10 governance files / 60 tests) and `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-window-confirm-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |
