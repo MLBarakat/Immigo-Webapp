@@ -472,6 +472,22 @@ Share with all five layers: 0 of 4 target surface groups. The card system has fo
 
 **Remaining ratchet baseline:** jsx-a11y 23 across 4 rules (`click-events-have-key-events` 9, `no-noninteractive-element-interactions` 9, `label-has-associated-control` 2, `no-static-element-interactions` 3), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
 
+## Lint ratchet burn-down - modal backdrop clicks and Interview report Escape handler (2026-12-29, behavior-preserving)
+
+5-line plan:
+
+- Feature ID: n/a (governance ratchet N-09; protects all UI features); change class C1 (conformance), UI spec IDs `UI-OVERLAY-01` (v1, Approved), `UI-HELP` (`UI-SHELL-01` v1, Approved), `UI-REPORTS` (`UI-ANALYTICS-01` v1, Approved), `UI-CARD-01` (v1, Approved); scenarios `MOD-04`–`MOD-08`, `HDR-01`–`HDR-04`, `LFT-05`, `RGT-05`, `CRD-33`, `CRD-34`, `CRD-42`, `A11Y-01`, `A11Y-02`; components reused: existing modal/panel/backdrop markup, no component or token added.
+- Behavior: none user-visible. Eight backdrop/panel click handlers now close only when the click target is the backdrop itself (`event.target === event.currentTarget`), removing the inner panels' `stopPropagation` click handlers (Help & Support, Invite Friends, Mobile menu, Notifications, Right Panel unfinished-interview dialog, Subscription, Help popover mobile sheet, Progress report viewer). Progress report viewer moves `role="dialog"`, `aria-modal` and `aria-labelledby` from the outer fixed wrapper to the inner panel section; the wrapper becomes `role="presentation"`. Interview report card keeps the same guarded Escape behavior via a native `keydown` listener on its section ref instead of inline JSX `onKeyDown`. Clicking inside a panel still does nothing; clicking the dimmed backdrop still closes; Escape still closes. No visual, copy, focus, layout, theme, locale or RTL change.
+- Files: `src/components/{HelpSupportModal,InviteFriendsModal,MobileMenuOverlay,NotificationsPanel,RightPanel,SubscriptionModal}.tsx`, `src/components/help/HelpPopover.tsx`, `src/components/reports/ProgressReportViewer.tsx`, `src/components/cards/report/InterviewReportContent.tsx`, `eslint.config.js` (remove two rules from ratchet override so recommended config enforces them), `tests/governance/ui-lint-baseline.json` (remove two rules; `no-static-element-interactions` 3 -> 2), `PROGRESS.md`, decision log, receipt.
+- Tests: `npx eslint src` (0 violations with the rules enforced), `node scripts/check-ui-lint-ratchet.mjs`, `npm run typecheck:test`, focused 11 component test files / 105 tests, full `npx vitest run src/components`, `npm run verify:governance`, `npm run build`.
+- Risk: low; behavior-preserving click/keyboard wiring and role relocation between wrapper and panel, covered by existing modal, RTL overlay, report viewer and report card suites; rollback is the commit.
+
+**Red evidence kept (2026-12-29):** before the edits, the `eslint.a11y.config.js` scan reported `click-events-have-key-events: 9`, `no-noninteractive-element-interactions: 9`, `no-static-element-interactions: 3` at the 9 listed sites (HelpSupportModal 157, InviteFriendsModal 194, MobileMenuOverlay 57, NotificationsPanel 95, RightPanel 1088, SubscriptionModal 29, HelpPopover 263, ProgressReportViewer 82/90, InterviewReportContent 209). After the edits the enforced rules report 0 and the baseline drops to 2 static + 2 label.
+
+**Green evidence (2026-12-29):** `npx eslint src` -> exit 0; `node scripts/check-ui-lint-ratchet.mjs` -> `UI lint ratchet OK (189 files; jsx-a11y rules 2; buttonNoType 0/0; windowConfirm 1/1; windowAlert 0/0; physicalDirectionClass 2/2).`; `npm run typecheck:test` -> exit 0; focused suites 11 files / 105 tests passed; full `npx vitest run src/components` and `npm run build` recorded in receipt. Receipt `docs/receipts/2026-12-29-lint-ratchet-modal-backdrop-clicks-receipt.md`.
+
+**Remaining ratchet baseline:** jsx-a11y 4 across 2 rules (`label-has-associated-control` 2, `no-static-element-interactions` 2), `windowConfirm` 1 (`RightPanel.tsx:520`), `physicalDirectionClass` 2 (`ChatInput.tsx:44`, `Button.tsx:64`); visible or behavior/RTL-affecting fixes remain gated by §19.2.
+
 ## Constraints reminder
 
 - Never push/merge; never touch `main`; local Supabase only.

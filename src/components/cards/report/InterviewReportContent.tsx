@@ -1,5 +1,5 @@
 import { getLocalizedFocusCategories } from '../../../utils/focusCategoryLabels';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -63,6 +63,7 @@ export function InterviewReportContent({
   const { t } = useTranslation('conversation');
   const currentDirection = useDirection();
   const direction = requestedDirection ?? currentDirection;
+  const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const [pendingChoice, setPendingChoice] = useState<MockExamReviewDecisionChoice | null>(null);
@@ -92,18 +93,29 @@ export function InterviewReportContent({
     setAllFocusAreas(true);
   };
 
-  const close = (afterSave = false) => {
+  const close = useCallback((afterSave = false) => {
     if (!afterSave && (saving || decisionSaving || continuing)) return;
     onCardAction?.('close');
     setPendingChoice(null);
-    resetFocusForm();
+    setSelectedFocusIds([]);
+    setAllFocusAreas(true);
     setLocalError(null);
     setContinueError(null);
     onClose();
     // Return focus to the element that opened the sheet, if still present.
     openerRef.current?.focus({ preventScroll: true });
     openerRef.current = null;
-  };
+  }, [saving, decisionSaving, continuing, onCardAction, onClose]);
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    node.addEventListener('keydown', handleKeyDown);
+    return () => node.removeEventListener('keydown', handleKeyDown);
+  }, [close]);
 
   const choose = (choice: MockExamReviewDecisionChoice) => {
     setPendingChoice(choice);
@@ -207,13 +219,11 @@ export function InterviewReportContent({
 
   return (
     <section
+      ref={sectionRef}
       tabIndex={-1}
       aria-labelledby="exam-review-title"
       aria-busy={isLoading || decisionSaving || saving || continuing}
       dir={direction}
-      onKeyDown={event => {
-        if (event.key === 'Escape' && !saving && !decisionSaving && !continuing) close();
-      }}
       className="flex min-h-0 max-h-full w-full flex-col rounded-2xl bg-star-white text-start shadow-sm dark:bg-gray-900 overscroll-contain pb-[env(safe-area-inset-bottom)]"
       data-testid="interview-report-card"
     >

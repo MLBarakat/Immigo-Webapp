@@ -268,7 +268,6 @@ export function HelpPopover({ label, title, children, structured }: HelpPopoverP
       aria-label={title}
       data-help-popover=""
       dir={direction}
-      onClick={(event) => event.stopPropagation()}
       className="max-h-[70vh] w-full overflow-y-auto rounded-t-2xl bg-surface-raised p-4 pb-[env(safe-area-inset-bottom)] shadow-xl"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -304,7 +303,11 @@ export function HelpPopover({ label, title, children, structured }: HelpPopoverP
       {trigger}
       {open &&
         createPortal(
-          <div className="fixed inset-0 z-popover flex items-end justify-center bg-deep-navy/40" role="presentation" onClick={closeWithoutFocus}>
+          <div
+            className="fixed inset-0 z-popover flex items-end justify-center bg-deep-navy/40"
+            role="presentation"
+            onClick={(event) => { if (event.target === event.currentTarget) closeWithoutFocus(); }}
+          >
             {mobileSheet}
           </div>,
           document.body,

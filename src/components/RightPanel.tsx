@@ -1084,7 +1084,13 @@ export function RightPanel({
         </PanelStack>
       </div>
       {modeDecision && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep-navy/50 p-4" role="presentation" onClick={() => { if (!isApplyingModeDecision) setModeDecision(null); }}>
+        <div
+          className="fixed inset-0 z-modal flex items-center justify-center bg-deep-navy/50 p-4"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isApplyingModeDecision) setModeDecision(null);
+          }}
+        >
           <section
             ref={modeDecisionRef}
             tabIndex={-1}
@@ -1093,7 +1099,6 @@ export function RightPanel({
             aria-modal="true"
             aria-labelledby="standard-interview-decision-title"
             className="w-full max-w-md rounded-xl bg-star-white p-5 shadow-xl outline-none"
-            onClick={event => event.stopPropagation()}
           >
             <h2 id="standard-interview-decision-title" className="text-base font-bold text-deep-navy">
               {t('workspace.right.unfinishedInterviewTitle')}

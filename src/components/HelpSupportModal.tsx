@@ -153,7 +153,11 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-modal flex items-stretch justify-center bg-black/60 sm:items-center sm:p-4" role="presentation" onClick={handleClose}>
+    <div
+      className="fixed inset-0 z-modal flex items-stretch justify-center bg-black/60 sm:items-center sm:p-4"
+      role="presentation"
+      onClick={(event) => { if (event.target === event.currentTarget) handleClose(); }}
+    >
       <div
         ref={modalRef}
         tabIndex={-1}
@@ -162,7 +166,6 @@ export function HelpSupportModal({ isOpen, onClose }: HelpSupportModalProps): JS
         aria-labelledby="help-support-title"
         dir={isArabic ? 'rtl' : 'ltr'}
         className="flex h-full w-full max-w-3xl flex-col overflow-hidden bg-surface-raised outline-none sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:shadow-2xl"
-        onClick={event => event.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-border-subtle p-4 sm:p-6">
           <div className="flex items-center gap-3">

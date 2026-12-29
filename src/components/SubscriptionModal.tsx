@@ -25,7 +25,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-modal p-4" role="presentation" onClick={onClose}>
+    <div
+      className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-modal p-4"
+      role="presentation"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
       <div
         ref={modalRef}
         tabIndex={-1}
@@ -34,7 +38,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
         aria-modal="true"
         aria-labelledby="subscription-title"
         className="bg-surface-raised rounded-2xl shadow-2xl w-full max-w-md p-6 outline-none"
-        onClick={e => e.stopPropagation()}
       >
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

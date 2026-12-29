@@ -274,6 +274,16 @@ Each entry records one decision: problem, options, decision, owner, date, access
 - **a11y/i18n impact:** none; no markup, AT announcement, copy, layout, theme, locale or RTL change. Keyboard focusability of the footer disclaimer is preserved.
 - **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 4); `npm run typecheck:test`, `Footer.test.tsx` (8 tests), full `src/components` suite, `npm run verify:governance`, `npm run build` exit 0; receipt `docs/receipts/2026-12-29-lint-ratchet-footer-disclaimer-tabindex-receipt.md`.
 
+## 2026-12-29 — Lint ratchet burn-down: modal backdrop clicks and Interview report Escape handler
+
+- **Problem:** `click-events-have-key-events` (9) and `no-noninteractive-element-interactions` (9) flagged inner modal panels' `onClick={stopPropagation}` (and Progress report viewer's clickable dialog/panel) plus the Interview report card's inline `onKeyDown` Escape handler on a `<section>`; `no-static-element-interactions` counted 3 (including ProgressReportViewer line 90).
+- **Options:** leave the baseline; refactor click wiring to backdrop target checks and move Escape handling to a native listener (behavior-preserving); remove keyboard/mouse behaviors or add dialog roles that change announcements.
+- **Decision (owner approved 2026-12-29):** change the backdrop click handlers in HelpSupportModal, InviteFriendsModal, MobileMenuOverlay, NotificationsPanel, RightPanel, SubscriptionModal, HelpPopover and ProgressReportViewer to close only when `event.target === event.currentTarget`, removing the inner panels' `stopPropagation` click handlers. In ProgressReportViewer move `role="dialog"`, `aria-modal` and `aria-labelledby` to the inner `<section>` and make the wrapper `role="presentation"`. In InterviewReportContent keep the same guarded Escape behavior via `useCallback` close + a native `keydown` listener on the section ref, removing the JSX `onKeyDown`. Enforce `click-events-have-key-events` and `no-noninteractive-element-interactions` (remove from baseline), lower `no-static-element-interactions` 3 → 2. Remaining baseline: jsx-a11y 4 across 2 rules.
+- **Owner:** Product owner (approved 2026-12-29).
+- **Date:** 2026-12-29.
+- **a11y/i18n impact:** none; same click/Escape behavior, same accessible names/roles (dialog role moved one DOM level in ProgressReportViewer; same label and content), no visual, focus, copy, theme, locale or RTL change.
+- **Success measure:** `npx eslint src` exit 0; `node scripts/check-ui-lint-ratchet.mjs` OK (189 files; jsx-a11y rules 2); focused 11 files / 105 tests, full `src/components` suite and `npm run build` passed; receipt `docs/receipts/2026-12-29-lint-ratchet-modal-backdrop-clicks-receipt.md`.
+
 ## Inherited decisions (precedent)
 
 | Decision | Source | Rule |

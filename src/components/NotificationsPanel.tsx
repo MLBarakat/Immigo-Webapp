@@ -91,7 +91,11 @@ export function NotificationsPanel({
   const remindersEnabled = Boolean(settings.notifications_enabled);
 
   return (
-    <div className="fixed inset-0 z-modal bg-black/50" role="presentation" onClick={handleClose}>
+    <div
+      className="fixed inset-0 z-modal bg-black/50"
+      role="presentation"
+      onClick={(event) => { if (event.target === event.currentTarget) handleClose(); }}
+    >
       <div
         ref={modalRef}
         tabIndex={-1}
@@ -100,7 +104,6 @@ export function NotificationsPanel({
         aria-labelledby="notifications-title"
         dir={i18n.language === 'ar-SA' ? 'rtl' : 'ltr'}
         className="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-surface-raised shadow-2xl outline-none"
-        onClick={event => event.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-border-subtle p-4">
           <div className="flex items-center gap-2">

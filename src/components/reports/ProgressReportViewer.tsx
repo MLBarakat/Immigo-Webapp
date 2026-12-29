@@ -82,12 +82,13 @@ export function ProgressReportViewer({
     <div
       ref={containerRef}
       className="fixed inset-0 z-modal flex items-center justify-center bg-deep-navy/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="progress-report-viewer-title"
-      onClick={onClose}
+      role="presentation"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
       <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="progress-report-viewer-title"
         className={`
           flex flex-col rounded-xl bg-star-white shadow-xl outline-none ${
             isMobile
@@ -95,7 +96,6 @@ export function ProgressReportViewer({
               : 'mx-auto my-4 max-w-3xl w-full'
           }
         `}
-        onClick={(event) => event.stopPropagation()}
       >
         <header
           className={`flex items-center justify-between border-b border-immigo-gray-200 px-5 py-4 ${

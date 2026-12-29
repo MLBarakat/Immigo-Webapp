@@ -53,8 +53,12 @@ function MobileMenuContent({ onClose, onOpenAppSettings, onOpenAccountSettings, 
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-modal lg:hidden" role="presentation" onClick={onClose}>
-      <div ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" dir={isArabic ? 'rtl' : 'ltr'} className={`absolute inset-y-0 ${isArabic ? 'right-0' : 'left-0'} w-4/5 max-w-sm bg-immigo-gray-50 shadow-2xl flex flex-col outline-none`} onClick={e => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 bg-black bg-opacity-50 z-modal lg:hidden"
+      role="presentation"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <div ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" dir={isArabic ? 'rtl' : 'ltr'} className={`absolute inset-y-0 ${isArabic ? 'right-0' : 'left-0'} w-4/5 max-w-sm bg-immigo-gray-50 shadow-2xl flex flex-col outline-none`}>
         <header className="flex items-center justify-between p-4 border-b border-immigo-gray-200">
           <h2 id="mobile-menu-title" className="text-xl font-bold text-deep-navy font-display">{t('menu.title')}</h2>
           <button type="button" onClick={onClose} aria-label={t('menu.close')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 text-immigo-gray-600 rounded-full hover:bg-immigo-gray-200">
